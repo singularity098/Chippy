@@ -2347,12 +2347,8 @@ impl Core {
                 self.export.total = total;
                 self.export.status = format!("{} of {}: {}", index + 1, total, name);
                 self.export.name = name;
-                self.export.progress = index as f32 / total.max(1) as f32;
             }
-            Progress::Fraction(f) => {
-                let total = self.export.total.max(1) as f32;
-                self.export.progress = (self.export.index as f32 + f) / total;
-            }
+            Progress::Fraction(f) => self.export.progress = f,
             Progress::Finished {
                 written,
                 failed,

@@ -484,12 +484,8 @@ impl App {
                     total,
                     self.export.name
                 )));
-                e.set_progress(index as f32 / total.max(1) as f32);
             }
-            Progress::Fraction(f) => {
-                let total = self.export.total.max(1) as f32;
-                e.set_progress((self.export.index as f32 + f) / total);
-            }
+            Progress::Fraction(f) => e.set_progress(f),
             Progress::Finished {
                 written,
                 failed,

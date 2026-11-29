@@ -106,13 +106,13 @@ pub struct Shown {
 }
 
 pub enum Progress {
-    /// Starting track `index` of `total`.
+    /// Track `index` of `total` has started (several are exported at once).
     Track {
         index: usize,
         total: usize,
         name: String,
     },
-    /// How far through the current track (0..1).
+    /// How far through the whole export (0..1).
     Fraction(f32),
     Finished {
         written: usize,
@@ -127,48 +127,108 @@ const MAX_SECONDS: u64 = 3 * 60 * 60;
 pub fn spawn(job: Job, cancel: Arc<AtomicBool>, tx: Sender<Progress>) {
     std::thread::Builder::new()
         .name("export".into())
-        .spawn(move || {
-            crate::background_thread();
-            run(job, &cancel, &tx)
-        })
+        .spawn(move || run(job, &cancel, &tx))
         .ok();
 }
 
+/// How many tracks are exported at once: one per core but one (left for
+/// playback), at most 8.
+fn workers(tracks: usize) -> usize {
+    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+    cores.saturating_sub(1).clamp(1, 8).min(tracks.max(1))
+}
+
+/// Decoders with a single emulator for the whole program: their tracks are
+/// exported one at a time.
+fn one_at_a_time(track: &TrackRef) -> bool {
+    use chippy_core::formats::{kind_of, Codec, FileKind};
+    matches!(kind_of(&track.loc.name()), FileKind::Audio(Codec::Wsr))
+}
+
 fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
+    use std::sync::atomic::{AtomicU32, AtomicUsize};
+    use std::sync::Mutex;
     let total = job.tracks.len();
     let width = total.to_string().len().max(2);
-    let (mut written, mut failed) = (0, Vec::new());
+    // Named up front, in the playlist's order, whichever finishes first.
     let mut used = std::collections::HashSet::new();
-    for (i, (track, meta)) in job.tracks.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            break;
+    let names: Vec<String> = job
+        .tracks
+        .iter()
+        .enumerate()
+        .map(|(i, (_, meta))| file_name(i, width, meta, job.format, &mut used))
+        .collect();
+    let next = AtomicUsize::new(0);
+    // Each track's fraction done, as f32 bits.
+    let done: Vec<AtomicU32> = (0..total).map(|_| AtomicU32::new(0)).collect();
+    let sent = Mutex::new(0.0f32);
+    let report = |i: usize, f: f32| {
+        done[i].store(f.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
+        let all = done
+            .iter()
+            .map(|d| f32::from_bits(d.load(Ordering::Relaxed)))
+            .sum::<f32>()
+            / total.max(1) as f32;
+        let mut last = sent.lock().unwrap();
+        if all - *last >= 0.005 || all >= 1.0 {
+            *last = all;
+            let _ = tx.send(Progress::Fraction(all));
         }
-        let name = file_name(i, width, meta, job.format, &mut used);
-        let _ = tx.send(Progress::Track {
-            index: i,
-            total,
-            name: meta.title.clone(),
-        });
-        let path = job.folder.join(&name);
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            export_track(track, meta, &path, &job, cancel, tx)
-        }))
-        .unwrap_or_else(|_| Err(anyhow!("the decoder crashed")));
-        match result {
-            Ok(()) => written += 1,
-            Err(e) => {
-                let _ = std::fs::remove_file(&path);
-                if !cancel.load(Ordering::Relaxed) {
-                    log::warn!("export of {} failed: {e:#}", meta.title);
-                    failed.push(format!("{}: {e:#}", meta.title));
+    };
+    let results: Mutex<Vec<(usize, Result<()>)>> = Mutex::new(Vec::new());
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    std::thread::scope(|s| {
+        for _ in 0..workers(total) {
+            s.spawn(|| {
+                crate::background_thread();
+                loop {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some((track, meta)) = job.tracks.get(i) else {
+                        break;
+                    };
+                    let _one = one_at_a_time(track)
+                        .then(|| ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()));
+                    let _ = tx.send(Progress::Track {
+                        index: i,
+                        total,
+                        name: meta.title.clone(),
+                    });
+                    let path = job.folder.join(&names[i]);
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        export_track(track, meta, &path, &job, cancel, &|f| report(i, f))
+                    }))
+                    .unwrap_or_else(|_| Err(anyhow!("the decoder crashed")));
+                    if result.is_err() {
+                        let _ = std::fs::remove_file(&path);
+                    }
+                    report(i, 1.0);
+                    results.lock().unwrap().push((i, result));
                 }
+            });
+        }
+    });
+    let mut results = results.into_inner().unwrap();
+    results.sort_by_key(|(i, _)| *i);
+    let cancelled = cancel.load(Ordering::Relaxed);
+    let (mut written, mut failed) = (0, Vec::new());
+    for (i, r) in results {
+        match r {
+            Ok(()) => written += 1,
+            Err(e) if !cancelled => {
+                let title = &job.tracks[i].1.title;
+                log::warn!("export of {title} failed: {e:#}");
+                failed.push(format!("{title}: {e:#}"));
             }
+            Err(_) => {}
         }
     }
     let _ = tx.send(Progress::Finished {
         written,
         failed,
-        cancelled: cancel.load(Ordering::Relaxed),
+        cancelled,
     });
 }
 
@@ -308,19 +368,22 @@ fn to_i16(s: f32) -> i16 {
     (s.clamp(-1.0, 1.0) * 32767.0).round() as i16
 }
 
+/// How far through a track (0..1).
+type Fraction<'a> = dyn Fn(f32) + Sync + 'a;
+
 fn export_track(
     track: &TrackRef,
     meta: &TrackMeta,
     path: &Path,
     job: &Job,
     cancel: &AtomicBool,
-    tx: &Sender<Progress>,
+    progress: &Fraction,
 ) -> Result<()> {
     let shown = job.shown.iter().find(|s| &s.track == track);
     match job.format {
         Format::Midi => write_midi(track, meta, path, shown),
         Format::MusicXml | Format::GuitarPro => write_tab(track, meta, path, job.format, shown),
-        _ => export_audio(track, meta, path, job, cancel, tx),
+        _ => export_audio(track, meta, path, job, cancel, progress),
     }
 }
 
@@ -330,7 +393,7 @@ fn export_audio(
     path: &Path,
     job: &Job,
     cancel: &AtomicBool,
-    tx: &Sender<Progress>,
+    progress: &Fraction,
 ) -> Result<()> {
     let rate = match job.format {
         Format::Mp3 => Some(44_100),
@@ -350,7 +413,7 @@ fn export_audio(
         let f = pcm.fraction();
         if f - last >= 0.01 || f < last {
             last = f;
-            let _ = tx.send(Progress::Fraction(f));
+            progress(f);
         }
         Ok(())
     };
@@ -387,6 +450,12 @@ fn write_midi(
     let by_hand = shown.and_then(|s| s.meter.as_ref());
     let bytes = match track.loc.extension().as_str() {
         "mid" | "midi" | "kar" | "smf" if by_hand.is_none() => track.loc.read()?.to_vec(),
+        // MIDI in other clothes (DMX MUS, XMIDI, HMP...): the MIDI file it
+        // makes.
+        e if by_hand.is_none() && chippy_core::formats::MIDI.contains(&e) => {
+            let data = track.loc.read()?;
+            chippy_core::decode::dosmidi::to_smf(&data, track.sub.unwrap_or(0))?.into_owned()
+        }
         _ => {
             let t = notes::transcribe(&track.loc, track.sub, meta.length_ms)?;
             if t.parts.is_empty() {
@@ -475,110 +544,241 @@ fn write_wav(pcm: &mut Pcm, path: &Path, report: &mut Report) -> Result<()> {
     Ok(())
 }
 
-/// Feeds the decoder to the FLAC encoder block by block.
-struct FlacSource<'a, 'b> {
-    pcm: &'a mut Pcm,
-    report: &'a mut Report<'b>,
-    pending: Vec<i32>,
-    block: Vec<i32>,
-    error: Option<anyhow::Error>,
+/// The FLAC file being written, for libFLAC's callbacks.
+struct FlacOut {
+    file: BufWriter<std::fs::File>,
+    error: Option<std::io::Error>,
 }
 
-impl flacenc::source::Source for FlacSource<'_, '_> {
-    fn channels(&self) -> usize {
-        2
-    }
-    fn bits_per_sample(&self) -> usize {
-        16
-    }
-    fn sample_rate(&self) -> usize {
-        self.pcm.rate as usize
-    }
-    fn read_samples<F: flacenc::source::Fill>(
-        &mut self,
-        block_size: usize,
-        dest: &mut F,
-    ) -> Result<usize, flacenc::error::SourceError> {
-        let want = block_size * 2;
-        while self.pending.len() < want && self.error.is_none() {
-            match self.pcm.next_chunk() {
-                Ok(Some(c)) => self.pending.extend(c.iter().map(|&s| to_i16(s) as i32)),
-                Ok(None) => break,
-                Err(e) => self.error = Some(e),
-            }
-            if let Err(e) = (self.report)(self.pcm) {
-                self.error = Some(e);
+mod flac_io {
+    use super::FlacOut;
+    use libflac_sys as ffi;
+    use std::io::{Seek, SeekFrom, Write};
+    use std::os::raw::c_void;
+
+    pub unsafe extern "C" fn write(
+        _: *const ffi::FLAC__StreamEncoder,
+        buffer: *const ffi::FLAC__byte,
+        bytes: usize,
+        _samples: u32,
+        _frame: u32,
+        out: *mut c_void,
+    ) -> ffi::FLAC__StreamEncoderWriteStatus {
+        let out = &mut *(out as *mut FlacOut);
+        let data = std::slice::from_raw_parts(buffer, bytes);
+        match out.file.write_all(data) {
+            Ok(()) => ffi::FLAC__STREAM_ENCODER_WRITE_STATUS_OK,
+            Err(e) => {
+                out.error = Some(e);
+                ffi::FLAC__STREAM_ENCODER_WRITE_STATUS_FATAL_ERROR
             }
         }
-        if self.error.is_some() {
-            // Ends the stream; the error is raised afterwards.
-            self.pending.clear();
+    }
+
+    pub unsafe extern "C" fn seek(
+        _: *const ffi::FLAC__StreamEncoder,
+        offset: ffi::FLAC__uint64,
+        out: *mut c_void,
+    ) -> ffi::FLAC__StreamEncoderSeekStatus {
+        let out = &mut *(out as *mut FlacOut);
+        match out.file.seek(SeekFrom::Start(offset)) {
+            Ok(_) => ffi::FLAC__STREAM_ENCODER_SEEK_STATUS_OK,
+            Err(e) => {
+                out.error = Some(e);
+                ffi::FLAC__STREAM_ENCODER_SEEK_STATUS_ERROR
+            }
         }
-        let n = want.min(self.pending.len());
-        self.block.clear();
-        self.block.extend(self.pending.drain(..n));
-        dest.fill_interleaved(&self.block)?;
-        Ok(n / 2)
+    }
+
+    pub unsafe extern "C" fn tell(
+        _: *const ffi::FLAC__StreamEncoder,
+        offset: *mut ffi::FLAC__uint64,
+        out: *mut c_void,
+    ) -> ffi::FLAC__StreamEncoderTellStatus {
+        let out = &mut *(out as *mut FlacOut);
+        match out.file.stream_position() {
+            Ok(p) => {
+                *offset = p;
+                ffi::FLAC__STREAM_ENCODER_TELL_STATUS_OK
+            }
+            Err(e) => {
+                out.error = Some(e);
+                ffi::FLAC__STREAM_ENCODER_TELL_STATUS_ERROR
+            }
+        }
     }
 }
 
+/// libFLAC's encoder and the metadata blocks it writes, freed on drop.
+struct FlacEncoder {
+    enc: *mut libflac_sys::FLAC__StreamEncoder,
+    blocks: Vec<*mut libflac_sys::FLAC__StreamMetadata>,
+}
+
+impl Drop for FlacEncoder {
+    fn drop(&mut self) {
+        use libflac_sys as ffi;
+        unsafe {
+            ffi::FLAC__stream_encoder_delete(self.enc);
+            for &b in &self.blocks {
+                ffi::FLAC__metadata_object_delete(b);
+            }
+        }
+    }
+}
+
+/// Seek points every this many seconds.
+const SEEK_POINT_S: u64 = 10;
+
+/// Encodes with libFLAC, the reference encoder, at its default level (5):
+/// STREAMINFO with the total length and the MD5 of the audio, a seek table
+/// (a point every 10 s), the tags, and padding so tags can be changed
+/// later without rewriting the file.
 fn write_flac(pcm: &mut Pcm, path: &Path, meta: &TrackMeta, report: &mut Report) -> Result<()> {
-    use flacenc::component::BitRepr;
-    use flacenc::error::Verify;
-    let config = flacenc::config::Encoder::default()
-        .into_verified()
-        .map_err(|e| anyhow!("FLAC settings: {e:?}"))?;
-    let mut source = FlacSource {
-        pcm,
-        report,
-        pending: Vec::new(),
-        block: Vec::new(),
+    use libflac_sys as ffi;
+    use std::ffi::CString;
+    let file =
+        std::fs::File::create(path).with_context(|| format!("cannot write {}", path.display()))?;
+    let mut out = Box::new(FlacOut {
+        file: BufWriter::with_capacity(1 << 16, file),
         error: None,
+    });
+    let enc = unsafe { ffi::FLAC__stream_encoder_new() };
+    if enc.is_null() {
+        bail!("the FLAC encoder could not start");
+    }
+    let mut e = FlacEncoder {
+        enc,
+        blocks: Vec::new(),
     };
-    let stream = flacenc::encode_with_fixed_block_size(&config, &mut source, config.block_size)
-        .map_err(|e| anyhow!("FLAC encoder: {e:?}"))?;
-    if let Some(e) = source.error {
-        return Err(e);
-    }
-    let mut sink = flacenc::bitsink::ByteSink::new();
-    stream
-        .write(&mut sink)
-        .map_err(|e| anyhow!("FLAC encoder: {e:?}"))?;
-    let bytes = with_vorbis_comments(sink.as_slice(), &vorbis_comments(meta))?;
-    std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))?;
-    Ok(())
-}
+    let rate = pcm.rate;
+    // The length the decoder expects, at the output rate; the seek table's
+    // points past the real end are left as placeholders.
+    let estimate = pcm
+        .expected
+        .map(|f| f * rate as u64 / pcm.in_rate.max(1) as u64)
+        .unwrap_or(0);
+    unsafe {
+        let ok = ffi::FLAC__stream_encoder_set_channels(enc, 2) != 0
+            && ffi::FLAC__stream_encoder_set_bits_per_sample(enc, 16) != 0
+            && ffi::FLAC__stream_encoder_set_sample_rate(enc, rate) != 0
+            && ffi::FLAC__stream_encoder_set_compression_level(enc, 5) != 0
+            && ffi::FLAC__stream_encoder_set_total_samples_estimate(enc, estimate) != 0;
+        if !ok {
+            bail!("the FLAC encoder refused its settings");
+        }
+        // Several tracks are encoded at once already.
+        ffi::FLAC__stream_encoder_set_num_threads(enc, 1);
 
-/// Adds a VORBIS_COMMENT block after the STREAMINFO block (the only one the
-/// encoder writes), so the tags are there from the start.
-fn with_vorbis_comments(flac: &[u8], comments: &[(String, String)]) -> Result<Vec<u8>> {
-    // "fLaC", then STREAMINFO: a 4-byte header and 34 bytes.
-    if flac.len() < 42 || &flac[..4] != b"fLaC" || flac[4] & 0x7f != 0 {
-        bail!("unexpected FLAC stream");
+        let comments = ffi::FLAC__metadata_object_new(ffi::FLAC__METADATA_TYPE_VORBIS_COMMENT);
+        if comments.is_null() {
+            bail!("out of memory");
+        }
+        e.blocks.push(comments);
+        let vendor = CString::new(format!("Chippy {}", env!("CARGO_PKG_VERSION")))?;
+        let mut entry: ffi::FLAC__StreamMetadata_VorbisComment_Entry = std::mem::zeroed();
+        entry.entry = vendor.as_ptr() as *mut u8;
+        entry.length = vendor.as_bytes().len() as u32;
+        ffi::FLAC__metadata_object_vorbiscomment_set_vendor_string(comments, entry, 1);
+        for (k, v) in vorbis_comments(meta) {
+            let (Ok(k), Ok(v)) = (CString::new(k), CString::new(v)) else {
+                continue;
+            };
+            let mut entry: ffi::FLAC__StreamMetadata_VorbisComment_Entry = std::mem::zeroed();
+            if ffi::FLAC__metadata_object_vorbiscomment_entry_from_name_value_pair(
+                &mut entry,
+                k.as_ptr(),
+                v.as_ptr(),
+            ) != 0
+            {
+                // The block takes the entry over (copy = false).
+                ffi::FLAC__metadata_object_vorbiscomment_append_comment(comments, entry, 0);
+            }
+        }
+
+        let seektable = ffi::FLAC__metadata_object_new(ffi::FLAC__METADATA_TYPE_SEEKTABLE);
+        if seektable.is_null() {
+            bail!("out of memory");
+        }
+        e.blocks.push(seektable);
+        // A little past the expected end, should the track run longer.
+        let span = estimate + estimate / 10 + 60 * rate as u64;
+        ffi::FLAC__metadata_object_seektable_template_append_spaced_points_by_samples(
+            seektable,
+            (SEEK_POINT_S * rate as u64) as u32,
+            span,
+        );
+
+        let padding = ffi::FLAC__metadata_object_new(ffi::FLAC__METADATA_TYPE_PADDING);
+        if padding.is_null() {
+            bail!("out of memory");
+        }
+        (*padding).length = 4096;
+        e.blocks.push(padding);
+        ffi::FLAC__stream_encoder_set_metadata(enc, e.blocks.as_mut_ptr(), e.blocks.len() as u32);
+
+        let status = ffi::FLAC__stream_encoder_init_stream(
+            enc,
+            Some(flac_io::write),
+            Some(flac_io::seek),
+            Some(flac_io::tell),
+            None,
+            (&mut *out as *mut FlacOut).cast(),
+        );
+        if status != ffi::FLAC__STREAM_ENCODER_INIT_STATUS_OK {
+            bail!("the FLAC encoder could not start ({status})");
+        }
     }
-    let last = flac[4] & 0x80 != 0;
-    let mut body = Vec::new();
-    let vendor = format!("Chippy {}", env!("CARGO_PKG_VERSION"));
-    body.extend((vendor.len() as u32).to_le_bytes());
-    body.extend(vendor.as_bytes());
-    body.extend((comments.len() as u32).to_le_bytes());
-    for (k, v) in comments {
-        let c = format!("{k}={v}");
-        body.extend((c.len() as u32).to_le_bytes());
-        body.extend(c.as_bytes());
+    let mut samples: Vec<i32> = Vec::new();
+    let mut failure = None;
+    loop {
+        let chunk = match pcm.next_chunk() {
+            Ok(Some(c)) => c,
+            Ok(None) => break,
+            Err(err) => {
+                failure = Some(err);
+                break;
+            }
+        };
+        samples.clear();
+        samples.extend(chunk.iter().map(|&s| to_i16(s) as i32));
+        let ok = unsafe {
+            ffi::FLAC__stream_encoder_process_interleaved(
+                enc,
+                samples.as_ptr(),
+                (samples.len() / 2) as u32,
+            )
+        };
+        if ok == 0 {
+            failure = Some(match out.error.take() {
+                Some(io) => {
+                    anyhow::Error::from(io).context(format!("cannot write {}", path.display()))
+                }
+                None => anyhow!("the FLAC encoder failed (state {})", unsafe {
+                    ffi::FLAC__stream_encoder_get_state(enc)
+                }),
+            });
+            break;
+        }
+        if let Err(err) = report(pcm) {
+            failure = Some(err);
+            break;
+        }
     }
-    if body.len() >= 1 << 24 {
-        bail!("tags too large");
+    // Writes the last frame and goes back to fill in STREAMINFO (length,
+    // MD5) and the seek table.
+    let finished = unsafe { ffi::FLAC__stream_encoder_finish(enc) } != 0;
+    if let Some(err) = failure {
+        return Err(err);
     }
-    let mut out = Vec::with_capacity(flac.len() + body.len() + 4);
-    out.extend_from_slice(&flac[..4]);
-    out.push(flac[4] & 0x7f);
-    out.extend_from_slice(&flac[5..42]);
-    out.push(4 | if last { 0x80 } else { 0 });
-    out.extend_from_slice(&(body.len() as u32).to_be_bytes()[1..]);
-    out.extend(body);
-    out.extend_from_slice(&flac[42..]);
-    Ok(out)
+    if !finished {
+        if let Some(io) = out.error.take() {
+            return Err(io).with_context(|| format!("cannot write {}", path.display()));
+        }
+        bail!("the FLAC encoder could not finish the file");
+    }
+    out.file.flush()?;
+    Ok(())
 }
 
 fn mp3_bitrate(kbps: u32) -> mp3lame_encoder::Bitrate {
@@ -601,7 +801,10 @@ fn write_mp3(pcm: &mut Pcm, path: &Path, kbps: u32, report: &mut Report) -> Resu
     b.set_num_channels(2).map_err(|e| err(&e))?;
     b.set_sample_rate(pcm.rate).map_err(|e| err(&e))?;
     b.set_brate(mp3_bitrate(kbps)).map_err(|e| err(&e))?;
-    b.set_quality(Quality::Best).map_err(|e| err(&e))?;
+    // LAME's recommended setting (-q 2, its "-h"): Best (-q 0) takes
+    // several times longer for no difference anyone can hear.
+    b.set_quality(Quality::NearBest).map_err(|e| err(&e))?;
+    b.set_to_write_vbr_tag(true).map_err(|e| err(&e))?;
     let mut enc = b.build().map_err(|e| err(&e))?;
     let file =
         std::fs::File::create(path).with_context(|| format!("cannot write {}", path.display()))?;
@@ -627,6 +830,14 @@ fn write_mp3(pcm: &mut Pcm, path: &Path, kbps: u32, report: &mut Report) -> Resu
         .map_err(|e| err(&e))?;
     unsafe { out.set_len(n) };
     w.write_all(&out)?;
+    // LAME left room for its Info (Xing) frame at the start: the frame count,
+    // the seek table and the encoder delay and padding (for gapless play).
+    out.clear();
+    out.reserve(enc.lame_tag_size().max(1));
+    if enc.lame_tag_encode_to_vec(&mut out).is_some() {
+        w.seek(SeekFrom::Start(0))?;
+        w.write_all(&out)?;
+    }
     w.flush()?;
     Ok(())
 }

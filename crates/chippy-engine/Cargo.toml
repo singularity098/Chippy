@@ -16,8 +16,9 @@ cpal = "0.15"
 rubato = "0.15"
 rustfft = "6"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
-# Exporting: FLAC (pure Rust), MP3 (LAME, built from source), Opus in Ogg.
-flacenc = "0.5"
+# Exporting: FLAC (the reference libFLAC, built from source), MP3 (LAME,
+# built from source), Opus in Ogg.
+libflac-sys = { version = "0.3", default-features = false, features = ["build-flac"] }
 mp3lame-encoder = "0.2"
 opus = "0.3"
 ogg = "0.9"

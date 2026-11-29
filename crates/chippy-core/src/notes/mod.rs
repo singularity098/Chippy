@@ -28,6 +28,7 @@ mod nes;
 mod nesx;
 mod psx;
 mod sampled;
+mod sdat;
 mod sgc;
 mod sid;
 pub mod smf;
@@ -89,6 +90,7 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
         "2sf" | "mini2sf" => nds::transcribe(loc, max_ms)?,
         "gsf" | "minigsf" => gba::transcribe(loc, max_ms)?,
         "gba" => gba::transcribe_rom(loc, track, max_ms)?,
+        "sdat" | "nds" => sdat::transcribe(loc, sub, max_ms)?,
         e if crate::formats::SID.contains(&e) => sid::transcribe(loc, sub, max_ms)?,
         e if crate::formats::MODULES.contains(&e) => module::transcribe(loc, max_ms)?,
         e if crate::formats::TAB.contains(&e) => {
@@ -140,6 +142,8 @@ pub fn supported(name: &str) -> bool {
             | "gsf"
             | "minigsf"
             | "gba"
+            | "sdat"
+            | "nds"
     ) || PLAYSTATION.contains(&e)
         || crate::formats::SID.contains(&e)
         || crate::formats::MODULES.contains(&e)

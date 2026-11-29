@@ -39,6 +39,8 @@ pub enum Codec {
     Disc,
     /// Game Boy Advance ROMs: the songs of Nintendo's m4a engine.
     GbaRom,
+    /// Nintendo DS sound archives (SDAT), alone or in a DS cartridge.
+    Sdat,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +82,7 @@ pub const GSF: &[&str] = &["gsf", "minigsf"];
 pub const TWOSF: &[&str] = &["2sf", "mini2sf"];
 pub const WSR: &[&str] = &["wsr"];
 pub const GBA_ROM: &[&str] = &["gba", "agb"];
+pub const SDAT: &[&str] = &["sdat", "nds"];
 pub const MODULES: &[&str] = &[
     "mod", "xm", "s3m", "it", "mtm", "669", "med", "mmd0", "mmd1", "mmd2", "mmd3", "okt", "stm",
     "far", "ult", "ptm", "dbm", "amf", "mdl", "digi", "psm", "j2b", "gdm", "imf", "dsm", "stx",
@@ -165,6 +168,9 @@ pub fn kind_of(name: &str) -> FileKind {
     if GBA_ROM.contains(&e) {
         return FileKind::Audio(Codec::GbaRom);
     }
+    if SDAT.contains(&e) {
+        return FileKind::Audio(Codec::Sdat);
+    }
     if MODULES.contains(&e) {
         return FileKind::Audio(Codec::Module);
     }
@@ -206,7 +212,13 @@ pub fn may_hold_tracks(name: &str) -> bool {
     match kind_of(name) {
         FileKind::Audio(Codec::Gme) => GME_MULTI.contains(&ext.as_str()),
         FileKind::Audio(
-            Codec::Vgmstream | Codec::Sid | Codec::Sgc | Codec::Wsr | Codec::Disc | Codec::GbaRom,
+            Codec::Vgmstream
+            | Codec::Sid
+            | Codec::Sgc
+            | Codec::Wsr
+            | Codec::Disc
+            | Codec::GbaRom
+            | Codec::Sdat,
         ) => true,
         _ => false,
     }

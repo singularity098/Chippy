@@ -369,9 +369,19 @@ fn has_tracks(rom: &[u8], p: u32) -> bool {
         .is_some_and(|&n| (1..=16).contains(&n))
 }
 
+/// The ROM and its engine (kept for the few ROMs used lately: a list of
+/// songs reads each).
+fn load(loc: &Location) -> Result<(std::sync::Arc<Vec<u8>>, Engine)> {
+    static CACHE: super::FileCache<(std::sync::Arc<Vec<u8>>, Engine)> = super::FileCache::new(2);
+    CACHE.get(loc, || {
+        let rom = loc.read()?;
+        let e = inspect(&rom)?;
+        Ok((rom, e))
+    })
+}
+
 pub fn track_list(loc: &Location, opts: &DecodeOptions) -> Result<Vec<SubTrack>> {
-    let rom = loc.read()?;
-    let e = inspect(&rom)?;
+    let (rom, e) = load(loc)?;
     let mut out = Vec::new();
     for s in 0..e.song_count {
         let Some(p) = song_ptr(&rom, &e, s) else {
@@ -421,8 +431,7 @@ pub fn open(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<Ti
 }
 
 pub fn meta(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<TrackMeta> {
-    let rom = loc.read()?;
-    let e = inspect(&rom)?;
+    let (rom, e) = load(loc)?;
     let song = sub.unwrap_or(0);
     let p = song_ptr(&rom, &e, song as usize).unwrap_or(0);
     let (len, fade) = length_ms(timing(&rom, p), opts);

@@ -26,7 +26,7 @@ use tablature::Part;
 const CHIPTUNES: &[&str] = &[
     "nsf", "nsfe", "spc", "vgm", "vgz", "gym", "ay", "gbs", "hes", "kss", "sap", "sgc", "wsr",
     "2sf", "mini2sf", "gsf", "minigsf", "psf", "minipsf", "psf1", "minipsf1", "psf2", "minipsf2",
-    "spu",
+    "spu", "gba", "sdat", "nds",
 ];
 
 /// Every extension [`import`] takes (lowercase, no dot): MIDI files,

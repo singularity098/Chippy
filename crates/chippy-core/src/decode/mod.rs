@@ -6,8 +6,10 @@ pub mod gbarom;
 pub mod gme;
 pub mod gsf;
 pub mod midi;
+pub mod sdat;
 pub mod sgc;
 pub mod sid;
+pub mod sseq;
 pub mod sym;
 pub mod tabfile;
 pub mod timed;
@@ -94,6 +96,54 @@ pub struct SubTrack {
     pub length_ms: Option<u64>,
 }
 
+/// What a cache of something read from a file is keyed by: where the file
+/// is, and its (or its archive's) time and size, so a changed file is read
+/// again.
+pub(crate) type Stamp = (std::path::PathBuf, Option<std::time::SystemTime>, u64);
+
+pub(crate) fn stamp(loc: &Location) -> Stamp {
+    let on_disk = match loc {
+        Location::Fs(p) => p,
+        Location::Archive { archive, .. } => archive,
+    };
+    let md = std::fs::metadata(on_disk).ok();
+    (
+        loc.vpath(),
+        md.as_ref().and_then(|m| m.modified().ok()),
+        md.map(|m| m.len()).unwrap_or(0),
+    )
+}
+
+/// A small cache of values worked out from files, the newest kept.
+pub(crate) struct FileCache<T: Clone> {
+    items: std::sync::Mutex<Vec<(Stamp, T)>>,
+    keep: usize,
+}
+
+impl<T: Clone> FileCache<T> {
+    pub const fn new(keep: usize) -> Self {
+        FileCache {
+            items: std::sync::Mutex::new(Vec::new()),
+            keep,
+        }
+    }
+
+    /// The value for `loc`, made with `make` if it isn't kept.
+    pub fn get(&self, loc: &Location, make: impl FnOnce() -> Result<T>) -> Result<T> {
+        let key = stamp(loc);
+        if let Some((_, v)) = self.items.lock().unwrap().iter().find(|(k, _)| *k == key) {
+            return Ok(v.clone());
+        }
+        let v = make()?;
+        let mut items = self.items.lock().unwrap();
+        items.push((key, v.clone()));
+        if items.len() > self.keep {
+            items.remove(0);
+        }
+        Ok(v)
+    }
+}
+
 fn codec_of(loc: &Location) -> Option<Codec> {
     match kind_of(&loc.name()) {
         FileKind::Audio(c) => Some(c),
@@ -123,6 +173,7 @@ pub fn open_decoder(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decode
         Some(Codec::Module) => Ok(Box::new(xmp::XmpDecoder::open(&t.loc, opts)?)),
         Some(Codec::Disc) => Ok(Box::new(disc::open(&t.loc, t.sub)?)),
         Some(Codec::GbaRom) => Ok(Box::new(gbarom::open(&t.loc, t.sub, opts)?)),
+        Some(Codec::Sdat) => Ok(Box::new(sdat::open(&t.loc, t.sub, opts)?)),
         Some(Codec::Common) => match sym::SymDecoder::open(&t.loc) {
             Ok(d) => Ok(Box::new(d)),
             Err(e) => vgm::VgmDecoder::open(&t.loc, t.sub, opts)
@@ -148,6 +199,7 @@ pub fn track_list(loc: &Location, opts: &DecodeOptions) -> Result<Vec<SubTrack>>
         Some(Codec::Wsr) => wsr::track_list(loc, opts),
         Some(Codec::Disc) => disc::track_list(loc),
         Some(Codec::GbaRom) => gbarom::track_list(loc, opts),
+        Some(Codec::Sdat) => sdat::track_list(loc, opts),
         _ => Ok(vec![SubTrack {
             index: 0,
             title: loc.name(),
@@ -172,6 +224,7 @@ pub fn read_meta(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
         Some(Codec::Module) => xmp::meta(&t.loc),
         Some(Codec::Disc) => disc::meta(&t.loc, t.sub),
         Some(Codec::GbaRom) => gbarom::meta(&t.loc, t.sub, opts),
+        Some(Codec::Sdat) => sdat::meta(&t.loc, t.sub, opts),
         Some(Codec::Common) => sym::meta(&t.loc).or_else(|_| vgm::meta(&t.loc, t.sub, opts)),
         Some(Codec::Vgmstream) | None => vgm::meta(&t.loc, t.sub, opts),
     }

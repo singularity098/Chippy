@@ -23,8 +23,9 @@ files as if they were folders.
 | [vgmstream](https://github.com/vgmstream/vgmstream) | Hundreds of game formats: ADX, HCA, BRSTM, BCSTM, XWB, FSB, AT3, DSP, GENH/TXTH... including multi-subsong files, with MP3, Vorbis, Opus, ATRAC3, XMA and WMA streams inside them (through mpg123, libvorbis and FFmpeg) |
 | [Audio Overload SDK](https://github.com/DeaDBeeF-Player/deadbeef/tree/master/plugins/psf) | PSF/miniPSF (PlayStation), PSF2/miniPSF2 (PlayStation 2), SSF/miniSSF (Saturn), DSF/miniDSF (Dreamcast), QSF/miniQSF (Capcom QSound), SPU. No console BIOS needed |
 | [lazyusf2](https://github.com/derselbst/lazyusf2) | USF and miniUSF (Nintendo 64) |
-| [mGBA](https://mgba.io) (GBA core) | GSF and miniGSF (Game Boy Advance) |
+| [mGBA](https://mgba.io) (GBA core) | GSF and miniGSF (Game Boy Advance); and GBA ROMs (`.gba`): the songs of games using Nintendo's m4a (Sappy) sound engine, as most do, played by the game's own engine |
 | vio2sf (DeSmuME) | 2SF and mini2SF (Nintendo DS) |
+| Chippy's own DS sound player (after [SSEQ Player](https://github.com/CyberBotX/in_xsf) and FeOS Sound System) | DS sound archives (SDAT) and DS ROMs (`.nds`): their sequences, named as the game names them |
 | [Mednafen](https://mednafen.github.io)'s WonderSwan core | WSR (Bandai WonderSwan); NEZplug-style M3Us beside it list its songs: one for them all, or one per song (shown in the browser as the songs themselves, also inside archives) |
 | [libsidplayfp](https://github.com/libsidplayfp/libsidplayfp) with reSIDfp | SID (PSID/RSID, Commodore 64), all subtunes; HVSC's `Songlengths.md5` gives lengths when found above the tune |
 | Chippy's own Z80 + SN76489 | SGC (Sega Master System / Game Gear; not the FM unit or ColecoVision) |
@@ -32,6 +33,7 @@ files as if they were folders.
 | [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts |
 | The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...) |
 | [vgmstream](https://github.com/vgmstream/vgmstream) | Hundreds of game formats: ADX, HCA, BRSTM, BCSTM, XWB, FSB, AT3, DSP, GENH/TXTH... including multi-subsong files |
+| Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube GCM/ISO, GCZ and CISO, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
 | vgmstream's FFmpeg | Opus, WMA, AC-3 |
@@ -67,9 +69,28 @@ info, PSF tags, vgmstream stream names).
 * **Multi-track files** (NSF, NSFE, GBS, HES, KSS, AY, SAP, SID, SGC, WSR
   with an M3U, and vgmstream files with subsongs) open like folders listing their tracks by number and
   title. A file with one track just plays.
+* **Game ROMs.** A GBA ROM opens like an NSF, listing its songs by their
+  number in the game's song table (songs listed twice, and empty ones, are
+  left out). Chippy finds Nintendo's m4a engine in it the way saptapper
+  does, and a small driver of its own starts each song and runs the engine
+  every frame, so mGBA plays it as the game would; games with other sound
+  engines aren't opened. A DS ROM (or an SDAT) lists its sequences with
+  the names the game gives them, played by a DS sound player of Chippy's
+  own. Songs don't say how long they are, so their sequences are walked:
+  one that loops plays its loop as many times as *Loops* in Settings says
+  (twice at first) and fades, one that ends stops there. Their notes are
+  read for MIDI export and guitar tab too.
+* **Disc images** (ISO, CSO, GCM, GCZ, CISO, XISO) open like folders of
+  the disc's files, and the music among them plays, read from the image as
+  it plays (not unpacked). A CD image's data track, a DVD CHD (PlayStation
+  2) and a DS cartridge list their files in a **Files** folder after their
+  tracks. PlayStation XA audio is read as the raw sectors it needs, so it
+  plays from BIN/CUE and CHD images (an ISO keeps only the sectors' data,
+  which isn't enough for XA). Wii, 3DS and Switch discs are encrypted and
+  aren't opened.
 * **CD images** (a game's CUE, CHD, GDI or CCD) open like folders listing
-  their audio tracks, numbered as on the disc (the data tracks are left
-  out), with the CUE's titles where it has them. The BINs, IMG and track
+  their audio tracks, numbered as on the disc (the data track's files are
+  in the Files folder after them), with the CUE's titles where it has them. The BINs, IMG and track
   files a sheet names aren't listed beside it unless every file is shown.
   A track stops where the next one's pregap starts (on game discs, two
   seconds of silence). Images inside archives are unpacked into memory to
@@ -404,8 +425,9 @@ crates/
                    exposed to Kotlin through UniFFI (a cdylib)
   chippy-engine/   playback, shared by both: audio output, player thread,
                    resampling, spectrum, album art, exporting
-  chippy-core/     no UI: virtual file system (folders, archives, multi-track
-                   files), decoders, tags, album art, playlist, settings
+  chippy-core/     no UI: virtual file system (folders, archives, disc
+                   images, multi-track files), decoders, tags, album art,
+                   playlist, settings
   chippy-tab/      MIDI files and chiptunes imported as guitar tab, for
                    Tabby (chippy-core's notes, fingered and put in bars)
   uniffi-bindgen/  generates chippy-android's Kotlin bindings
@@ -445,7 +467,9 @@ follows [Carlita](https://github.com/singularity098/Carlita).
 GPL-3.0-or-later. The vendored libraries keep their own licences: Game Music
 Emu is LGPL-2.1, lazyusf2, vio2sf, Mednafen and libsidplayfp are GPL-2.0+,
 the Audio Overload SDK is BSD with MAME-licensed parts, mGBA is MPL-2.0,
-libxmp is MIT, libarchive is BSD, vgmstream is ISC-style. The Linux
+libxmp is MIT, libarchive is BSD, vgmstream is ISC-style. The DS sound
+player is a port of Naram Qashat's SSEQ Player (BSD), after fincs' FeOS
+Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg
 (BSD) and FFmpeg (built under the GPL). The Jost font
 is under the SIL Open Font Licence (`assets/fonts/OFL.txt`).

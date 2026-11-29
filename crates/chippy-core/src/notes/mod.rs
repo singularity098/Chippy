@@ -88,6 +88,7 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
         e if PLAYSTATION.contains(&e) => psx::transcribe(loc, max_ms)?,
         "2sf" | "mini2sf" => nds::transcribe(loc, max_ms)?,
         "gsf" | "minigsf" => gba::transcribe(loc, max_ms)?,
+        "gba" => gba::transcribe_rom(loc, track, max_ms)?,
         e if crate::formats::SID.contains(&e) => sid::transcribe(loc, sub, max_ms)?,
         e if crate::formats::MODULES.contains(&e) => module::transcribe(loc, max_ms)?,
         e if crate::formats::TAB.contains(&e) => {
@@ -138,6 +139,7 @@ pub fn supported(name: &str) -> bool {
             | "mini2sf"
             | "gsf"
             | "minigsf"
+            | "gba"
     ) || PLAYSTATION.contains(&e)
         || crate::formats::SID.contains(&e)
         || crate::formats::MODULES.contains(&e)

@@ -37,6 +37,8 @@ pub enum Codec {
     Tab,
     /// CD images (BIN/CUE, CHD, GDI, CCD): their audio tracks.
     Disc,
+    /// Game Boy Advance ROMs: the songs of Nintendo's m4a engine.
+    GbaRom,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +79,7 @@ pub const SGC: &[&str] = &["sgc"];
 pub const GSF: &[&str] = &["gsf", "minigsf"];
 pub const TWOSF: &[&str] = &["2sf", "mini2sf"];
 pub const WSR: &[&str] = &["wsr"];
+pub const GBA_ROM: &[&str] = &["gba", "agb"];
 pub const MODULES: &[&str] = &[
     "mod", "xm", "s3m", "it", "mtm", "669", "med", "mmd0", "mmd1", "mmd2", "mmd3", "okt", "stm",
     "far", "ult", "ptm", "dbm", "amf", "mdl", "digi", "psm", "j2b", "gdm", "imf", "dsm", "stx",
@@ -159,6 +162,9 @@ pub fn kind_of(name: &str) -> FileKind {
     if WSR.contains(&e) {
         return FileKind::Audio(Codec::Wsr);
     }
+    if GBA_ROM.contains(&e) {
+        return FileKind::Audio(Codec::GbaRom);
+    }
     if MODULES.contains(&e) {
         return FileKind::Audio(Codec::Module);
     }
@@ -199,9 +205,9 @@ pub fn may_hold_tracks(name: &str) -> bool {
     let ext = extension(name);
     match kind_of(name) {
         FileKind::Audio(Codec::Gme) => GME_MULTI.contains(&ext.as_str()),
-        FileKind::Audio(Codec::Vgmstream | Codec::Sid | Codec::Sgc | Codec::Wsr | Codec::Disc) => {
-            true
-        }
+        FileKind::Audio(
+            Codec::Vgmstream | Codec::Sid | Codec::Sgc | Codec::Wsr | Codec::Disc | Codec::GbaRom,
+        ) => true,
         _ => false,
     }
 }

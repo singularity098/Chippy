@@ -351,11 +351,23 @@ impl Watcher for Gba {
 }
 
 pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> {
+    run(&mut |w| crate::decode::gsf::capture(loc, max_ms, w))
+}
+
+/// Song `song` of a GBA ROM.
+pub fn transcribe_rom(loc: &Location, song: u32, max_ms: Option<u64>) -> Result<Transcription> {
+    let opts = crate::decode::DecodeOptions::default();
+    let (image, len, fade) = crate::decode::gbarom::image(loc, song, &opts)?;
+    let ms = max_ms.unwrap_or(len + fade);
+    run(&mut |w| crate::decode::gsf::capture_rom(image.clone(), ms, w))
+}
+
+fn run(capture: &mut dyn FnMut(&mut dyn Watcher) -> Result<f64>) -> Result<Transcription> {
     let mut gba = Gba {
         m4a: M4a::default(),
         dmg: Box::new(Dmg::new()),
     };
-    let end = crate::decode::gsf::capture(loc, max_ms, &mut gba)?;
+    let end = capture(&mut gba)?;
     let Gba { m4a, dmg } = gba;
     if m4a.seen {
         let (parts, samples) = m4a.finish(end);

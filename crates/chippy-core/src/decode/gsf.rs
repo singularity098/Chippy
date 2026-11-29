@@ -76,9 +76,19 @@ impl Engine for GsfEngine {
 pub fn open(loc: &Location, opts: &DecodeOptions) -> Result<Timed<GsfEngine>> {
     let (rom, p) = rom(loc)?;
     let (length, fade) = psf::timing(&p, opts);
+    Ok(open_rom(rom, length, fade, opts)?.with_gain(psf::volume(&p)))
+}
+
+/// Plays a ROM image for `length` ms, then fades over `fade` ms.
+pub(crate) fn open_rom(
+    rom: Vec<u8>,
+    length: u64,
+    fade: u64,
+    opts: &DecodeOptions,
+) -> Result<Timed<GsfEngine>> {
     let rate = opts.sample_rate;
     let g = GsfEngine::start(&rom, rate)?;
-    Ok(Timed::new(GsfEngine { g, rom, rate }, length, fade).with_gain(psf::volume(&p)))
+    Ok(Timed::new(GsfEngine { g, rom, rate }, length, fade))
 }
 
 /// What [`capture`] tells of the running GBA.
@@ -114,6 +124,17 @@ const CLOCK_HZ: f64 = 16_777_216.0;
 /// Runs the tune (silently) a frame at a time for `ms`, or its tagged
 /// length and fade, telling `w` of it. Returns how long was played, ms.
 pub(crate) fn capture(loc: &Location, ms: Option<u64>, w: &mut dyn Watcher) -> Result<f64> {
+    let (rom, p) = rom(loc)?;
+    let ms = ms.unwrap_or_else(|| {
+        let (length, fade) = psf::timing(&p, &DecodeOptions::default());
+        length + fade
+    });
+    capture_rom(rom, ms, w)
+}
+
+/// Runs a ROM image (silently) a frame at a time for `ms`, telling `w` of
+/// it. Returns how long was played, ms.
+pub(crate) fn capture_rom(rom: Vec<u8>, ms: u64, w: &mut dyn Watcher) -> Result<f64> {
     struct Hooked<'a, 'b> {
         w: &'a mut (dyn Watcher + 'b),
         clock: Clock,
@@ -144,12 +165,6 @@ pub(crate) fn capture(loc: &Location, ms: Option<u64>, w: &mut dyn Watcher) -> R
         h.w.write(ms, address, value, bytes);
     }
 
-    let (rom, p) = rom(loc)?;
-    let opts = DecodeOptions::default();
-    let ms = ms.unwrap_or_else(|| {
-        let (length, fade) = psf::timing(&p, &opts);
-        length + fade
-    });
     let engine = GsfEngine {
         g: GsfEngine::start(&rom, 32_768)?,
         rom,

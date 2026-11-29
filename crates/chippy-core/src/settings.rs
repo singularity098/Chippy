@@ -57,6 +57,8 @@ pub struct Settings {
     pub single_tap: bool,
     /// The file browser comes in when the mouse rests on the left edge.
     pub hover_opens_browser: bool,
+    /// How wide the file browser is (logical pixels), dragged at its edge.
+    pub browser_width: f32,
     pub volume: f32,
     pub repeat: Repeat,
     pub shuffle: bool,
@@ -139,6 +141,7 @@ impl Default for Settings {
             // Touch first on Android: a tap plays, and nothing hovers.
             single_tap: cfg!(target_os = "android"),
             hover_opens_browser: !cfg!(target_os = "android"),
+            browser_width: 520.0,
             volume: 0.8,
             repeat: Repeat::All,
             shuffle: false,
@@ -228,6 +231,7 @@ impl Settings {
         for c in &mut self.columns {
             c.width = c.width.clamp(36.0, 1200.0);
         }
+        self.browser_width = self.browser_width.clamp(260.0, 4000.0);
         self.volume = self.volume.clamp(0.0, 1.0);
         self.loops = self.loops.clamp(0.0, 20.0);
         self.spectrum_bars = self.spectrum_bars.clamp(8, 96);

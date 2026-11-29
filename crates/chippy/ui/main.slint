@@ -257,7 +257,12 @@ export component MainWindow inherits Window {
     property <bool> top-by-hover;
     property <length> top-bar-height: 44px;
     property <bool> top-pops: root.fullscreen && !Theme.mobile;
-    property <length> left-width: min(520px, root.width * 0.9);
+    // The browser's width, set by dragging its edge (from Rust at start,
+    // which keeps it in the settings).
+    in-out property <length> browser-width: 520px;
+    callback browser-resized(length);
+    property <bool> left-resizing;
+    property <length> left-width: root.phone ? min(520px, root.width * 0.9) : max(260px, min(root.browser-width, root.width * 0.9));
     property <length> right-width: min(580px, root.width * 0.92);
 
     public function open-left() {
@@ -291,7 +296,7 @@ export component MainWindow inherits Window {
     // Every pointer move and press, seen before any element (from Rust).
     public function pointer-moved(x: length, y: length) {
         if root.top-by-hover && root.top-pos > 0 && y > root.top-bar-height + 6px { root.hide-top(); }
-        if root.left-by-hover && root.left-pos > 0 && !root.left-dragging && !root.over-left(x, y) { root.close-left(); }
+        if root.left-by-hover && root.left-pos > 0 && !root.left-dragging && !root.left-resizing && !root.over-left(x, y) { root.close-left(); }
         if root.right-by-hover && root.right-pos > 0 && !root.right-dragging && !root.over-right(x, y) { root.close-right(); }
     }
     public function pointer-pressed(x: length, y: length) {
@@ -556,6 +561,28 @@ export component MainWindow inherits Window {
             }
         }
     }
+    // The browser's right edge: dragged, the browser grows or shrinks.
+    if root.left-pos > 0 && !root.phone: TouchArea {
+        x: browser-panel.x + browser-panel.width - 3px;
+        y: root.side-top;
+        width: 9px;
+        height: root.side-height;
+        mouse-cursor: ew-resize;
+        moved => {
+            if self.pressed {
+                root.left-resizing = true;
+                root.left-by-hover = false;
+                root.browser-width = max(260px, min(root.width * 0.9, root.left-width + self.mouse-x - self.pressed-x));
+            }
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.up && root.left-resizing {
+                root.left-resizing = false;
+                root.browser-resized(root.browser-width);
+            }
+        }
+    }
+
     right-strip := EdgeStrip {
         visible: root.right-pos == 0 || root.right-dragging;
         x: root.width - root.strip-width;

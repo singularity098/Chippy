@@ -525,6 +525,10 @@ impl App {
             });
             a.release_pointer();
         });
+        on!(app, ui, on_browser_resized, |a, w: f32| {
+            a.settings.browser_width = w;
+            a.mark_dirty();
+        });
         #[cfg(not(target_os = "android"))]
         on!(app, ui, on_start_resize, |a, dir: SharedString| {
             use slint::winit_030::winit::window::ResizeDirection as D;
@@ -782,6 +786,7 @@ impl App {
         ));
         ui.set_fullscreen(self.settings.fullscreen);
         ui.set_hover_opens(self.settings.hover_opens_browser);
+        ui.set_browser_width(self.settings.browser_width);
         ui.global::<Prefs>()
             .set_version(ss(env!("CARGO_PKG_VERSION")));
         ui.global::<Prefs>()

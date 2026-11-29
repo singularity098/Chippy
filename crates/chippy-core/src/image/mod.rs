@@ -3,8 +3,8 @@
 //! knows: ADX, XA, VAG, DSP, BRSTM, XWB...).
 //!
 //! Two kinds of image are opened:
-//! * disc images that are only files (ISO, PSP CSO, GameCube GCM/GCZ/CISO,
-//!   Xbox XISO), opened as folders;
+//! * disc images that are only files (ISO, PSP CSO, GameCube GCM/GCZ/CISO
+//!   and Dolphin's RVZ/WIA, Xbox XISO), opened as folders;
 //! * images that also hold tracks (CD images, whose audio tracks they list,
 //!   and DS cartridges, whose songs they list), where the files are in a
 //!   folder named [`FILES`] beside the tracks.
@@ -17,6 +17,7 @@ mod cso;
 mod gamecube;
 pub mod iso9660;
 pub mod nitro;
+mod rvz;
 mod xbox;
 
 use anyhow::{anyhow, bail, Result};
@@ -34,7 +35,7 @@ use blob::{BlobRef, FileBlob};
 pub const FILES: &str = "Files";
 
 /// Images opened as folders.
-pub const FOLDER_IMAGES: &[&str] = &["iso", "gcm", "gcz", "ciso", "cso", "xiso"];
+pub const FOLDER_IMAGES: &[&str] = &["iso", "gcm", "gcz", "ciso", "rvz", "wia", "cso", "xiso"];
 /// Images that list tracks, and their files in a [`FILES`] folder.
 pub const HOSTS: &[&str] = &["cue", "chd", "gdi", "ccd", "nds"];
 
@@ -192,6 +193,8 @@ fn unpack(file: BlobRef) -> Result<BlobRef> {
         gamecube::open_gcz(file)
     } else if gamecube::is_ciso(&*file) {
         gamecube::open_ciso(file)
+    } else if rvz::detect(&*file) {
+        rvz::open(file)
     } else {
         Ok(file)
     }

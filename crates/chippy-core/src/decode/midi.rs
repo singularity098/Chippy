@@ -356,8 +356,11 @@ fn send(s: &mut Synthesizer, e: &Ev) {
 }
 
 impl MidiDecoder {
-    pub fn open(loc: &Location, opts: &DecodeOptions) -> Result<Self> {
-        let song = parse(&loc.read()?)?;
+    /// Opens a MIDI file, or song `sub` of one of the formats
+    /// [`super::dosmidi`] turns into MIDI.
+    pub fn open(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<Self> {
+        let data = loc.read()?;
+        let song = parse(&super::dosmidi::to_smf(&data, sub.unwrap_or(0))?)?;
         Self::with_song(song, wait_for_font(), opts.sample_rate)
     }
 
@@ -593,11 +596,13 @@ impl Decoder for MidiDecoder {
     }
 }
 
-pub fn meta(loc: &Location) -> Result<TrackMeta> {
-    let song = parse(&loc.read()?)?;
+pub fn meta(loc: &Location, sub: Option<u32>) -> Result<TrackMeta> {
+    let data = loc.read()?;
+    let kind = super::dosmidi::kind(&data).map_or("MIDI", |k| k.name());
+    let song = parse(&super::dosmidi::to_smf(&data, sub.unwrap_or(0))?)?;
     let mut m = TrackMeta {
         length_ms: Some(((song.length + TAIL_S) * 1000.0) as u64),
-        format: "MIDI".into(),
+        format: kind.into(),
         channels: Some(2),
         copyright: song.copyright.clone(),
         comment: song.texts.join("\n"),
@@ -605,6 +610,29 @@ pub fn meta(loc: &Location) -> Result<TrackMeta> {
     };
     m.title = song.title;
     Ok(m)
+}
+
+/// The songs of a file: XMIDI files can hold several.
+pub fn track_list(loc: &Location) -> Result<Vec<super::SubTrack>> {
+    let data = loc.read()?;
+    let count = super::dosmidi::song_count(&data);
+    if count <= 1 {
+        return Ok(vec![super::SubTrack {
+            index: 0,
+            title: loc.name(),
+            length_ms: None,
+        }]);
+    }
+    Ok((0..count as u32)
+        .map(|i| super::SubTrack {
+            index: i,
+            title: format!("Song {}", i + 1),
+            length_ms: super::dosmidi::to_smf(&data, i)
+                .ok()
+                .and_then(|smf| parse(&smf).ok())
+                .map(|s| ((s.length + TAIL_S) * 1000.0) as u64),
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -657,7 +685,7 @@ mod tests {
         let p = dir.path().join("t.mid");
         std::fs::write(&p, tiny_midi()).unwrap();
         set_soundfont(Some(load_soundfont(sf).unwrap()));
-        let mut d = MidiDecoder::open(&Location::Fs(p), &DecodeOptions::default()).unwrap();
+        let mut d = MidiDecoder::open(&Location::Fs(p), None, &DecodeOptions::default()).unwrap();
         let energy = |b: &[f32]| b.iter().map(|s| s * s).sum::<f32>();
         let mut buf = vec![0f32; 4800];
         // Channel 1 muted from the start: nothing.
@@ -697,7 +725,7 @@ mod tests {
         std::fs::write(&p, tiny_midi()).unwrap();
         set_soundfont(Some(load_soundfont(sf).unwrap()));
         let loc = Location::Fs(p);
-        let mut d = MidiDecoder::open(&loc, &DecodeOptions::default()).unwrap();
+        let mut d = MidiDecoder::open(&loc, None, &DecodeOptions::default()).unwrap();
         assert_eq!(d.duration_ms(), Some(2500));
         let mut buf = vec![0f32; 4800];
         let energy = |b: &[f32]| b.iter().map(|s| s * s).sum::<f32>();

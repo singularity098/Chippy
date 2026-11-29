@@ -1,7 +1,9 @@
 //! Decoding any supported track to interleaved stereo `f32` PCM.
 
+pub mod adlib;
 pub mod ao;
 pub mod disc;
+pub mod dosmidi;
 pub mod gbarom;
 pub mod gme;
 pub mod gsf;
@@ -144,17 +146,52 @@ impl<T: Clone> FileCache<T> {
     }
 }
 
+fn ffmpeg_first(loc: &Location) -> bool {
+    crate::formats::FFMPEG_FIRST.contains(&loc.extension().as_str())
+}
+
+/// The decoder for a file: its extension's, unless the file's first bytes
+/// say an extension shared by two formats means the other one (AdLib
+/// MUS and IMF files, and VGMs of the AdLib's chips, go to AdPlug).
 fn codec_of(loc: &Location) -> Option<Codec> {
-    match kind_of(&loc.name()) {
-        FileKind::Audio(c) => Some(c),
-        _ => None,
-    }
+    let codec = match kind_of(&loc.name()) {
+        FileKind::Audio(c) => c,
+        _ => return None,
+    };
+    let ext = loc.extension();
+    let data = || loc.read().ok();
+    let adlib = match (codec, ext.as_str()) {
+        (Codec::Gme, "vgm" | "vgz") => data().is_some_and(|d| adlib::is_opl_vgm(&d)),
+        // DMX MUS starts "MUS\x1a"; AdLib's MUS doesn't.
+        (Codec::Midi, "mus") => data().is_some_and(|d| dosmidi::kind(&d).is_none()),
+        // Imago Orpheus modules say "IM10" at 0x3c; id's IMF has no header.
+        (Codec::Module, "imf") => data().is_some_and(|d| d.get(0x3c..0x40) != Some(b"IM10")),
+        (Codec::Module, "s3m") => data().is_some_and(|d| adlib::is_adlib_s3m(&d)),
+        _ => false,
+    };
+    Some(if adlib { Codec::Adlib } else { codec })
 }
 
 /// Opens a track with the decoder its extension calls for; common formats
 /// that Symphonia refuses get a second try with vgmstream, and the other way
 /// round.
 pub fn open_decoder(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> {
+    let opened = open_primary(t, opts);
+    match opened {
+        Err(e) if adlib_too(&t.loc) => adlib::open(&t.loc, t.sub, opts)
+            .map(|d| Box::new(d) as Box<dyn Decoder>)
+            .map_err(|_| e),
+        other => other,
+    }
+}
+
+/// Whether AdPlug gets a file its own decoder can't read.
+fn adlib_too(loc: &Location) -> bool {
+    crate::formats::ADLIB_TOO.contains(&loc.extension().as_str())
+        && codec_of(loc) != Some(Codec::Adlib)
+}
+
+fn open_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> {
     match codec_of(&t.loc) {
         Some(Codec::Gme) => Ok(Box::new(gme::GmeDecoder::open(
             &t.loc,
@@ -162,7 +199,7 @@ pub fn open_decoder(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decode
             opts,
         )?)),
         Some(Codec::Usf) => Ok(Box::new(usf::UsfDecoder::open(&t.loc, opts)?)),
-        Some(Codec::Midi) => Ok(Box::new(midi::MidiDecoder::open(&t.loc, opts)?)),
+        Some(Codec::Midi) => Ok(Box::new(midi::MidiDecoder::open(&t.loc, t.sub, opts)?)),
         Some(Codec::Tab) => Ok(Box::new(tabfile::open(&t.loc, opts)?)),
         Some(Codec::Ao) => Ok(Box::new(ao::open(&t.loc, opts)?)),
         Some(Codec::Sid) => Ok(Box::new(sid::open(&t.loc, t.sub, opts)?)),
@@ -174,6 +211,21 @@ pub fn open_decoder(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decode
         Some(Codec::Disc) => Ok(Box::new(disc::open(&t.loc, t.sub)?)),
         Some(Codec::GbaRom) => Ok(Box::new(gbarom::open(&t.loc, t.sub, opts)?)),
         Some(Codec::Sdat) => Ok(Box::new(sdat::open(&t.loc, t.sub, opts)?)),
+        // Extensions AdPlug shares (RAW, SNG...) get a second try.
+        Some(Codec::Adlib) => match adlib::open(&t.loc, t.sub, opts) {
+            Ok(d) => Ok(Box::new(d)),
+            Err(e) => vgm::VgmDecoder::open(&t.loc, t.sub, opts)
+                .map(|d| Box::new(d) as Box<dyn Decoder>)
+                .map_err(|_| e),
+        },
+        Some(Codec::Common) if ffmpeg_first(&t.loc) => {
+            match vgm::VgmDecoder::open(&t.loc, t.sub, opts) {
+                Ok(d) => Ok(Box::new(d)),
+                Err(e) => sym::SymDecoder::open(&t.loc)
+                    .map(|d| Box::new(d) as Box<dyn Decoder>)
+                    .map_err(|_| e),
+            }
+        }
         Some(Codec::Common) => match sym::SymDecoder::open(&t.loc) {
             Ok(d) => Ok(Box::new(d)),
             Err(e) => vgm::VgmDecoder::open(&t.loc, t.sub, opts)
@@ -198,8 +250,12 @@ pub fn track_list(loc: &Location, opts: &DecodeOptions) -> Result<Vec<SubTrack>>
         Some(Codec::Sgc) => sgc::track_list(loc, opts),
         Some(Codec::Wsr) => wsr::track_list(loc, opts),
         Some(Codec::Disc) => disc::track_list(loc),
+        Some(Codec::Midi) => midi::track_list(loc),
         Some(Codec::GbaRom) => gbarom::track_list(loc, opts),
         Some(Codec::Sdat) => sdat::track_list(loc, opts),
+        Some(Codec::Adlib) => {
+            adlib::track_list(loc, opts).or_else(|e| vgm::track_list(loc, opts).map_err(|_| e))
+        }
         _ => Ok(vec![SubTrack {
             index: 0,
             title: loc.name(),
@@ -210,10 +266,17 @@ pub fn track_list(loc: &Location, opts: &DecodeOptions) -> Result<Vec<SubTrack>>
 
 /// Reads a track's tags and properties with the decoder's own knowledge.
 pub fn read_meta(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
+    match meta_primary(t, opts) {
+        Err(e) if adlib_too(&t.loc) => adlib::meta(&t.loc, t.sub, opts).map_err(|_| e),
+        other => other,
+    }
+}
+
+fn meta_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
     match codec_of(&t.loc) {
         Some(Codec::Gme) => gme::meta(&t.loc, t.sub.unwrap_or(0), opts),
         Some(Codec::Usf) => usf::meta(&t.loc, opts),
-        Some(Codec::Midi) => midi::meta(&t.loc),
+        Some(Codec::Midi) => midi::meta(&t.loc, t.sub),
         Some(Codec::Tab) => tabfile::meta(&t.loc),
         Some(Codec::Ao) => ao::meta(&t.loc, opts),
         Some(Codec::Sid) => sid::meta(&t.loc, t.sub, opts),
@@ -225,6 +288,8 @@ pub fn read_meta(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
         Some(Codec::Disc) => disc::meta(&t.loc, t.sub),
         Some(Codec::GbaRom) => gbarom::meta(&t.loc, t.sub, opts),
         Some(Codec::Sdat) => sdat::meta(&t.loc, t.sub, opts),
+        Some(Codec::Adlib) => adlib::meta(&t.loc, t.sub, opts)
+            .or_else(|e| vgm::meta(&t.loc, t.sub, opts).map_err(|_| e)),
         Some(Codec::Common) => sym::meta(&t.loc).or_else(|_| vgm::meta(&t.loc, t.sub, opts)),
         Some(Codec::Vgmstream) | None => vgm::meta(&t.loc, t.sub, opts),
     }

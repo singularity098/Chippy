@@ -41,6 +41,8 @@ pub enum Codec {
     GbaRom,
     /// Nintendo DS sound archives (SDAT), alone or in a DS cartridge.
     Sdat,
+    /// AdLib (OPL2/OPL3) music through AdPlug.
+    Adlib,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +73,17 @@ pub const USF: &[&str] = &["usf", "miniusf"];
 pub const COMMON: &[&str] = &[
     "mp3", "mp2", "mp1", "flac", "wav", "wave", "ogg", "oga", "m4a", "m4b", "mp4", "aac", "alac",
     "aif", "aiff", "aifc", "caf", "mka", "webm", "opus", "wma", "ac3",
+    // Through vgmstream's FFmpeg: Monkey's Audio, WavPack, TTA, TAK,
+    // Musepack, Shorten, RealAudio, Sun/NeXT audio, Wave64, DSDIFF, DTS,
+    // Windows Media (ASF), Creative Voice (VOC, DOS Sound Blaster).
+    "ape", "wv", "tta", "tak", "mpc", "mp+", "mpp", "shn", "ra", "rm", "au", "w64", "dff", "dts",
+    "asf", "voc",
+];
+/// Common formats Symphonia cannot decode: straight to vgmstream's FFmpeg
+/// (Symphonia's probe can take some of them for MP3).
+pub const FFMPEG_FIRST: &[&str] = &[
+    "wma", "ac3", "ape", "wv", "tta", "tak", "mpc", "mp+", "mpp", "shn", "ra", "rm", "au", "w64",
+    "dff", "dts", "asf", "voc",
 ];
 pub const AO: &[&str] = &[
     "psf", "minipsf", "psf1", "minipsf1", "psf2", "minipsf2", "ssf", "minissf", "dsf", "minidsf",
@@ -88,11 +101,30 @@ pub const MODULES: &[&str] = &[
     "far", "ult", "ptm", "dbm", "amf", "mdl", "digi", "psm", "j2b", "gdm", "imf", "dsm", "stx",
     "liq", "masi", "mgt", "rtm", "emod", "fnk", "ims", "xmf", "umx", "abk", "coco",
 ];
-pub const MIDI: &[&str] = &["mid", "midi", "kar", "rmi", "smf"];
+/// Standard MIDI files, and the DOS and Windows formats that are MIDI in
+/// other clothes ([`crate::decode::dosmidi`]): DMX MUS (Doom...), Miles
+/// XMIDI, HMI's HMP and HMI, and Windows' MIDS streams.
+pub const MIDI: &[&str] = &[
+    "mid", "midi", "kar", "rmi", "smf", "mus", "xmi", "xmid", "hmp", "hmi", "mids",
+];
 /// Tab files: Guitar Pro 3 to 5 and 7 to 8, MusicXML.
 pub const TAB: &[&str] = tablature::song::EXTENSIONS;
 /// CD images and their sheets.
 pub const DISC: &[&str] = crate::decode::disc::EXTENSIONS;
+/// AdLib music, through AdPlug ([`crate::decode::adlib`]). IMF (taken by
+/// tracker modules first) and MUS (DMX MUS first) come here when those
+/// can't read them, as do VGMs logging only the AdLib's chips.
+pub const ADLIB: &[&str] = &[
+    "dro", "wlf", "adlib", "rad", "hsc", "hsp", "a2m", "a2t", "amd", "xms", "bam", "cmf", "adl",
+    "d00", "dfm", "ksm", "mad", "mdy", "ims", "mdi", "sci", "laa", "mkj", "cff", "dmo", "dtm",
+    "mtk", "mtr", "rac", "raw", "sat", "sa2", "xad", "bmf", "lds", "plx", "rol", "xsm", "pis",
+    "msc", "rix", "mkf", "jbm", "got", "sop", "hsq", "sqx", "sdb", "agd", "ha2", "fmk", "sng",
+    "wm",
+];
+/// Extensions AdPlug shares with another decoder, which tries first: it
+/// gets them when that one can't read the file (AdLib IMS songs, S3Ms of
+/// AdLib instruments).
+pub const ADLIB_TOO: &[&str] = &["ims", "s3m", "imf", "mus"];
 pub const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "bmp", "webp"];
 
 /// Extensions vgmstream accepts that are better shown as something else, or
@@ -180,6 +212,9 @@ pub fn kind_of(name: &str) -> FileKind {
     if TAB.contains(&e) {
         return FileKind::Audio(Codec::Tab);
     }
+    if ADLIB.contains(&e) {
+        return FileKind::Audio(Codec::Adlib);
+    }
     if DISC.contains(&e) {
         return FileKind::Audio(Codec::Disc);
     }
@@ -211,6 +246,8 @@ pub fn may_hold_tracks(name: &str) -> bool {
     let ext = extension(name);
     match kind_of(name) {
         FileKind::Audio(Codec::Gme) => GME_MULTI.contains(&ext.as_str()),
+        // XMIDI files can hold several songs.
+        FileKind::Audio(Codec::Midi) => matches!(ext.as_str(), "xmi" | "xmid"),
         FileKind::Audio(
             Codec::Vgmstream
             | Codec::Sid
@@ -218,7 +255,8 @@ pub fn may_hold_tracks(name: &str) -> bool {
             | Codec::Wsr
             | Codec::Disc
             | Codec::GbaRom
-            | Codec::Sdat,
+            | Codec::Sdat
+            | Codec::Adlib,
         ) => true,
         _ => false,
     }

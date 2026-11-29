@@ -115,6 +115,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "adplug-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "aes"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1151,6 +1158,7 @@ dependencies = [
 name = "chippy-core"
 version = "0.1.0"
 dependencies = [
+ "adplug-sys",
  "aes",
  "anyhow",
  "aosdk-sys",
@@ -1193,9 +1201,9 @@ dependencies = [
  "chippy-core",
  "cpal",
  "crossbeam-channel",
- "flacenc",
  "image",
  "libc",
+ "libflac-sys",
  "lofty",
  "log",
  "mp3lame-encoder",
@@ -2137,14 +2145,11 @@ checksum = "74c892c2b5fa08f967e8b5ad29121570b4762202f2402033ce08479ec65eccd0"
 dependencies = [
  "built 0.7.7",
  "crc",
- "crossbeam-channel",
  "heapless",
- "log",
  "md-5",
  "num-traits",
  "rustversion",
  "seq-macro",
- "serde",
 ]
 
 [[package]]
@@ -2684,7 +2689,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad"
 dependencies = [
  "hash32",
- "serde",
  "stable_deref_trait",
 ]
 
@@ -3427,6 +3431,16 @@ name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "libflac-sys"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6fc5cbb957a914952ee9b8667e82b984c6dc280087df01497fc5b4776d303582"
+dependencies = [
+ "cmake",
+ "libc",
+]
 
 [[package]]
 name = "libfuzzer-sys"

@@ -16,3 +16,9 @@
 [submodule "third_party/libxmp"]
 	path = third_party/libxmp
 	url = https://github.com/libxmp/libxmp
+[submodule "third_party/adplug"]
+	path = third_party/adplug
+	url = https://github.com/adplug/adplug
+[submodule "third_party/libbinio"]
+	path = third_party/libbinio
+	url = https://github.com/adplug/libbinio

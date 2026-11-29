@@ -1,0 +1,11 @@
+[package]
+name = "adplug-sys"
+description = "AdLib (OPL2/OPL3) music through AdPlug and its Nuked OPL3 emulator, built from third_party/adplug and third_party/libbinio"
+version.workspace = true
+edition.workspace = true
+license = "LGPL-2.1-or-later"
+links = "adplug"
+build = "build.rs"
+
+[build-dependencies]
+cc = "1"

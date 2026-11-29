@@ -101,7 +101,8 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
             t
         }
         e if crate::formats::MIDI.contains(&e) => {
-            let mut t = smf::read(&loc.read()?)?;
+            let data = loc.read()?;
+            let mut t = smf::read(&crate::decode::dosmidi::to_smf(&data, track)?)?;
             if let Some(max) = max_ms {
                 t.cut(max as f64);
             }

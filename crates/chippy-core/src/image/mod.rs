@@ -3,8 +3,9 @@
 //! knows: ADX, XA, VAG, DSP, BRSTM, XWB...).
 //!
 //! Two kinds of image are opened:
-//! * disc images that are only files (ISO, PSP CSO, GameCube GCM/GCZ/CISO
-//!   and Dolphin's RVZ/WIA, Xbox XISO), opened as folders;
+//! * disc images that are only files (ISO, PSP CSO, GameCube and Wii
+//!   ISO/GCM, GCZ, CISO and Dolphin's RVZ/WIA, Xbox XISO), opened as
+//!   folders;
 //! * images that also hold tracks (CD images, whose audio tracks they list,
 //!   and DS cartridges, whose songs they list), where the files are in a
 //!   folder named [`FILES`] beside the tracks.
@@ -18,6 +19,7 @@ mod gamecube;
 pub mod iso9660;
 pub mod nitro;
 mod rvz;
+pub(crate) mod wii;
 mod xbox;
 
 use anyhow::{anyhow, bail, Result};
@@ -151,7 +153,8 @@ fn load(path: &Path) -> Result<Image> {
         load_host(path)?
     } else {
         let file: BlobRef = Arc::new(FileBlob::open(path)?);
-        load_volume(unpack(file)?)?
+        let (vol, parts) = unpack(file)?;
+        load_volume(vol, &parts)?
     };
     let prefix = if host {
         format!("{FILES}/")
@@ -185,28 +188,33 @@ fn load(path: &Path) -> Result<Image> {
     })
 }
 
-/// A compressed image's contents; other images as they are.
-fn unpack(file: BlobRef) -> Result<BlobRef> {
-    if cso::detect(&*file) {
-        cso::open(file)
+/// A compressed image's contents; other images as they are. (And Wii
+/// partitions' data that the image keeps decrypted, by where it starts.)
+fn unpack(file: BlobRef) -> Result<rvz::Opened> {
+    let vol = if cso::detect(&*file) {
+        cso::open(file)?
     } else if gamecube::is_gcz(&*file) {
-        gamecube::open_gcz(file)
+        gamecube::open_gcz(file)?
     } else if gamecube::is_ciso(&*file) {
-        gamecube::open_ciso(file)
+        gamecube::open_ciso(file)?
     } else if rvz::detect(&*file) {
-        rvz::open(file)
+        return rvz::open(file);
     } else {
-        Ok(file)
-    }
+        file
+    };
+    Ok((vol, Vec::new()))
 }
 
 type Listing = (Option<String>, Vec<FsFile>);
 
 /// The file system of a disc image that is only that (2048-byte sectors,
-/// or a raw CD image).
-fn load_volume(vol: BlobRef) -> Result<Listing> {
-    if gamecube::detect(&*vol)? {
-        return Ok((gamecube::title(&*vol), gamecube::read(&vol)?));
+/// or a raw CD image). `decrypted`: see [`wii::read`].
+fn load_volume(vol: BlobRef, decrypted: &[(u64, BlobRef)]) -> Result<Listing> {
+    if gamecube::detect(&*vol) {
+        return Ok((gamecube::title(&*vol), gamecube::read(&vol, 0)?));
+    }
+    if wii::detect(&*vol) {
+        return Ok((gamecube::title(&*vol), wii::read(&vol, decrypted)?));
     }
     if iso9660::detect(&*vol) {
         return Ok((None, iso9660::read(&vol, 0, None)?));
@@ -246,7 +254,7 @@ fn load_host(path: &Path) -> Result<Listing> {
         let (chd, is_cd) = cd::open_chd(&loc)?;
         if !is_cd {
             // A DVD (PlayStation 2, Xbox).
-            return load_volume(chd);
+            return load_volume(chd, &[]);
         }
     }
     for track in cd::data_tracks(&loc)? {

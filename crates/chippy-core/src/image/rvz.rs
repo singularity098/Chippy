@@ -1,10 +1,12 @@
-//! Dolphin's RVZ and WIA images (GameCube): the disc cut into chunks
-//! ("groups"), each compressed with zstd (RVZ's usual choice), bzip2,
-//! LZMA or LZMA2, or stored. RVZ also leaves out the junk data GameCube
+//! Dolphin's RVZ and WIA images (GameCube and Wii): the disc cut into
+//! chunks ("groups"), each compressed with zstd (RVZ's usual choice),
+//! bzip2, LZMA or LZMA2, or stored. RVZ also leaves out the junk data
 //! discs are padded with, keeping only the seed it is generated from.
 //!
-//! Wii images hold their partitions decrypted, out of the disc's layout;
-//! they aren't opened, like other Wii discs.
+//! A Wii image holds its partitions' data decrypted, without the hashes,
+//! apart from the rest of the disc; each group of it starts with lists
+//! of where the hashes differ from recomputed ones (skipped here: the
+//! data is all that's wanted).
 
 use anyhow::{bail, Context, Result};
 use std::io::Read;
@@ -18,6 +20,10 @@ const HEAD2: usize = 0xDC;
 const DISC_HEAD: usize = 0x80;
 /// Raw data starts at a multiple of this (a Wii disc's block).
 const BLOCK: u64 = 0x8000;
+/// The most hash exceptions a list holds in compressed data (Dolphin's
+/// limit), and the size of each.
+const MAX_EXCEPTIONS: usize = 52 * 64;
+const EXCEPTION: usize = 22;
 
 /// Whether the file is an RVZ or WIA image.
 pub fn detect(file: &dyn Blob) -> bool {
@@ -34,11 +40,12 @@ enum Codec {
     Zstd,
 }
 
-/// A stretch of the disc stored in consecutive groups.
+/// A stretch of the disc (or of a Wii partition's data) stored in
+/// consecutive groups.
 struct Raw {
-    /// Where its groups start on the disc (rounded down to [`BLOCK`]).
+    /// Where its groups start (rounded down to [`BLOCK`] on the disc).
     start: u64,
-    /// Where its data starts and ends on the disc.
+    /// Where its data starts and ends.
     from: u64,
     to: u64,
     first_group: usize,
@@ -67,18 +74,23 @@ struct Rvz {
     groups: Vec<Group>,
 }
 
-pub fn open(file: BlobRef) -> Result<BlobRef> {
+/// An opened image: the disc, and for a Wii disc its partitions' data
+/// (decrypted), by where that starts on the disc. (On the disc itself,
+/// the partitions' data reads as zeros.)
+pub type Opened = (BlobRef, Vec<(u64, BlobRef)>);
+
+pub fn open(file: BlobRef) -> Result<Opened> {
     let h = read_exact(&*file, 0, HEAD1 + HEAD2)?;
     let rvz = &h[..4] == b"RVZ\x01";
     let be64 = |o: usize| u64::from_be_bytes(h[o..o + 8].try_into().unwrap());
     let len = be64(0x24);
     let d = &h[HEAD1..];
     let d64 = |o: usize| u64::from_be_bytes(d[o..o + 8].try_into().unwrap());
-    match u32be(d, 0) {
-        1 => {}
-        2 => bail!("Wii discs are encrypted, so their files can't be read"),
-        _ => bail!("not a GameCube image"),
-    }
+    let wii = match u32be(d, 0) {
+        1 => false,
+        2 => true,
+        _ => bail!("not a GameCube or Wii image"),
+    };
     let codec = match u32be(d, 4) {
         0 => Codec::None,
         1 => Codec::Purge,
@@ -126,6 +138,36 @@ pub fn open(file: BlobRef) -> Result<BlobRef> {
             groups: u32be(e, 20) as usize,
         });
     }
+    // Wii partitions: their key, then two stretches of sectors.
+    let mut parts = Vec::new();
+    let (n_parts, entry) = (u32be(d, 0x90) as usize, u32be(d, 0x94) as usize);
+    if wii && n_parts > 0 {
+        if n_parts > 64 || entry < 0x30 {
+            bail!("damaged image tables");
+        }
+        let t = read_exact(&*img.file, d64(0x98), n_parts * entry)?;
+        for e in t.chunks_exact(entry) {
+            let first = u32be(e, 0x10) as u64;
+            let mut stretches = Vec::new();
+            for pd in e[0x10..0x30].chunks_exact(0x10) {
+                let n = u32be(pd, 4) as u64;
+                if n == 0 {
+                    continue;
+                }
+                let from = (u32be(pd, 0) as u64).saturating_sub(first) * DATA;
+                stretches.push(Raw {
+                    start: from,
+                    from,
+                    to: from + n * DATA,
+                    first_group: u32be(pd, 8) as usize,
+                    groups: u32be(pd, 12) as usize,
+                });
+            }
+            if !stretches.is_empty() {
+                parts.push((first * BLOCK, stretches));
+            }
+        }
+    }
     let size = if rvz { 12 } else { 8 };
     let t = img.table(d64(0xC8), u32be(d, 0xD0) as usize, n_groups * size)?;
     img.groups = t
@@ -140,8 +182,24 @@ pub fn open(file: BlobRef) -> Result<BlobRef> {
             }
         })
         .collect();
-    Ok(Arc::new(Blocked::new(img)))
+    let img = Arc::new(img);
+    let parts = parts
+        .into_iter()
+        .map(|(at, stretches)| {
+            let len = stretches.iter().map(|r| r.to).max().unwrap_or(0);
+            let p: BlobRef = Arc::new(Blocked::new(Part {
+                img: img.clone(),
+                stretches,
+                len,
+            }));
+            (at, p)
+        })
+        .collect();
+    Ok((Arc::new(Blocked::new(Disc(img))), parts))
 }
+
+/// A Wii partition's data, from its bytes on the disc (less the hashes).
+const DATA: u64 = 0x7C00;
 
 impl Rvz {
     /// A table, compressed as the groups are.
@@ -197,8 +255,9 @@ impl Rvz {
         Ok(out)
     }
 
-    /// Group `g`'s `size` bytes, which start `at` into its stretch.
-    fn group(&self, g: usize, size: usize, at: u64) -> Result<Vec<u8>> {
+    /// Group `g`'s `size` bytes, which start `at` into its stretch, after
+    /// `lists` lists of hash exceptions (in a Wii partition's data).
+    fn group(&self, g: usize, size: usize, at: u64, lists: usize) -> Result<Vec<u8>> {
         let gr = *self.groups.get(g).context("image group out of range")?;
         if gr.size == 0 {
             return Ok(vec![0; size]);
@@ -206,28 +265,39 @@ impl Rvz {
         let data = read_exact(&*self.file, gr.offset, gr.size)?;
         let codec = if gr.stored { Codec::None } else { self.codec };
         let want = if gr.packed != 0 { gr.packed } else { size };
-        let mut out = self.decompress(codec, &data, want)?;
+        let mut out = if lists == 0 {
+            self.decompress(codec, &data, want)?
+        } else if matches!(codec, Codec::None | Codec::Purge) {
+            // The lists come first, as they are, padded to 4 bytes.
+            let skip = skip_lists(&data, lists)?.next_multiple_of(4);
+            self.decompress(codec, data.get(skip..).context("damaged image data")?, want)?
+        } else {
+            // The lists are compressed with the data.
+            let most = lists * (2 + MAX_EXCEPTIONS * EXCEPTION);
+            let mut all = self.decompress(codec, &data, want + most)?;
+            let skip = skip_lists(&all, lists)?;
+            all.drain(..skip);
+            all
+        };
         if gr.packed != 0 {
             out = unpack(&out, size, at)?;
         }
         out.resize(size, 0);
         Ok(out)
     }
-}
 
-impl Blocks for Rvz {
-    fn block_size(&self) -> usize {
-        self.chunk
-    }
-    fn len(&self) -> u64 {
-        self.len
-    }
-    fn block(&self, i: u64) -> Result<Vec<u8>> {
-        let cs = self.chunk as u64;
-        let start = i * cs;
-        let end = (start + cs).min(self.len);
+    /// The bytes from `start` to `end` of what `stretches` (in groups of
+    /// `cs` bytes, each after `lists` lists of hash exceptions) hold.
+    fn read(
+        &self,
+        stretches: &[Raw],
+        cs: u64,
+        lists: usize,
+        start: u64,
+        end: u64,
+    ) -> Result<Vec<u8>> {
         let mut out = vec![0u8; end.saturating_sub(start) as usize];
-        for r in &self.raws {
+        for r in stretches {
             if r.to <= start || r.from >= end {
                 continue;
             }
@@ -237,7 +307,12 @@ impl Blocks for Rvz {
                 if gs >= end {
                     break;
                 }
-                let data = self.group(r.first_group + k as usize, (ge - gs) as usize, k * cs)?;
+                let data = self.group(
+                    r.first_group + k as usize,
+                    (ge - gs) as usize,
+                    k * cs,
+                    lists,
+                )?;
                 // Where the group, clipped to its stretch and this block, lands.
                 let (a, b) = (gs.max(r.from).max(start), ge.min(end));
                 if a < b {
@@ -246,12 +321,81 @@ impl Blocks for Rvz {
                 }
             }
         }
+        Ok(out)
+    }
+}
+
+/// The disc, less its Wii partitions' data.
+struct Disc(Arc<Rvz>);
+
+impl Blocks for Disc {
+    fn block_size(&self) -> usize {
+        self.0.chunk
+    }
+    fn len(&self) -> u64 {
+        self.0.len
+    }
+    fn block(&self, i: u64) -> Result<Vec<u8>> {
+        let img = &self.0;
+        let cs = img.chunk as u64;
+        let start = i * cs;
+        let mut out = img.read(&img.raws, cs, 0, start, (start + cs).min(img.len))?;
         if start < DISC_HEAD as u64 {
             let n = (DISC_HEAD - start as usize).min(out.len());
-            out[..n].copy_from_slice(&self.disc_head[start as usize..start as usize + n]);
+            out[..n].copy_from_slice(&img.disc_head[start as usize..start as usize + n]);
         }
         Ok(out)
     }
+}
+
+/// A Wii partition's data.
+struct Part {
+    img: Arc<Rvz>,
+    stretches: Vec<Raw>,
+    len: u64,
+}
+
+impl Part {
+    /// The data a group holds: a chunk of the disc, less the hashes.
+    fn chunk(&self) -> u64 {
+        self.img.chunk as u64 / BLOCK * DATA
+    }
+}
+
+impl Blocks for Part {
+    fn block_size(&self) -> usize {
+        self.chunk() as usize
+    }
+    fn len(&self) -> u64 {
+        self.len
+    }
+    fn block(&self, i: u64) -> Result<Vec<u8>> {
+        let cs = self.chunk();
+        // One list for each 2 MiB of the disc (or for a smaller chunk).
+        let lists = (self.img.chunk / 0x20_0000).max(1);
+        let start = i * cs;
+        self.img.read(
+            &self.stretches,
+            cs,
+            lists,
+            start,
+            (start + cs).min(self.len),
+        )
+    }
+}
+
+/// How many bytes `lists` lists of hash exceptions at the start of
+/// `data` take.
+fn skip_lists(data: &[u8], lists: usize) -> Result<usize> {
+    let mut p = 0;
+    for _ in 0..lists {
+        let n = data.get(p..p + 2).context("damaged image data")?;
+        p += 2 + u16::from_be_bytes([n[0], n[1]]) as usize * EXCEPTION;
+    }
+    if p > data.len() {
+        bail!("damaged image data");
+    }
+    Ok(p)
 }
 
 /// WIA's "purge": the stretches that aren't zeros, each with where it
@@ -467,7 +611,8 @@ mod tests {
     fn check(f: Vec<u8>, iso: &[u8]) {
         let file: BlobRef = Arc::new(Mem(Arc::new(f)));
         assert!(detect(&*file));
-        let b = open(file).unwrap();
+        let (b, parts) = open(file).unwrap();
+        assert!(parts.is_empty());
         assert_eq!(b.len(), iso.len() as u64);
         assert!(read_all(&*b).unwrap() == iso);
     }
@@ -523,6 +668,133 @@ mod tests {
             build(&iso, 0x8000, false, 1, &[], &purge, &|_, _| None),
             &iso,
         );
+    }
+
+    /// An RVZ of a Wii disc whose game partition holds `data`, in groups
+    /// of `chunk`, zstd-compressed or stored; each partition group starts
+    /// with its hash exception lists (the first holding one exception).
+    fn build_wii(data: &[u8], chunk: usize, zstd: bool) -> Vec<u8> {
+        use crate::image::wii::{build, CLUSTER_DATA};
+        let disc = build::disc(data, true);
+        let raw_end = build::PART + build::DATA_OFF;
+        let compress = |d: &[u8]| {
+            ruzstd::encoding::compress_to_vec(d, ruzstd::encoding::CompressionLevel::Fastest)
+        };
+        let mut body = Vec::new();
+        let base = HEAD1 + HEAD2;
+        let mut put = |b: &[u8]| {
+            while !(base + body.len()).is_multiple_of(4) {
+                body.push(0);
+            }
+            let at = (base + body.len()) as u64;
+            body.extend_from_slice(b);
+            at
+        };
+        let flag = if zstd { 0x8000_0000u32 } else { 0 };
+        let mut groups = Vec::new();
+        // The disc outside the partition's data.
+        for c in disc[..raw_end].chunks(chunk) {
+            let z = if zstd { compress(c) } else { c.to_vec() };
+            groups.push((put(&z), z.len() as u32 | flag));
+        }
+        let raw_groups = groups.len();
+        // The partition's data.
+        let lists = (chunk / 0x20_0000).max(1);
+        let mut part = data.to_vec();
+        part.resize(data.len().div_ceil(CLUSTER_DATA) * CLUSTER_DATA, 0);
+        for c in part.chunks(chunk / 0x8000 * CLUSTER_DATA) {
+            let mut g = 1u16.to_be_bytes().to_vec();
+            g.extend(0x123u16.to_be_bytes());
+            g.extend([0xAB; 20]);
+            for _ in 1..lists {
+                g.extend(0u16.to_be_bytes());
+            }
+            let z = if zstd {
+                g.extend(c);
+                compress(&g)
+            } else {
+                g.resize(g.len().next_multiple_of(4), 0);
+                g.extend(c);
+                g
+            };
+            groups.push((put(&z), z.len() as u32 | flag));
+        }
+        let mut raw = Vec::new();
+        raw.extend(0x80u64.to_be_bytes());
+        raw.extend((raw_end as u64 - 0x80).to_be_bytes());
+        raw.extend(0u32.to_be_bytes());
+        raw.extend((raw_groups as u32).to_be_bytes());
+        let raw = if zstd { compress(&raw) } else { raw };
+        let raw_at = put(&raw);
+        let mut gt = Vec::new();
+        for (at, size) in &groups {
+            gt.extend(((at >> 2) as u32).to_be_bytes());
+            gt.extend(size.to_be_bytes());
+            gt.extend(0u32.to_be_bytes());
+        }
+        let gt = if zstd { compress(&gt) } else { gt };
+        let gt_at = put(&gt);
+        let mut pe = build::TITLE_KEY.to_vec();
+        pe.extend(((raw_end / 0x8000) as u32).to_be_bytes());
+        pe.extend(((part.len() / CLUSTER_DATA) as u32).to_be_bytes());
+        pe.extend((raw_groups as u32).to_be_bytes());
+        pe.extend(((groups.len() - raw_groups) as u32).to_be_bytes());
+        pe.extend([0u8; 16]);
+        let pe_at = put(&pe);
+
+        let mut f = b"RVZ\x01".to_vec();
+        f.extend([0u8; 0x20]);
+        f.extend((disc.len() as u64).to_be_bytes());
+        f.extend([0u8; 0x1C]);
+        let mut d = Vec::new();
+        d.extend(2u32.to_be_bytes());
+        d.extend((if zstd { 5u32 } else { 0 }).to_be_bytes());
+        d.extend(0u32.to_be_bytes());
+        d.extend((chunk as u32).to_be_bytes());
+        d.extend(&disc[..0x80]);
+        d.extend(1u32.to_be_bytes());
+        d.extend(0x30u32.to_be_bytes());
+        d.extend(pe_at.to_be_bytes());
+        d.extend([0u8; 20]);
+        d.extend(1u32.to_be_bytes());
+        d.extend(raw_at.to_be_bytes());
+        d.extend((raw.len() as u32).to_be_bytes());
+        d.extend((groups.len() as u32).to_be_bytes());
+        d.extend(gt_at.to_be_bytes());
+        d.extend((gt.len() as u32).to_be_bytes());
+        d.push(0);
+        d.extend([0u8; 7]);
+        assert_eq!(d.len(), HEAD2);
+        f.extend(d);
+        f.extend(body);
+        f
+    }
+
+    #[test]
+    fn rvz_wii_partition_data() {
+        let data = crate::image::gamecube::build::disc(
+            &[
+                (
+                    "snd/bgm.brstm",
+                    &(0..90_000u32).map(|i| i as u8).collect::<Vec<_>>(),
+                ),
+                ("snd/se.brwsd", b"RWSD"),
+            ],
+            true,
+        );
+        for (chunk, zstd) in [(0x8000, true), (0x20000, false), (0x400000, true)] {
+            let f = build_wii(&data, chunk, zstd);
+            let file: BlobRef = Arc::new(Mem(Arc::new(f)));
+            let (vol, parts) = open(file).unwrap();
+            assert_eq!(parts.len(), 1);
+            assert_eq!(parts[0].0, 0x70000);
+            assert!(read_all(&*parts[0].1).unwrap()[..data.len()] == data[..]);
+            let (title, files) = crate::image::load_volume(vol, &parts).unwrap();
+            assert_eq!(title.as_deref(), Some("WIIG"));
+            let bgm = files.iter().find(|f| f.path == "snd/bgm.brstm").unwrap();
+            let bgm = read_all(&**bgm.blob.as_ref().unwrap()).unwrap();
+            assert!(bgm.iter().enumerate().all(|(i, &b)| b == i as u8));
+        }
     }
 
     #[test]

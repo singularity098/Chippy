@@ -33,7 +33,7 @@ files as if they were folders.
 | [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts |
 | The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...) |
 | [vgmstream](https://github.com/vgmstream/vgmstream) | Hundreds of game formats: ADX, HCA, BRSTM, BCSTM, XWB, FSB, AT3, DSP, GENH/TXTH... including multi-subsong files |
-| Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube GCM/ISO, GCZ, CISO and Dolphin's RVZ and WIA, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
+| Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube and Wii ISO, GCM, GCZ, CISO and Dolphin's RVZ and WIA, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
 | vgmstream's FFmpeg | Opus, WMA, AC-3 |
@@ -86,8 +86,9 @@ info, PSF tags, vgmstream stream names).
   2) and a DS cartridge list their files in a **Files** folder after their
   tracks. PlayStation XA audio is read as the raw sectors it needs, so it
   plays from BIN/CUE and CHD images (an ISO keeps only the sectors' data,
-  which isn't enough for XA). Wii (RVZ ones too), 3DS and Switch discs
-  are encrypted and aren't opened.
+  which isn't enough for XA). A Wii disc's files are those of its game
+  partition, decrypted as they are read (RVZ and WIA keep them decrypted
+  already). 3DS and Switch games are encrypted and aren't opened.
 * **CD images** (a game's CUE, CHD, GDI or CCD) open like folders listing
   their audio tracks, numbered as on the disc (the data track's files are
   in the Files folder after them), with the CUE's titles where it has them. The BINs, IMG and track

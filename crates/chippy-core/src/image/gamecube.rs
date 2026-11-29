@@ -1,7 +1,8 @@
 //! Nintendo GameCube discs: the plain image (ISO, GCM), and Dolphin's
 //! compressed GCZ and the block-skipping CISO. Their file system is one
 //! table (the FST) of folders and files with names in a string table.
-//! Wii discs are encrypted, so they aren't opened.
+//! Wii discs (see [`super::wii`]) keep the same file system in their game
+//! partition, with offsets divided by 4.
 
 use anyhow::{bail, Context, Result};
 use std::io::Read;
@@ -11,17 +12,10 @@ use super::blob::{read_exact, u32be, u32le, u64le, Blob, BlobRef, Blocked, Block
 use super::FsFile;
 
 const GC_MAGIC: u32 = 0xC233_9F3D;
-const WII_MAGIC: u32 = 0x5D1C_9EA3;
 
-/// Whether the disc is a GameCube disc; an error for a Wii disc.
-pub fn detect(vol: &dyn Blob) -> Result<bool> {
-    let Ok(h) = read_exact(vol, 0, 0x20) else {
-        return Ok(false);
-    };
-    if u32be(&h, 0x18) == WII_MAGIC {
-        bail!("Wii discs are encrypted, so their files can't be read");
-    }
-    Ok(u32be(&h, 0x1C) == GC_MAGIC)
+/// Whether the disc is a GameCube disc.
+pub fn detect(vol: &dyn Blob) -> bool {
+    read_exact(vol, 0, 0x20).is_ok_and(|h| u32be(&h, 0x1C) == GC_MAGIC)
 }
 
 /// The game's title in the disc header.
@@ -32,10 +26,14 @@ pub fn title(vol: &dyn Blob) -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
-/// The disc's files, from its FST.
-pub fn read(vol: &BlobRef) -> Result<Vec<FsFile>> {
+/// The disc's files, from its FST. `shift`: how far its offsets are
+/// shifted left (0 on a GameCube disc, 2 in a Wii partition).
+pub fn read(vol: &BlobRef, shift: u32) -> Result<Vec<FsFile>> {
     let h = read_exact(&**vol, 0x420, 12)?;
-    let (fst, size) = (u32be(&h, 4) as u64, u32be(&h, 8) as usize);
+    let (fst, size) = (
+        (u32be(&h, 4) as u64) << shift,
+        (u32be(&h, 8) as usize) << shift,
+    );
     if !(12..=64 << 20).contains(&size) {
         bail!("the disc's file table is damaged");
     }
@@ -71,7 +69,7 @@ pub fn read(vol: &BlobRef) -> Result<Vec<FsFile>> {
             let end = (u32be(e, 8) as usize).min(count);
             stack.push((end, path));
         } else {
-            let (off, len) = (u32be(e, 4) as u64, u32be(e, 8) as u64);
+            let (off, len) = ((u32be(e, 4) as u64) << shift, u32be(e, 8) as u64);
             if off + len <= vol.len() {
                 out.push(FsFile::file(
                     &path,
@@ -225,6 +223,13 @@ impl Blocks for Ciso {
 pub(crate) mod build {
     /// A GameCube disc with these files (path, data).
     pub fn image(files: &[(&str, &[u8])]) -> Vec<u8> {
+        disc(files, false)
+    }
+
+    /// A GameCube disc, or a Wii game partition's data (offsets divided
+    /// by 4), with these files.
+    pub fn disc(files: &[(&str, &[u8])], wii: bool) -> Vec<u8> {
+        let shift = if wii { 2 } else { 0 };
         use std::collections::BTreeSet;
         // Entries in order: a folder before what's in it.
         let mut dirs = BTreeSet::new();
@@ -251,7 +256,11 @@ pub(crate) mod build {
         let fst = 0x2440usize;
         let mut data_at = 0x10000usize;
         let mut img = vec![0u8; 0x10000];
-        img[0x1C..0x20].copy_from_slice(&super::GC_MAGIC.to_be_bytes());
+        if wii {
+            img[0x18..0x1C].copy_from_slice(&crate::image::wii::MAGIC.to_be_bytes());
+        } else {
+            img[0x1C..0x20].copy_from_slice(&super::GC_MAGIC.to_be_bytes());
+        }
         img[0x20..0x24].copy_from_slice(b"GAME");
         for (k, (path, file)) in all.iter().enumerate() {
             let e = &mut entries[(k + 1) * 12..(k + 2) * 12];
@@ -275,7 +284,7 @@ pub(crate) mod build {
                 }
                 Some(i) => {
                     let d = files[*i].1;
-                    e[4..8].copy_from_slice(&(data_at as u32).to_be_bytes());
+                    e[4..8].copy_from_slice(&((data_at >> shift) as u32).to_be_bytes());
                     e[8..12].copy_from_slice(&(d.len() as u32).to_be_bytes());
                     img.resize(data_at, 0);
                     img.extend_from_slice(d);
@@ -285,8 +294,9 @@ pub(crate) mod build {
         }
         let mut table = entries;
         table.extend(strings);
-        img[0x424..0x428].copy_from_slice(&(fst as u32).to_be_bytes());
-        img[0x428..0x42C].copy_from_slice(&(table.len() as u32).to_be_bytes());
+        table.resize(table.len().div_ceil(4) * 4, 0);
+        img[0x424..0x428].copy_from_slice(&((fst >> shift) as u32).to_be_bytes());
+        img[0x428..0x42C].copy_from_slice(&((table.len() >> shift) as u32).to_be_bytes());
         img[fst..fst + table.len()].copy_from_slice(&table);
         img
     }
@@ -305,9 +315,9 @@ mod tests {
             ("opening.bnr", b"BNR"),
         ]);
         let vol: BlobRef = Arc::new(Mem(Arc::new(img)));
-        assert!(detect(&*vol).unwrap());
+        assert!(detect(&*vol));
         assert_eq!(title(&*vol).as_deref(), Some("GAME"));
-        let files = read(&vol).unwrap();
+        let files = read(&vol, 0).unwrap();
         let names: Vec<_> = files.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(
             names,

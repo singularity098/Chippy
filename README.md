@@ -22,7 +22,6 @@ files as if they were folders.
 | [lazyusf2](https://github.com/derselbst/lazyusf2) | USF and miniUSF (Nintendo 64), with `_lib` chains |
 | [vgmstream](https://github.com/vgmstream/vgmstream) | Hundreds of game formats: ADX, HCA, BRSTM, BCSTM, XWB, FSB, AT3, DSP, GENH/TXTH... including multi-subsong files, with MP3, Vorbis, Opus, ATRAC3, XMA and WMA streams inside them (through mpg123, libvorbis and FFmpeg) |
 | [Audio Overload SDK](https://github.com/DeaDBeeF-Player/deadbeef/tree/master/plugins/psf) | PSF/miniPSF (PlayStation), PSF2/miniPSF2 (PlayStation 2), SSF/miniSSF (Saturn), DSF/miniDSF (Dreamcast), QSF/miniQSF (Capcom QSound), SPU. No console BIOS needed |
-| [lazyusf2](https://github.com/derselbst/lazyusf2) | USF and miniUSF (Nintendo 64) |
 | [mGBA](https://mgba.io) (GBA core) | GSF and miniGSF (Game Boy Advance); and GBA ROMs (`.gba`): the songs of games using Nintendo's m4a (Sappy) sound engine, as most do, played by the game's own engine |
 | vio2sf (DeSmuME) | 2SF and mini2SF (Nintendo DS) |
 | Chippy's own DS sound player (after [SSEQ Player](https://github.com/CyberBotX/in_xsf) and FeOS Sound System) | DS sound archives (SDAT) and DS ROMs (`.nds`): their sequences, named as the game names them |
@@ -30,13 +29,13 @@ files as if they were folders.
 | [libsidplayfp](https://github.com/libsidplayfp/libsidplayfp) with reSIDfp | SID (PSID/RSID, Commodore 64), all subtunes; HVSC's `Songlengths.md5` gives lengths when found above the tune |
 | Chippy's own Z80 + SN76489 | SGC (Sega Master System / Game Gear; not the FM unit or ColecoVision) |
 | [libxmp](https://github.com/libxmp/libxmp) | Tracker modules: MOD, XM, S3M, IT, MED, MTM, 669, OKT, STM, FAR, ULT, PTM, DBM, AMF, MDL, PSM, GDM, IMF, UMX... |
-| [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts |
+| [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts; and the DOS and Windows formats that are MIDI underneath, turned into MIDI by Chippy: DMX MUS (Doom, Heretic, Hexen, Raptor...), Miles XMIDI (XMI, every song in the file), HMI's HMP and HMI (Descent...), Windows MIDS streams |
+| [AdPlug](https://github.com/adplug/adplug) with [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) | AdLib and Sound Blaster FM music (OPL2/OPL3): DOSBox captures (DRO), id Software's IMF and WLF, RAD, HSC, A2M, D00, AMD, SA2, DTM, CFF and the other AdLib trackers, Creative's CMF, AdLib Visual Composer (ROL, MUS, IMS, with their banks), Sierra (SCI), LucasArts (LAA), Westwood (ADL), Raw captures (RAW), KSM, LDS, BAM, XSM, GOT, HERAD, VGMs of the AdLib's chips, S3Ms of AdLib instruments... Songs that loop play *Loops* times and fade; files of several songs (Westwood's) list them, leaving out the empty ones |
 | The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...) |
-| [vgmstream](https://github.com/vgmstream/vgmstream) | Hundreds of game formats: ADX, HCA, BRSTM, BCSTM, XWB, FSB, AT3, DSP, GENH/TXTH... including multi-subsong files |
 | Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube and Wii ISO, GCM, GCZ, CISO and Dolphin's RVZ and WIA, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
-| vgmstream's FFmpeg | Opus, WMA, AC-3 |
+| vgmstream's FFmpeg | Opus, WMA (and ASF), AC-3, DTS, Monkey's Audio (APE), WavPack (WV), TTA, TAK, Musepack (MPC), Shorten (SHN), RealAudio (RA, RM), Sun/NeXT AU, Wave64, DSDIFF, Creative Voice (VOC) |
 
 All the PSF-family formats follow `_lib` chains to their libraries, beside
 the file or inside the same archive.
@@ -48,7 +47,8 @@ info, PSF tags, vgmstream stream names).
 ## Using it
 
 * **File browser (left edge).** Rest the mouse on the left edge, swipe in,
-  tap the edge, press `B`, or click the ☰ button. It has back, forward, up,
+  tap the edge, press `B`, or click the ☰ button. Drag its right edge to
+  make it wider or narrower; it keeps that width. It has back, forward, up,
   refresh and home (your music folder), a path bar whose levels you click to
   jump to (the home folder shows as `~`; click beside them to type a path),
   a filter box
@@ -107,7 +107,10 @@ info, PSF tags, vgmstream stream names).
   all*) and *Export…*.
 * **Export** the playlist (or one track) to WAV, FLAC, MP3 or Opus: the
   button above the playlist. One tagged file per track; looping chiptunes
-  end as they play, at their length with the fade. Or to **MusicXML** or
+  end as they play, at their length with the fade. Several tracks are
+  exported at once (one per processor core, but one). FLAC is written by
+  libFLAC, the reference encoder, with the audio's MD5 and a seek table;
+  MP3 by LAME (with its header, for exact lengths and gapless play). Or to **MusicXML** or
   **Guitar Pro 5**: the pitched parts as tab in bars (as the guitar tab
   shows them; the track open in it, with its changes). Or to **MIDI**: the
   notes, worked out from what a tune does to its sound chips (NES, with its
@@ -229,10 +232,11 @@ info, PSF tags, vgmstream stream names).
   `%APPDATA%\chippy\config\settings.json`, or the `chippy-settings` folder
   beside `chippy.exe` in the portable zip). Each start begins in the music folder
   with an empty playlist.
-* **MIDI**: plays at once through a small built-in SoundFont (made in
-  code: plucked strings, sustained tones and a drum kit); choose a folder of
-  SF2 SoundFonts in Settings for better instruments. The built-in one stays
-  in the list beside them. The SoundFont in
+* **MIDI**: plays at once through the built-in SoundFont,
+  [GeneralUser GS](https://www.schristiancollins.com/generaluser) by
+  S. Christian Collins (General MIDI and Roland GS; its licence is in
+  `assets/soundfont`); choose a folder of SF2 SoundFonts in Settings for
+  others. The built-in one stays in the list beside them. The SoundFont in
   use can change while a song plays (the list in Settings, the arrows beside
   the title in the bottom bar, or `[` and `]`); the song crossfades to it.
 * **Media keys** and the desktop's player controls work (MPRIS on Linux,

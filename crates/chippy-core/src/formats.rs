@@ -47,6 +47,8 @@ pub enum ArchiveKind {
     TarGz,
     /// RAR (and RSN: SNES music packed in RAR).
     Rar,
+    /// A game disc's files (ISO, CSO, GCM...).
+    Image,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,6 +127,9 @@ pub fn kind_of(name: &str) -> FileKind {
         "tar" => return FileKind::Archive(ArchiveKind::Tar),
         "tgz" | "tar.gz" => return FileKind::Archive(ArchiveKind::TarGz),
         "rar" | "rsn" => return FileKind::Archive(ArchiveKind::Rar),
+        _ if crate::image::FOLDER_IMAGES.contains(&e) => {
+            return FileKind::Archive(ArchiveKind::Image)
+        }
         _ => {}
     }
     if GME_MULTI.contains(&e) || GME_SINGLE.contains(&e) {
@@ -229,6 +234,8 @@ mod tests {
         assert_eq!(kind_of("a.opus"), FileKind::Audio(Codec::Common));
         assert_eq!(kind_of("x.tar.gz"), FileKind::Archive(ArchiveKind::TarGz));
         assert_eq!(kind_of("cover.JPG"), FileKind::Image);
+        assert_eq!(kind_of("game.iso"), FileKind::Archive(ArchiveKind::Image));
+        assert_eq!(kind_of("game.cso"), FileKind::Archive(ArchiveKind::Image));
         assert_eq!(kind_of("song.adx"), FileKind::Audio(Codec::Vgmstream));
         assert_eq!(kind_of("riff.gp5"), FileKind::Audio(Codec::Tab));
         assert_eq!(kind_of("riff.GP"), FileKind::Audio(Codec::Tab));

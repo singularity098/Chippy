@@ -15,6 +15,7 @@ use std::sync::Arc;
 use crate::archive;
 use crate::decode::{self, DecodeOptions};
 use crate::formats::{self, FileKind};
+use crate::image;
 
 /// Where a file's bytes live.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -195,6 +196,10 @@ impl Node {
             Node::ArchiveDir { archive, dir } if dir.is_empty() => {
                 archive.parent().map(|p| Node::Dir(p.to_path_buf()))
             }
+            // Up from a CD image's or cartridge's files: its tracks.
+            Node::ArchiveDir { archive, dir } if dir == image::FILES && image::is_host(archive) => {
+                Some(Node::Tracks(Location::Fs(archive.clone())))
+            }
             Node::ArchiveDir { archive, dir } => Some(Node::ArchiveDir {
                 archive: archive.clone(),
                 dir: archive::parent_of(dir).to_string(),
@@ -267,7 +272,10 @@ pub fn resolve(vpath: &Path) -> Result<Node> {
     }
     rest.reverse();
     let inner = rest.join("/");
-    if archive::archive_kind(&prefix).is_some() {
+    // A CD image's or cartridge's files, in the folder beside its tracks.
+    let in_files = image::is_host(&prefix)
+        && (inner == image::FILES || inner.starts_with(&format!("{}/", image::FILES)));
+    if archive::archive_kind(&prefix).is_some() || in_files {
         if inner.is_empty() {
             return Ok(Node::ArchiveDir {
                 archive: prefix,
@@ -455,9 +463,27 @@ fn promote_m3us(entries: &mut [Entry]) {
 }
 
 fn list_tracks(loc: &Location, opts: &DecodeOptions) -> Result<Vec<Entry>> {
-    let tracks = decode::track_list(loc, opts)?;
+    // A CD image's or cartridge's files, in a folder after its tracks.
+    let files = match loc {
+        Location::Fs(p) if image::is_host(p) && image::has_files(p) => Some(Entry {
+            name: image::FILES.to_string(),
+            kind: EntryKind::Dir,
+            vpath: p.join(image::FILES),
+            size: 0,
+            track: None,
+            length_ms: None,
+            may_hold_tracks: false,
+        }),
+        _ => None,
+    };
+    let tracks = match decode::track_list(loc, opts) {
+        Ok(t) => t,
+        // A data disc, or a cartridge whose songs can't be read: its files.
+        Err(_) if files.is_some() => Vec::new(),
+        Err(e) => return Err(e),
+    };
     let width = tracks.len().to_string().len().max(2);
-    Ok(tracks
+    let mut out: Vec<Entry> = tracks
         .into_iter()
         .map(|t| Entry {
             name: if t.title.is_empty() {
@@ -475,7 +501,9 @@ fn list_tracks(loc: &Location, opts: &DecodeOptions) -> Result<Vec<Entry>> {
             length_ms: t.length_ms,
             may_hold_tracks: false,
         })
-        .collect())
+        .collect();
+    out.extend(files);
+    Ok(out)
 }
 
 /// Compares names the way people count: digit runs by value, the rest
@@ -636,6 +664,79 @@ mod tests {
             true
         });
         assert_eq!(n, 1);
+    }
+
+    /// A PlayStation VAG: a header, then PS-ADPCM frames (here a tone).
+    fn vag(frames: usize) -> Vec<u8> {
+        let mut v = b"VAGp".to_vec();
+        v.extend(0x20u32.to_be_bytes());
+        v.extend(0u32.to_be_bytes());
+        v.extend(((frames * 16) as u32).to_be_bytes());
+        v.extend(22_050u32.to_be_bytes());
+        v.resize(0x20, 0);
+        v.extend(b"song");
+        v.resize(0x30, 0);
+        for i in 0..frames {
+            // Shift 0, no filter; nibbles alternating up and down.
+            v.push(0);
+            v.push(if i + 1 == frames { 1 } else { 0 });
+            v.extend([0x77u8; 7]);
+            v.extend([0x99u8; 7]);
+        }
+        v
+    }
+
+    #[test]
+    fn disc_images_open_as_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        let iso = crate::image::iso9660::build::image(&[("SOUND/BGM.VAG", &vag(400), 0)]);
+        std::fs::write(d.join("game.iso"), &iso).unwrap();
+        let opts = DecodeOptions::default();
+        let top = list(&Node::Dir(d.into()), false, &opts).unwrap();
+        assert_eq!(top[0].kind, EntryKind::Archive);
+        let node = resolve(&d.join("game.iso/SOUND")).unwrap();
+        let songs = list(&node, false, &opts).unwrap();
+        assert_eq!(songs.len(), 1);
+        assert_eq!(songs[0].kind, EntryKind::Audio);
+        let t = songs[0].track.clone().unwrap();
+        let mut dec = decode::open_decoder(&t, &opts).unwrap();
+        let mut buf = vec![0f32; 2000];
+        assert!(dec.read(&mut buf).unwrap() > 0);
+        assert!(buf.iter().any(|&s| s != 0.0));
+
+        // A CUE's data track: its files in a folder after its tracks.
+        let mut bin = iso.clone();
+        bin.extend(vec![0u8; 2352 * 2]);
+        std::fs::write(d.join("cd.bin"), &bin).unwrap();
+        std::fs::write(
+            d.join("cd.cue"),
+            format!(
+                "FILE \"cd.bin\" BINARY\n TRACK 01 MODE1/2048\n  INDEX 01 00:00:00\n\
+                 TRACK 02 AUDIO\n  INDEX 01 00:{:02}:{:02}\n",
+                iso.len() / 2048 / 75,
+                iso.len() / 2048 % 75
+            ),
+        )
+        .unwrap();
+        let cue = d.join("cd.cue");
+        let tracks = list(&Node::Tracks(Location::Fs(cue.clone())), false, &opts).unwrap();
+        let names: Vec<_> = tracks.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["02", "Files"]);
+        let files = resolve(&tracks[1].vpath).unwrap();
+        assert_eq!(
+            files,
+            Node::ArchiveDir {
+                archive: cue.clone(),
+                dir: "Files".into()
+            }
+        );
+        assert_eq!(
+            files.parent(),
+            Some(Node::Tracks(Location::Fs(cue.clone())))
+        );
+        let inner = list(&resolve(&cue.join("Files/SOUND")).unwrap(), false, &opts).unwrap();
+        assert_eq!(inner[0].name, "BGM.VAG");
     }
 
     #[test]

@@ -24,7 +24,7 @@ const SECTOR_FRAMES: u64 = SECTOR / 4;
 const SECTORS_PER_SECOND: u64 = 75;
 const RATE: u32 = 44_100;
 /// A CHD stores each sector with its 96 bytes of subcode.
-const CHD_FRAME: u64 = SECTOR + 96;
+pub(crate) const CHD_FRAME: u64 = SECTOR + 96;
 /// CHD tracks start on a multiple of this many frames.
 const CHD_TRACK_PADDING: u64 = 4;
 
@@ -51,6 +51,14 @@ pub struct Track {
     /// How many sectors it plays, when known (a track that runs to the end
     /// of a compressed file plays until the file ends).
     pub sectors: Option<u64>,
+    /// A CHD track's type (`MODE1_RAW`, `MODE2`...), which says how its
+    /// data sectors are stored; empty for the other images, whose sector
+    /// size says it.
+    pub mode: String,
+    /// Where the track starts on the disc (its logical block address),
+    /// when the image says: the data tracks' file systems count from the
+    /// disc's start.
+    pub lba: Option<u64>,
 }
 
 impl Track {
@@ -80,7 +88,7 @@ pub enum Source {
 // ------------------------------------------------------------------ files
 
 /// A file's size, without reading it when it is on disk.
-fn file_len(loc: &Location) -> Result<u64> {
+pub(crate) fn file_len(loc: &Location) -> Result<u64> {
     match loc {
         Location::Fs(p) => Ok(std::fs::metadata(p)?.len()),
         Location::Archive { archive, entry } => archive::list(archive)?
@@ -99,12 +107,12 @@ impl AsRef<[u8]> for Shared {
     }
 }
 
-trait ReadSeek: Read + Seek + Send {}
+pub(crate) trait ReadSeek: Read + Seek + Send {}
 impl<T: Read + Seek + Send> ReadSeek for T {}
 
 /// A file to read from anywhere in: on disk it is read as needed (an image
 /// can be most of a gigabyte), in an archive it is unpacked into memory.
-fn open_file(loc: &Location) -> Result<Box<dyn ReadSeek>> {
+pub(crate) fn open_file(loc: &Location) -> Result<Box<dyn ReadSeek>> {
     Ok(match loc {
         Location::Fs(p) => Box::new(std::io::BufReader::new(
             std::fs::File::open(p).with_context(|| format!("can't open {}", p.display()))?,
@@ -324,6 +332,8 @@ pub fn read_cue(loc: &Location) -> Result<Disc> {
         }
     }
     let only_one = files.len() == 1;
+    // Where each file starts on the disc: after the ones before it.
+    let mut file_lba = 0;
     for f in &files {
         if f.tracks.is_empty() {
             continue;
@@ -333,7 +343,11 @@ pub fn read_cue(loc: &Location) -> Result<Disc> {
             disc.format = format!("CUE ({})", file.extension().to_uppercase());
             read_encoded(&mut disc, f, file);
         } else {
-            read_raw(&mut disc, f, file)?;
+            read_raw(&mut disc, f, file, file_lba)?;
+            let last = disc.tracks.last().and_then(|t| t.lba.zip(t.sectors));
+            if let Some((lba, n)) = last {
+                file_lba = lba + n;
+            }
         }
     }
     if disc.tracks.is_empty() {
@@ -344,7 +358,7 @@ pub fn read_cue(loc: &Location) -> Result<Disc> {
 
 /// The tracks of a BIN: raw sectors, a track's regions each as big as its
 /// type's sectors.
-fn read_raw(disc: &mut Disc, f: &CueFile, file: Location) -> Result<()> {
+fn read_raw(disc: &mut Disc, f: &CueFile, file: Location, file_lba: u64) -> Result<()> {
     let len = file_len(&file)?;
     let big_endian = f.kind.eq_ignore_ascii_case("MOTOROLA");
     // Each track's first sector and the byte it starts at.
@@ -376,6 +390,8 @@ fn read_raw(disc: &mut Disc, f: &CueFile, file: Location) -> Result<()> {
                 big_endian,
             },
             sectors: Some(end.saturating_sub(offset) / size),
+            mode: String::new(),
+            lba: Some(file_lba + t.start()),
         });
     }
     Ok(())
@@ -408,6 +424,8 @@ fn read_encoded(disc: &mut Disc, f: &CueFile, file: Location) {
                 start: t.start(),
             },
             sectors,
+            mode: String::new(),
+            lba: None,
         });
     }
 }
@@ -446,6 +464,8 @@ pub fn read_gdi(loc: &Location) -> Result<Disc> {
                 big_endian: false,
             },
             sectors: Some(len.saturating_sub(offset) / size),
+            mode: String::new(),
+            lba: num(1),
         });
     }
     if disc.tracks.is_empty() {
@@ -542,6 +562,8 @@ pub fn read_ccd(loc: &Location) -> Result<Disc> {
                 big_endian: false,
             },
             sectors: Some(stop.saturating_sub(start)),
+            mode: String::new(),
+            lba: Some(start),
         });
     }
     Ok(disc)
@@ -549,9 +571,10 @@ pub fn read_ccd(loc: &Location) -> Result<Disc> {
 
 // -------------------------------------------------------------------- CHD
 
-type Chd = chd::Chd<Box<dyn ReadSeek>>;
+pub(crate) type Chd = chd::Chd<Box<dyn ReadSeek>>;
 
-fn open_chd(loc: &Location) -> Result<Chd> {
+/// A CHD of any kind (CD, DVD).
+pub(crate) fn open_any_chd(loc: &Location) -> Result<Chd> {
     let chd = chd::Chd::open(open_file(loc)?, None).map_err(|e| anyhow!("{}: {e}", loc.name()))?;
     if chd.header().has_parent() {
         bail!(
@@ -559,6 +582,11 @@ fn open_chd(loc: &Location) -> Result<Chd> {
             loc.name()
         );
     }
+    Ok(chd)
+}
+
+fn open_chd(loc: &Location) -> Result<Chd> {
+    let chd = open_any_chd(loc)?;
     if chd.header().unit_bytes() as u64 != CHD_FRAME {
         bail!("{} isn't a CD image", loc.name());
     }
@@ -603,6 +631,9 @@ pub fn read_chd(loc: &Location) -> Result<Disc> {
         ..Default::default()
     };
     let mut frame = 0;
+    // The disc address: GD-ROMs' high-density area starts at 45000, and
+    // the padding isn't on the disc.
+    let mut lba = 0;
     for (gdrom, s) in &lines {
         let frames = num(s, "FRAMES").unwrap_or(0);
         let pregap = num(s, "PREGAP").unwrap_or(0);
@@ -621,8 +652,23 @@ pub fn read_chd(loc: &Location) -> Result<Disc> {
                 frame: frame + skip,
             },
             sectors: Some(frames - skip),
+            mode: field(s, "TYPE").unwrap_or_default(),
+            lba: Some(if disc.tracks.is_empty() {
+                0
+            } else {
+                lba + pregap
+            }),
         });
         frame += frames + pad;
+        // The first track's pregap comes before the disc's address 0.
+        let first = disc.tracks.len() == 1;
+        lba += frames + if stored_pregap || first { 0 } else { pregap };
+        if first && stored_pregap {
+            lba -= skip;
+        }
+        if *gdrom && num(s, "TRACK") == Some(2) {
+            lba = lba.max(45_000);
+        }
     }
     Ok(disc)
 }

@@ -8,6 +8,7 @@ pub mod art;
 pub mod builtin_font;
 pub mod decode;
 pub mod formats;
+pub mod image;
 pub mod lyrics;
 pub mod meta;
 pub mod notes;

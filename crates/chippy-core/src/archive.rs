@@ -64,6 +64,9 @@ pub fn clean(p: &str) -> String {
 /// Every entry of the archive, with folders that are only implied by the
 /// files' paths added.
 pub fn list(path: &Path) -> Result<Arc<Vec<ArchiveEntry>>> {
+    if crate::image::handles(path) {
+        return crate::image::list(path);
+    }
     let key = stamp(path);
     if let Some(l) = listings().lock().unwrap().get(&key) {
         return Ok(l.clone());
@@ -75,6 +78,7 @@ pub fn list(path: &Path) -> Result<Arc<Vec<ArchiveEntry>>> {
         ArchiveKind::Tar => list_tar(File::open(path)?)?,
         ArchiveKind::TarGz => list_tar(flate2::read::GzDecoder::new(File::open(path)?))?,
         ArchiveKind::Rar => rar::list(path)?,
+        ArchiveKind::Image => unreachable!("images are listed above"),
     };
     raw.retain(|e| !e.path.is_empty());
     let mut dirs: BTreeSet<String> = raw
@@ -131,13 +135,10 @@ pub fn read(path: &Path, entry: &str) -> Result<Arc<Vec<u8>>> {
             return Ok(d.clone());
         }
     }
-    let kind = archive_kind(path).ok_or_else(|| anyhow!("not an archive: {}", path.display()))?;
-    let data = match kind {
-        ArchiveKind::Zip => read_zip(path, &entry)?,
-        ArchiveKind::SevenZip => read_7z(path, &entry)?,
-        ArchiveKind::Tar => read_tar(File::open(path)?, &entry)?,
-        ArchiveKind::TarGz => read_tar(flate2::read::GzDecoder::new(File::open(path)?), &entry)?,
-        ArchiveKind::Rar => rar::read(path, &entry)?,
+    let data = if crate::image::handles(path) {
+        crate::image::read(path, &entry)?
+    } else {
+        read_unpacked(path, &entry)?
     };
     let data = Arc::new(data);
     let mut f = files().lock().unwrap();
@@ -146,6 +147,27 @@ pub fn read(path: &Path, entry: &str) -> Result<Arc<Vec<u8>>> {
         f.pop_front();
     }
     Ok(data)
+}
+
+/// One file of the archive, to read as it is needed: from a disc image
+/// it is read a part at a time; from other archives it is unpacked.
+pub fn blob(path: &Path, entry: &str) -> Result<crate::image::blob::BlobRef> {
+    if crate::image::handles(path) {
+        return crate::image::blob(path, &clean(entry));
+    }
+    Ok(Arc::new(crate::image::blob::Mem(read(path, entry)?)))
+}
+
+fn read_unpacked(path: &Path, entry: &str) -> Result<Vec<u8>> {
+    let kind = archive_kind(path).ok_or_else(|| anyhow!("not an archive: {}", path.display()))?;
+    Ok(match kind {
+        ArchiveKind::Zip => read_zip(path, entry)?,
+        ArchiveKind::SevenZip => read_7z(path, entry)?,
+        ArchiveKind::Tar => read_tar(File::open(path)?, entry)?,
+        ArchiveKind::TarGz => read_tar(flate2::read::GzDecoder::new(File::open(path)?), entry)?,
+        ArchiveKind::Rar => rar::read(path, entry)?,
+        ArchiveKind::Image => unreachable!("images are read above"),
+    })
 }
 
 /// Looks up an entry ignoring letter case (companion files are often named

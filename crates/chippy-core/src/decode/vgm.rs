@@ -9,10 +9,11 @@ use anyhow::{bail, Result};
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int, c_void};
 use std::path::PathBuf;
-use std::sync::{Arc, Once};
+use std::sync::Once;
 
 use super::{to_stereo, DecodeOptions, Decoder, SubTrack};
 use crate::archive;
+use crate::image::blob::BlobRef;
 use crate::meta::TrackMeta;
 use crate::vfs::Location;
 use vgmstream_sys as ffi;
@@ -44,7 +45,8 @@ pub fn extensions() -> Vec<String> {
 // ------------------------------------------------------- memory streamfile
 
 struct MemFile {
-    data: Arc<Vec<u8>>,
+    /// The file's bytes (in memory, or read from a disc image as needed).
+    data: BlobRef,
     /// The file's virtual path ("/music/pack.zip/dir/file.ext").
     name: CString,
     archive: PathBuf,
@@ -52,13 +54,11 @@ struct MemFile {
 
 unsafe extern "C" fn mem_read(ud: *mut c_void, dst: *mut u8, offset: i64, length: c_int) -> c_int {
     let f = &*(ud as *const MemFile);
-    if offset < 0 || length <= 0 || offset as usize >= f.data.len() {
+    if offset < 0 || length <= 0 {
         return 0;
     }
-    let start = offset as usize;
-    let n = (length as usize).min(f.data.len() - start);
-    std::ptr::copy_nonoverlapping(f.data.as_ptr().add(start), dst, n);
-    n as c_int
+    let buf = std::slice::from_raw_parts_mut(dst, length as usize);
+    f.data.read_at(offset as u64, buf).unwrap_or(0) as c_int
 }
 
 unsafe extern "C" fn mem_size(ud: *mut c_void) -> i64 {
@@ -93,7 +93,7 @@ unsafe extern "C" fn mem_open(
         let Some(entry) = archive::find_ci(&entries, inner) else {
             return std::ptr::null_mut();
         };
-        let Ok(data) = archive::read(&f.archive, &entry) else {
+        let Ok(data) = archive::blob(&f.archive, &entry) else {
             return std::ptr::null_mut();
         };
         let Ok(name) = CString::new(format!("{prefix}{entry}")) else {
@@ -144,8 +144,8 @@ fn open_sf(loc: &Location) -> Result<Sf> {
             let c = CString::new(p.to_string_lossy().as_bytes())?;
             unsafe { ffi::libstreamfile_open_from_stdio(c.as_ptr()) }
         }
-        Location::Archive { archive, .. } => {
-            let data = loc.read()?;
+        Location::Archive { archive, entry } => {
+            let data = archive::blob(archive, entry)?;
             let name = CString::new(loc.vpath().to_string_lossy().as_bytes())?;
             new_mem_sf(MemFile {
                 data,

@@ -24,7 +24,7 @@ class Icon:
     def __init__(s, name, pal):
         s.name, s.p, s.defs, s.body, s.n = name, P[pal], [], [], 0
     def uid(s, k='g'):
-        s.n += 1; return f'{s.name[:3]}{k}{s.n}'
+        s.n += 1; return f'i{s.name[:2]}{k}{s.n}'
     def grad(s, c1, c2, x1=0, y1=0, x2=1, y2=1):
         i = s.uid('l')
         s.defs.append(f'<linearGradient id="{i}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>')

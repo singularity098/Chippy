@@ -293,19 +293,15 @@ export component ArtPanel inherits Rectangle {
             accessible-role: image;
             accessible-label: "Album art";
         }
-        if !Now.has-art: Rectangle {
-            background: @radial-gradient(circle, Theme.paint-c.transparentize(82%) 0%, transparent 70%);
-            Icon {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: min(parent.width, parent.height) * 0.38;
-                height: self.width;
-                line: Now.has-track ? Icons.disc-line : Icons.chip-line;
-                solid: Now.has-track ? "" : Icons.chip-solid;
-                weight: 0.9;
-                tint: Theme.paint;
-                opacity: 0.55;
-            }
+        // No cover: Chippy's own artwork (assets/default-art.png).
+        if !Now.has-art: Image {
+            width: parent.width;
+            height: parent.height;
+            source: @image-url("../../../assets/default-art.png");
+            image-fit: cover;
+            image-rendering: smooth;
+            accessible-role: image;
+            accessible-label: "Chippy";
         }
     }
     caption := VerticalLayout {

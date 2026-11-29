@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -104,10 +105,9 @@ fun Spectrum(bars: List<Float>, peaks: List<Float>, modifier: Modifier = Modifie
     }
 }
 
-/** The cover, or a placeholder in the theme's paint when there is none. */
+/** The cover, or Chippy's own artwork when there is none. */
 @Composable
 fun CoverArt(cover: Cover?, hasTrack: Boolean, modifier: Modifier = Modifier, corner: Dp = 22.dp) {
-    val look = LocalLook.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val aspect = (cover?.aspect ?: 1f).coerceIn(0.6f, 1.6f)
         val w = minOf(maxWidth, maxHeight * aspect)
@@ -132,20 +132,12 @@ fun CoverArt(cover: Cover?, hasTrack: Boolean, modifier: Modifier = Modifier, co
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.radialGradient(
-                                listOf(look.paintC.copy(alpha = 0.2f), Color.Transparent),
-                            )
-                        ),
-                )
-                PaintedIcon(
-                    if (hasTrack) ChippyIcons.Disc else ChippyIcons.ChipIso,
-                    Modifier
-                        .size(w * 0.38f)
-                        .graphicsLayer(alpha = 0.6f),
+                // No cover: Chippy's own artwork (assets/default-art.png).
+                Image(
+                    painterResource(R.drawable.default_art),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
                 )
             }
         }

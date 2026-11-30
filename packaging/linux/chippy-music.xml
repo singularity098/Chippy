@@ -1,4683 +1,1032 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="audio/x-nsf">
-    <comment>Game Music Emu: NSF audio</comment>
+  <mime-type type="audio/x-chippy-game">
+    <comment>Video game music</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nsf"/>
+    <icon name="chippy-game"/>
     <glob pattern="*.nsf"/>
-  </mime-type>
-  <mime-type type="audio/x-nsfe">
-    <comment>Game Music Emu: NSFE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nsfe"/>
     <glob pattern="*.nsfe"/>
-  </mime-type>
-  <mime-type type="audio/x-gbs">
-    <comment>Game Music Emu: GBS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gbs"/>
     <glob pattern="*.gbs"/>
-  </mime-type>
-  <mime-type type="audio/x-hes">
-    <comment>Game Music Emu: HES audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hes"/>
     <glob pattern="*.hes"/>
-  </mime-type>
-  <mime-type type="audio/x-kss">
-    <comment>Game Music Emu: KSS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kss"/>
     <glob pattern="*.kss"/>
-  </mime-type>
-  <mime-type type="audio/x-ay">
-    <comment>Game Music Emu: AY audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ay"/>
     <glob pattern="*.ay"/>
-  </mime-type>
-  <mime-type type="audio/x-sap">
-    <comment>Game Music Emu: SAP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sap"/>
     <glob pattern="*.sap" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-spc">
-    <comment>Game Music Emu: SPC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spc"/>
     <glob pattern="*.spc" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-vgm">
-    <comment>Game Music Emu: VGM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vgm"/>
     <glob pattern="*.vgm"/>
-  </mime-type>
-  <mime-type type="audio/x-vgz">
-    <comment>Game Music Emu: VGZ audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vgz"/>
     <glob pattern="*.vgz"/>
-  </mime-type>
-  <mime-type type="audio/x-gym">
-    <comment>Game Music Emu: GYM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gym"/>
     <glob pattern="*.gym"/>
+    <glob pattern="*.psf1"/>
+    <glob pattern="*.minipsf1"/>
+    <glob pattern="*.psf2"/>
+    <glob pattern="*.minipsf2"/>
+    <glob pattern="*.ssf"/>
+    <glob pattern="*.minissf"/>
+    <glob pattern="*.minidsf"/>
+    <glob pattern="*.qsf"/>
+    <glob pattern="*.miniqsf"/>
+    <glob pattern="*.spu"/>
+    <glob pattern="*.usf"/>
+    <glob pattern="*.miniusf"/>
+    <glob pattern="*.gsf" weight="60"/>
+    <glob pattern="*.minigsf"/>
+    <glob pattern="*.2sf"/>
+    <glob pattern="*.mini2sf"/>
+    <glob pattern="*.sgc"/>
+    <glob pattern="*.wsr"/>
+    <glob pattern="*.sdat"/>
+    <glob pattern="*.s98"/>
+    <glob pattern="*.11k"/>
+    <glob pattern="*.208"/>
+    <glob pattern="*.2dx"/>
+    <glob pattern="*.2dx9"/>
+    <glob pattern="*.3do"/>
+    <glob pattern="*.4"/>
+    <glob pattern="*.8"/>
+    <glob pattern="*.800"/>
+    <glob pattern="*.9tav"/>
+    <glob pattern="*.a3c"/>
+    <glob pattern="*.aa3"/>
+    <glob pattern="*.aaf"/>
+    <glob pattern="*.acb"/>
+    <glob pattern="*.acm"/>
+    <glob pattern="*.acx"/>
+    <glob pattern="*.ad"/>
+    <glob pattern="*.adc"/>
+    <glob pattern="*.adm"/>
+    <glob pattern="*.adm2"/>
+    <glob pattern="*.adp"/>
+    <glob pattern="*.adpcm"/>
+    <glob pattern="*.adpcmx"/>
+    <glob pattern="*.adw"/>
+    <glob pattern="*.adx"/>
+    <glob pattern="*.afc"/>
+    <glob pattern="*.afs2"/>
+    <glob pattern="*.agsc"/>
+    <glob pattern="*.ahv"/>
+    <glob pattern="*.ahx"/>
+    <glob pattern="*.aix"/>
+    <glob pattern="*.akb"/>
+    <glob pattern="*.al2"/>
+    <glob pattern="*.amb"/>
+    <glob pattern="*.ams"/>
+    <glob pattern="*.amx"/>
+    <glob pattern="*.an2"/>
+    <glob pattern="*.ao"/>
+    <glob pattern="*.ap"/>
+    <glob pattern="*.apm"/>
+    <glob pattern="*.as4"/>
+    <glob pattern="*.asbin"/>
+    <glob pattern="*.asr"/>
+    <glob pattern="*.ast"/>
+    <glob pattern="*.at3"/>
+    <glob pattern="*.at9"/>
+    <glob pattern="*.at9psv"/>
+    <glob pattern="*.atsl"/>
+    <glob pattern="*.atsl3"/>
+    <glob pattern="*.atsl4"/>
+    <glob pattern="*.atslx"/>
+    <glob pattern="*.atx"/>
+    <glob pattern="*.aud"/>
+    <glob pattern="*.audio"/>
+    <glob pattern="*.audio_data"/>
+    <glob pattern="*.audiopkg"/>
+    <glob pattern="*.aus"/>
+    <glob pattern="*.awa"/>
+    <glob pattern="*.awc"/>
+    <glob pattern="*.awd"/>
+    <glob pattern="*.awx"/>
+    <glob pattern="*.b1s"/>
+    <glob pattern="*.baa"/>
+    <glob pattern="*.baf"/>
+    <glob pattern="*.baka"/>
+    <glob pattern="*.bank"/>
+    <glob pattern="*.bao"/>
+    <glob pattern="*.bar"/>
+    <glob pattern="*.bcstm"/>
+    <glob pattern="*.bcv"/>
+    <glob pattern="*.bcwav"/>
+    <glob pattern="*.bfstm"/>
+    <glob pattern="*.bfwav"/>
+    <glob pattern="*.bg00"/>
+    <glob pattern="*.bgm"/>
+    <glob pattern="*.bgw"/>
+    <glob pattern="*.bigrp"/>
+    <glob pattern="*.bika"/>
+    <glob pattern="*.binka"/>
+    <glob pattern="*.bkh"/>
+    <glob pattern="*.bkr"/>
+    <glob pattern="*.blk"/>
+    <glob pattern="*.bms"/>
+    <glob pattern="*.bnk"/>
+    <glob pattern="*.bnm"/>
+    <glob pattern="*.bns"/>
+    <glob pattern="*.bnsf"/>
+    <glob pattern="*.bo2"/>
+    <glob pattern="*.brstm"/>
+    <glob pattern="*.brstmspm"/>
+    <glob pattern="*.brwav"/>
+    <glob pattern="*.brwsd"/>
+    <glob pattern="*.bsnd"/>
+    <glob pattern="*.btsnd"/>
+    <glob pattern="*.bvg"/>
+    <glob pattern="*.bwav"/>
+    <glob pattern="*.bx"/>
+    <glob pattern="*.cads"/>
+    <glob pattern="*.cbd2"/>
+    <glob pattern="*.cbx"/>
+    <glob pattern="*.cd"/>
+    <glob pattern="*.cfn"/>
+    <glob pattern="*.chk"/>
+    <glob pattern="*.ckb"/>
+    <glob pattern="*.ckd"/>
+    <glob pattern="*.cks"/>
+    <glob pattern="*.cnk"/>
+    <glob pattern="*.cpk"/>
+    <glob pattern="*.cps"/>
+    <glob pattern="*.crd"/>
+    <glob pattern="*.csa"/>
+    <glob pattern="*.csb"/>
+    <glob pattern="*.csmp"/>
+    <glob pattern="*.cvs"/>
+    <glob pattern="*.cwav"/>
+    <glob pattern="*.cwv"/>
+    <glob pattern="*.cxb"/>
+    <glob pattern="*.cxk"/>
+    <glob pattern="*.cxs"/>
+    <glob pattern="*.d2"/>
+    <glob pattern="*.da"/>
+    <glob pattern="*.data"/>
+    <glob pattern="*.dax"/>
+    <glob pattern="*.dcs"/>
+    <glob pattern="*.dct"/>
+    <glob pattern="*.ddsp"/>
+    <glob pattern="*.de2"/>
+    <glob pattern="*.dec"/>
+    <glob pattern="*.dic"/>
+    <glob pattern="*.diva"/>
+    <glob pattern="*.dmsg"/>
+    <glob pattern="*.drm"/>
+    <glob pattern="*.ds2"/>
+    <glob pattern="*.dsb"/>
+    <glob pattern="*.dspw"/>
+    <glob pattern="*.dtk"/>
+    <glob pattern="*.dty"/>
+    <glob pattern="*.dyx"/>
+    <glob pattern="*.e4x"/>
+    <glob pattern="*.eas"/>
+    <glob pattern="*.eda"/>
+    <glob pattern="*.emff"/>
+    <glob pattern="*.enm"/>
+    <glob pattern="*.eno"/>
+    <glob pattern="*.ens"/>
+    <glob pattern="*.esf"/>
+    <glob pattern="*.exa"/>
+    <glob pattern="*.ezw"/>
+    <glob pattern="*.fag"/>
+    <glob pattern="*.fda"/>
+    <glob pattern="*.fil"/>
+    <glob pattern="*.flx"/>
+    <glob pattern="*.fsb"/>
+    <glob pattern="*.fsv"/>
+    <glob pattern="*.fwav"/>
+    <glob pattern="*.fwse"/>
+    <glob pattern="*.g1l"/>
+    <glob pattern="*.gbts"/>
+    <glob pattern="*.gca"/>
+    <glob pattern="*.gcm"/>
+    <glob pattern="*.gcub"/>
+    <glob pattern="*.gcw"/>
+    <glob pattern="*.genh"/>
+    <glob pattern="*.gin"/>
+    <glob pattern="*.gmd"/>
+    <glob pattern="*.gms"/>
+    <glob pattern="*.grn"/>
+    <glob pattern="*.gsp"/>
+    <glob pattern="*.gtd"/>
+    <glob pattern="*.gwb"/>
+    <glob pattern="*.gwm"/>
+    <glob pattern="*.h4m"/>
+    <glob pattern="*.hab"/>
+    <glob pattern="*.hbd"/>
+    <glob pattern="*.hca"/>
+    <glob pattern="*.hd"/>
+    <glob pattern="*.hd2"/>
+    <glob pattern="*.hd3"/>
+    <glob pattern="*.hdt"/>
+    <glob pattern="*.his"/>
+    <glob pattern="*.hps"/>
+    <glob pattern="*.hsf"/>
+    <glob pattern="*.hvg"/>
+    <glob pattern="*.hvqm"/>
+    <glob pattern="*.hwas"/>
+    <glob pattern="*.hwb"/>
+    <glob pattern="*.hwd"/>
+    <glob pattern="*.hwx"/>
+    <glob pattern="*.hx2"/>
+    <glob pattern="*.hx3"/>
+    <glob pattern="*.hxc"/>
+    <glob pattern="*.hxd"/>
+    <glob pattern="*.hxg"/>
+    <glob pattern="*.iab"/>
+    <glob pattern="*.iadp"/>
+    <glob pattern="*.iap"/>
+    <glob pattern="*.idmsf"/>
+    <glob pattern="*.idsp"/>
+    <glob pattern="*.idvi"/>
+    <glob pattern="*.idwav"/>
+    <glob pattern="*.idx"/>
+    <glob pattern="*.idxma"/>
+    <glob pattern="*.ifs"/>
+    <glob pattern="*.ikm"/>
+    <glob pattern="*.ild"/>
+    <glob pattern="*.ilf"/>
+    <glob pattern="*.ilv"/>
+    <glob pattern="*.ima"/>
+    <glob pattern="*.imc"/>
+    <glob pattern="*.imx"/>
+    <glob pattern="*.int"/>
+    <glob pattern="*.is14"/>
+    <glob pattern="*.isb"/>
+    <glob pattern="*.isd"/>
+    <glob pattern="*.ish"/>
+    <glob pattern="*.isws"/>
+    <glob pattern="*.itl"/>
+    <glob pattern="*.ivag"/>
+    <glob pattern="*.ivaud"/>
+    <glob pattern="*.ivb"/>
+    <glob pattern="*.ivs"/>
+    <glob pattern="*.ixa"/>
+    <glob pattern="*.joe"/>
+    <glob pattern="*.jstm"/>
+    <glob pattern="*.k2sb"/>
+    <glob pattern="*.ka1a"/>
+    <glob pattern="*.kat"/>
+    <glob pattern="*.kces"/>
+    <glob pattern="*.kcey"/>
+    <glob pattern="*.km9"/>
+    <glob pattern="*.kma"/>
+    <glob pattern="*.kmx"/>
+    <glob pattern="*.kno"/>
+    <glob pattern="*.koe"/>
+    <glob pattern="*.kovs"/>
+    <glob pattern="*.kraw"/>
+    <glob pattern="*.ktac"/>
+    <glob pattern="*.ktsl2asbin"/>
+    <glob pattern="*.ktss"/>
+    <glob pattern="*.kvs"/>
+    <glob pattern="*.kwa"/>
+    <glob pattern="*.l"/>
+    <glob pattern="*.l00"/>
+    <glob pattern="*.laac"/>
+    <glob pattern="*.lac3"/>
+    <glob pattern="*.ladpcm"/>
+    <glob pattern="*.laif"/>
+    <glob pattern="*.laifc"/>
+    <glob pattern="*.laiff"/>
+    <glob pattern="*.lasf"/>
+    <glob pattern="*.lbin"/>
+    <glob pattern="*.ldat"/>
+    <glob pattern="*.ldt"/>
+    <glob pattern="*.lep"/>
+    <glob pattern="*.lflac"/>
+    <glob pattern="*.lin"/>
+    <glob pattern="*.lm0"/>
+    <glob pattern="*.lm1"/>
+    <glob pattern="*.lm2"/>
+    <glob pattern="*.lm3"/>
+    <glob pattern="*.lm4"/>
+    <glob pattern="*.lm5"/>
+    <glob pattern="*.lm6"/>
+    <glob pattern="*.lm7"/>
+    <glob pattern="*.lmp2"/>
+    <glob pattern="*.lmp3"/>
+    <glob pattern="*.lmp4"/>
+    <glob pattern="*.lmpc"/>
+    <glob pattern="*.logg"/>
+    <glob pattern="*.lopus"/>
+    <glob pattern="*.lp"/>
+    <glob pattern="*.lpcm"/>
+    <glob pattern="*.lpk"/>
+    <glob pattern="*.lps"/>
+    <glob pattern="*.lrmh"/>
+    <glob pattern="*.lse"/>
+    <glob pattern="*.lsf"/>
+    <glob pattern="*.lstm"/>
+    <glob pattern="*.lwav"/>
+    <glob pattern="*.lwd"/>
+    <glob pattern="*.lwma"/>
+    <glob pattern="*.map"/>
+    <glob pattern="*.mc3"/>
+    <glob pattern="*.mca"/>
+    <glob pattern="*.mcadpcm"/>
+    <glob pattern="*.mcg"/>
+    <glob pattern="*.mds"/>
+    <glob pattern="*.mdsp"/>
+    <glob pattern="*.mhk"/>
+    <glob pattern="*.mi4"/>
+    <glob pattern="*.mib"/>
+    <glob pattern="*.mic"/>
+    <glob pattern="*.mio"/>
+    <glob pattern="*.mjh"/>
+    <glob pattern="*.mogg"/>
+    <glob pattern="*.mon"/>
+    <glob pattern="*.move"/>
+    <glob pattern="*.mpds"/>
+    <glob pattern="*.mpdsp"/>
+    <glob pattern="*.mpf"/>
+    <glob pattern="*.mps"/>
+    <glob pattern="*.msa"/>
+    <glob pattern="*.msb"/>
+    <glob pattern="*.msd"/>
+    <glob pattern="*.mse"/>
+    <glob pattern="*.msenc"/>
+    <glob pattern="*.msf"/>
+    <glob pattern="*.msh"/>
+    <glob pattern="*.mss"/>
+    <glob pattern="*.msv"/>
+    <glob pattern="*.msvp"/>
+    <glob pattern="*.mta"/>
+    <glob pattern="*.mta2"/>
+    <glob pattern="*.mtaf"/>
+    <glob pattern="*.mtt"/>
+    <glob pattern="*.mul"/>
+    <glob pattern="*.mups"/>
+    <glob pattern="*.musc"/>
+    <glob pattern="*.musx"/>
+    <glob pattern="*.mvb"/>
+    <glob pattern="*.mwa"/>
+    <glob pattern="*.mwv"/>
+    <glob pattern="*.myspd"/>
+    <glob pattern="*.naac"/>
+    <glob pattern="*.ndp"/>
+    <glob pattern="*.new"/>
+    <glob pattern="*.nfx"/>
+    <glob pattern="*.nlsd"/>
+    <glob pattern="*.no"/>
+    <glob pattern="*.nop"/>
+    <glob pattern="*.nps"/>
+    <glob pattern="*.npsf"/>
+    <glob pattern="*.nsa"/>
+    <glob pattern="*.nsopus"/>
+    <glob pattern="*.nub"/>
+    <glob pattern="*.nub2"/>
+    <glob pattern="*.nus3audio"/>
+    <glob pattern="*.nus3bank"/>
+    <glob pattern="*.nusnub"/>
+    <glob pattern="*.nwa"/>
+    <glob pattern="*.nwav"/>
+    <glob pattern="*.nxa"/>
+    <glob pattern="*.nxms"/>
+    <glob pattern="*.nxopus"/>
+    <glob pattern="*.nxse"/>
+    <glob pattern="*.ogg_"/>
+    <glob pattern="*.ogl"/>
+    <glob pattern="*.ogs"/>
+    <glob pattern="*.oma"/>
+    <glob pattern="*.omu"/>
+    <glob pattern="*.oor"/>
+    <glob pattern="*.opu"/>
+    <glob pattern="*.opusnsw"/>
+    <glob pattern="*.opusnx"/>
+    <glob pattern="*.opusx"/>
+    <glob pattern="*.oto"/>
+    <glob pattern="*.ovb"/>
+    <glob pattern="*.owp"/>
+    <glob pattern="*.p04"/>
+    <glob pattern="*.p08"/>
+    <glob pattern="*.p16"/>
+    <glob pattern="*.p1d"/>
+    <glob pattern="*.p2a"/>
+    <glob pattern="*.p2bt"/>
+    <glob pattern="*.p3d"/>
+    <glob pattern="*.paf"/>
+    <glob pattern="*.past"/>
+    <glob pattern="*.patch3audio"/>
+    <glob pattern="*.pcm"/>
+    <glob pattern="*.pdt"/>
+    <glob pattern="*.phd"/>
+    <glob pattern="*.pona"/>
+    <glob pattern="*.pos"/>
+    <glob pattern="*.ps3"/>
+    <glob pattern="*.ps3audio"/>
+    <glob pattern="*.psb"/>
+    <glob pattern="*.psh"/>
+    <glob pattern="*.psn"/>
+    <glob pattern="*.pth"/>
+    <glob pattern="*.pwb"/>
+    <glob pattern="*.qwv"/>
+    <glob pattern="*.r"/>
+    <glob pattern="*.rak"/>
+    <glob pattern="*.rda"/>
+    <glob pattern="*.rkv"/>
+    <glob pattern="*.rof"/>
+    <glob pattern="*.rpgmvo"/>
+    <glob pattern="*.rrds"/>
+    <glob pattern="*.rsd"/>
+    <glob pattern="*.rsf"/>
+    <glob pattern="*.rsm"/>
+    <glob pattern="*.rsnd"/>
+    <glob pattern="*.rsoundast"/>
+    <glob pattern="*.rsoundsnd"/>
+    <glob pattern="*.rsp"/>
+    <glob pattern="*.rstm"/>
+    <glob pattern="*.rvw"/>
+    <glob pattern="*.rvws"/>
+    <glob pattern="*.rwar"/>
+    <glob pattern="*.rwav"/>
+    <glob pattern="*.rws"/>
+    <glob pattern="*.rwsd"/>
+    <glob pattern="*.rwx"/>
+    <glob pattern="*.rxx"/>
+    <glob pattern="*.s14"/>
+    <glob pattern="*.s3s"/>
+    <glob pattern="*.s3v"/>
+    <glob pattern="*.sab"/>
+    <glob pattern="*.sad"/>
+    <glob pattern="*.saf"/>
+    <glob pattern="*.sag"/>
+    <glob pattern="*.sb0"/>
+    <glob pattern="*.sb1"/>
+    <glob pattern="*.sb2"/>
+    <glob pattern="*.sb3"/>
+    <glob pattern="*.sb4"/>
+    <glob pattern="*.sb5"/>
+    <glob pattern="*.sb6"/>
+    <glob pattern="*.sb7"/>
+    <glob pattern="*.sbin"/>
+    <glob pattern="*.sbk"/>
+    <glob pattern="*.sbr"/>
+    <glob pattern="*.sbv"/>
+    <glob pattern="*.scd"/>
+    <glob pattern="*.sch"/>
+    <glob pattern="*.sd9"/>
+    <glob pattern="*.sdf"/>
+    <glob pattern="*.sdl"/>
+    <glob pattern="*.sdt"/>
+    <glob pattern="*.sdx"/>
+    <glob pattern="*.se"/>
+    <glob pattern="*.se3"/>
+    <glob pattern="*.seb"/>
+    <glob pattern="*.sem"/>
+    <glob pattern="*.sf0"/>
+    <glob pattern="*.sfa"/>
+    <glob pattern="*.sfl"/>
+    <glob pattern="*.sfx"/>
+    <glob pattern="*.sgt"/>
+    <glob pattern="*.shaa"/>
+    <glob pattern="*.shsa"/>
+    <glob pattern="*.skx"/>
+    <glob pattern="*.slb"/>
+    <glob pattern="*.sli"/>
+    <glob pattern="*.sm0"/>
+    <glob pattern="*.sm1"/>
+    <glob pattern="*.sm2"/>
+    <glob pattern="*.sm3"/>
+    <glob pattern="*.sm4"/>
+    <glob pattern="*.sm5"/>
+    <glob pattern="*.sm6"/>
+    <glob pattern="*.sm7"/>
+    <glob pattern="*.smh"/>
+    <glob pattern="*.smp"/>
+    <glob pattern="*.smv"/>
+    <glob pattern="*.sn0"/>
+    <glob pattern="*.snb"/>
+    <glob pattern="*.snds"/>
+    <glob pattern="*.sngw"/>
+    <glob pattern="*.snr"/>
+    <glob pattern="*.sns"/>
+    <glob pattern="*.snu"/>
+    <glob pattern="*.snz"/>
+    <glob pattern="*.sod"/>
+    <glob pattern="*.son"/>
+    <glob pattern="*.sounds"/>
+    <glob pattern="*.soundstream"/>
+    <glob pattern="*.sph"/>
+    <glob pattern="*.spk"/>
+    <glob pattern="*.sps"/>
+    <glob pattern="*.spsd"/>
+    <glob pattern="*.spsis14"/>
+    <glob pattern="*.spsis22"/>
+    <glob pattern="*.spt"/>
+    <glob pattern="*.spw"/>
+    <glob pattern="*.srcd"/>
+    <glob pattern="*.sre"/>
+    <glob pattern="*.srsa"/>
+    <glob pattern="*.ss2"/>
+    <glob pattern="*.ssd"/>
+    <glob pattern="*.ssm"/>
+    <glob pattern="*.ssp"/>
+    <glob pattern="*.sspr"/>
+    <glob pattern="*.sss"/>
+    <glob pattern="*.ste"/>
+    <glob pattern="*.ster"/>
+    <glob pattern="*.sth"/>
+    <glob pattern="*.str"/>
+    <glob pattern="*.stream"/>
+    <glob pattern="*.strm"/>
+    <glob pattern="*.sts"/>
+    <glob pattern="*.sts_cp3"/>
+    <glob pattern="*.stv"/>
+    <glob pattern="*.svag"/>
+    <glob pattern="*.svs"/>
+    <glob pattern="*.sw"/>
+    <glob pattern="*.sw2"/>
+    <glob pattern="*.swag"/>
+    <glob pattern="*.swar"/>
+    <glob pattern="*.swav"/>
+    <glob pattern="*.swd"/>
+    <glob pattern="*.switch"/>
+    <glob pattern="*.switch_audio"/>
+    <glob pattern="*.sx"/>
+    <glob pattern="*.sxd2"/>
+    <glob pattern="*.sxd3"/>
+    <glob pattern="*.szd"/>
+    <glob pattern="*.szd1"/>
+    <glob pattern="*.szd3"/>
+    <glob pattern="*.tad"/>
+    <glob pattern="*.tgq"/>
+    <glob pattern="*.tgv"/>
+    <glob pattern="*.thp"/>
+    <glob pattern="*.tra"/>
+    <glob pattern="*.trk"/>
+    <glob pattern="*.trs"/>
+    <glob pattern="*.tsdse3"/>
+    <glob pattern="*.tsdse4"/>
+    <glob pattern="*.tun"/>
+    <glob pattern="*.txth"/>
+    <glob pattern="*.txtp"/>
+    <glob pattern="*.u0"/>
+    <glob pattern="*.ue4opus"/>
+    <glob pattern="*.ueba"/>
+    <glob pattern="*.ueopus"/>
+    <glob pattern="*.ulw"/>
+    <glob pattern="*.um3"/>
+    <glob pattern="*.usm"/>
+    <glob pattern="*.utk"/>
+    <glob pattern="*.uv"/>
+    <glob pattern="*.v0"/>
+    <glob pattern="*.va3"/>
+    <glob pattern="*.vab"/>
+    <glob pattern="*.vag"/>
+    <glob pattern="*.vai"/>
+    <glob pattern="*.vam"/>
+    <glob pattern="*.vas"/>
+    <glob pattern="*.vbk"/>
+    <glob pattern="*.vbx"/>
+    <glob pattern="*.vca"/>
+    <glob pattern="*.vcb"/>
+    <glob pattern="*.vdm"/>
+    <glob pattern="*.vds"/>
+    <glob pattern="*.vgi"/>
+    <glob pattern="*.vgmstream"/>
+    <glob pattern="*.vgs"/>
+    <glob pattern="*.vgv"/>
+    <glob pattern="*.vh"/>
+    <glob pattern="*.vid"/>
+    <glob pattern="*.vig"/>
+    <glob pattern="*.vis"/>
+    <glob pattern="*.vm4"/>
+    <glob pattern="*.vms"/>
+    <glob pattern="*.vmu"/>
+    <glob pattern="*.voi"/>
+    <glob pattern="*.vp6"/>
+    <glob pattern="*.vpk"/>
+    <glob pattern="*.vs"/>
+    <glob pattern="*.vsf"/>
+    <glob pattern="*.vsv"/>
+    <glob pattern="*.vxn"/>
+    <glob pattern="*.w"/>
+    <glob pattern="*.waa"/>
+    <glob pattern="*.wac"/>
+    <glob pattern="*.waf"/>
+    <glob pattern="*.wam"/>
+    <glob pattern="*.was"/>
+    <glob pattern="*.wavc"/>
+    <glob pattern="*.wavebatch"/>
+    <glob pattern="*.wavm"/>
+    <glob pattern="*.wavx"/>
+    <glob pattern="*.way"/>
+    <glob pattern="*.wb"/>
+    <glob pattern="*.wbd"/>
+    <glob pattern="*.wbk"/>
+    <glob pattern="*.wd"/>
+    <glob pattern="*.wem"/>
+    <glob pattern="*.wic"/>
+    <glob pattern="*.wiive"/>
+    <glob pattern="*.wip"/>
+    <glob pattern="*.wlv"/>
+    <glob pattern="*.wmw"/>
+    <glob pattern="*.wp2"/>
+    <glob pattern="*.wsd"/>
+    <glob pattern="*.wsi"/>
+    <glob pattern="*.wst"/>
+    <glob pattern="*.wua"/>
+    <glob pattern="*.wv2"/>
+    <glob pattern="*.wv6"/>
+    <glob pattern="*.wvd"/>
+    <glob pattern="*.wve"/>
+    <glob pattern="*.wvs"/>
+    <glob pattern="*.wxh"/>
+    <glob pattern="*.wxv"/>
+    <glob pattern="*.x"/>
+    <glob pattern="*.x360audio"/>
+    <glob pattern="*.xa"/>
+    <glob pattern="*.xa2"/>
+    <glob pattern="*.xa30"/>
+    <glob pattern="*.xag"/>
+    <glob pattern="*.xai"/>
+    <glob pattern="*.xau"/>
+    <glob pattern="*.xav"/>
+    <glob pattern="*.xb"/>
+    <glob pattern="*.xbw"/>
+    <glob pattern="*.xen"/>
+    <glob pattern="*.xhd"/>
+    <glob pattern="*.xma"/>
+    <glob pattern="*.xma2"/>
+    <glob pattern="*.xmd"/>
+    <glob pattern="*.xmu"/>
+    <glob pattern="*.xmv"/>
+    <glob pattern="*.xnb"/>
+    <glob pattern="*.xopus"/>
+    <glob pattern="*.xse"/>
+    <glob pattern="*.xsew"/>
+    <glob pattern="*.xsf"/>
+    <glob pattern="*.xsh"/>
+    <glob pattern="*.xsnd"/>
+    <glob pattern="*.xss"/>
+    <glob pattern="*.xst"/>
+    <glob pattern="*.xvag"/>
+    <glob pattern="*.xwav"/>
+    <glob pattern="*.xwb"/>
+    <glob pattern="*.xwc"/>
+    <glob pattern="*.xwm"/>
+    <glob pattern="*.xwma"/>
+    <glob pattern="*.xws"/>
+    <glob pattern="*.xwv"/>
+    <glob pattern="*.ydsp"/>
+    <glob pattern="*.ymf"/>
+    <glob pattern="*.zic"/>
+    <glob pattern="*.zsd"/>
+    <glob pattern="*.zsm"/>
+    <glob pattern="*.zss"/>
+    <glob pattern="*.zwv"/>
   </mime-type>
   <mime-type type="audio/mpeg">
     <comment>MP3 audio</comment>
-    <icon name="chippy-audio-mpeg"/>
+    <icon name="chippy-mp3"/>
   </mime-type>
   <mime-type type="audio/mp2">
     <comment>MP2 audio</comment>
-    <icon name="chippy-audio-mp2"/>
+    <icon name="chippy-mp2"/>
   </mime-type>
   <mime-type type="audio/x-mp1">
-    <comment>Common audio: MP1 audio</comment>
+    <comment>MP1 audio</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mp1"/>
+    <icon name="chippy-mp1"/>
     <glob pattern="*.mp1"/>
   </mime-type>
   <mime-type type="audio/flac">
     <comment>FLAC audio</comment>
-    <icon name="chippy-audio-flac"/>
+    <icon name="chippy-flac"/>
   </mime-type>
   <mime-type type="audio/vnd.wave">
     <comment>WAV audio</comment>
-    <icon name="chippy-audio-vnd-wave"/>
+    <icon name="chippy-wav"/>
   </mime-type>
   <mime-type type="audio/x-wave">
-    <comment>Common audio: WAVE audio</comment>
+    <comment>WAVE audio</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wave"/>
+    <icon name="chippy-wave"/>
     <glob pattern="*.wave"/>
   </mime-type>
   <mime-type type="audio/ogg">
     <comment>Ogg audio</comment>
-    <icon name="chippy-audio-ogg"/>
-    <glob pattern="*.ogg_"/>
+    <icon name="chippy-ogg"/>
   </mime-type>
   <mime-type type="audio/x-flac+ogg">
     <comment>Ogg FLAC audio</comment>
-    <icon name="chippy-audio-x-flacplusogg"/>
+    <icon name="chippy-ogg"/>
   </mime-type>
   <mime-type type="audio/x-speex+ogg">
     <comment>Ogg Speex audio</comment>
-    <icon name="chippy-audio-x-speexplusogg"/>
+    <icon name="chippy-ogg"/>
   </mime-type>
   <mime-type type="audio/x-vorbis+ogg">
     <comment>Ogg Vorbis audio</comment>
-    <icon name="chippy-audio-x-vorbisplusogg"/>
+    <icon name="chippy-ogg"/>
   </mime-type>
   <mime-type type="audio/mp4">
     <comment>MPEG-4 audio</comment>
-    <icon name="chippy-audio-mp4"/>
+    <icon name="chippy-m4a"/>
   </mime-type>
   <mime-type type="audio/x-m4b">
     <comment>MPEG-4 audio book</comment>
-    <icon name="chippy-audio-x-m4b"/>
+    <icon name="chippy-m4b"/>
   </mime-type>
   <mime-type type="audio/aac">
     <comment>AAC audio</comment>
-    <icon name="chippy-audio-aac"/>
+    <icon name="chippy-aac"/>
   </mime-type>
   <mime-type type="audio/x-alac">
-    <comment>Common audio: ALAC audio</comment>
+    <comment>ALAC audio</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-alac"/>
+    <icon name="chippy-alac"/>
     <glob pattern="*.alac"/>
   </mime-type>
   <mime-type type="audio/x-aiff">
     <comment>AIFF/Amiga/Mac audio</comment>
-    <icon name="chippy-audio-x-aiff"/>
+    <icon name="chippy-aif"/>
   </mime-type>
   <mime-type type="audio/x-aifc">
     <comment>AIFC audio</comment>
-    <icon name="chippy-audio-x-aifc"/>
+    <icon name="chippy-aifc"/>
   </mime-type>
   <mime-type type="audio/x-caf">
-    <comment>Common audio: CAF audio</comment>
+    <comment>CAF audio</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-caf"/>
+    <icon name="chippy-caf"/>
     <glob pattern="*.caf"/>
   </mime-type>
   <mime-type type="audio/matroska">
     <comment>Matroska audio</comment>
-    <icon name="chippy-audio-matroska"/>
+    <icon name="chippy-mka"/>
   </mime-type>
   <mime-type type="audio/x-opus+ogg">
     <comment>Opus audio</comment>
-    <icon name="chippy-audio-x-opusplusogg"/>
+    <icon name="chippy-opus"/>
   </mime-type>
   <mime-type type="audio/x-ms-wma">
     <comment>Windows Media audio</comment>
-    <icon name="chippy-audio-x-ms-wma"/>
+    <icon name="chippy-wma"/>
   </mime-type>
   <mime-type type="audio/ac3">
     <comment>Dolby Digital audio</comment>
-    <icon name="chippy-audio-ac3"/>
+    <icon name="chippy-ac3"/>
   </mime-type>
   <mime-type type="audio/x-m4r">
     <comment>MPEG-4 ringtone</comment>
-    <icon name="chippy-audio-x-m4r"/>
+    <icon name="chippy-m4r"/>
   </mime-type>
   <mime-type type="application/ogg">
     <comment>Ogg multimedia file</comment>
-    <icon name="chippy-application-ogg"/>
+    <icon name="chippy-ogx"/>
   </mime-type>
   <mime-type type="audio/x-weba">
-    <comment>Common audio: WEBA audio</comment>
+    <comment>WEBA audio</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-weba"/>
+    <icon name="chippy-weba"/>
     <glob pattern="*.weba"/>
   </mime-type>
   <mime-type type="audio/x-ape">
     <comment>Monkey's audio</comment>
-    <icon name="chippy-audio-x-ape"/>
+    <icon name="chippy-ape"/>
   </mime-type>
   <mime-type type="audio/x-wavpack">
     <comment>WavPack audio</comment>
-    <icon name="chippy-audio-x-wavpack"/>
+    <icon name="chippy-wv"/>
   </mime-type>
   <mime-type type="audio/x-tta">
     <comment>TrueAudio audio</comment>
-    <icon name="chippy-audio-x-tta"/>
+    <icon name="chippy-tta"/>
   </mime-type>
   <mime-type type="audio/x-tak">
     <comment>TAK audio</comment>
-    <icon name="chippy-audio-x-tak"/>
+    <icon name="chippy-tak"/>
   </mime-type>
   <mime-type type="audio/x-musepack">
     <comment>Musepack audio</comment>
-    <icon name="chippy-audio-x-musepack"/>
+    <icon name="chippy-mpc"/>
   </mime-type>
   <mime-type type="application/x-shorten">
     <comment>Shorten audio</comment>
-    <icon name="chippy-application-x-shorten"/>
+    <icon name="chippy-shn"/>
   </mime-type>
   <mime-type type="audio/vnd.rn-realaudio">
     <comment>RealAudio document</comment>
-    <icon name="chippy-audio-vnd-rn-realaudio"/>
+    <icon name="chippy-ra"/>
   </mime-type>
   <mime-type type="audio/basic">
     <comment>ULAW (Sun) audio</comment>
-    <icon name="chippy-audio-basic"/>
+    <icon name="chippy-au"/>
   </mime-type>
   <mime-type type="audio/x-w64">
-    <comment>Common audio: W64 audio</comment>
+    <comment>W64 audio</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-w64"/>
+    <icon name="chippy-w64"/>
     <glob pattern="*.w64"/>
   </mime-type>
   <mime-type type="audio/x-dff">
     <comment>DSDIFF audio</comment>
-    <icon name="chippy-audio-x-dff"/>
+    <icon name="chippy-dff"/>
   </mime-type>
   <mime-type type="audio/vnd.dts">
     <comment>DTS audio</comment>
-    <icon name="chippy-audio-vnd-dts"/>
+    <icon name="chippy-dts"/>
   </mime-type>
   <mime-type type="audio/x-voc">
     <comment>VOC audio</comment>
-    <icon name="chippy-audio-x-voc"/>
+    <icon name="chippy-voc"/>
   </mime-type>
   <mime-type type="audio/AMR">
     <comment>AMR audio</comment>
-    <icon name="chippy-audio-amr"/>
+    <icon name="chippy-amr"/>
   </mime-type>
   <mime-type type="audio/x-speex">
     <comment>Speex audio</comment>
-    <icon name="chippy-audio-x-speex"/>
+    <icon name="chippy-spx"/>
   </mime-type>
   <mime-type type="audio/x-psf">
     <comment>PSF audio</comment>
-    <icon name="chippy-audio-x-psf"/>
+    <icon name="chippy-game"/>
   </mime-type>
   <mime-type type="audio/x-minipsf">
     <comment>MiniPSF audio</comment>
-    <icon name="chippy-audio-x-minipsf"/>
-  </mime-type>
-  <mime-type type="audio/x-psf1">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: PSF1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-psf1"/>
-    <glob pattern="*.psf1"/>
-  </mime-type>
-  <mime-type type="audio/x-minipsf1">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: MINIPSF1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-minipsf1"/>
-    <glob pattern="*.minipsf1"/>
-  </mime-type>
-  <mime-type type="audio/x-psf2">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: PSF2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-psf2"/>
-    <glob pattern="*.psf2"/>
-  </mime-type>
-  <mime-type type="audio/x-minipsf2">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: MINIPSF2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-minipsf2"/>
-    <glob pattern="*.minipsf2"/>
-  </mime-type>
-  <mime-type type="audio/x-ssf">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: SSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ssf"/>
-    <glob pattern="*.ssf"/>
-  </mime-type>
-  <mime-type type="audio/x-minissf">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: MINISSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-minissf"/>
-    <glob pattern="*.minissf"/>
+    <icon name="chippy-game"/>
   </mime-type>
   <mime-type type="audio/x-dsf">
     <comment>DSF audio</comment>
-    <icon name="chippy-audio-x-dsf"/>
-  </mime-type>
-  <mime-type type="audio/x-minidsf">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: MINIDSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-minidsf"/>
-    <glob pattern="*.minidsf"/>
-  </mime-type>
-  <mime-type type="audio/x-qsf">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: QSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-qsf"/>
-    <glob pattern="*.qsf"/>
-  </mime-type>
-  <mime-type type="audio/x-miniqsf">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: MINIQSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-miniqsf"/>
-    <glob pattern="*.miniqsf"/>
-  </mime-type>
-  <mime-type type="audio/x-spu">
-    <comment>PlayStation / Saturn / Dreamcast / QSound: SPU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spu"/>
-    <glob pattern="*.spu"/>
+    <icon name="chippy-game"/>
   </mime-type>
   <mime-type type="audio/prs.sid">
     <comment>Commodore 64 audio</comment>
-    <icon name="chippy-audio-prs-sid"/>
+    <icon name="chippy-sid"/>
   </mime-type>
-  <mime-type type="audio/x-rsid">
-    <comment>Commodore 64: RSID audio</comment>
+  <mime-type type="audio/x-chippy-sid">
+    <comment>Commodore 64 music</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsid"/>
+    <icon name="chippy-sid"/>
     <glob pattern="*.rsid"/>
-  </mime-type>
-  <mime-type type="audio/x-usf">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): USF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-usf"/>
-    <glob pattern="*.usf"/>
-  </mime-type>
-  <mime-type type="audio/x-miniusf">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): MINIUSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-miniusf"/>
-    <glob pattern="*.miniusf"/>
-  </mime-type>
-  <mime-type type="audio/x-gsf">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): GSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gsf"/>
-    <glob pattern="*.gsf" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-minigsf">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): MINIGSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-minigsf"/>
-    <glob pattern="*.minigsf"/>
-  </mime-type>
-  <mime-type type="audio/x-2sf">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): 2SF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-2sf"/>
-    <glob pattern="*.2sf"/>
-  </mime-type>
-  <mime-type type="audio/x-mini2sf">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): MINI2SF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mini2sf"/>
-    <glob pattern="*.mini2sf"/>
-  </mime-type>
-  <mime-type type="audio/x-sgc">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): SGC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sgc"/>
-    <glob pattern="*.sgc"/>
-  </mime-type>
-  <mime-type type="audio/x-wsr">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): WSR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wsr"/>
-    <glob pattern="*.wsr"/>
-  </mime-type>
-  <mime-type type="audio/x-sdat">
-    <comment>Console rips (N64, GBA, DS, SMS/GG, WonderSwan): SDAT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sdat"/>
-    <glob pattern="*.sdat"/>
   </mime-type>
   <mime-type type="audio/x-mod">
     <comment>Amiga SoundTracker audio</comment>
-    <icon name="chippy-audio-x-mod"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-xm">
     <comment>FastTracker II audio</comment>
-    <icon name="chippy-audio-x-xm"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-s3m">
     <comment>Scream Tracker 3 audio</comment>
-    <icon name="chippy-audio-x-s3m"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-it">
     <comment>Impulse Tracker audio</comment>
-    <icon name="chippy-audio-x-it"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-mtm">
     <comment>MultiTracker audio</comment>
-    <icon name="chippy-audio-x-mtm"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-669">
     <comment>Composer 669 audio</comment>
-    <icon name="chippy-audio-x-669"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-med">
     <comment>OctaMED audio</comment>
-    <icon name="chippy-audio-x-med"/>
+    <icon name="chippy-module"/>
   </mime-type>
-  <mime-type type="audio/x-mmd0">
-    <comment>Tracker modules: MMD0 audio</comment>
+  <mime-type type="audio/x-chippy-module">
+    <comment>Tracker module</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mmd0"/>
+    <icon name="chippy-module"/>
     <glob pattern="*.mmd0"/>
-  </mime-type>
-  <mime-type type="audio/x-mmd1">
-    <comment>Tracker modules: MMD1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mmd1"/>
     <glob pattern="*.mmd1"/>
-  </mime-type>
-  <mime-type type="audio/x-mmd2">
-    <comment>Tracker modules: MMD2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mmd2"/>
     <glob pattern="*.mmd2"/>
-  </mime-type>
-  <mime-type type="audio/x-mmd3">
-    <comment>Tracker modules: MMD3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mmd3"/>
     <glob pattern="*.mmd3"/>
-  </mime-type>
-  <mime-type type="audio/x-okt">
-    <comment>Tracker modules: OKT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-okt"/>
     <glob pattern="*.okt"/>
+    <glob pattern="*.far"/>
+    <glob pattern="*.ptm"/>
+    <glob pattern="*.dbm"/>
+    <glob pattern="*.amf" weight="60"/>
+    <glob pattern="*.mdl"/>
+    <glob pattern="*.digi"/>
+    <glob pattern="*.psm"/>
+    <glob pattern="*.j2b"/>
+    <glob pattern="*.gdm"/>
+    <glob pattern="*.imf"/>
+    <glob pattern="*.stx"/>
+    <glob pattern="*.liq"/>
+    <glob pattern="*.masi"/>
+    <glob pattern="*.rtm"/>
+    <glob pattern="*.emod"/>
+    <glob pattern="*.fnk"/>
+    <glob pattern="*.ims"/>
+    <glob pattern="*.umx"/>
+    <glob pattern="*.abk"/>
+    <glob pattern="*.coco"/>
   </mime-type>
   <mime-type type="audio/x-stm">
     <comment>Scream Tracker audio</comment>
-    <icon name="chippy-audio-x-stm"/>
-  </mime-type>
-  <mime-type type="audio/x-far">
-    <comment>Tracker modules: FAR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-far"/>
-    <glob pattern="*.far"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-ult">
     <comment>UltraTracker audio</comment>
-    <icon name="chippy-audio-x-ult"/>
-  </mime-type>
-  <mime-type type="audio/x-ptm">
-    <comment>Tracker modules: PTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ptm"/>
-    <glob pattern="*.ptm"/>
-  </mime-type>
-  <mime-type type="audio/x-dbm">
-    <comment>Tracker modules: DBM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dbm"/>
-    <glob pattern="*.dbm"/>
-  </mime-type>
-  <mime-type type="audio/x-mdl">
-    <comment>Tracker modules: MDL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mdl"/>
-    <glob pattern="*.mdl"/>
-  </mime-type>
-  <mime-type type="audio/x-digi">
-    <comment>Tracker modules: DIGI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-digi"/>
-    <glob pattern="*.digi"/>
-  </mime-type>
-  <mime-type type="audio/x-psm">
-    <comment>Tracker modules: PSM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-psm"/>
-    <glob pattern="*.psm"/>
-  </mime-type>
-  <mime-type type="audio/x-j2b">
-    <comment>Tracker modules: J2B audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-j2b"/>
-    <glob pattern="*.j2b"/>
-  </mime-type>
-  <mime-type type="audio/x-gdm">
-    <comment>Tracker modules: GDM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gdm"/>
-    <glob pattern="*.gdm"/>
-  </mime-type>
-  <mime-type type="audio/x-imf">
-    <comment>Tracker modules: IMF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-imf"/>
-    <glob pattern="*.imf"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-dsp">
     <comment>Dynamic Studio module audio</comment>
-    <icon name="chippy-audio-x-dsp"/>
-  </mime-type>
-  <mime-type type="audio/x-stx">
-    <comment>Tracker modules: STX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-stx"/>
-    <glob pattern="*.stx"/>
-  </mime-type>
-  <mime-type type="audio/x-liq">
-    <comment>Tracker modules: LIQ audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-liq"/>
-    <glob pattern="*.liq"/>
-  </mime-type>
-  <mime-type type="audio/x-masi">
-    <comment>Tracker modules: MASI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-masi"/>
-    <glob pattern="*.masi"/>
-  </mime-type>
-  <mime-type type="audio/x-rtm">
-    <comment>Tracker modules: RTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rtm"/>
-    <glob pattern="*.rtm"/>
-  </mime-type>
-  <mime-type type="audio/x-emod">
-    <comment>Tracker modules: EMOD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-emod"/>
-    <glob pattern="*.emod"/>
-  </mime-type>
-  <mime-type type="audio/x-fnk">
-    <comment>Tracker modules: FNK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fnk"/>
-    <glob pattern="*.fnk"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/x-xmf">
     <comment>XMF audio</comment>
-    <icon name="chippy-audio-x-xmf"/>
-  </mime-type>
-  <mime-type type="audio/x-umx">
-    <comment>Tracker modules: UMX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-umx"/>
-    <glob pattern="*.umx"/>
-  </mime-type>
-  <mime-type type="audio/x-abk">
-    <comment>Tracker modules: ABK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-abk"/>
-    <glob pattern="*.abk"/>
-  </mime-type>
-  <mime-type type="audio/x-coco">
-    <comment>Tracker modules: COCO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-coco"/>
-    <glob pattern="*.coco"/>
+    <icon name="chippy-module"/>
   </mime-type>
   <mime-type type="audio/midi">
     <comment>MIDI audio</comment>
-    <icon name="chippy-audio-midi"/>
+    <icon name="chippy-midi"/>
   </mime-type>
-  <mime-type type="audio/x-rmi">
-    <comment>MIDI and MIDI-based: RMI audio</comment>
+  <mime-type type="audio/x-chippy-midi">
+    <comment>MIDI music</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rmi"/>
+    <icon name="chippy-midi"/>
     <glob pattern="*.rmi"/>
-  </mime-type>
-  <mime-type type="audio/x-xmid">
-    <comment>MIDI and MIDI-based: XMID audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xmid"/>
+    <glob pattern="*.smf" weight="60"/>
+    <glob pattern="*.mus"/>
+    <glob pattern="*.xmi"/>
     <glob pattern="*.xmid"/>
-  </mime-type>
-  <mime-type type="audio/x-hmp">
-    <comment>MIDI and MIDI-based: HMP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hmp"/>
     <glob pattern="*.hmp"/>
-  </mime-type>
-  <mime-type type="audio/x-hmi">
-    <comment>MIDI and MIDI-based: HMI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hmi"/>
     <glob pattern="*.hmi"/>
-  </mime-type>
-  <mime-type type="audio/x-mids">
-    <comment>MIDI and MIDI-based: MIDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mids"/>
     <glob pattern="*.mids"/>
+    <magic priority="50">
+      <match type="string" value="FORM" offset="0"><match type="string" value="XDIR" offset="8"/></match>
+    </magic>
   </mime-type>
-  <mime-type type="audio/x-s98">
-    <comment>PC-98 / PC-88 register logs: S98 audio</comment>
+  <mime-type type="audio/x-chippy-adlib">
+    <comment>AdLib music</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-s98"/>
-    <glob pattern="*.s98"/>
-  </mime-type>
-  <mime-type type="audio/x-dro">
-    <comment>AdLib / OPL: DRO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dro"/>
+    <icon name="chippy-adlib"/>
     <glob pattern="*.dro"/>
-  </mime-type>
-  <mime-type type="audio/x-wlf">
-    <comment>AdLib / OPL: WLF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wlf"/>
     <glob pattern="*.wlf"/>
-  </mime-type>
-  <mime-type type="audio/x-adlib">
-    <comment>AdLib / OPL: ADLIB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adlib"/>
     <glob pattern="*.adlib"/>
-  </mime-type>
-  <mime-type type="audio/x-rad">
-    <comment>AdLib / OPL: RAD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rad"/>
     <glob pattern="*.rad"/>
-  </mime-type>
-  <mime-type type="audio/x-hsc">
-    <comment>AdLib / OPL: HSC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hsc"/>
     <glob pattern="*.hsc"/>
-  </mime-type>
-  <mime-type type="audio/x-hsp">
-    <comment>AdLib / OPL: HSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hsp"/>
     <glob pattern="*.hsp"/>
-  </mime-type>
-  <mime-type type="audio/x-a2m">
-    <comment>AdLib / OPL: A2M audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-a2m"/>
     <glob pattern="*.a2m"/>
-  </mime-type>
-  <mime-type type="audio/x-a2t">
-    <comment>AdLib / OPL: A2T audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-a2t"/>
     <glob pattern="*.a2t"/>
-  </mime-type>
-  <mime-type type="audio/x-amd">
-    <comment>AdLib / OPL: AMD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-amd"/>
     <glob pattern="*.amd"/>
-  </mime-type>
-  <mime-type type="audio/x-xms">
-    <comment>AdLib / OPL: XMS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xms"/>
     <glob pattern="*.xms"/>
-  </mime-type>
-  <mime-type type="audio/x-bam">
-    <comment>AdLib / OPL: BAM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bam"/>
     <glob pattern="*.bam"/>
-  </mime-type>
-  <mime-type type="audio/x-cmf">
-    <comment>AdLib / OPL: CMF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cmf"/>
     <glob pattern="*.cmf"/>
-  </mime-type>
-  <mime-type type="audio/x-adl">
-    <comment>AdLib / OPL: ADL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adl"/>
     <glob pattern="*.adl"/>
-  </mime-type>
-  <mime-type type="audio/x-d00">
-    <comment>AdLib / OPL: D00 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-d00"/>
     <glob pattern="*.d00"/>
-  </mime-type>
-  <mime-type type="audio/x-dfm">
-    <comment>AdLib / OPL: DFM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dfm"/>
     <glob pattern="*.dfm"/>
-  </mime-type>
-  <mime-type type="audio/x-ksm">
-    <comment>AdLib / OPL: KSM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ksm"/>
     <glob pattern="*.ksm"/>
-  </mime-type>
-  <mime-type type="audio/x-mdy">
-    <comment>AdLib / OPL: MDY audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mdy"/>
     <glob pattern="*.mdy"/>
-  </mime-type>
-  <mime-type type="audio/x-sci">
-    <comment>AdLib / OPL: SCI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sci"/>
     <glob pattern="*.sci"/>
-  </mime-type>
-  <mime-type type="audio/x-laa">
-    <comment>AdLib / OPL: LAA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-laa"/>
     <glob pattern="*.laa"/>
-  </mime-type>
-  <mime-type type="audio/x-mkj">
-    <comment>AdLib / OPL: MKJ audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mkj"/>
     <glob pattern="*.mkj"/>
-  </mime-type>
-  <mime-type type="audio/x-cff">
-    <comment>AdLib / OPL: CFF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cff"/>
     <glob pattern="*.cff"/>
-  </mime-type>
-  <mime-type type="audio/x-dmo">
-    <comment>AdLib / OPL: DMO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dmo"/>
     <glob pattern="*.dmo"/>
-  </mime-type>
-  <mime-type type="audio/x-dtm">
-    <comment>AdLib / OPL: DTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dtm"/>
     <glob pattern="*.dtm"/>
-  </mime-type>
-  <mime-type type="audio/x-mtk">
-    <comment>AdLib / OPL: MTK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mtk"/>
     <glob pattern="*.mtk"/>
-  </mime-type>
-  <mime-type type="audio/x-mtr">
-    <comment>AdLib / OPL: MTR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mtr"/>
     <glob pattern="*.mtr"/>
-  </mime-type>
-  <mime-type type="audio/x-rac">
-    <comment>AdLib / OPL: RAC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rac"/>
     <glob pattern="*.rac"/>
-  </mime-type>
-  <mime-type type="audio/x-sat">
-    <comment>AdLib / OPL: SAT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sat"/>
     <glob pattern="*.sat"/>
-  </mime-type>
-  <mime-type type="audio/x-sa2">
-    <comment>AdLib / OPL: SA2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sa2"/>
     <glob pattern="*.sa2"/>
-  </mime-type>
-  <mime-type type="audio/x-xad">
-    <comment>AdLib / OPL: XAD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xad"/>
     <glob pattern="*.xad"/>
-  </mime-type>
-  <mime-type type="audio/x-bmf">
-    <comment>AdLib / OPL: BMF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bmf"/>
     <glob pattern="*.bmf"/>
-  </mime-type>
-  <mime-type type="audio/x-lds">
-    <comment>AdLib / OPL: LDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lds"/>
     <glob pattern="*.lds"/>
-  </mime-type>
-  <mime-type type="audio/x-plx">
-    <comment>AdLib / OPL: PLX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-plx"/>
     <glob pattern="*.plx"/>
-  </mime-type>
-  <mime-type type="audio/x-rol">
-    <comment>AdLib / OPL: ROL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rol"/>
     <glob pattern="*.rol"/>
-  </mime-type>
-  <mime-type type="audio/x-xsm">
-    <comment>AdLib / OPL: XSM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xsm"/>
     <glob pattern="*.xsm"/>
-  </mime-type>
-  <mime-type type="audio/x-pis">
-    <comment>AdLib / OPL: PIS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pis"/>
     <glob pattern="*.pis"/>
-  </mime-type>
-  <mime-type type="audio/x-msc">
-    <comment>AdLib / OPL: MSC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msc"/>
     <glob pattern="*.msc"/>
-  </mime-type>
-  <mime-type type="audio/x-rix">
-    <comment>AdLib / OPL: RIX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rix"/>
     <glob pattern="*.rix"/>
-  </mime-type>
-  <mime-type type="audio/x-mkf">
-    <comment>AdLib / OPL: MKF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mkf"/>
     <glob pattern="*.mkf"/>
-  </mime-type>
-  <mime-type type="audio/x-jbm">
-    <comment>AdLib / OPL: JBM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-jbm"/>
     <glob pattern="*.jbm"/>
-  </mime-type>
-  <mime-type type="audio/x-got">
-    <comment>AdLib / OPL: GOT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-got"/>
     <glob pattern="*.got"/>
-  </mime-type>
-  <mime-type type="audio/x-sop">
-    <comment>AdLib / OPL: SOP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sop"/>
     <glob pattern="*.sop"/>
-  </mime-type>
-  <mime-type type="audio/x-hsq">
-    <comment>AdLib / OPL: HSQ audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hsq"/>
     <glob pattern="*.hsq"/>
-  </mime-type>
-  <mime-type type="audio/x-sqx">
-    <comment>AdLib / OPL: SQX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sqx"/>
     <glob pattern="*.sqx"/>
-  </mime-type>
-  <mime-type type="audio/x-sdb">
-    <comment>AdLib / OPL: SDB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sdb"/>
     <glob pattern="*.sdb"/>
-  </mime-type>
-  <mime-type type="audio/x-agd">
-    <comment>AdLib / OPL: AGD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-agd"/>
     <glob pattern="*.agd"/>
-  </mime-type>
-  <mime-type type="audio/x-ha2">
-    <comment>AdLib / OPL: HA2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ha2"/>
     <glob pattern="*.ha2"/>
-  </mime-type>
-  <mime-type type="audio/x-fmk">
-    <comment>AdLib / OPL: FMK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fmk"/>
     <glob pattern="*.fmk"/>
   </mime-type>
-  <mime-type type="audio/x-ccd">
-    <comment>CD image sheets: CCD audio</comment>
+  <mime-type type="audio/x-chippy-disc">
+    <comment>CD image</comment>
     <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ccd"/>
+    <icon name="chippy-disc"/>
     <glob pattern="*.ccd"/>
   </mime-type>
-  <mime-type type="audio/x-11k">
-    <comment>Game audio (vgmstream): 11K audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-11k"/>
-    <glob pattern="*.11k"/>
-  </mime-type>
-  <mime-type type="audio/x-208">
-    <comment>Game audio (vgmstream): 208 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-208"/>
-    <glob pattern="*.208"/>
-  </mime-type>
-  <mime-type type="audio/x-2dx">
-    <comment>Game audio (vgmstream): 2DX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-2dx"/>
-    <glob pattern="*.2dx"/>
-  </mime-type>
-  <mime-type type="audio/x-2dx9">
-    <comment>Game audio (vgmstream): 2DX9 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-2dx9"/>
-    <glob pattern="*.2dx9"/>
-  </mime-type>
-  <mime-type type="audio/x-3do">
-    <comment>Game audio (vgmstream): 3DO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-3do"/>
-    <glob pattern="*.3do"/>
-  </mime-type>
-  <mime-type type="audio/x-4">
-    <comment>Game audio (vgmstream): 4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-4"/>
-    <glob pattern="*.4"/>
-  </mime-type>
-  <mime-type type="audio/x-8">
-    <comment>Game audio (vgmstream): 8 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-8"/>
-    <glob pattern="*.8"/>
-  </mime-type>
-  <mime-type type="audio/x-800">
-    <comment>Game audio (vgmstream): 800 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-800"/>
-    <glob pattern="*.800"/>
-  </mime-type>
-  <mime-type type="audio/x-9tav">
-    <comment>Game audio (vgmstream): 9TAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-9tav"/>
-    <glob pattern="*.9tav"/>
-  </mime-type>
-  <mime-type type="audio/x-a3c">
-    <comment>Game audio (vgmstream): A3C audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-a3c"/>
-    <glob pattern="*.a3c"/>
-  </mime-type>
-  <mime-type type="audio/x-aa3">
-    <comment>Game audio (vgmstream): AA3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-aa3"/>
-    <glob pattern="*.aa3"/>
-  </mime-type>
-  <mime-type type="audio/x-aaf">
-    <comment>Game audio (vgmstream): AAF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-aaf"/>
-    <glob pattern="*.aaf"/>
-  </mime-type>
-  <mime-type type="audio/x-acb">
-    <comment>Game audio (vgmstream): ACB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-acb"/>
-    <glob pattern="*.acb"/>
-  </mime-type>
-  <mime-type type="audio/x-acm">
-    <comment>Game audio (vgmstream): ACM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-acm"/>
-    <glob pattern="*.acm"/>
-  </mime-type>
-  <mime-type type="audio/x-acx">
-    <comment>Game audio (vgmstream): ACX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-acx"/>
-    <glob pattern="*.acx"/>
-  </mime-type>
-  <mime-type type="audio/x-ad">
-    <comment>Game audio (vgmstream): AD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ad"/>
-    <glob pattern="*.ad"/>
-  </mime-type>
-  <mime-type type="audio/x-adc">
-    <comment>Game audio (vgmstream): ADC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adc"/>
-    <glob pattern="*.adc"/>
-  </mime-type>
-  <mime-type type="audio/x-adm">
-    <comment>Game audio (vgmstream): ADM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adm"/>
-    <glob pattern="*.adm"/>
-  </mime-type>
-  <mime-type type="audio/x-adm2">
-    <comment>Game audio (vgmstream): ADM2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adm2"/>
-    <glob pattern="*.adm2"/>
-  </mime-type>
-  <mime-type type="audio/x-adp">
-    <comment>Game audio (vgmstream): ADP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adp"/>
-    <glob pattern="*.adp"/>
-  </mime-type>
-  <mime-type type="audio/x-adpcm">
-    <comment>PCM audio</comment>
-    <icon name="chippy-audio-x-adpcm"/>
-    <glob pattern="*.adpcm"/>
-  </mime-type>
-  <mime-type type="audio/x-adpcmx">
-    <comment>Game audio (vgmstream): ADPCMX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adpcmx"/>
-    <glob pattern="*.adpcmx"/>
-  </mime-type>
-  <mime-type type="audio/x-adw">
-    <comment>Game audio (vgmstream): ADW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adw"/>
-    <glob pattern="*.adw"/>
-  </mime-type>
-  <mime-type type="audio/x-adx">
-    <comment>Game audio (vgmstream): ADX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-adx"/>
-    <glob pattern="*.adx"/>
-  </mime-type>
-  <mime-type type="audio/x-afc">
-    <comment>Game audio (vgmstream): AFC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-afc"/>
-    <glob pattern="*.afc"/>
-  </mime-type>
-  <mime-type type="audio/x-afs2">
-    <comment>Game audio (vgmstream): AFS2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-afs2"/>
-    <glob pattern="*.afs2"/>
-  </mime-type>
-  <mime-type type="audio/x-agsc">
-    <comment>Game audio (vgmstream): AGSC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-agsc"/>
-    <glob pattern="*.agsc"/>
-  </mime-type>
-  <mime-type type="audio/x-ahv">
-    <comment>Game audio (vgmstream): AHV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ahv"/>
-    <glob pattern="*.ahv"/>
-  </mime-type>
-  <mime-type type="audio/x-ahx">
-    <comment>Game audio (vgmstream): AHX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ahx"/>
-    <glob pattern="*.ahx"/>
-  </mime-type>
-  <mime-type type="audio/x-aix">
-    <comment>Game audio (vgmstream): AIX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-aix"/>
-    <glob pattern="*.aix"/>
-  </mime-type>
-  <mime-type type="audio/x-akb">
-    <comment>Game audio (vgmstream): AKB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-akb"/>
-    <glob pattern="*.akb"/>
-  </mime-type>
-  <mime-type type="audio/x-al2">
-    <comment>Game audio (vgmstream): AL2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-al2"/>
-    <glob pattern="*.al2"/>
-  </mime-type>
-  <mime-type type="audio/x-amb">
-    <comment>Game audio (vgmstream): AMB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-amb"/>
-    <glob pattern="*.amb"/>
-  </mime-type>
-  <mime-type type="audio/x-ams">
-    <comment>Game audio (vgmstream): AMS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ams"/>
-    <glob pattern="*.ams"/>
-  </mime-type>
-  <mime-type type="audio/x-amx">
-    <comment>Game audio (vgmstream): AMX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-amx"/>
-    <glob pattern="*.amx"/>
-  </mime-type>
-  <mime-type type="audio/x-an2">
-    <comment>Game audio (vgmstream): AN2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-an2"/>
-    <glob pattern="*.an2"/>
-  </mime-type>
-  <mime-type type="audio/x-ao">
-    <comment>Game audio (vgmstream): AO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ao"/>
-    <glob pattern="*.ao"/>
-  </mime-type>
-  <mime-type type="audio/x-ap">
-    <comment>Game audio (vgmstream): AP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ap"/>
-    <glob pattern="*.ap"/>
-  </mime-type>
-  <mime-type type="audio/x-apm">
-    <comment>Game audio (vgmstream): APM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-apm"/>
-    <glob pattern="*.apm"/>
-  </mime-type>
-  <mime-type type="audio/x-as4">
-    <comment>Game audio (vgmstream): AS4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-as4"/>
-    <glob pattern="*.as4"/>
-  </mime-type>
-  <mime-type type="audio/x-asbin">
-    <comment>Game audio (vgmstream): ASBIN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-asbin"/>
-    <glob pattern="*.asbin"/>
-  </mime-type>
-  <mime-type type="audio/x-asr">
-    <comment>Game audio (vgmstream): ASR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-asr"/>
-    <glob pattern="*.asr"/>
-  </mime-type>
-  <mime-type type="audio/x-ast">
-    <comment>Game audio (vgmstream): AST audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ast"/>
-    <glob pattern="*.ast"/>
-  </mime-type>
-  <mime-type type="audio/x-at3">
-    <comment>Game audio (vgmstream): AT3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-at3"/>
-    <glob pattern="*.at3"/>
-  </mime-type>
-  <mime-type type="audio/x-at9">
-    <comment>Game audio (vgmstream): AT9 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-at9"/>
-    <glob pattern="*.at9"/>
-  </mime-type>
-  <mime-type type="audio/x-at9psv">
-    <comment>Game audio (vgmstream): AT9PSV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-at9psv"/>
-    <glob pattern="*.at9psv"/>
-  </mime-type>
-  <mime-type type="audio/x-atsl">
-    <comment>Game audio (vgmstream): ATSL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-atsl"/>
-    <glob pattern="*.atsl"/>
-  </mime-type>
-  <mime-type type="audio/x-atsl3">
-    <comment>Game audio (vgmstream): ATSL3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-atsl3"/>
-    <glob pattern="*.atsl3"/>
-  </mime-type>
-  <mime-type type="audio/x-atsl4">
-    <comment>Game audio (vgmstream): ATSL4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-atsl4"/>
-    <glob pattern="*.atsl4"/>
-  </mime-type>
-  <mime-type type="audio/x-atslx">
-    <comment>Game audio (vgmstream): ATSLX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-atslx"/>
-    <glob pattern="*.atslx"/>
-  </mime-type>
-  <mime-type type="audio/x-atx">
-    <comment>Game audio (vgmstream): ATX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-atx"/>
-    <glob pattern="*.atx"/>
-  </mime-type>
-  <mime-type type="audio/x-aud">
-    <comment>Game audio (vgmstream): AUD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-aud"/>
-    <glob pattern="*.aud"/>
-  </mime-type>
-  <mime-type type="audio/x-audio">
-    <comment>Game audio (vgmstream): AUDIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-audio"/>
-    <glob pattern="*.audio"/>
-  </mime-type>
-  <mime-type type="audio/x-audiodata">
-    <comment>Game audio (vgmstream): AUDIO_DATA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-audiodata"/>
-    <glob pattern="*.audio_data"/>
-  </mime-type>
-  <mime-type type="audio/x-audiopkg">
-    <comment>Game audio (vgmstream): AUDIOPKG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-audiopkg"/>
-    <glob pattern="*.audiopkg"/>
-  </mime-type>
-  <mime-type type="audio/x-aus">
-    <comment>Game audio (vgmstream): AUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-aus"/>
-    <glob pattern="*.aus"/>
-  </mime-type>
-  <mime-type type="audio/x-awa">
-    <comment>Game audio (vgmstream): AWA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-awa"/>
-    <glob pattern="*.awa"/>
-  </mime-type>
-  <mime-type type="audio/x-awc">
-    <comment>Game audio (vgmstream): AWC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-awc"/>
-    <glob pattern="*.awc"/>
-  </mime-type>
-  <mime-type type="audio/x-awd">
-    <comment>Game audio (vgmstream): AWD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-awd"/>
-    <glob pattern="*.awd"/>
-  </mime-type>
-  <mime-type type="audio/x-awx">
-    <comment>Game audio (vgmstream): AWX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-awx"/>
-    <glob pattern="*.awx"/>
-  </mime-type>
-  <mime-type type="audio/x-b1s">
-    <comment>Game audio (vgmstream): B1S audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-b1s"/>
-    <glob pattern="*.b1s"/>
-  </mime-type>
-  <mime-type type="audio/x-baa">
-    <comment>Game audio (vgmstream): BAA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-baa"/>
-    <glob pattern="*.baa"/>
-  </mime-type>
-  <mime-type type="audio/x-baf">
-    <comment>Game audio (vgmstream): BAF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-baf"/>
-    <glob pattern="*.baf"/>
-  </mime-type>
-  <mime-type type="audio/x-baka">
-    <comment>Game audio (vgmstream): BAKA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-baka"/>
-    <glob pattern="*.baka"/>
-  </mime-type>
-  <mime-type type="audio/x-bank">
-    <comment>Game audio (vgmstream): BANK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bank"/>
-    <glob pattern="*.bank"/>
-  </mime-type>
-  <mime-type type="audio/x-bao">
-    <comment>Game audio (vgmstream): BAO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bao"/>
-    <glob pattern="*.bao"/>
-  </mime-type>
-  <mime-type type="audio/x-bar">
-    <comment>Game audio (vgmstream): BAR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bar"/>
-    <glob pattern="*.bar"/>
-  </mime-type>
-  <mime-type type="audio/x-bcstm">
-    <comment>Game audio (vgmstream): BCSTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bcstm"/>
-    <glob pattern="*.bcstm"/>
-  </mime-type>
-  <mime-type type="audio/x-bcv">
-    <comment>Game audio (vgmstream): BCV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bcv"/>
-    <glob pattern="*.bcv"/>
-  </mime-type>
-  <mime-type type="audio/x-bcwav">
-    <comment>Game audio (vgmstream): BCWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bcwav"/>
-    <glob pattern="*.bcwav"/>
-  </mime-type>
-  <mime-type type="audio/x-bfstm">
-    <comment>Game audio (vgmstream): BFSTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bfstm"/>
-    <glob pattern="*.bfstm"/>
-  </mime-type>
-  <mime-type type="audio/x-bfwav">
-    <comment>Game audio (vgmstream): BFWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bfwav"/>
-    <glob pattern="*.bfwav"/>
-  </mime-type>
-  <mime-type type="audio/x-bg00">
-    <comment>Game audio (vgmstream): BG00 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bg00"/>
-    <glob pattern="*.bg00"/>
-  </mime-type>
-  <mime-type type="audio/x-bgm">
-    <comment>Game audio (vgmstream): BGM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bgm"/>
-    <glob pattern="*.bgm"/>
-  </mime-type>
-  <mime-type type="audio/x-bgw">
-    <comment>Game audio (vgmstream): BGW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bgw"/>
-    <glob pattern="*.bgw"/>
-  </mime-type>
-  <mime-type type="audio/x-bigrp">
-    <comment>Game audio (vgmstream): BIGRP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bigrp"/>
-    <glob pattern="*.bigrp"/>
-  </mime-type>
-  <mime-type type="audio/x-bika">
-    <comment>Game audio (vgmstream): BIKA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bika"/>
-    <glob pattern="*.bika"/>
-  </mime-type>
-  <mime-type type="audio/x-binka">
-    <comment>Game audio (vgmstream): BINKA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-binka"/>
-    <glob pattern="*.binka"/>
-  </mime-type>
-  <mime-type type="audio/x-bkh">
-    <comment>Game audio (vgmstream): BKH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bkh"/>
-    <glob pattern="*.bkh"/>
-  </mime-type>
-  <mime-type type="audio/x-bkr">
-    <comment>Game audio (vgmstream): BKR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bkr"/>
-    <glob pattern="*.bkr"/>
-  </mime-type>
-  <mime-type type="audio/x-blk">
-    <comment>Game audio (vgmstream): BLK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-blk"/>
-    <glob pattern="*.blk"/>
-  </mime-type>
-  <mime-type type="audio/x-bms">
-    <comment>Game audio (vgmstream): BMS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bms"/>
-    <glob pattern="*.bms"/>
-  </mime-type>
-  <mime-type type="audio/x-bnk">
-    <comment>Game audio (vgmstream): BNK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bnk"/>
-    <glob pattern="*.bnk"/>
-  </mime-type>
-  <mime-type type="audio/x-bnm">
-    <comment>Game audio (vgmstream): BNM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bnm"/>
-    <glob pattern="*.bnm"/>
-  </mime-type>
-  <mime-type type="audio/x-bns">
-    <comment>Game audio (vgmstream): BNS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bns"/>
-    <glob pattern="*.bns"/>
-  </mime-type>
-  <mime-type type="audio/x-bnsf">
-    <comment>Game audio (vgmstream): BNSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bnsf"/>
-    <glob pattern="*.bnsf"/>
-  </mime-type>
-  <mime-type type="audio/x-bo2">
-    <comment>Game audio (vgmstream): BO2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bo2"/>
-    <glob pattern="*.bo2"/>
-  </mime-type>
-  <mime-type type="audio/x-brstm">
-    <comment>Game audio (vgmstream): BRSTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-brstm"/>
-    <glob pattern="*.brstm"/>
-  </mime-type>
-  <mime-type type="audio/x-brstmspm">
-    <comment>Game audio (vgmstream): BRSTMSPM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-brstmspm"/>
-    <glob pattern="*.brstmspm"/>
-  </mime-type>
-  <mime-type type="audio/x-brwav">
-    <comment>Game audio (vgmstream): BRWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-brwav"/>
-    <glob pattern="*.brwav"/>
-  </mime-type>
-  <mime-type type="audio/x-brwsd">
-    <comment>Game audio (vgmstream): BRWSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-brwsd"/>
-    <glob pattern="*.brwsd"/>
-  </mime-type>
-  <mime-type type="audio/x-bsnd">
-    <comment>Game audio (vgmstream): BSND audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bsnd"/>
-    <glob pattern="*.bsnd"/>
-  </mime-type>
-  <mime-type type="audio/x-btsnd">
-    <comment>Game audio (vgmstream): BTSND audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-btsnd"/>
-    <glob pattern="*.btsnd"/>
-  </mime-type>
-  <mime-type type="audio/x-bvg">
-    <comment>Game audio (vgmstream): BVG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bvg"/>
-    <glob pattern="*.bvg"/>
-  </mime-type>
-  <mime-type type="audio/x-bwav">
-    <comment>Game audio (vgmstream): BWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bwav"/>
-    <glob pattern="*.bwav"/>
-  </mime-type>
-  <mime-type type="audio/x-bx">
-    <comment>Game audio (vgmstream): BX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-bx"/>
-    <glob pattern="*.bx"/>
-  </mime-type>
-  <mime-type type="audio/x-cads">
-    <comment>Game audio (vgmstream): CADS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cads"/>
-    <glob pattern="*.cads"/>
-  </mime-type>
-  <mime-type type="audio/x-cbd2">
-    <comment>Game audio (vgmstream): CBD2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cbd2"/>
-    <glob pattern="*.cbd2"/>
-  </mime-type>
-  <mime-type type="audio/x-cbx">
-    <comment>Game audio (vgmstream): CBX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cbx"/>
-    <glob pattern="*.cbx"/>
-  </mime-type>
-  <mime-type type="audio/x-cd">
-    <comment>Game audio (vgmstream): CD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cd"/>
-    <glob pattern="*.cd"/>
-  </mime-type>
-  <mime-type type="audio/x-cfn">
-    <comment>Game audio (vgmstream): CFN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cfn"/>
-    <glob pattern="*.cfn"/>
-  </mime-type>
-  <mime-type type="audio/x-chk">
-    <comment>Game audio (vgmstream): CHK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-chk"/>
-    <glob pattern="*.chk"/>
-  </mime-type>
-  <mime-type type="audio/x-ckb">
-    <comment>Game audio (vgmstream): CKB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ckb"/>
-    <glob pattern="*.ckb"/>
-  </mime-type>
-  <mime-type type="audio/x-ckd">
-    <comment>Game audio (vgmstream): CKD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ckd"/>
-    <glob pattern="*.ckd"/>
-  </mime-type>
-  <mime-type type="audio/x-cks">
-    <comment>Game audio (vgmstream): CKS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cks"/>
-    <glob pattern="*.cks"/>
-  </mime-type>
-  <mime-type type="audio/x-cnk">
-    <comment>Game audio (vgmstream): CNK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cnk"/>
-    <glob pattern="*.cnk"/>
-  </mime-type>
-  <mime-type type="audio/x-cpk">
-    <comment>Game audio (vgmstream): CPK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cpk"/>
-    <glob pattern="*.cpk"/>
-  </mime-type>
-  <mime-type type="audio/x-cps">
-    <comment>Game audio (vgmstream): CPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cps"/>
-    <glob pattern="*.cps"/>
-  </mime-type>
-  <mime-type type="audio/x-crd">
-    <comment>Game audio (vgmstream): CRD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-crd"/>
-    <glob pattern="*.crd"/>
-  </mime-type>
-  <mime-type type="audio/x-csa">
-    <comment>Game audio (vgmstream): CSA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-csa"/>
-    <glob pattern="*.csa"/>
-  </mime-type>
-  <mime-type type="audio/x-csb">
-    <comment>Game audio (vgmstream): CSB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-csb"/>
-    <glob pattern="*.csb"/>
-  </mime-type>
-  <mime-type type="audio/x-csmp">
-    <comment>Game audio (vgmstream): CSMP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-csmp"/>
-    <glob pattern="*.csmp"/>
-  </mime-type>
-  <mime-type type="audio/x-cvs">
-    <comment>Game audio (vgmstream): CVS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cvs"/>
-    <glob pattern="*.cvs"/>
-  </mime-type>
-  <mime-type type="audio/x-cwav">
-    <comment>Game audio (vgmstream): CWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cwav"/>
-    <glob pattern="*.cwav"/>
-  </mime-type>
-  <mime-type type="audio/x-cwv">
-    <comment>Game audio (vgmstream): CWV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cwv"/>
-    <glob pattern="*.cwv"/>
-  </mime-type>
-  <mime-type type="audio/x-cxb">
-    <comment>Game audio (vgmstream): CXB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cxb"/>
-    <glob pattern="*.cxb"/>
-  </mime-type>
-  <mime-type type="audio/x-cxk">
-    <comment>Game audio (vgmstream): CXK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cxk"/>
-    <glob pattern="*.cxk"/>
-  </mime-type>
-  <mime-type type="audio/x-cxs">
-    <comment>Game audio (vgmstream): CXS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-cxs"/>
-    <glob pattern="*.cxs"/>
-  </mime-type>
-  <mime-type type="audio/x-d2">
-    <comment>Game audio (vgmstream): D2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-d2"/>
-    <glob pattern="*.d2"/>
-  </mime-type>
-  <mime-type type="audio/x-da">
-    <comment>Game audio (vgmstream): DA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-da"/>
-    <glob pattern="*.da"/>
-  </mime-type>
-  <mime-type type="audio/x-data">
-    <comment>Game audio (vgmstream): DATA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-data"/>
-    <glob pattern="*.data"/>
-  </mime-type>
-  <mime-type type="audio/x-dax">
-    <comment>Game audio (vgmstream): DAX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dax"/>
-    <glob pattern="*.dax"/>
-  </mime-type>
-  <mime-type type="audio/x-dcs">
-    <comment>Game audio (vgmstream): DCS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dcs"/>
-    <glob pattern="*.dcs"/>
-  </mime-type>
-  <mime-type type="audio/x-dct">
-    <comment>Game audio (vgmstream): DCT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dct"/>
-    <glob pattern="*.dct"/>
-  </mime-type>
-  <mime-type type="audio/x-ddsp">
-    <comment>Game audio (vgmstream): DDSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ddsp"/>
-    <glob pattern="*.ddsp"/>
-  </mime-type>
-  <mime-type type="audio/x-de2">
-    <comment>Game audio (vgmstream): DE2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-de2"/>
-    <glob pattern="*.de2"/>
-  </mime-type>
-  <mime-type type="audio/x-dec">
-    <comment>Game audio (vgmstream): DEC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dec"/>
-    <glob pattern="*.dec"/>
-  </mime-type>
-  <mime-type type="audio/x-dic">
-    <comment>Game audio (vgmstream): DIC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dic"/>
-    <glob pattern="*.dic"/>
-  </mime-type>
-  <mime-type type="audio/x-diva">
-    <comment>Game audio (vgmstream): DIVA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-diva"/>
-    <glob pattern="*.diva"/>
-  </mime-type>
-  <mime-type type="audio/x-dmsg">
-    <comment>Game audio (vgmstream): DMSG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dmsg"/>
-    <glob pattern="*.dmsg"/>
-  </mime-type>
-  <mime-type type="audio/x-drm">
-    <comment>Game audio (vgmstream): DRM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-drm"/>
-    <glob pattern="*.drm"/>
-  </mime-type>
-  <mime-type type="audio/x-ds2">
-    <comment>Game audio (vgmstream): DS2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ds2"/>
-    <glob pattern="*.ds2"/>
-  </mime-type>
-  <mime-type type="audio/x-dsb">
-    <comment>Game audio (vgmstream): DSB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dsb"/>
-    <glob pattern="*.dsb"/>
-  </mime-type>
-  <mime-type type="audio/x-dspw">
-    <comment>Game audio (vgmstream): DSPW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dspw"/>
-    <glob pattern="*.dspw"/>
-  </mime-type>
-  <mime-type type="audio/x-dtk">
-    <comment>Game audio (vgmstream): DTK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dtk"/>
-    <glob pattern="*.dtk"/>
-  </mime-type>
-  <mime-type type="audio/x-dty">
-    <comment>Game audio (vgmstream): DTY audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dty"/>
-    <glob pattern="*.dty"/>
-  </mime-type>
-  <mime-type type="audio/x-dyx">
-    <comment>Game audio (vgmstream): DYX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-dyx"/>
-    <glob pattern="*.dyx"/>
-  </mime-type>
-  <mime-type type="audio/x-e4x">
-    <comment>Game audio (vgmstream): E4X audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-e4x"/>
-    <glob pattern="*.e4x"/>
-  </mime-type>
-  <mime-type type="audio/x-eas">
-    <comment>Game audio (vgmstream): EAS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-eas"/>
-    <glob pattern="*.eas"/>
-  </mime-type>
-  <mime-type type="audio/x-eda">
-    <comment>Game audio (vgmstream): EDA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-eda"/>
-    <glob pattern="*.eda"/>
-  </mime-type>
-  <mime-type type="audio/x-emff">
-    <comment>Game audio (vgmstream): EMFF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-emff"/>
-    <glob pattern="*.emff"/>
-  </mime-type>
-  <mime-type type="audio/x-enm">
-    <comment>Game audio (vgmstream): ENM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-enm"/>
-    <glob pattern="*.enm"/>
-  </mime-type>
-  <mime-type type="audio/x-eno">
-    <comment>Game audio (vgmstream): ENO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-eno"/>
-    <glob pattern="*.eno"/>
-  </mime-type>
-  <mime-type type="audio/x-ens">
-    <comment>Game audio (vgmstream): ENS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ens"/>
-    <glob pattern="*.ens"/>
-  </mime-type>
-  <mime-type type="audio/x-esf">
-    <comment>Game audio (vgmstream): ESF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-esf"/>
-    <glob pattern="*.esf"/>
-  </mime-type>
-  <mime-type type="audio/x-exa">
-    <comment>Game audio (vgmstream): EXA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-exa"/>
-    <glob pattern="*.exa"/>
-  </mime-type>
-  <mime-type type="audio/x-ezw">
-    <comment>Game audio (vgmstream): EZW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ezw"/>
-    <glob pattern="*.ezw"/>
-  </mime-type>
-  <mime-type type="audio/x-fag">
-    <comment>Game audio (vgmstream): FAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fag"/>
-    <glob pattern="*.fag"/>
-  </mime-type>
-  <mime-type type="audio/x-fda">
-    <comment>Game audio (vgmstream): FDA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fda"/>
-    <glob pattern="*.fda"/>
-  </mime-type>
-  <mime-type type="audio/x-fil">
-    <comment>Game audio (vgmstream): FIL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fil"/>
-    <glob pattern="*.fil"/>
-  </mime-type>
-  <mime-type type="audio/x-flx">
-    <comment>Game audio (vgmstream): FLX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-flx"/>
-    <glob pattern="*.flx"/>
-  </mime-type>
-  <mime-type type="audio/x-fsb">
-    <comment>Game audio (vgmstream): FSB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fsb"/>
-    <glob pattern="*.fsb"/>
-  </mime-type>
-  <mime-type type="audio/x-fsv">
-    <comment>Game audio (vgmstream): FSV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fsv"/>
-    <glob pattern="*.fsv"/>
-  </mime-type>
-  <mime-type type="audio/x-fwav">
-    <comment>Game audio (vgmstream): FWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fwav"/>
-    <glob pattern="*.fwav"/>
-  </mime-type>
-  <mime-type type="audio/x-fwse">
-    <comment>Game audio (vgmstream): FWSE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-fwse"/>
-    <glob pattern="*.fwse"/>
-  </mime-type>
-  <mime-type type="audio/x-g1l">
-    <comment>Game audio (vgmstream): G1L audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-g1l"/>
-    <glob pattern="*.g1l"/>
-  </mime-type>
-  <mime-type type="audio/x-gbts">
-    <comment>Game audio (vgmstream): GBTS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gbts"/>
-    <glob pattern="*.gbts"/>
-  </mime-type>
-  <mime-type type="audio/x-gca">
-    <comment>Game audio (vgmstream): GCA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gca"/>
-    <glob pattern="*.gca"/>
-  </mime-type>
-  <mime-type type="audio/x-gcm">
-    <comment>Game audio (vgmstream): GCM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gcm"/>
-    <glob pattern="*.gcm"/>
-  </mime-type>
-  <mime-type type="audio/x-gcub">
-    <comment>Game audio (vgmstream): GCUB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gcub"/>
-    <glob pattern="*.gcub"/>
-  </mime-type>
-  <mime-type type="audio/x-gcw">
-    <comment>Game audio (vgmstream): GCW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gcw"/>
-    <glob pattern="*.gcw"/>
-  </mime-type>
-  <mime-type type="audio/x-genh">
-    <comment>Game audio (vgmstream): GENH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-genh"/>
-    <glob pattern="*.genh"/>
-  </mime-type>
-  <mime-type type="audio/x-gin">
-    <comment>Game audio (vgmstream): GIN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gin"/>
-    <glob pattern="*.gin"/>
-  </mime-type>
-  <mime-type type="audio/x-gmd">
-    <comment>Game audio (vgmstream): GMD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gmd"/>
-    <glob pattern="*.gmd"/>
-  </mime-type>
-  <mime-type type="audio/x-gms">
-    <comment>Game audio (vgmstream): GMS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gms"/>
-    <glob pattern="*.gms"/>
-  </mime-type>
-  <mime-type type="audio/x-grn">
-    <comment>Game audio (vgmstream): GRN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-grn"/>
-    <glob pattern="*.grn"/>
-  </mime-type>
-  <mime-type type="audio/x-gsp">
-    <comment>Game audio (vgmstream): GSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gsp"/>
-    <glob pattern="*.gsp"/>
-  </mime-type>
-  <mime-type type="audio/x-gtd">
-    <comment>Game audio (vgmstream): GTD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gtd"/>
-    <glob pattern="*.gtd"/>
-  </mime-type>
-  <mime-type type="audio/x-gwb">
-    <comment>Game audio (vgmstream): GWB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gwb"/>
-    <glob pattern="*.gwb"/>
-  </mime-type>
-  <mime-type type="audio/x-gwm">
-    <comment>Game audio (vgmstream): GWM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-gwm"/>
-    <glob pattern="*.gwm"/>
-  </mime-type>
-  <mime-type type="audio/x-h4m">
-    <comment>Game audio (vgmstream): H4M audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-h4m"/>
-    <glob pattern="*.h4m"/>
-  </mime-type>
-  <mime-type type="audio/x-hab">
-    <comment>Game audio (vgmstream): HAB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hab"/>
-    <glob pattern="*.hab"/>
-  </mime-type>
-  <mime-type type="audio/x-hbd">
-    <comment>Game audio (vgmstream): HBD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hbd"/>
-    <glob pattern="*.hbd"/>
-  </mime-type>
-  <mime-type type="audio/x-hca">
-    <comment>Game audio (vgmstream): HCA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hca"/>
-    <glob pattern="*.hca"/>
-  </mime-type>
-  <mime-type type="audio/x-hd">
-    <comment>Game audio (vgmstream): HD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hd"/>
-    <glob pattern="*.hd"/>
-  </mime-type>
-  <mime-type type="audio/x-hd2">
-    <comment>Game audio (vgmstream): HD2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hd2"/>
-    <glob pattern="*.hd2"/>
-  </mime-type>
-  <mime-type type="audio/x-hd3">
-    <comment>Game audio (vgmstream): HD3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hd3"/>
-    <glob pattern="*.hd3"/>
-  </mime-type>
-  <mime-type type="audio/x-hdt">
-    <comment>Game audio (vgmstream): HDT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hdt"/>
-    <glob pattern="*.hdt"/>
-  </mime-type>
-  <mime-type type="audio/x-his">
-    <comment>Game audio (vgmstream): HIS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-his"/>
-    <glob pattern="*.his"/>
-  </mime-type>
-  <mime-type type="audio/x-hps">
-    <comment>Game audio (vgmstream): HPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hps"/>
-    <glob pattern="*.hps"/>
-  </mime-type>
-  <mime-type type="audio/x-hsf">
-    <comment>Game audio (vgmstream): HSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hsf"/>
-    <glob pattern="*.hsf"/>
-  </mime-type>
-  <mime-type type="audio/x-hvg">
-    <comment>Game audio (vgmstream): HVG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hvg"/>
-    <glob pattern="*.hvg"/>
-  </mime-type>
-  <mime-type type="audio/x-hvqm">
-    <comment>Game audio (vgmstream): HVQM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hvqm"/>
-    <glob pattern="*.hvqm"/>
-  </mime-type>
-  <mime-type type="audio/x-hwas">
-    <comment>Game audio (vgmstream): HWAS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hwas"/>
-    <glob pattern="*.hwas"/>
-  </mime-type>
-  <mime-type type="audio/x-hwb">
-    <comment>Game audio (vgmstream): HWB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hwb"/>
-    <glob pattern="*.hwb"/>
-  </mime-type>
-  <mime-type type="audio/x-hwd">
-    <comment>Game audio (vgmstream): HWD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hwd"/>
-    <glob pattern="*.hwd"/>
-  </mime-type>
-  <mime-type type="audio/x-hwx">
-    <comment>Game audio (vgmstream): HWX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hwx"/>
-    <glob pattern="*.hwx"/>
-  </mime-type>
-  <mime-type type="audio/x-hx2">
-    <comment>Game audio (vgmstream): HX2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hx2"/>
-    <glob pattern="*.hx2"/>
-  </mime-type>
-  <mime-type type="audio/x-hx3">
-    <comment>Game audio (vgmstream): HX3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hx3"/>
-    <glob pattern="*.hx3"/>
-  </mime-type>
-  <mime-type type="audio/x-hxc">
-    <comment>Game audio (vgmstream): HXC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hxc"/>
-    <glob pattern="*.hxc"/>
-  </mime-type>
-  <mime-type type="audio/x-hxd">
-    <comment>Game audio (vgmstream): HXD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hxd"/>
-    <glob pattern="*.hxd"/>
-  </mime-type>
-  <mime-type type="audio/x-hxg">
-    <comment>Game audio (vgmstream): HXG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-hxg"/>
-    <glob pattern="*.hxg"/>
-  </mime-type>
-  <mime-type type="audio/x-iab">
-    <comment>Game audio (vgmstream): IAB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-iab"/>
-    <glob pattern="*.iab"/>
-  </mime-type>
-  <mime-type type="audio/x-iadp">
-    <comment>Game audio (vgmstream): IADP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-iadp"/>
-    <glob pattern="*.iadp"/>
-  </mime-type>
-  <mime-type type="audio/x-iap">
-    <comment>Game audio (vgmstream): IAP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-iap"/>
-    <glob pattern="*.iap"/>
-  </mime-type>
-  <mime-type type="audio/x-idmsf">
-    <comment>Game audio (vgmstream): IDMSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-idmsf"/>
-    <glob pattern="*.idmsf"/>
-  </mime-type>
-  <mime-type type="audio/x-idsp">
-    <comment>Game audio (vgmstream): IDSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-idsp"/>
-    <glob pattern="*.idsp"/>
-  </mime-type>
-  <mime-type type="audio/x-idvi">
-    <comment>Game audio (vgmstream): IDVI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-idvi"/>
-    <glob pattern="*.idvi"/>
-  </mime-type>
-  <mime-type type="audio/x-idwav">
-    <comment>Game audio (vgmstream): IDWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-idwav"/>
-    <glob pattern="*.idwav"/>
-  </mime-type>
-  <mime-type type="audio/x-idx">
-    <comment>Game audio (vgmstream): IDX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-idx"/>
-    <glob pattern="*.idx"/>
-  </mime-type>
-  <mime-type type="audio/x-idxma">
-    <comment>Game audio (vgmstream): IDXMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-idxma"/>
-    <glob pattern="*.idxma"/>
-  </mime-type>
-  <mime-type type="audio/x-ifs">
-    <comment>Game audio (vgmstream): IFS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ifs"/>
-    <glob pattern="*.ifs"/>
-  </mime-type>
-  <mime-type type="audio/x-ikm">
-    <comment>Game audio (vgmstream): IKM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ikm"/>
-    <glob pattern="*.ikm"/>
-  </mime-type>
-  <mime-type type="audio/x-ild">
-    <comment>Game audio (vgmstream): ILD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ild"/>
-    <glob pattern="*.ild"/>
-  </mime-type>
-  <mime-type type="audio/x-ilf">
-    <comment>Game audio (vgmstream): ILF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ilf"/>
-    <glob pattern="*.ilf"/>
-  </mime-type>
-  <mime-type type="audio/x-ilv">
-    <comment>Game audio (vgmstream): ILV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ilv"/>
-    <glob pattern="*.ilv"/>
-  </mime-type>
-  <mime-type type="audio/x-ima">
-    <comment>Game audio (vgmstream): IMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ima"/>
-    <glob pattern="*.ima"/>
-  </mime-type>
-  <mime-type type="audio/x-imc">
-    <comment>Game audio (vgmstream): IMC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-imc"/>
-    <glob pattern="*.imc"/>
-  </mime-type>
-  <mime-type type="audio/x-imx">
-    <comment>Game audio (vgmstream): IMX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-imx"/>
-    <glob pattern="*.imx"/>
-  </mime-type>
-  <mime-type type="audio/x-int">
-    <comment>Game audio (vgmstream): INT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-int"/>
-    <glob pattern="*.int"/>
-  </mime-type>
-  <mime-type type="audio/x-is14">
-    <comment>Game audio (vgmstream): IS14 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-is14"/>
-    <glob pattern="*.is14"/>
-  </mime-type>
-  <mime-type type="audio/x-isb">
-    <comment>Game audio (vgmstream): ISB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-isb"/>
-    <glob pattern="*.isb"/>
-  </mime-type>
-  <mime-type type="audio/x-isd">
-    <comment>Game audio (vgmstream): ISD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-isd"/>
-    <glob pattern="*.isd"/>
-  </mime-type>
-  <mime-type type="audio/x-ish">
-    <comment>Game audio (vgmstream): ISH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ish"/>
-    <glob pattern="*.ish"/>
-  </mime-type>
-  <mime-type type="audio/x-isws">
-    <comment>Game audio (vgmstream): ISWS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-isws"/>
-    <glob pattern="*.isws"/>
-  </mime-type>
-  <mime-type type="audio/x-itl">
-    <comment>Game audio (vgmstream): ITL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-itl"/>
-    <glob pattern="*.itl"/>
-  </mime-type>
-  <mime-type type="audio/x-ivag">
-    <comment>Game audio (vgmstream): IVAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ivag"/>
-    <glob pattern="*.ivag"/>
-  </mime-type>
-  <mime-type type="audio/x-ivaud">
-    <comment>Game audio (vgmstream): IVAUD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ivaud"/>
-    <glob pattern="*.ivaud"/>
-  </mime-type>
-  <mime-type type="audio/x-ivb">
-    <comment>Game audio (vgmstream): IVB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ivb"/>
-    <glob pattern="*.ivb"/>
-  </mime-type>
-  <mime-type type="audio/x-ivs">
-    <comment>Game audio (vgmstream): IVS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ivs"/>
-    <glob pattern="*.ivs"/>
-  </mime-type>
-  <mime-type type="audio/x-ixa">
-    <comment>Game audio (vgmstream): IXA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ixa"/>
-    <glob pattern="*.ixa"/>
-  </mime-type>
-  <mime-type type="audio/x-joe">
-    <comment>Game audio (vgmstream): JOE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-joe"/>
-    <glob pattern="*.joe"/>
-  </mime-type>
-  <mime-type type="audio/x-jstm">
-    <comment>Game audio (vgmstream): JSTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-jstm"/>
-    <glob pattern="*.jstm"/>
-  </mime-type>
-  <mime-type type="audio/x-k2sb">
-    <comment>Game audio (vgmstream): K2SB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-k2sb"/>
-    <glob pattern="*.k2sb"/>
-  </mime-type>
-  <mime-type type="audio/x-ka1a">
-    <comment>Game audio (vgmstream): KA1A audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ka1a"/>
-    <glob pattern="*.ka1a"/>
-  </mime-type>
-  <mime-type type="audio/x-kat">
-    <comment>Game audio (vgmstream): KAT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kat"/>
-    <glob pattern="*.kat"/>
-  </mime-type>
-  <mime-type type="audio/x-kces">
-    <comment>Game audio (vgmstream): KCES audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kces"/>
-    <glob pattern="*.kces"/>
-  </mime-type>
-  <mime-type type="audio/x-kcey">
-    <comment>Game audio (vgmstream): KCEY audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kcey"/>
-    <glob pattern="*.kcey"/>
-  </mime-type>
-  <mime-type type="audio/x-km9">
-    <comment>Game audio (vgmstream): KM9 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-km9"/>
-    <glob pattern="*.km9"/>
-  </mime-type>
-  <mime-type type="audio/x-kma">
-    <comment>Game audio (vgmstream): KMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kma"/>
-    <glob pattern="*.kma"/>
-  </mime-type>
-  <mime-type type="audio/x-kmx">
-    <comment>Game audio (vgmstream): KMX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kmx"/>
-    <glob pattern="*.kmx"/>
-  </mime-type>
-  <mime-type type="audio/x-kno">
-    <comment>Game audio (vgmstream): KNO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kno"/>
-    <glob pattern="*.kno"/>
-  </mime-type>
-  <mime-type type="audio/x-koe">
-    <comment>Game audio (vgmstream): KOE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-koe"/>
-    <glob pattern="*.koe"/>
-  </mime-type>
-  <mime-type type="audio/x-kovs">
-    <comment>Game audio (vgmstream): KOVS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kovs"/>
-    <glob pattern="*.kovs"/>
-  </mime-type>
-  <mime-type type="audio/x-kraw">
-    <comment>Game audio (vgmstream): KRAW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kraw"/>
-    <glob pattern="*.kraw"/>
-  </mime-type>
-  <mime-type type="audio/x-ktac">
-    <comment>Game audio (vgmstream): KTAC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ktac"/>
-    <glob pattern="*.ktac"/>
-  </mime-type>
-  <mime-type type="audio/x-ktsl2asbin">
-    <comment>Game audio (vgmstream): KTSL2ASBIN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ktsl2asbin"/>
-    <glob pattern="*.ktsl2asbin"/>
-  </mime-type>
-  <mime-type type="audio/x-ktss">
-    <comment>Game audio (vgmstream): KTSS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ktss"/>
-    <glob pattern="*.ktss"/>
-  </mime-type>
-  <mime-type type="audio/x-kvs">
-    <comment>Game audio (vgmstream): KVS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kvs"/>
-    <glob pattern="*.kvs"/>
-  </mime-type>
-  <mime-type type="audio/x-kwa">
-    <comment>Game audio (vgmstream): KWA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-kwa"/>
-    <glob pattern="*.kwa"/>
-  </mime-type>
-  <mime-type type="audio/x-l">
-    <comment>Game audio (vgmstream): L audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-l"/>
-    <glob pattern="*.l"/>
-  </mime-type>
-  <mime-type type="audio/x-l00">
-    <comment>Game audio (vgmstream): L00 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-l00"/>
-    <glob pattern="*.l00"/>
-  </mime-type>
-  <mime-type type="audio/x-laac">
-    <comment>Game audio (vgmstream): LAAC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-laac"/>
-    <glob pattern="*.laac"/>
-  </mime-type>
-  <mime-type type="audio/x-lac3">
-    <comment>Game audio (vgmstream): LAC3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lac3"/>
-    <glob pattern="*.lac3"/>
-  </mime-type>
-  <mime-type type="audio/x-ladpcm">
-    <comment>Game audio (vgmstream): LADPCM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ladpcm"/>
-    <glob pattern="*.ladpcm"/>
-  </mime-type>
-  <mime-type type="audio/x-laif">
-    <comment>Game audio (vgmstream): LAIF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-laif"/>
-    <glob pattern="*.laif"/>
-  </mime-type>
-  <mime-type type="audio/x-laifc">
-    <comment>Game audio (vgmstream): LAIFC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-laifc"/>
-    <glob pattern="*.laifc"/>
-  </mime-type>
-  <mime-type type="audio/x-laiff">
-    <comment>Game audio (vgmstream): LAIFF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-laiff"/>
-    <glob pattern="*.laiff"/>
-  </mime-type>
-  <mime-type type="audio/x-lasf">
-    <comment>Game audio (vgmstream): LASF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lasf"/>
-    <glob pattern="*.lasf"/>
-  </mime-type>
-  <mime-type type="audio/x-lbin">
-    <comment>Game audio (vgmstream): LBIN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lbin"/>
-    <glob pattern="*.lbin"/>
-  </mime-type>
-  <mime-type type="audio/x-ldat">
-    <comment>Game audio (vgmstream): LDAT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ldat"/>
-    <glob pattern="*.ldat"/>
-  </mime-type>
-  <mime-type type="audio/x-ldt">
-    <comment>Game audio (vgmstream): LDT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ldt"/>
-    <glob pattern="*.ldt"/>
-  </mime-type>
-  <mime-type type="audio/x-lep">
-    <comment>Game audio (vgmstream): LEP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lep"/>
-    <glob pattern="*.lep"/>
-  </mime-type>
-  <mime-type type="audio/x-lflac">
-    <comment>Game audio (vgmstream): LFLAC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lflac"/>
-    <glob pattern="*.lflac"/>
-  </mime-type>
-  <mime-type type="audio/x-lin">
-    <comment>Game audio (vgmstream): LIN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lin"/>
-    <glob pattern="*.lin"/>
-  </mime-type>
-  <mime-type type="audio/x-lm0">
-    <comment>Game audio (vgmstream): LM0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm0"/>
-    <glob pattern="*.lm0"/>
-  </mime-type>
-  <mime-type type="audio/x-lm1">
-    <comment>Game audio (vgmstream): LM1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm1"/>
-    <glob pattern="*.lm1"/>
-  </mime-type>
-  <mime-type type="audio/x-lm2">
-    <comment>Game audio (vgmstream): LM2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm2"/>
-    <glob pattern="*.lm2"/>
-  </mime-type>
-  <mime-type type="audio/x-lm3">
-    <comment>Game audio (vgmstream): LM3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm3"/>
-    <glob pattern="*.lm3"/>
-  </mime-type>
-  <mime-type type="audio/x-lm4">
-    <comment>Game audio (vgmstream): LM4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm4"/>
-    <glob pattern="*.lm4"/>
-  </mime-type>
-  <mime-type type="audio/x-lm5">
-    <comment>Game audio (vgmstream): LM5 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm5"/>
-    <glob pattern="*.lm5"/>
-  </mime-type>
-  <mime-type type="audio/x-lm6">
-    <comment>Game audio (vgmstream): LM6 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm6"/>
-    <glob pattern="*.lm6"/>
-  </mime-type>
-  <mime-type type="audio/x-lm7">
-    <comment>Game audio (vgmstream): LM7 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lm7"/>
-    <glob pattern="*.lm7"/>
-  </mime-type>
-  <mime-type type="audio/x-lmp2">
-    <comment>Game audio (vgmstream): LMP2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lmp2"/>
-    <glob pattern="*.lmp2"/>
-  </mime-type>
-  <mime-type type="audio/x-lmp3">
-    <comment>Game audio (vgmstream): LMP3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lmp3"/>
-    <glob pattern="*.lmp3"/>
-  </mime-type>
-  <mime-type type="audio/x-lmp4">
-    <comment>Game audio (vgmstream): LMP4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lmp4"/>
-    <glob pattern="*.lmp4"/>
-  </mime-type>
-  <mime-type type="audio/x-lmpc">
-    <comment>Game audio (vgmstream): LMPC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lmpc"/>
-    <glob pattern="*.lmpc"/>
-  </mime-type>
-  <mime-type type="audio/x-logg">
-    <comment>Game audio (vgmstream): LOGG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-logg"/>
-    <glob pattern="*.logg"/>
-  </mime-type>
-  <mime-type type="audio/x-lopus">
-    <comment>Game audio (vgmstream): LOPUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lopus"/>
-    <glob pattern="*.lopus"/>
-  </mime-type>
-  <mime-type type="audio/x-lp">
-    <comment>Game audio (vgmstream): LP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lp"/>
-    <glob pattern="*.lp"/>
-  </mime-type>
-  <mime-type type="audio/x-lpcm">
-    <comment>Game audio (vgmstream): LPCM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lpcm"/>
-    <glob pattern="*.lpcm"/>
-  </mime-type>
-  <mime-type type="audio/x-lpk">
-    <comment>Game audio (vgmstream): LPK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lpk"/>
-    <glob pattern="*.lpk"/>
-  </mime-type>
-  <mime-type type="audio/x-lps">
-    <comment>Game audio (vgmstream): LPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lps"/>
-    <glob pattern="*.lps"/>
-  </mime-type>
-  <mime-type type="audio/x-lrmh">
-    <comment>Game audio (vgmstream): LRMH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lrmh"/>
-    <glob pattern="*.lrmh"/>
-  </mime-type>
-  <mime-type type="audio/x-lse">
-    <comment>Game audio (vgmstream): LSE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lse"/>
-    <glob pattern="*.lse"/>
-  </mime-type>
-  <mime-type type="audio/x-lsf">
-    <comment>Game audio (vgmstream): LSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lsf"/>
-    <glob pattern="*.lsf"/>
-  </mime-type>
-  <mime-type type="audio/x-lstm">
-    <comment>Game audio (vgmstream): LSTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lstm"/>
-    <glob pattern="*.lstm"/>
-  </mime-type>
-  <mime-type type="audio/x-lwav">
-    <comment>Game audio (vgmstream): LWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lwav"/>
-    <glob pattern="*.lwav"/>
-  </mime-type>
-  <mime-type type="audio/x-lwd">
-    <comment>Game audio (vgmstream): LWD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lwd"/>
-    <glob pattern="*.lwd"/>
-  </mime-type>
-  <mime-type type="audio/x-lwma">
-    <comment>Game audio (vgmstream): LWMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-lwma"/>
-    <glob pattern="*.lwma"/>
-  </mime-type>
-  <mime-type type="audio/x-map">
-    <comment>Game audio (vgmstream): MAP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-map"/>
-    <glob pattern="*.map"/>
-  </mime-type>
-  <mime-type type="audio/x-mc3">
-    <comment>Game audio (vgmstream): MC3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mc3"/>
-    <glob pattern="*.mc3"/>
-  </mime-type>
-  <mime-type type="audio/x-mca">
-    <comment>Game audio (vgmstream): MCA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mca"/>
-    <glob pattern="*.mca"/>
-  </mime-type>
-  <mime-type type="audio/x-mcadpcm">
-    <comment>Game audio (vgmstream): MCADPCM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mcadpcm"/>
-    <glob pattern="*.mcadpcm"/>
-  </mime-type>
-  <mime-type type="audio/x-mcg">
-    <comment>Game audio (vgmstream): MCG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mcg"/>
-    <glob pattern="*.mcg"/>
-  </mime-type>
-  <mime-type type="audio/x-mds">
-    <comment>Game audio (vgmstream): MDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mds"/>
-    <glob pattern="*.mds"/>
-  </mime-type>
-  <mime-type type="audio/x-mdsp">
-    <comment>Game audio (vgmstream): MDSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mdsp"/>
-    <glob pattern="*.mdsp"/>
-  </mime-type>
-  <mime-type type="audio/x-mhk">
-    <comment>Game audio (vgmstream): MHK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mhk"/>
-    <glob pattern="*.mhk"/>
-  </mime-type>
-  <mime-type type="audio/x-mi4">
-    <comment>Game audio (vgmstream): MI4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mi4"/>
-    <glob pattern="*.mi4"/>
-  </mime-type>
-  <mime-type type="audio/x-mib">
-    <comment>Game audio (vgmstream): MIB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mib"/>
-    <glob pattern="*.mib"/>
-  </mime-type>
-  <mime-type type="audio/x-mic">
-    <comment>Game audio (vgmstream): MIC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mic"/>
-    <glob pattern="*.mic"/>
-  </mime-type>
-  <mime-type type="audio/x-mio">
-    <comment>Game audio (vgmstream): MIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mio"/>
-    <glob pattern="*.mio"/>
-  </mime-type>
-  <mime-type type="audio/x-mjh">
-    <comment>Game audio (vgmstream): MJH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mjh"/>
-    <glob pattern="*.mjh"/>
-  </mime-type>
-  <mime-type type="audio/x-mogg">
-    <comment>Game audio (vgmstream): MOGG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mogg"/>
-    <glob pattern="*.mogg"/>
-  </mime-type>
-  <mime-type type="audio/x-mon">
-    <comment>Game audio (vgmstream): MON audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mon"/>
-    <glob pattern="*.mon"/>
-  </mime-type>
-  <mime-type type="audio/x-move">
-    <comment>Game audio (vgmstream): MOVE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-move"/>
-    <glob pattern="*.move"/>
-  </mime-type>
-  <mime-type type="audio/x-mpds">
-    <comment>Game audio (vgmstream): MPDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mpds"/>
-    <glob pattern="*.mpds"/>
-  </mime-type>
-  <mime-type type="audio/x-mpdsp">
-    <comment>Game audio (vgmstream): MPDSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mpdsp"/>
-    <glob pattern="*.mpdsp"/>
-  </mime-type>
-  <mime-type type="audio/x-mpf">
-    <comment>Game audio (vgmstream): MPF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mpf"/>
-    <glob pattern="*.mpf"/>
-  </mime-type>
-  <mime-type type="audio/x-mps">
-    <comment>Game audio (vgmstream): MPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mps"/>
-    <glob pattern="*.mps"/>
-  </mime-type>
-  <mime-type type="audio/x-msa">
-    <comment>Game audio (vgmstream): MSA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msa"/>
-    <glob pattern="*.msa"/>
-  </mime-type>
-  <mime-type type="audio/x-msb">
-    <comment>Game audio (vgmstream): MSB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msb"/>
-    <glob pattern="*.msb"/>
-  </mime-type>
-  <mime-type type="audio/x-msd">
-    <comment>Game audio (vgmstream): MSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msd"/>
-    <glob pattern="*.msd"/>
-  </mime-type>
-  <mime-type type="audio/x-mse">
-    <comment>Game audio (vgmstream): MSE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mse"/>
-    <glob pattern="*.mse"/>
-  </mime-type>
-  <mime-type type="audio/x-msenc">
-    <comment>Game audio (vgmstream): MSENC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msenc"/>
-    <glob pattern="*.msenc"/>
-  </mime-type>
-  <mime-type type="audio/x-msf">
-    <comment>Game audio (vgmstream): MSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msf"/>
-    <glob pattern="*.msf"/>
-  </mime-type>
-  <mime-type type="audio/x-msh">
-    <comment>Game audio (vgmstream): MSH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msh"/>
-    <glob pattern="*.msh"/>
-  </mime-type>
-  <mime-type type="audio/x-mss">
-    <comment>Game audio (vgmstream): MSS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mss"/>
-    <glob pattern="*.mss"/>
-  </mime-type>
-  <mime-type type="audio/x-msv">
-    <comment>Game audio (vgmstream): MSV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msv"/>
-    <glob pattern="*.msv"/>
-  </mime-type>
-  <mime-type type="audio/x-msvp">
-    <comment>Game audio (vgmstream): MSVP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-msvp"/>
-    <glob pattern="*.msvp"/>
-  </mime-type>
-  <mime-type type="audio/x-mta">
-    <comment>Game audio (vgmstream): MTA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mta"/>
-    <glob pattern="*.mta"/>
-  </mime-type>
-  <mime-type type="audio/x-mta2">
-    <comment>Game audio (vgmstream): MTA2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mta2"/>
-    <glob pattern="*.mta2"/>
-  </mime-type>
-  <mime-type type="audio/x-mtaf">
-    <comment>Game audio (vgmstream): MTAF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mtaf"/>
-    <glob pattern="*.mtaf"/>
-  </mime-type>
-  <mime-type type="audio/x-mtt">
-    <comment>Game audio (vgmstream): MTT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mtt"/>
-    <glob pattern="*.mtt"/>
-  </mime-type>
-  <mime-type type="audio/x-mul">
-    <comment>Game audio (vgmstream): MUL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mul"/>
-    <glob pattern="*.mul"/>
-  </mime-type>
-  <mime-type type="audio/x-mups">
-    <comment>Game audio (vgmstream): MUPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mups"/>
-    <glob pattern="*.mups"/>
-  </mime-type>
-  <mime-type type="audio/x-musc">
-    <comment>Game audio (vgmstream): MUSC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-musc"/>
-    <glob pattern="*.musc"/>
-  </mime-type>
-  <mime-type type="audio/x-musx">
-    <comment>Game audio (vgmstream): MUSX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-musx"/>
-    <glob pattern="*.musx"/>
-  </mime-type>
-  <mime-type type="audio/x-mvb">
-    <comment>Game audio (vgmstream): MVB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mvb"/>
-    <glob pattern="*.mvb"/>
-  </mime-type>
-  <mime-type type="audio/x-mwa">
-    <comment>Game audio (vgmstream): MWA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mwa"/>
-    <glob pattern="*.mwa"/>
-  </mime-type>
-  <mime-type type="audio/x-mwv">
-    <comment>Game audio (vgmstream): MWV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-mwv"/>
-    <glob pattern="*.mwv"/>
-  </mime-type>
-  <mime-type type="audio/x-myspd">
-    <comment>Game audio (vgmstream): MYSPD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-myspd"/>
-    <glob pattern="*.myspd"/>
-  </mime-type>
-  <mime-type type="audio/x-naac">
-    <comment>Game audio (vgmstream): NAAC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-naac"/>
-    <glob pattern="*.naac"/>
-  </mime-type>
-  <mime-type type="audio/x-ndp">
-    <comment>Game audio (vgmstream): NDP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ndp"/>
-    <glob pattern="*.ndp"/>
-  </mime-type>
-  <mime-type type="audio/x-new">
-    <comment>Game audio (vgmstream): NEW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-new"/>
-    <glob pattern="*.new"/>
-  </mime-type>
-  <mime-type type="audio/x-nfx">
-    <comment>Game audio (vgmstream): NFX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nfx"/>
-    <glob pattern="*.nfx"/>
-  </mime-type>
-  <mime-type type="audio/x-nlsd">
-    <comment>Game audio (vgmstream): NLSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nlsd"/>
-    <glob pattern="*.nlsd"/>
-  </mime-type>
-  <mime-type type="audio/x-no">
-    <comment>Game audio (vgmstream): NO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-no"/>
-    <glob pattern="*.no"/>
-  </mime-type>
-  <mime-type type="audio/x-nop">
-    <comment>Game audio (vgmstream): NOP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nop"/>
-    <glob pattern="*.nop"/>
-  </mime-type>
-  <mime-type type="audio/x-nps">
-    <comment>Game audio (vgmstream): NPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nps"/>
-    <glob pattern="*.nps"/>
-  </mime-type>
-  <mime-type type="audio/x-npsf">
-    <comment>Game audio (vgmstream): NPSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-npsf"/>
-    <glob pattern="*.npsf"/>
-  </mime-type>
-  <mime-type type="audio/x-nsa">
-    <comment>Game audio (vgmstream): NSA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nsa"/>
-    <glob pattern="*.nsa"/>
-  </mime-type>
-  <mime-type type="audio/x-nsopus">
-    <comment>Game audio (vgmstream): NSOPUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nsopus"/>
-    <glob pattern="*.nsopus"/>
-  </mime-type>
-  <mime-type type="audio/x-nub">
-    <comment>Game audio (vgmstream): NUB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nub"/>
-    <glob pattern="*.nub"/>
-  </mime-type>
-  <mime-type type="audio/x-nub2">
-    <comment>Game audio (vgmstream): NUB2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nub2"/>
-    <glob pattern="*.nub2"/>
-  </mime-type>
-  <mime-type type="audio/x-nus3audio">
-    <comment>Game audio (vgmstream): NUS3AUDIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nus3audio"/>
-    <glob pattern="*.nus3audio"/>
-  </mime-type>
-  <mime-type type="audio/x-nus3bank">
-    <comment>Game audio (vgmstream): NUS3BANK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nus3bank"/>
-    <glob pattern="*.nus3bank"/>
-  </mime-type>
-  <mime-type type="audio/x-nusnub">
-    <comment>Game audio (vgmstream): NUSNUB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nusnub"/>
-    <glob pattern="*.nusnub"/>
-  </mime-type>
-  <mime-type type="audio/x-nwa">
-    <comment>Game audio (vgmstream): NWA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nwa"/>
-    <glob pattern="*.nwa"/>
-  </mime-type>
-  <mime-type type="audio/x-nwav">
-    <comment>Game audio (vgmstream): NWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nwav"/>
-    <glob pattern="*.nwav"/>
-  </mime-type>
-  <mime-type type="audio/x-nxa">
-    <comment>Game audio (vgmstream): NXA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nxa"/>
-    <glob pattern="*.nxa"/>
-  </mime-type>
-  <mime-type type="audio/x-nxms">
-    <comment>Game audio (vgmstream): NXMS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nxms"/>
-    <glob pattern="*.nxms"/>
-  </mime-type>
-  <mime-type type="audio/x-nxopus">
-    <comment>Game audio (vgmstream): NXOPUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nxopus"/>
-    <glob pattern="*.nxopus"/>
-  </mime-type>
-  <mime-type type="audio/x-nxse">
-    <comment>Game audio (vgmstream): NXSE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-nxse"/>
-    <glob pattern="*.nxse"/>
-  </mime-type>
-  <mime-type type="audio/x-ogl">
-    <comment>Game audio (vgmstream): OGL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ogl"/>
-    <glob pattern="*.ogl"/>
-  </mime-type>
-  <mime-type type="audio/x-ogs">
-    <comment>Game audio (vgmstream): OGS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ogs"/>
-    <glob pattern="*.ogs"/>
-  </mime-type>
-  <mime-type type="audio/x-oma">
-    <comment>Game audio (vgmstream): OMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-oma"/>
-    <glob pattern="*.oma"/>
-  </mime-type>
-  <mime-type type="audio/x-omu">
-    <comment>Game audio (vgmstream): OMU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-omu"/>
-    <glob pattern="*.omu"/>
-  </mime-type>
-  <mime-type type="audio/x-oor">
-    <comment>Game audio (vgmstream): OOR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-oor"/>
-    <glob pattern="*.oor"/>
-  </mime-type>
-  <mime-type type="audio/x-opu">
-    <comment>Game audio (vgmstream): OPU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-opu"/>
-    <glob pattern="*.opu"/>
-  </mime-type>
-  <mime-type type="audio/x-opusnsw">
-    <comment>Game audio (vgmstream): OPUSNSW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-opusnsw"/>
-    <glob pattern="*.opusnsw"/>
-  </mime-type>
-  <mime-type type="audio/x-opusnx">
-    <comment>Game audio (vgmstream): OPUSNX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-opusnx"/>
-    <glob pattern="*.opusnx"/>
-  </mime-type>
-  <mime-type type="audio/x-opusx">
-    <comment>Game audio (vgmstream): OPUSX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-opusx"/>
-    <glob pattern="*.opusx"/>
-  </mime-type>
-  <mime-type type="audio/x-oto">
-    <comment>Game audio (vgmstream): OTO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-oto"/>
-    <glob pattern="*.oto"/>
-  </mime-type>
-  <mime-type type="audio/x-ovb">
-    <comment>Game audio (vgmstream): OVB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ovb"/>
-    <glob pattern="*.ovb"/>
-  </mime-type>
-  <mime-type type="audio/x-owp">
-    <comment>Game audio (vgmstream): OWP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-owp"/>
-    <glob pattern="*.owp"/>
-  </mime-type>
-  <mime-type type="audio/x-p04">
-    <comment>Game audio (vgmstream): P04 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p04"/>
-    <glob pattern="*.p04"/>
-  </mime-type>
-  <mime-type type="audio/x-p08">
-    <comment>Game audio (vgmstream): P08 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p08"/>
-    <glob pattern="*.p08"/>
-  </mime-type>
-  <mime-type type="audio/x-p16">
-    <comment>Game audio (vgmstream): P16 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p16"/>
-    <glob pattern="*.p16"/>
-  </mime-type>
-  <mime-type type="audio/x-p1d">
-    <comment>Game audio (vgmstream): P1D audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p1d"/>
-    <glob pattern="*.p1d"/>
-  </mime-type>
-  <mime-type type="audio/x-p2a">
-    <comment>Game audio (vgmstream): P2A audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p2a"/>
-    <glob pattern="*.p2a"/>
-  </mime-type>
-  <mime-type type="audio/x-p2bt">
-    <comment>Game audio (vgmstream): P2BT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p2bt"/>
-    <glob pattern="*.p2bt"/>
-  </mime-type>
-  <mime-type type="audio/x-p3d">
-    <comment>Game audio (vgmstream): P3D audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-p3d"/>
-    <glob pattern="*.p3d"/>
-  </mime-type>
-  <mime-type type="audio/x-paf">
-    <comment>Game audio (vgmstream): PAF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-paf"/>
-    <glob pattern="*.paf"/>
-  </mime-type>
-  <mime-type type="audio/x-past">
-    <comment>Game audio (vgmstream): PAST audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-past"/>
-    <glob pattern="*.past"/>
-  </mime-type>
-  <mime-type type="audio/x-patch3audio">
-    <comment>Game audio (vgmstream): PATCH3AUDIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-patch3audio"/>
-    <glob pattern="*.patch3audio"/>
-  </mime-type>
-  <mime-type type="audio/x-pcm">
-    <comment>Game audio (vgmstream): PCM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pcm"/>
-    <glob pattern="*.pcm"/>
-  </mime-type>
-  <mime-type type="audio/x-pdt">
-    <comment>Game audio (vgmstream): PDT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pdt"/>
-    <glob pattern="*.pdt"/>
-  </mime-type>
-  <mime-type type="audio/x-phd">
-    <comment>Game audio (vgmstream): PHD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-phd"/>
-    <glob pattern="*.phd"/>
-  </mime-type>
-  <mime-type type="audio/x-pona">
-    <comment>Game audio (vgmstream): PONA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pona"/>
-    <glob pattern="*.pona"/>
-  </mime-type>
-  <mime-type type="audio/x-pos">
-    <comment>Game audio (vgmstream): POS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pos"/>
-    <glob pattern="*.pos"/>
-  </mime-type>
-  <mime-type type="audio/x-ps3">
-    <comment>Game audio (vgmstream): PS3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ps3"/>
-    <glob pattern="*.ps3"/>
-  </mime-type>
-  <mime-type type="audio/x-ps3audio">
-    <comment>Game audio (vgmstream): PS3AUDIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ps3audio"/>
-    <glob pattern="*.ps3audio"/>
-  </mime-type>
-  <mime-type type="audio/x-psb">
-    <comment>Game audio (vgmstream): PSB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-psb"/>
-    <glob pattern="*.psb"/>
-  </mime-type>
-  <mime-type type="audio/x-psh">
-    <comment>Game audio (vgmstream): PSH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-psh"/>
-    <glob pattern="*.psh"/>
-  </mime-type>
-  <mime-type type="audio/x-psn">
-    <comment>Game audio (vgmstream): PSN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-psn"/>
-    <glob pattern="*.psn"/>
-  </mime-type>
-  <mime-type type="audio/x-pth">
-    <comment>Game audio (vgmstream): PTH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pth"/>
-    <glob pattern="*.pth"/>
-  </mime-type>
-  <mime-type type="audio/x-pwb">
-    <comment>Game audio (vgmstream): PWB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-pwb"/>
-    <glob pattern="*.pwb"/>
-  </mime-type>
-  <mime-type type="audio/x-qwv">
-    <comment>Game audio (vgmstream): QWV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-qwv"/>
-    <glob pattern="*.qwv"/>
-  </mime-type>
-  <mime-type type="audio/x-r">
-    <comment>Game audio (vgmstream): R audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-r"/>
-    <glob pattern="*.r"/>
-  </mime-type>
-  <mime-type type="audio/x-rak">
-    <comment>Game audio (vgmstream): RAK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rak"/>
-    <glob pattern="*.rak"/>
-  </mime-type>
-  <mime-type type="audio/x-rda">
-    <comment>Game audio (vgmstream): RDA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rda"/>
-    <glob pattern="*.rda"/>
-  </mime-type>
-  <mime-type type="audio/x-rkv">
-    <comment>Game audio (vgmstream): RKV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rkv"/>
-    <glob pattern="*.rkv"/>
-  </mime-type>
-  <mime-type type="audio/x-rof">
-    <comment>Game audio (vgmstream): ROF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rof"/>
-    <glob pattern="*.rof"/>
-  </mime-type>
-  <mime-type type="audio/x-rpgmvo">
-    <comment>Game audio (vgmstream): RPGMVO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rpgmvo"/>
-    <glob pattern="*.rpgmvo"/>
-  </mime-type>
-  <mime-type type="audio/x-rrds">
-    <comment>Game audio (vgmstream): RRDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rrds"/>
-    <glob pattern="*.rrds"/>
-  </mime-type>
-  <mime-type type="audio/x-rsd">
-    <comment>Game audio (vgmstream): RSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsd"/>
-    <glob pattern="*.rsd"/>
-  </mime-type>
-  <mime-type type="audio/x-rsf">
-    <comment>Game audio (vgmstream): RSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsf"/>
-    <glob pattern="*.rsf"/>
-  </mime-type>
-  <mime-type type="audio/x-rsm">
-    <comment>Game audio (vgmstream): RSM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsm"/>
-    <glob pattern="*.rsm"/>
-  </mime-type>
-  <mime-type type="audio/x-rsnd">
-    <comment>Game audio (vgmstream): RSND audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsnd"/>
-    <glob pattern="*.rsnd"/>
-  </mime-type>
-  <mime-type type="audio/x-rsoundast">
-    <comment>Game audio (vgmstream): RSOUNDAST audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsoundast"/>
-    <glob pattern="*.rsoundast"/>
-  </mime-type>
-  <mime-type type="audio/x-rsoundsnd">
-    <comment>Game audio (vgmstream): RSOUNDSND audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsoundsnd"/>
-    <glob pattern="*.rsoundsnd"/>
-  </mime-type>
-  <mime-type type="audio/x-rsp">
-    <comment>Game audio (vgmstream): RSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rsp"/>
-    <glob pattern="*.rsp"/>
-  </mime-type>
-  <mime-type type="audio/x-rstm">
-    <comment>Game audio (vgmstream): RSTM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rstm"/>
-    <glob pattern="*.rstm"/>
-  </mime-type>
-  <mime-type type="audio/x-rvw">
-    <comment>Game audio (vgmstream): RVW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rvw"/>
-    <glob pattern="*.rvw"/>
-  </mime-type>
-  <mime-type type="audio/x-rvws">
-    <comment>Game audio (vgmstream): RVWS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rvws"/>
-    <glob pattern="*.rvws"/>
-  </mime-type>
-  <mime-type type="audio/x-rwar">
-    <comment>Game audio (vgmstream): RWAR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rwar"/>
-    <glob pattern="*.rwar"/>
-  </mime-type>
-  <mime-type type="audio/x-rwav">
-    <comment>Game audio (vgmstream): RWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rwav"/>
-    <glob pattern="*.rwav"/>
-  </mime-type>
-  <mime-type type="audio/x-rws">
-    <comment>Game audio (vgmstream): RWS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rws"/>
-    <glob pattern="*.rws"/>
-  </mime-type>
-  <mime-type type="audio/x-rwsd">
-    <comment>Game audio (vgmstream): RWSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rwsd"/>
-    <glob pattern="*.rwsd"/>
-  </mime-type>
-  <mime-type type="audio/x-rwx">
-    <comment>Game audio (vgmstream): RWX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rwx"/>
-    <glob pattern="*.rwx"/>
-  </mime-type>
-  <mime-type type="audio/x-rxx">
-    <comment>Game audio (vgmstream): RXX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-rxx"/>
-    <glob pattern="*.rxx"/>
-  </mime-type>
-  <mime-type type="audio/x-s14">
-    <comment>Game audio (vgmstream): S14 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-s14"/>
-    <glob pattern="*.s14"/>
-  </mime-type>
-  <mime-type type="audio/x-s3s">
-    <comment>Game audio (vgmstream): S3S audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-s3s"/>
-    <glob pattern="*.s3s"/>
-  </mime-type>
-  <mime-type type="audio/x-s3v">
-    <comment>Game audio (vgmstream): S3V audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-s3v"/>
-    <glob pattern="*.s3v"/>
-  </mime-type>
-  <mime-type type="audio/x-sab">
-    <comment>Game audio (vgmstream): SAB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sab"/>
-    <glob pattern="*.sab"/>
-  </mime-type>
-  <mime-type type="audio/x-sad">
-    <comment>Game audio (vgmstream): SAD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sad"/>
-    <glob pattern="*.sad"/>
-  </mime-type>
-  <mime-type type="audio/x-saf">
-    <comment>Game audio (vgmstream): SAF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-saf"/>
-    <glob pattern="*.saf"/>
-  </mime-type>
-  <mime-type type="audio/x-sag">
-    <comment>Game audio (vgmstream): SAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sag"/>
-    <glob pattern="*.sag"/>
-  </mime-type>
-  <mime-type type="audio/x-sb0">
-    <comment>Game audio (vgmstream): SB0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb0"/>
-    <glob pattern="*.sb0"/>
-  </mime-type>
-  <mime-type type="audio/x-sb1">
-    <comment>Game audio (vgmstream): SB1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb1"/>
-    <glob pattern="*.sb1"/>
-  </mime-type>
-  <mime-type type="audio/x-sb2">
-    <comment>Game audio (vgmstream): SB2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb2"/>
-    <glob pattern="*.sb2"/>
-  </mime-type>
-  <mime-type type="audio/x-sb3">
-    <comment>Game audio (vgmstream): SB3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb3"/>
-    <glob pattern="*.sb3"/>
-  </mime-type>
-  <mime-type type="audio/x-sb4">
-    <comment>Game audio (vgmstream): SB4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb4"/>
-    <glob pattern="*.sb4"/>
-  </mime-type>
-  <mime-type type="audio/x-sb5">
-    <comment>Game audio (vgmstream): SB5 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb5"/>
-    <glob pattern="*.sb5"/>
-  </mime-type>
-  <mime-type type="audio/x-sb6">
-    <comment>Game audio (vgmstream): SB6 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb6"/>
-    <glob pattern="*.sb6"/>
-  </mime-type>
-  <mime-type type="audio/x-sb7">
-    <comment>Game audio (vgmstream): SB7 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sb7"/>
-    <glob pattern="*.sb7"/>
-  </mime-type>
-  <mime-type type="audio/x-sbin">
-    <comment>Game audio (vgmstream): SBIN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sbin"/>
-    <glob pattern="*.sbin"/>
-  </mime-type>
-  <mime-type type="audio/x-sbk">
-    <comment>Game audio (vgmstream): SBK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sbk"/>
-    <glob pattern="*.sbk"/>
-  </mime-type>
-  <mime-type type="audio/x-sbr">
-    <comment>Game audio (vgmstream): SBR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sbr"/>
-    <glob pattern="*.sbr"/>
-  </mime-type>
-  <mime-type type="audio/x-sbv">
-    <comment>Game audio (vgmstream): SBV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sbv"/>
-    <glob pattern="*.sbv"/>
-  </mime-type>
-  <mime-type type="audio/x-scd">
-    <comment>Game audio (vgmstream): SCD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-scd"/>
-    <glob pattern="*.scd"/>
-  </mime-type>
-  <mime-type type="audio/x-sch">
-    <comment>Game audio (vgmstream): SCH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sch"/>
-    <glob pattern="*.sch"/>
-  </mime-type>
-  <mime-type type="audio/x-sd9">
-    <comment>Game audio (vgmstream): SD9 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sd9"/>
-    <glob pattern="*.sd9"/>
-  </mime-type>
-  <mime-type type="audio/x-sdf">
-    <comment>Game audio (vgmstream): SDF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sdf"/>
-    <glob pattern="*.sdf"/>
-  </mime-type>
-  <mime-type type="audio/x-sdl">
-    <comment>Game audio (vgmstream): SDL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sdl"/>
-    <glob pattern="*.sdl"/>
-  </mime-type>
-  <mime-type type="audio/x-sdt">
-    <comment>Game audio (vgmstream): SDT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sdt"/>
-    <glob pattern="*.sdt"/>
-  </mime-type>
-  <mime-type type="audio/x-sdx">
-    <comment>Game audio (vgmstream): SDX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sdx"/>
-    <glob pattern="*.sdx"/>
-  </mime-type>
-  <mime-type type="audio/x-se">
-    <comment>Game audio (vgmstream): SE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-se"/>
-    <glob pattern="*.se"/>
-  </mime-type>
-  <mime-type type="audio/x-se3">
-    <comment>Game audio (vgmstream): SE3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-se3"/>
-    <glob pattern="*.se3"/>
-  </mime-type>
-  <mime-type type="audio/x-seb">
-    <comment>Game audio (vgmstream): SEB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-seb"/>
-    <glob pattern="*.seb"/>
-  </mime-type>
-  <mime-type type="audio/x-sem">
-    <comment>Game audio (vgmstream): SEM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sem"/>
-    <glob pattern="*.sem"/>
-  </mime-type>
-  <mime-type type="audio/x-sf0">
-    <comment>Game audio (vgmstream): SF0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sf0"/>
-    <glob pattern="*.sf0"/>
-  </mime-type>
-  <mime-type type="audio/x-sfa">
-    <comment>Game audio (vgmstream): SFA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sfa"/>
-    <glob pattern="*.sfa"/>
-  </mime-type>
-  <mime-type type="audio/x-sfl">
-    <comment>Game audio (vgmstream): SFL audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sfl"/>
-    <glob pattern="*.sfl"/>
-  </mime-type>
-  <mime-type type="audio/x-sfx">
-    <comment>Game audio (vgmstream): SFX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sfx"/>
-    <glob pattern="*.sfx"/>
-  </mime-type>
-  <mime-type type="audio/x-sgt">
-    <comment>Game audio (vgmstream): SGT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sgt"/>
-    <glob pattern="*.sgt"/>
-  </mime-type>
-  <mime-type type="audio/x-shaa">
-    <comment>Game audio (vgmstream): SHAA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-shaa"/>
-    <glob pattern="*.shaa"/>
-  </mime-type>
-  <mime-type type="audio/x-shsa">
-    <comment>Game audio (vgmstream): SHSA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-shsa"/>
-    <glob pattern="*.shsa"/>
-  </mime-type>
-  <mime-type type="audio/x-skx">
-    <comment>Game audio (vgmstream): SKX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-skx"/>
-    <glob pattern="*.skx"/>
-  </mime-type>
-  <mime-type type="audio/x-slb">
-    <comment>Game audio (vgmstream): SLB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-slb"/>
-    <glob pattern="*.slb"/>
-  </mime-type>
-  <mime-type type="audio/x-sli">
-    <comment>Game audio (vgmstream): SLI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sli"/>
-    <glob pattern="*.sli"/>
-  </mime-type>
-  <mime-type type="audio/x-sm0">
-    <comment>Game audio (vgmstream): SM0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm0"/>
-    <glob pattern="*.sm0"/>
-  </mime-type>
-  <mime-type type="audio/x-sm1">
-    <comment>Game audio (vgmstream): SM1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm1"/>
-    <glob pattern="*.sm1"/>
-  </mime-type>
-  <mime-type type="audio/x-sm2">
-    <comment>Game audio (vgmstream): SM2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm2"/>
-    <glob pattern="*.sm2"/>
-  </mime-type>
-  <mime-type type="audio/x-sm3">
-    <comment>Game audio (vgmstream): SM3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm3"/>
-    <glob pattern="*.sm3"/>
-  </mime-type>
-  <mime-type type="audio/x-sm4">
-    <comment>Game audio (vgmstream): SM4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm4"/>
-    <glob pattern="*.sm4"/>
-  </mime-type>
-  <mime-type type="audio/x-sm5">
-    <comment>Game audio (vgmstream): SM5 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm5"/>
-    <glob pattern="*.sm5"/>
-  </mime-type>
-  <mime-type type="audio/x-sm6">
-    <comment>Game audio (vgmstream): SM6 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm6"/>
-    <glob pattern="*.sm6"/>
-  </mime-type>
-  <mime-type type="audio/x-sm7">
-    <comment>Game audio (vgmstream): SM7 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sm7"/>
-    <glob pattern="*.sm7"/>
-  </mime-type>
-  <mime-type type="audio/x-smh">
-    <comment>Game audio (vgmstream): SMH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-smh"/>
-    <glob pattern="*.smh"/>
-  </mime-type>
-  <mime-type type="audio/x-smp">
-    <comment>Game audio (vgmstream): SMP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-smp"/>
-    <glob pattern="*.smp"/>
-  </mime-type>
-  <mime-type type="audio/x-smv">
-    <comment>Game audio (vgmstream): SMV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-smv"/>
-    <glob pattern="*.smv"/>
-  </mime-type>
-  <mime-type type="audio/x-sn0">
-    <comment>Game audio (vgmstream): SN0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sn0"/>
-    <glob pattern="*.sn0"/>
-  </mime-type>
-  <mime-type type="audio/x-snb">
-    <comment>Game audio (vgmstream): SNB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-snb"/>
-    <glob pattern="*.snb"/>
-  </mime-type>
-  <mime-type type="audio/x-snds">
-    <comment>Game audio (vgmstream): SNDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-snds"/>
-    <glob pattern="*.snds"/>
-  </mime-type>
-  <mime-type type="audio/x-sngw">
-    <comment>Game audio (vgmstream): SNGW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sngw"/>
-    <glob pattern="*.sngw"/>
-  </mime-type>
-  <mime-type type="audio/x-snr">
-    <comment>Game audio (vgmstream): SNR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-snr"/>
-    <glob pattern="*.snr"/>
-  </mime-type>
-  <mime-type type="audio/x-sns">
-    <comment>Game audio (vgmstream): SNS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sns"/>
-    <glob pattern="*.sns"/>
-  </mime-type>
-  <mime-type type="audio/x-snu">
-    <comment>Game audio (vgmstream): SNU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-snu"/>
-    <glob pattern="*.snu"/>
-  </mime-type>
-  <mime-type type="audio/x-snz">
-    <comment>Game audio (vgmstream): SNZ audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-snz"/>
-    <glob pattern="*.snz"/>
-  </mime-type>
-  <mime-type type="audio/x-sod">
-    <comment>Game audio (vgmstream): SOD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sod"/>
-    <glob pattern="*.sod"/>
-  </mime-type>
-  <mime-type type="audio/x-son">
-    <comment>Game audio (vgmstream): SON audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-son"/>
-    <glob pattern="*.son"/>
-  </mime-type>
-  <mime-type type="audio/x-sounds">
-    <comment>Game audio (vgmstream): SOUNDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sounds"/>
-    <glob pattern="*.sounds"/>
-  </mime-type>
-  <mime-type type="audio/x-soundstream">
-    <comment>Game audio (vgmstream): SOUNDSTREAM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-soundstream"/>
-    <glob pattern="*.soundstream"/>
-  </mime-type>
-  <mime-type type="audio/x-sph">
-    <comment>Game audio (vgmstream): SPH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sph"/>
-    <glob pattern="*.sph"/>
-  </mime-type>
-  <mime-type type="audio/x-spk">
-    <comment>Game audio (vgmstream): SPK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spk"/>
-    <glob pattern="*.spk"/>
-  </mime-type>
-  <mime-type type="audio/x-sps">
-    <comment>Game audio (vgmstream): SPS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sps"/>
-    <glob pattern="*.sps"/>
-  </mime-type>
-  <mime-type type="audio/x-spsd">
-    <comment>Game audio (vgmstream): SPSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spsd"/>
-    <glob pattern="*.spsd"/>
-  </mime-type>
-  <mime-type type="audio/x-spsis14">
-    <comment>Game audio (vgmstream): SPSIS14 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spsis14"/>
-    <glob pattern="*.spsis14"/>
-  </mime-type>
-  <mime-type type="audio/x-spsis22">
-    <comment>Game audio (vgmstream): SPSIS22 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spsis22"/>
-    <glob pattern="*.spsis22"/>
-  </mime-type>
-  <mime-type type="audio/x-spt">
-    <comment>Game audio (vgmstream): SPT audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spt"/>
-    <glob pattern="*.spt"/>
-  </mime-type>
-  <mime-type type="audio/x-spw">
-    <comment>Game audio (vgmstream): SPW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-spw"/>
-    <glob pattern="*.spw"/>
-  </mime-type>
-  <mime-type type="audio/x-srcd">
-    <comment>Game audio (vgmstream): SRCD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-srcd"/>
-    <glob pattern="*.srcd"/>
-  </mime-type>
-  <mime-type type="audio/x-sre">
-    <comment>Game audio (vgmstream): SRE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sre"/>
-    <glob pattern="*.sre"/>
-  </mime-type>
-  <mime-type type="audio/x-srsa">
-    <comment>Game audio (vgmstream): SRSA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-srsa"/>
-    <glob pattern="*.srsa"/>
-  </mime-type>
-  <mime-type type="audio/x-ss2">
-    <comment>Game audio (vgmstream): SS2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ss2"/>
-    <glob pattern="*.ss2"/>
-  </mime-type>
-  <mime-type type="audio/x-ssd">
-    <comment>Game audio (vgmstream): SSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ssd"/>
-    <glob pattern="*.ssd"/>
-  </mime-type>
-  <mime-type type="audio/x-ssm">
-    <comment>Game audio (vgmstream): SSM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ssm"/>
-    <glob pattern="*.ssm"/>
-  </mime-type>
-  <mime-type type="audio/x-ssp">
-    <comment>Game audio (vgmstream): SSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ssp"/>
-    <glob pattern="*.ssp"/>
-  </mime-type>
-  <mime-type type="audio/x-sspr">
-    <comment>Game audio (vgmstream): SSPR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sspr"/>
-    <glob pattern="*.sspr"/>
-  </mime-type>
-  <mime-type type="audio/x-sss">
-    <comment>Game audio (vgmstream): SSS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sss"/>
-    <glob pattern="*.sss"/>
-  </mime-type>
-  <mime-type type="audio/x-ste">
-    <comment>Game audio (vgmstream): STE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ste"/>
-    <glob pattern="*.ste"/>
-  </mime-type>
-  <mime-type type="audio/x-ster">
-    <comment>Game audio (vgmstream): STER audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ster"/>
-    <glob pattern="*.ster"/>
-  </mime-type>
-  <mime-type type="audio/x-sth">
-    <comment>Game audio (vgmstream): STH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sth"/>
-    <glob pattern="*.sth"/>
-  </mime-type>
-  <mime-type type="audio/x-str">
-    <comment>Game audio (vgmstream): STR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-str"/>
-    <glob pattern="*.str"/>
-  </mime-type>
-  <mime-type type="audio/x-stream">
-    <comment>Game audio (vgmstream): STREAM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-stream"/>
-    <glob pattern="*.stream"/>
-  </mime-type>
-  <mime-type type="audio/x-strm">
-    <comment>Game audio (vgmstream): STRM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-strm"/>
-    <glob pattern="*.strm"/>
-  </mime-type>
-  <mime-type type="audio/x-sts">
-    <comment>Game audio (vgmstream): STS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sts"/>
-    <glob pattern="*.sts"/>
-  </mime-type>
-  <mime-type type="audio/x-stscp3">
-    <comment>Game audio (vgmstream): STS_CP3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-stscp3"/>
-    <glob pattern="*.sts_cp3"/>
-  </mime-type>
-  <mime-type type="audio/x-stv">
-    <comment>Game audio (vgmstream): STV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-stv"/>
-    <glob pattern="*.stv"/>
-  </mime-type>
-  <mime-type type="audio/x-svag">
-    <comment>Game audio (vgmstream): SVAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-svag"/>
-    <glob pattern="*.svag"/>
-  </mime-type>
-  <mime-type type="audio/x-svs">
-    <comment>Game audio (vgmstream): SVS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-svs"/>
-    <glob pattern="*.svs"/>
-  </mime-type>
-  <mime-type type="audio/x-sw">
-    <comment>Game audio (vgmstream): SW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sw"/>
-    <glob pattern="*.sw"/>
-  </mime-type>
-  <mime-type type="audio/x-sw2">
-    <comment>Game audio (vgmstream): SW2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sw2"/>
-    <glob pattern="*.sw2"/>
-  </mime-type>
-  <mime-type type="audio/x-swag">
-    <comment>Game audio (vgmstream): SWAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-swag"/>
-    <glob pattern="*.swag"/>
-  </mime-type>
-  <mime-type type="audio/x-swar">
-    <comment>Game audio (vgmstream): SWAR audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-swar"/>
-    <glob pattern="*.swar"/>
-  </mime-type>
-  <mime-type type="audio/x-swav">
-    <comment>Game audio (vgmstream): SWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-swav"/>
-    <glob pattern="*.swav"/>
-  </mime-type>
-  <mime-type type="audio/x-swd">
-    <comment>Game audio (vgmstream): SWD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-swd"/>
-    <glob pattern="*.swd"/>
-  </mime-type>
-  <mime-type type="audio/x-switch">
-    <comment>Game audio (vgmstream): SWITCH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-switch"/>
-    <glob pattern="*.switch"/>
-  </mime-type>
-  <mime-type type="audio/x-switchaudio">
-    <comment>Game audio (vgmstream): SWITCH_AUDIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-switchaudio"/>
-    <glob pattern="*.switch_audio"/>
-  </mime-type>
-  <mime-type type="audio/x-sx">
-    <comment>Game audio (vgmstream): SX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sx"/>
-    <glob pattern="*.sx"/>
-  </mime-type>
-  <mime-type type="audio/x-sxd2">
-    <comment>Game audio (vgmstream): SXD2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sxd2"/>
-    <glob pattern="*.sxd2"/>
-  </mime-type>
-  <mime-type type="audio/x-sxd3">
-    <comment>Game audio (vgmstream): SXD3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-sxd3"/>
-    <glob pattern="*.sxd3"/>
-  </mime-type>
-  <mime-type type="audio/x-szd">
-    <comment>Game audio (vgmstream): SZD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-szd"/>
-    <glob pattern="*.szd"/>
-  </mime-type>
-  <mime-type type="audio/x-szd1">
-    <comment>Game audio (vgmstream): SZD1 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-szd1"/>
-    <glob pattern="*.szd1"/>
-  </mime-type>
-  <mime-type type="audio/x-szd3">
-    <comment>Game audio (vgmstream): SZD3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-szd3"/>
-    <glob pattern="*.szd3"/>
-  </mime-type>
-  <mime-type type="audio/x-tad">
-    <comment>Game audio (vgmstream): TAD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tad"/>
-    <glob pattern="*.tad"/>
-  </mime-type>
-  <mime-type type="audio/x-tgq">
-    <comment>Game audio (vgmstream): TGQ audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tgq"/>
-    <glob pattern="*.tgq"/>
-  </mime-type>
-  <mime-type type="audio/x-tgv">
-    <comment>Game audio (vgmstream): TGV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tgv"/>
-    <glob pattern="*.tgv"/>
-  </mime-type>
-  <mime-type type="audio/x-thp">
-    <comment>Game audio (vgmstream): THP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-thp"/>
-    <glob pattern="*.thp"/>
-  </mime-type>
-  <mime-type type="audio/x-tra">
-    <comment>Game audio (vgmstream): TRA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tra"/>
-    <glob pattern="*.tra"/>
-  </mime-type>
-  <mime-type type="audio/x-trk">
-    <comment>Game audio (vgmstream): TRK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-trk"/>
-    <glob pattern="*.trk"/>
-  </mime-type>
-  <mime-type type="audio/x-trs">
-    <comment>Game audio (vgmstream): TRS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-trs"/>
-    <glob pattern="*.trs"/>
-  </mime-type>
-  <mime-type type="audio/x-tsdse3">
-    <comment>Game audio (vgmstream): TSDSE3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tsdse3"/>
-    <glob pattern="*.tsdse3"/>
-  </mime-type>
-  <mime-type type="audio/x-tsdse4">
-    <comment>Game audio (vgmstream): TSDSE4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tsdse4"/>
-    <glob pattern="*.tsdse4"/>
-  </mime-type>
-  <mime-type type="audio/x-tun">
-    <comment>Game audio (vgmstream): TUN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-tun"/>
-    <glob pattern="*.tun"/>
-  </mime-type>
-  <mime-type type="audio/x-txth">
-    <comment>Game audio (vgmstream): TXTH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-txth"/>
-    <glob pattern="*.txth"/>
-  </mime-type>
-  <mime-type type="audio/x-txtp">
-    <comment>Game audio (vgmstream): TXTP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-txtp"/>
-    <glob pattern="*.txtp"/>
-  </mime-type>
-  <mime-type type="audio/x-u0">
-    <comment>Game audio (vgmstream): U0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-u0"/>
-    <glob pattern="*.u0"/>
-  </mime-type>
-  <mime-type type="audio/x-ue4opus">
-    <comment>Game audio (vgmstream): UE4OPUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ue4opus"/>
-    <glob pattern="*.ue4opus"/>
-  </mime-type>
-  <mime-type type="audio/x-ueba">
-    <comment>Game audio (vgmstream): UEBA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ueba"/>
-    <glob pattern="*.ueba"/>
-  </mime-type>
-  <mime-type type="audio/x-ueopus">
-    <comment>Game audio (vgmstream): UEOPUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ueopus"/>
-    <glob pattern="*.ueopus"/>
-  </mime-type>
-  <mime-type type="audio/x-ulw">
-    <comment>Game audio (vgmstream): ULW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ulw"/>
-    <glob pattern="*.ulw"/>
-  </mime-type>
-  <mime-type type="audio/x-um3">
-    <comment>Game audio (vgmstream): UM3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-um3"/>
-    <glob pattern="*.um3"/>
-  </mime-type>
-  <mime-type type="audio/x-usm">
-    <comment>Game audio (vgmstream): USM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-usm"/>
-    <glob pattern="*.usm"/>
-  </mime-type>
-  <mime-type type="audio/x-utk">
-    <comment>Game audio (vgmstream): UTK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-utk"/>
-    <glob pattern="*.utk"/>
-  </mime-type>
-  <mime-type type="audio/x-uv">
-    <comment>Game audio (vgmstream): UV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-uv"/>
-    <glob pattern="*.uv"/>
-  </mime-type>
-  <mime-type type="audio/x-v0">
-    <comment>Game audio (vgmstream): V0 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-v0"/>
-    <glob pattern="*.v0"/>
-  </mime-type>
-  <mime-type type="audio/x-va3">
-    <comment>Game audio (vgmstream): VA3 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-va3"/>
-    <glob pattern="*.va3"/>
-  </mime-type>
-  <mime-type type="audio/x-vab">
-    <comment>Game audio (vgmstream): VAB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vab"/>
-    <glob pattern="*.vab"/>
-  </mime-type>
-  <mime-type type="audio/x-vag">
-    <comment>Game audio (vgmstream): VAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vag"/>
-    <glob pattern="*.vag"/>
-  </mime-type>
-  <mime-type type="audio/x-vai">
-    <comment>Game audio (vgmstream): VAI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vai"/>
-    <glob pattern="*.vai"/>
-  </mime-type>
-  <mime-type type="audio/x-vam">
-    <comment>Game audio (vgmstream): VAM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vam"/>
-    <glob pattern="*.vam"/>
-  </mime-type>
-  <mime-type type="audio/x-vas">
-    <comment>Game audio (vgmstream): VAS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vas"/>
-    <glob pattern="*.vas"/>
-  </mime-type>
-  <mime-type type="audio/x-vbk">
-    <comment>Game audio (vgmstream): VBK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vbk"/>
-    <glob pattern="*.vbk"/>
-  </mime-type>
-  <mime-type type="audio/x-vbx">
-    <comment>Game audio (vgmstream): VBX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vbx"/>
-    <glob pattern="*.vbx"/>
-  </mime-type>
-  <mime-type type="audio/x-vca">
-    <comment>Game audio (vgmstream): VCA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vca"/>
-    <glob pattern="*.vca"/>
-  </mime-type>
-  <mime-type type="audio/x-vcb">
-    <comment>Game audio (vgmstream): VCB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vcb"/>
-    <glob pattern="*.vcb"/>
-  </mime-type>
-  <mime-type type="audio/x-vdm">
-    <comment>Game audio (vgmstream): VDM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vdm"/>
-    <glob pattern="*.vdm"/>
-  </mime-type>
-  <mime-type type="audio/x-vds">
-    <comment>Game audio (vgmstream): VDS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vds"/>
-    <glob pattern="*.vds"/>
-  </mime-type>
-  <mime-type type="audio/x-vgi">
-    <comment>Game audio (vgmstream): VGI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vgi"/>
-    <glob pattern="*.vgi"/>
-  </mime-type>
-  <mime-type type="audio/x-vgmstream">
-    <comment>Game audio (vgmstream): VGMSTREAM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vgmstream"/>
-    <glob pattern="*.vgmstream"/>
-  </mime-type>
-  <mime-type type="audio/x-vgs">
-    <comment>Game audio (vgmstream): VGS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vgs"/>
-    <glob pattern="*.vgs"/>
-  </mime-type>
-  <mime-type type="audio/x-vgv">
-    <comment>Game audio (vgmstream): VGV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vgv"/>
-    <glob pattern="*.vgv"/>
-  </mime-type>
-  <mime-type type="audio/x-vh">
-    <comment>Game audio (vgmstream): VH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vh"/>
-    <glob pattern="*.vh"/>
-  </mime-type>
-  <mime-type type="audio/x-vid">
-    <comment>Game audio (vgmstream): VID audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vid"/>
-    <glob pattern="*.vid"/>
-  </mime-type>
-  <mime-type type="audio/x-vig">
-    <comment>Game audio (vgmstream): VIG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vig"/>
-    <glob pattern="*.vig"/>
-  </mime-type>
-  <mime-type type="audio/x-vis">
-    <comment>Game audio (vgmstream): VIS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vis"/>
-    <glob pattern="*.vis"/>
-  </mime-type>
-  <mime-type type="audio/x-vm4">
-    <comment>Game audio (vgmstream): VM4 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vm4"/>
-    <glob pattern="*.vm4"/>
-  </mime-type>
-  <mime-type type="audio/x-vms">
-    <comment>Game audio (vgmstream): VMS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vms"/>
-    <glob pattern="*.vms"/>
-  </mime-type>
-  <mime-type type="audio/x-vmu">
-    <comment>Game audio (vgmstream): VMU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vmu"/>
-    <glob pattern="*.vmu"/>
-  </mime-type>
-  <mime-type type="audio/x-voi">
-    <comment>Game audio (vgmstream): VOI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-voi"/>
-    <glob pattern="*.voi"/>
-  </mime-type>
-  <mime-type type="audio/x-vp6">
-    <comment>Game audio (vgmstream): VP6 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vp6"/>
-    <glob pattern="*.vp6"/>
-  </mime-type>
-  <mime-type type="audio/x-vpk">
-    <comment>Game audio (vgmstream): VPK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vpk"/>
-    <glob pattern="*.vpk"/>
-  </mime-type>
-  <mime-type type="audio/x-vs">
-    <comment>Game audio (vgmstream): VS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vs"/>
-    <glob pattern="*.vs"/>
-  </mime-type>
-  <mime-type type="audio/x-vsf">
-    <comment>Game audio (vgmstream): VSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vsf"/>
-    <glob pattern="*.vsf"/>
-  </mime-type>
-  <mime-type type="audio/x-vsv">
-    <comment>Game audio (vgmstream): VSV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vsv"/>
-    <glob pattern="*.vsv"/>
-  </mime-type>
-  <mime-type type="audio/x-vxn">
-    <comment>Game audio (vgmstream): VXN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-vxn"/>
-    <glob pattern="*.vxn"/>
-  </mime-type>
-  <mime-type type="audio/x-w">
-    <comment>Game audio (vgmstream): W audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-w"/>
-    <glob pattern="*.w"/>
-  </mime-type>
-  <mime-type type="audio/x-waa">
-    <comment>Game audio (vgmstream): WAA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-waa"/>
-    <glob pattern="*.waa"/>
-  </mime-type>
-  <mime-type type="audio/x-wac">
-    <comment>Game audio (vgmstream): WAC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wac"/>
-    <glob pattern="*.wac"/>
-  </mime-type>
-  <mime-type type="audio/x-waf">
-    <comment>Game audio (vgmstream): WAF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-waf"/>
-    <glob pattern="*.waf"/>
-  </mime-type>
-  <mime-type type="audio/x-wam">
-    <comment>Game audio (vgmstream): WAM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wam"/>
-    <glob pattern="*.wam"/>
-  </mime-type>
-  <mime-type type="audio/x-was">
-    <comment>Game audio (vgmstream): WAS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-was"/>
-    <glob pattern="*.was"/>
-  </mime-type>
-  <mime-type type="audio/x-wavc">
-    <comment>Game audio (vgmstream): WAVC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wavc"/>
-    <glob pattern="*.wavc"/>
-  </mime-type>
-  <mime-type type="audio/x-wavebatch">
-    <comment>Game audio (vgmstream): WAVEBATCH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wavebatch"/>
-    <glob pattern="*.wavebatch"/>
-  </mime-type>
-  <mime-type type="audio/x-wavm">
-    <comment>Game audio (vgmstream): WAVM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wavm"/>
-    <glob pattern="*.wavm"/>
-  </mime-type>
-  <mime-type type="audio/x-wavx">
-    <comment>Game audio (vgmstream): WAVX audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wavx"/>
-    <glob pattern="*.wavx"/>
-  </mime-type>
-  <mime-type type="audio/x-way">
-    <comment>Game audio (vgmstream): WAY audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-way"/>
-    <glob pattern="*.way"/>
-  </mime-type>
-  <mime-type type="audio/x-wb">
-    <comment>Game audio (vgmstream): WB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wb"/>
-    <glob pattern="*.wb"/>
-  </mime-type>
-  <mime-type type="audio/x-wbd">
-    <comment>Game audio (vgmstream): WBD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wbd"/>
-    <glob pattern="*.wbd"/>
-  </mime-type>
-  <mime-type type="audio/x-wbk">
-    <comment>Game audio (vgmstream): WBK audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wbk"/>
-    <glob pattern="*.wbk"/>
-  </mime-type>
-  <mime-type type="audio/x-wd">
-    <comment>Game audio (vgmstream): WD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wd"/>
-    <glob pattern="*.wd"/>
-  </mime-type>
-  <mime-type type="audio/x-wem">
-    <comment>Game audio (vgmstream): WEM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wem"/>
-    <glob pattern="*.wem"/>
-  </mime-type>
-  <mime-type type="audio/x-wic">
-    <comment>Game audio (vgmstream): WIC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wic"/>
-    <glob pattern="*.wic"/>
-  </mime-type>
-  <mime-type type="audio/x-wiive">
-    <comment>Game audio (vgmstream): WIIVE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wiive"/>
-    <glob pattern="*.wiive"/>
-  </mime-type>
-  <mime-type type="audio/x-wip">
-    <comment>Game audio (vgmstream): WIP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wip"/>
-    <glob pattern="*.wip"/>
-  </mime-type>
-  <mime-type type="audio/x-wlv">
-    <comment>Game audio (vgmstream): WLV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wlv"/>
-    <glob pattern="*.wlv"/>
-  </mime-type>
-  <mime-type type="audio/x-wmw">
-    <comment>Game audio (vgmstream): WMW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wmw"/>
-    <glob pattern="*.wmw"/>
-  </mime-type>
-  <mime-type type="audio/x-wp2">
-    <comment>Game audio (vgmstream): WP2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wp2"/>
-    <glob pattern="*.wp2"/>
-  </mime-type>
-  <mime-type type="audio/x-wsd">
-    <comment>Game audio (vgmstream): WSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wsd"/>
-    <glob pattern="*.wsd"/>
-  </mime-type>
-  <mime-type type="audio/x-wsi">
-    <comment>Game audio (vgmstream): WSI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wsi"/>
-    <glob pattern="*.wsi"/>
-  </mime-type>
-  <mime-type type="audio/x-wst">
-    <comment>Game audio (vgmstream): WST audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wst"/>
-    <glob pattern="*.wst"/>
-  </mime-type>
-  <mime-type type="audio/x-wua">
-    <comment>Game audio (vgmstream): WUA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wua"/>
-    <glob pattern="*.wua"/>
-  </mime-type>
-  <mime-type type="audio/x-wv2">
-    <comment>Game audio (vgmstream): WV2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wv2"/>
-    <glob pattern="*.wv2"/>
-  </mime-type>
-  <mime-type type="audio/x-wv6">
-    <comment>Game audio (vgmstream): WV6 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wv6"/>
-    <glob pattern="*.wv6"/>
-  </mime-type>
-  <mime-type type="audio/x-wvd">
-    <comment>Game audio (vgmstream): WVD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wvd"/>
-    <glob pattern="*.wvd"/>
-  </mime-type>
-  <mime-type type="audio/x-wve">
-    <comment>Game audio (vgmstream): WVE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wve"/>
-    <glob pattern="*.wve"/>
-  </mime-type>
-  <mime-type type="audio/x-wvs">
-    <comment>Game audio (vgmstream): WVS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wvs"/>
-    <glob pattern="*.wvs"/>
-  </mime-type>
-  <mime-type type="audio/x-wxh">
-    <comment>Game audio (vgmstream): WXH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wxh"/>
-    <glob pattern="*.wxh"/>
-  </mime-type>
-  <mime-type type="audio/x-wxv">
-    <comment>Game audio (vgmstream): WXV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-wxv"/>
-    <glob pattern="*.wxv"/>
-  </mime-type>
-  <mime-type type="audio/x-x">
-    <comment>Game audio (vgmstream): X audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-x"/>
-    <glob pattern="*.x"/>
-  </mime-type>
-  <mime-type type="audio/x-x360audio">
-    <comment>Game audio (vgmstream): X360AUDIO audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-x360audio"/>
-    <glob pattern="*.x360audio"/>
-  </mime-type>
-  <mime-type type="audio/x-xa">
-    <comment>Game audio (vgmstream): XA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xa"/>
-    <glob pattern="*.xa"/>
-  </mime-type>
-  <mime-type type="audio/x-xa2">
-    <comment>Game audio (vgmstream): XA2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xa2"/>
-    <glob pattern="*.xa2"/>
-  </mime-type>
-  <mime-type type="audio/x-xa30">
-    <comment>Game audio (vgmstream): XA30 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xa30"/>
-    <glob pattern="*.xa30"/>
-  </mime-type>
-  <mime-type type="audio/x-xag">
-    <comment>Game audio (vgmstream): XAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xag"/>
-    <glob pattern="*.xag"/>
-  </mime-type>
-  <mime-type type="audio/x-xai">
-    <comment>Game audio (vgmstream): XAI audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xai"/>
-    <glob pattern="*.xai"/>
-  </mime-type>
-  <mime-type type="audio/x-xau">
-    <comment>Game audio (vgmstream): XAU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xau"/>
-    <glob pattern="*.xau"/>
-  </mime-type>
-  <mime-type type="audio/x-xav">
-    <comment>Game audio (vgmstream): XAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xav"/>
-    <glob pattern="*.xav"/>
-  </mime-type>
-  <mime-type type="audio/x-xb">
-    <comment>Game audio (vgmstream): XB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xb"/>
-    <glob pattern="*.xb"/>
-  </mime-type>
-  <mime-type type="audio/x-xbw">
-    <comment>Game audio (vgmstream): XBW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xbw"/>
-    <glob pattern="*.xbw"/>
-  </mime-type>
-  <mime-type type="audio/x-xen">
-    <comment>Game audio (vgmstream): XEN audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xen"/>
-    <glob pattern="*.xen"/>
-  </mime-type>
-  <mime-type type="audio/x-xhd">
-    <comment>Game audio (vgmstream): XHD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xhd"/>
-    <glob pattern="*.xhd"/>
-  </mime-type>
-  <mime-type type="audio/x-xma">
-    <comment>Game audio (vgmstream): XMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xma"/>
-    <glob pattern="*.xma"/>
-  </mime-type>
-  <mime-type type="audio/x-xma2">
-    <comment>Game audio (vgmstream): XMA2 audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xma2"/>
-    <glob pattern="*.xma2"/>
-  </mime-type>
-  <mime-type type="audio/x-xmd">
-    <comment>Game audio (vgmstream): XMD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xmd"/>
-    <glob pattern="*.xmd"/>
-  </mime-type>
-  <mime-type type="audio/x-xmu">
-    <comment>Game audio (vgmstream): XMU audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xmu"/>
-    <glob pattern="*.xmu"/>
-  </mime-type>
-  <mime-type type="audio/x-xmv">
-    <comment>Game audio (vgmstream): XMV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xmv"/>
-    <glob pattern="*.xmv"/>
-  </mime-type>
-  <mime-type type="audio/x-xnb">
-    <comment>Game audio (vgmstream): XNB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xnb"/>
-    <glob pattern="*.xnb"/>
-  </mime-type>
-  <mime-type type="audio/x-xopus">
-    <comment>Game audio (vgmstream): XOPUS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xopus"/>
-    <glob pattern="*.xopus"/>
-  </mime-type>
-  <mime-type type="audio/x-xse">
-    <comment>Game audio (vgmstream): XSE audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xse"/>
-    <glob pattern="*.xse"/>
-  </mime-type>
-  <mime-type type="audio/x-xsew">
-    <comment>Game audio (vgmstream): XSEW audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xsew"/>
-    <glob pattern="*.xsew"/>
-  </mime-type>
-  <mime-type type="audio/x-xsf">
-    <comment>Game audio (vgmstream): XSF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xsf"/>
-    <glob pattern="*.xsf"/>
-  </mime-type>
-  <mime-type type="audio/x-xsh">
-    <comment>Game audio (vgmstream): XSH audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xsh"/>
-    <glob pattern="*.xsh"/>
-  </mime-type>
-  <mime-type type="audio/x-xsnd">
-    <comment>Game audio (vgmstream): XSND audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xsnd"/>
-    <glob pattern="*.xsnd"/>
-  </mime-type>
-  <mime-type type="audio/x-xss">
-    <comment>Game audio (vgmstream): XSS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xss"/>
-    <glob pattern="*.xss"/>
-  </mime-type>
-  <mime-type type="audio/x-xst">
-    <comment>Game audio (vgmstream): XST audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xst"/>
-    <glob pattern="*.xst"/>
-  </mime-type>
-  <mime-type type="audio/x-xvag">
-    <comment>Game audio (vgmstream): XVAG audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xvag"/>
-    <glob pattern="*.xvag"/>
-  </mime-type>
-  <mime-type type="audio/x-xwav">
-    <comment>Game audio (vgmstream): XWAV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xwav"/>
-    <glob pattern="*.xwav"/>
-  </mime-type>
-  <mime-type type="audio/x-xwb">
-    <comment>Game audio (vgmstream): XWB audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xwb"/>
-    <glob pattern="*.xwb"/>
-  </mime-type>
-  <mime-type type="audio/x-xwc">
-    <comment>Game audio (vgmstream): XWC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xwc"/>
-    <glob pattern="*.xwc"/>
-  </mime-type>
-  <mime-type type="audio/x-xwm">
-    <comment>Game audio (vgmstream): XWM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xwm"/>
-    <glob pattern="*.xwm"/>
-  </mime-type>
-  <mime-type type="audio/x-xwma">
-    <comment>Game audio (vgmstream): XWMA audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xwma"/>
-    <glob pattern="*.xwma"/>
-  </mime-type>
-  <mime-type type="audio/x-xws">
-    <comment>Game audio (vgmstream): XWS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xws"/>
-    <glob pattern="*.xws"/>
-  </mime-type>
-  <mime-type type="audio/x-xwv">
-    <comment>Game audio (vgmstream): XWV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-xwv"/>
-    <glob pattern="*.xwv"/>
-  </mime-type>
-  <mime-type type="audio/x-ydsp">
-    <comment>Game audio (vgmstream): YDSP audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ydsp"/>
-    <glob pattern="*.ydsp"/>
-  </mime-type>
-  <mime-type type="audio/x-ymf">
-    <comment>Game audio (vgmstream): YMF audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-ymf"/>
-    <glob pattern="*.ymf"/>
-  </mime-type>
-  <mime-type type="audio/x-zic">
-    <comment>Game audio (vgmstream): ZIC audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-zic"/>
-    <glob pattern="*.zic"/>
-  </mime-type>
-  <mime-type type="audio/x-zsd">
-    <comment>Game audio (vgmstream): ZSD audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-zsd"/>
-    <glob pattern="*.zsd"/>
-  </mime-type>
-  <mime-type type="audio/x-zsm">
-    <comment>Game audio (vgmstream): ZSM audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-zsm"/>
-    <glob pattern="*.zsm"/>
-  </mime-type>
-  <mime-type type="audio/x-zss">
-    <comment>Game audio (vgmstream): ZSS audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-zss"/>
-    <glob pattern="*.zss"/>
-  </mime-type>
-  <mime-type type="audio/x-zwv">
-    <comment>Game audio (vgmstream): ZWV audio</comment>
-    <generic-icon name="audio-x-generic"/>
-    <icon name="chippy-audio-x-zwv"/>
-    <glob pattern="*.zwv"/>
+  <mime-type type="application/vnd.apple.mpegurl">
+    <comment>Media playlist</comment>
+    <icon name="chippy-m3u"/>
+  </mime-type>
+  <mime-type type="audio/x-mpegurl">
+    <comment>Media playlist</comment>
+    <icon name="chippy-m3u"/>
+  </mime-type>
+  <mime-type type="audio/x-scpls">
+    <comment>MP3 ShoutCast playlist</comment>
+    <icon name="chippy-pls"/>
+  </mime-type>
+  <mime-type type="application/xspf+xml">
+    <comment>XSPF playlist</comment>
+    <icon name="chippy-xspf"/>
+  </mime-type>
+  <mime-type type="application/vnd.ms-wpl">
+    <comment>WPL playlist</comment>
+    <icon name="chippy-wpl"/>
   </mime-type>
 </mime-info>

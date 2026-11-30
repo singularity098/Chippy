@@ -93,9 +93,9 @@ Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueName: "
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
 
-; One file type (ProgId) per music extension, each with its own icon from
-; assets\file-icons, and listed under "Open with" without taking the extension
-; over. Generated from formats.rs and vgmstream's list by
+; One file type (ProgId) per family of formats (and per common format and
+; playlist), each with its icon from assets\file-icons, and listed under
+; "Open with" for its extensions without taking them over. Generated from formats.rs and vgmstream's list by
 ; packaging\file-icons\make.py (run it again when formats are added).
 ; Removed again on uninstall, leaving each extension's other handlers alone.
 #include "filetypes.iss"

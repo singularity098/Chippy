@@ -145,7 +145,7 @@ pub const S98: &[&str] = &["s98"];
 pub const SPEEX: &[&str] = &["spx"];
 pub const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "bmp", "webp"];
 /// Playlists ([`crate::playlist_file`]).
-pub const PLAYLISTS: &[&str] = &["m3u", "m3u8", "pls"];
+pub const PLAYLISTS: &[&str] = &["m3u", "m3u8", "pls", "xspf", "wpl"];
 
 /// Extensions vgmstream accepts that are better shown as something else, or
 /// are too generic to call music.
@@ -188,7 +188,7 @@ pub fn kind_of_ext(e: &str) -> FileKind {
         "tar" => return FileKind::Archive(ArchiveKind::Tar),
         "tgz" | "tar.gz" => return FileKind::Archive(ArchiveKind::TarGz),
         "rar" | "rsn" => return FileKind::Archive(ArchiveKind::Rar),
-        "m3u" | "m3u8" | "pls" => return FileKind::Playlist,
+        _ if PLAYLISTS.contains(&e) => return FileKind::Playlist,
         _ if crate::image::FOLDER_IMAGES.contains(&e) => {
             return FileKind::Archive(ArchiveKind::Image)
         }
@@ -507,6 +507,8 @@ mod tests {
         assert_eq!(kind_of("Mix.M3U8"), FileKind::Playlist);
         assert_eq!(kind_of("talk.spx"), FileKind::Audio(Codec::Speex));
         assert_eq!(kind_of("radio.pls"), FileKind::Playlist);
+        assert_eq!(kind_of("Mix.xspf"), FileKind::Playlist);
+        assert_eq!(kind_of("Mix.WPL"), FileKind::Playlist);
         assert_eq!(kind_of("readme.txt"), FileKind::Other);
         assert_eq!(kind_of("noext"), FileKind::Other);
     }

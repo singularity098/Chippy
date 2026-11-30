@@ -32,7 +32,7 @@ files as if they were folders.
 | [libxmp](https://github.com/libxmp/libxmp) | Tracker modules: MOD, XM, S3M, IT, MED, MTM, 669, OKT, STM, FAR, ULT, PTM, DBM, AMF, MDL, PSM, GDM, IMF, UMX... |
 | [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts; and the DOS and Windows formats that are MIDI underneath, turned into MIDI by Chippy: DMX MUS (Doom, Heretic, Hexen, Raptor...), Miles XMIDI (XMI, every song in the file), HMI's HMP and HMI (Descent...), Windows MIDS streams |
 | [AdPlug](https://github.com/adplug/adplug) with [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) | AdLib and Sound Blaster FM music (OPL2/OPL3): DOSBox captures (DRO), id Software's IMF and WLF, RAD, HSC, A2M, D00, AMD, SA2, DTM, CFF and the other AdLib trackers, Creative's CMF, AdLib Visual Composer (ROL, MUS, IMS, with their banks), Sierra (SCI), LucasArts (LAA), Westwood (ADL), Raw captures (RAW), KSM, LDS, BAM, XSM, GOT, HERAD, VGMs of the AdLib's chips, S3Ms of AdLib instruments... Songs that loop play *Loops* times and fade; files of several songs (Westwood's) list them, leaving out the empty ones |
-| The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...); songs Tabby imported from game music play the original kept in them, through the emulators above (see [MIDI mode](#using-it)) |
+| The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 1 and 2 (GTP), Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), Power Tab (PTB), TablEdit (TEF), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...); songs Tabby imported from game music play the original kept in them, through the emulators above (see [MIDI mode](#using-it)) |
 | Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube and Wii ISO, GCM, GCZ, CISO and Dolphin's RVZ and WIA, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
@@ -115,7 +115,8 @@ info, PSF tags, vgmstream stream names).
   A track stops where the next one's pregap starts (on game discs, two
   seconds of silence). Images inside archives are unpacked into memory to
   play.
-* **Playlists** (M3U, M3U8 and PLS) open like folders listing their
+* **Playlists** (M3U, M3U8, PLS, XSPF and Windows Media Player's WPL)
+  open like folders listing their
   tracks in the playlist's order, by the titles it gives them; opening one
   (from the browser, or from outside Chippy) plays it all from the top, and
   *Add to playlist* adds its tracks. Entries may be relative or absolute
@@ -320,7 +321,9 @@ GitHub Actions builds the `chippy` binary for Linux (x86_64 and aarch64)
 on every push (as a workflow artifact) and attaches it to a release for
 every `v*` tag. It needs ALSA, fontconfig and xkbcommon at run time, which
 desktop distributions have. The release's `install.sh` adds Chippy's file-type
-icons and mime types (one icon per format, in `assets/file-icons`) to your
+icons and mime types (in `assets/file-icons`: one icon per family of formats,
+such as *VGM* for all video game music, *MOD* for tracker modules, *MIDI*,
+*ADLIB*, *SID*, and one per common format and playlist type) to your
 desktop for you, or for everyone with `PREFIX=/usr`.
 
 For **Windows** (10 or 11, x86_64) every push builds an installer and a
@@ -330,7 +333,8 @@ portable zip (`.github/workflows/windows.yml`), attached to releases too:
   with no administrator prompt (into `%LOCALAPPDATA%\Programs\Chippy`), or
   for everyone on the PC. It adds a Start menu entry, optionally a desktop
   one, and lists Chippy under *Open with* for chiptunes, modules and other
-  music without changing your default player, each with its own file icon. A new version installs over
+  music and playlists without changing your default player, with Chippy's file icons (one per
+  family of formats, as on Linux). A new version installs over
   the old one. Uninstall it from *Settings → Apps*: it then asks whether to
   delete your settings too (no, by default; a silent uninstall keeps them).
 * **Portable zip** (`Chippy-<version>-windows-x86_64.zip`): unzip anywhere and run `chippy.exe`. Settings stay in

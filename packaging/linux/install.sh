@@ -8,6 +8,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [ -n "$PREFIX" ]; then share="$PREFIX/share"; else share="${XDG_DATA_HOME:-$HOME/.local/share}"; fi
 mkdir -p "$share/mime/packages" "$share/applications" "$share/icons/hicolor/scalable/apps"
 cp "$here/chippy-music.xml" "$share/mime/packages/"
+# older versions had an icon per extension
+rm -f "$share/icons/hicolor/scalable/mimetypes/chippy-"*.svg
 cp -r "$here/icons/." "$share/icons/"
 cp "$here/chippy.desktop" "$share/applications/"
 [ -f "$here/chippy-icon.svg" ] && cp "$here/chippy-icon.svg" "$share/icons/hicolor/scalable/apps/chippy.svg"

@@ -1,5 +1,6 @@
-//! Playlist files: M3U, M3U8 (extended or plain) and PLS. Opened, a playlist
-//! lists the tracks it names, in its order, like a folder of them.
+//! Playlist files: M3U, M3U8 (extended or plain), PLS, XSPF and Windows
+//! Media Player's WPL. Opened, a playlist lists the tracks it names, in its
+//! order, like a folder of them.
 //!
 //! Entries are paths relative to the playlist's folder, absolute paths or
 //! `file://` URLs; they may run into archives and multi-track files as any
@@ -37,8 +38,9 @@ pub fn is_playlist(name: &str) -> bool {
 }
 
 /// The lines of a playlist's text: PLS when it says `[playlist]` (or
-/// `ext` is "pls"), M3U otherwise.
+/// `ext` is "pls"), XSPF or WPL when it is XML, M3U otherwise.
 pub fn parse(text: &str, ext: &str) -> Vec<Line> {
+    let text = text.trim_start_matches('\u{feff}');
     let first = text
         .lines()
         .map(str::trim)
@@ -46,6 +48,8 @@ pub fn parse(text: &str, ext: &str) -> Vec<Line> {
         .unwrap_or("");
     if ext == "pls" || first.eq_ignore_ascii_case("[playlist]") {
         parse_pls(text)
+    } else if matches!(ext, "xspf" | "wpl") || first.starts_with('<') {
+        parse_xml(text)
     } else {
         parse_m3u(text)
     }
@@ -124,6 +128,87 @@ fn parse_pls(text: &str) -> Vec<Line> {
         .into_values()
         .filter(|l| !l.target.is_empty())
         .collect()
+}
+
+/// XSPF (`<track><location>`, with `<title>`, `<creator>` and `<duration>`
+/// in ms) and WPL (`<media src="...">`, a SMIL document), told apart by
+/// their elements rather than the extension.
+fn parse_xml(text: &str) -> Vec<Line> {
+    let opts = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..Default::default()
+    };
+    let doc = match roxmltree::Document::parse_with_options(text, opts) {
+        Ok(d) => d,
+        Err(e) => {
+            log::debug!("playlist: not XML: {e}");
+            return Vec::new();
+        }
+    };
+    let named = |n: &roxmltree::Node, name: &str| {
+        n.is_element() && n.tag_name().name().eq_ignore_ascii_case(name)
+    };
+    let child_text = |n: &roxmltree::Node, name: &str| {
+        n.children()
+            .find(|c| named(c, name))
+            .and_then(|c| c.text())
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_string)
+    };
+    let mut out = Vec::new();
+    for n in doc.descendants() {
+        if named(&n, "track") {
+            // XSPF: the first location Chippy can use (a track may list
+            // several, a stream and a file, say).
+            let locations: Vec<String> = n
+                .children()
+                .filter(|c| named(c, "location"))
+                .filter_map(|c| c.text())
+                .map(|t| xspf_location(t.trim()))
+                .filter(|t| !t.is_empty())
+                .collect();
+            let Some(target) = locations
+                .iter()
+                .find(|t| local_path(t).is_some())
+                .or(locations.first())
+            else {
+                continue;
+            };
+            let title = match (child_text(&n, "creator"), child_text(&n, "title")) {
+                (Some(a), Some(t)) => Some(format!("{a} - {t}")),
+                (_, t) => t,
+            };
+            out.push(Line {
+                target: target.clone(),
+                title,
+                length_ms: child_text(&n, "duration")
+                    .and_then(|d| d.parse::<u64>().ok())
+                    .filter(|&d| d > 0),
+            });
+        } else if named(&n, "media") {
+            // WPL (and other SMIL playlists)
+            if let Some(src) = n.attribute("src").map(str::trim).filter(|s| !s.is_empty()) {
+                out.push(Line {
+                    target: src.to_string(),
+                    title: None,
+                    length_ms: None,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// An XSPF location is a URI: a relative one ("My%20Song.mp3") is a path
+/// once its escapes are decoded; absolute ones are decoded later, by
+/// [`local_path`].
+fn xspf_location(loc: &str) -> String {
+    if has_scheme(loc) {
+        loc.to_string()
+    } else {
+        percent_decode(loc)
+    }
 }
 
 /// Whether `s` starts with a URL scheme ("http://", "file://"); a drive
@@ -337,6 +422,48 @@ mod tests {
     }
 
     #[test]
+    fn xspf() {
+        let l = parse(
+            "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+             <playlist version=\"1\" xmlns=\"http://xspf.org/ns/0/\">\n\
+             <title>Mix</title><trackList>\n\
+             <track><location>http://example.com/a.ogg</location>\
+             <location>file:///home/me/A%20%26%20B.ogg</location>\
+             <creator>Band</creator><title>A &amp; B</title><duration>61500</duration></track>\n\
+             <track><location>sub/My%20Song.mp3</location></track>\n\
+             <track><title>No location</title></track>\n\
+             </trackList></playlist>\n",
+            "xspf",
+        );
+        assert_eq!(l.len(), 2);
+        assert_eq!(l[0].target, "file:///home/me/A%20%26%20B.ogg");
+        assert_eq!(
+            local_path(&l[0].target).as_deref(),
+            Some("/home/me/A & B.ogg")
+        );
+        assert_eq!(l[0].title.as_deref(), Some("Band - A & B"));
+        assert_eq!(l[0].length_ms, Some(61_500));
+        assert_eq!(l[1].target, "sub/My Song.mp3");
+        assert_eq!(l[1].title, None);
+    }
+
+    #[test]
+    fn wpl() {
+        let l = parse(
+            "<?wpl version=\"1.0\"?>\r\n<smil>\r\n<head><title>Mix</title></head>\r\n\
+             <body><seq>\r\n<media src=\"..\\Music\\Tom &amp; Jerry.wma\" tid=\"{1}\"/>\r\n\
+             <media src=\"C:\\Music\\b.mp3\"/>\r\n</seq></body></smil>\r\n",
+            "wpl",
+        );
+        let targets: Vec<&str> = l.iter().map(|l| l.target.as_str()).collect();
+        assert_eq!(targets, ["..\\Music\\Tom & Jerry.wma", "C:\\Music\\b.mp3"]);
+        assert_eq!(
+            local_path(targets[0]).as_deref(),
+            Some("../Music/Tom & Jerry.wma")
+        );
+    }
+
+    #[test]
     fn paths_and_urls() {
         assert_eq!(local_path("a\\b.mp3").as_deref(), Some("a/b.mp3"));
         assert_eq!(
@@ -376,10 +503,19 @@ mod tests {
             ),
         )
         .unwrap();
-        std::fs::write(d.join("inner.pls"), "[playlist]\nFile1=SUB/one.MP3\n").unwrap();
+        std::fs::write(
+            d.join("inner.pls"),
+            "[playlist]\nFile1=SUB/one.MP3\nFile2=Sub/../inner.xspf\n",
+        )
+        .unwrap();
+        std::fs::write(
+            d.join("inner.xspf"),
+            "<playlist xmlns=\"http://xspf.org/ns/0/\"><trackList><track><location>two.flac</location></track></trackList></playlist>",
+        )
+        .unwrap();
         let items = read(&Location::Fs(d.join("list.m3u8"))).unwrap();
         let names: Vec<String> = items.iter().map(|i| i.track.loc.name()).collect();
-        assert_eq!(names, ["One.mp3", "two.flac", "One.mp3"]);
+        assert_eq!(names, ["One.mp3", "two.flac", "One.mp3", "two.flac"]);
         assert_eq!(items[0].title.as_deref(), Some("First"));
         assert_eq!(items[0].length_ms, Some(5000));
     }

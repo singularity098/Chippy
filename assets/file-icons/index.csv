@@ -1,892 +1,897 @@
-extension,group,colour,mime,linux_icon_name,mime_glob,file
-nsf,Game Music Emu,#ff5a5f,audio/x-nsf,chippy-audio-x-nsf,yes,nsf.svg
-nsfe,Game Music Emu,#ff5a5f,audio/x-nsfe,chippy-audio-x-nsfe,yes,nsfe.svg
-gbs,Game Music Emu,#ff5a5f,audio/x-gbs,chippy-audio-x-gbs,yes,gbs.svg
-hes,Game Music Emu,#ff5a5f,audio/x-hes,chippy-audio-x-hes,yes,hes.svg
-kss,Game Music Emu,#ff5a5f,audio/x-kss,chippy-audio-x-kss,yes,kss.svg
-ay,Game Music Emu,#ff5a5f,audio/x-ay,chippy-audio-x-ay,yes,ay.svg
-sap,Game Music Emu,#ff5a5f,audio/x-sap,chippy-audio-x-sap,yes,sap.svg
-spc,Game Music Emu,#ff5a5f,audio/x-spc,chippy-audio-x-spc,yes,spc.svg
-vgm,Game Music Emu,#ff5a5f,audio/x-vgm,chippy-audio-x-vgm,yes,vgm.svg
-vgz,Game Music Emu,#ff5a5f,audio/x-vgz,chippy-audio-x-vgz,yes,vgz.svg
-gym,Game Music Emu,#ff5a5f,audio/x-gym,chippy-audio-x-gym,yes,gym.svg
-mp3,Common audio,#ff7ac8,audio/mpeg,chippy-audio-mpeg,system,mp3.svg
-mp2,Common audio,#ff7ac8,audio/mp2,chippy-audio-mp2,system,mp2.svg
-mp1,Common audio,#ff7ac8,audio/x-mp1,chippy-audio-x-mp1,yes,mp1.svg
-flac,Common audio,#ff7ac8,audio/flac,chippy-audio-flac,system,flac.svg
-wav,Common audio,#ff7ac8,audio/vnd.wave,chippy-audio-vnd-wave,system,wav.svg
-wave,Common audio,#ff7ac8,audio/x-wave,chippy-audio-x-wave,yes,wave.svg
-ogg,Common audio,#ff7ac8,audio/ogg audio/x-flac+ogg audio/x-speex+ogg audio/x-vorbis+ogg,chippy-audio-ogg chippy-audio-x-flacplusogg chippy-audio-x-speexplusogg chippy-audio-x-vorbisplusogg,system,ogg.svg
-oga,Common audio,#ff7ac8,audio/ogg audio/x-flac+ogg audio/x-speex+ogg audio/x-vorbis+ogg,chippy-audio-ogg chippy-audio-x-flacplusogg chippy-audio-x-speexplusogg chippy-audio-x-vorbisplusogg,system,oga.svg
-m4a,Common audio,#ff7ac8,audio/mp4,chippy-audio-mp4,system,m4a.svg
-m4b,Common audio,#ff7ac8,audio/x-m4b,chippy-audio-x-m4b,system,m4b.svg
-mp4,Common audio,#ff7ac8,,,no,mp4.svg
-aac,Common audio,#ff7ac8,audio/aac,chippy-audio-aac,system,aac.svg
-alac,Common audio,#ff7ac8,audio/x-alac,chippy-audio-x-alac,yes,alac.svg
-aif,Common audio,#ff7ac8,audio/x-aiff,chippy-audio-x-aiff,system,aif.svg
-aiff,Common audio,#ff7ac8,audio/x-aiff,chippy-audio-x-aiff,system,aiff.svg
-aifc,Common audio,#ff7ac8,audio/x-aifc,chippy-audio-x-aifc,system,aifc.svg
-caf,Common audio,#ff7ac8,audio/x-caf,chippy-audio-x-caf,yes,caf.svg
-mka,Common audio,#ff7ac8,audio/matroska,chippy-audio-matroska,system,mka.svg
-webm,Common audio,#ff7ac8,,,no,webm.svg
-opus,Common audio,#ff7ac8,audio/ogg audio/x-opus+ogg,chippy-audio-ogg chippy-audio-x-opusplusogg,system,opus.svg
-wma,Common audio,#ff7ac8,audio/x-ms-wma,chippy-audio-x-ms-wma,system,wma.svg
-ac3,Common audio,#ff7ac8,audio/ac3,chippy-audio-ac3,system,ac3.svg
-m4r,Common audio,#ff7ac8,audio/x-m4r,chippy-audio-x-m4r,system,m4r.svg
-f4a,Common audio,#ff7ac8,audio/mp4,chippy-audio-mp4,system,f4a.svg
-3gp,Common audio,#ff7ac8,,,no,3gp.svg
-3g2,Common audio,#ff7ac8,,,no,3g2.svg
-ogx,Common audio,#ff7ac8,application/ogg,chippy-application-ogg,system,ogx.svg
-weba,Common audio,#ff7ac8,audio/x-weba,chippy-audio-x-weba,yes,weba.svg
-mpga,Common audio,#ff7ac8,audio/mpeg,chippy-audio-mpeg,system,mpga.svg
-ape,Common audio,#ff7ac8,audio/x-ape,chippy-audio-x-ape,system,ape.svg
-wv,Common audio,#ff7ac8,audio/x-wavpack,chippy-audio-x-wavpack,system,wv.svg
-tta,Common audio,#ff7ac8,audio/x-tta,chippy-audio-x-tta,system,tta.svg
-tak,Common audio,#ff7ac8,audio/x-tak,chippy-audio-x-tak,system,tak.svg
-mpc,Common audio,#ff7ac8,audio/x-musepack,chippy-audio-x-musepack,system,mpc.svg
-mp+,Common audio,#ff7ac8,audio/x-musepack,chippy-audio-x-musepack,system,mpplus.svg
-mpp,Common audio,#ff7ac8,audio/x-musepack,chippy-audio-x-musepack,system,mpp.svg
-shn,Common audio,#ff7ac8,application/x-shorten,chippy-application-x-shorten,system,shn.svg
-ra,Common audio,#ff7ac8,audio/vnd.rn-realaudio,chippy-audio-vnd-rn-realaudio,system,ra.svg
-rm,Common audio,#ff7ac8,,,no,rm.svg
-au,Common audio,#ff7ac8,audio/basic,chippy-audio-basic,system,au.svg
-w64,Common audio,#ff7ac8,audio/x-w64,chippy-audio-x-w64,yes,w64.svg
-dff,Common audio,#ff7ac8,audio/x-dff,chippy-audio-x-dff,system,dff.svg
-dts,Common audio,#ff7ac8,audio/vnd.dts,chippy-audio-vnd-dts,system,dts.svg
-asf,Common audio,#ff7ac8,,,no,asf.svg
-voc,Common audio,#ff7ac8,audio/x-voc,chippy-audio-x-voc,system,voc.svg
-amr,Common audio,#ff7ac8,audio/AMR,chippy-audio-amr,system,amr.svg
-spx,Common audio,#ff7ac8,audio/x-speex audio/x-speex+ogg,chippy-audio-x-speex chippy-audio-x-speexplusogg,system,spx.svg
-psf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf,chippy-audio-x-psf,system,psf.svg
-minipsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf,chippy-audio-x-minipsf,system,minipsf.svg
-psf1,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf1,chippy-audio-x-psf1,yes,psf1.svg
-minipsf1,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf1,chippy-audio-x-minipsf1,yes,minipsf1.svg
-psf2,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf2,chippy-audio-x-psf2,yes,psf2.svg
-minipsf2,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf2,chippy-audio-x-minipsf2,yes,minipsf2.svg
-ssf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-ssf,chippy-audio-x-ssf,yes,ssf.svg
-minissf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minissf,chippy-audio-x-minissf,yes,minissf.svg
-dsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-dsf,chippy-audio-x-dsf,system,dsf.svg
-minidsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minidsf,chippy-audio-x-minidsf,yes,minidsf.svg
-qsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-qsf,chippy-audio-x-qsf,yes,qsf.svg
-miniqsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-miniqsf,chippy-audio-x-miniqsf,yes,miniqsf.svg
-spu,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-spu,chippy-audio-x-spu,yes,spu.svg
-sid,Commodore 64,#6c7bff,audio/prs.sid,chippy-audio-prs-sid,system,sid.svg
-psid,Commodore 64,#6c7bff,audio/prs.sid,chippy-audio-prs-sid,system,psid.svg
-rsid,Commodore 64,#6c7bff,audio/x-rsid,chippy-audio-x-rsid,yes,rsid.svg
-usf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-usf,chippy-audio-x-usf,yes,usf.svg
-miniusf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-miniusf,chippy-audio-x-miniusf,yes,miniusf.svg
-gsf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-gsf,chippy-audio-x-gsf,yes,gsf.svg
-minigsf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-minigsf,chippy-audio-x-minigsf,yes,minigsf.svg
-2sf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-2sf,chippy-audio-x-2sf,yes,2sf.svg
-mini2sf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-mini2sf,chippy-audio-x-mini2sf,yes,mini2sf.svg
-sgc,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-sgc,chippy-audio-x-sgc,yes,sgc.svg
-wsr,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-wsr,chippy-audio-x-wsr,yes,wsr.svg
-gba,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,,,no,gba.svg
-agb,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,,,no,agb.svg
-sdat,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-sdat,chippy-audio-x-sdat,yes,sdat.svg
-nds,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,,,no,nds.svg
-mod,Tracker modules,#4ade80,audio/x-mod,chippy-audio-x-mod,system,mod.svg
-xm,Tracker modules,#4ade80,audio/x-xm,chippy-audio-x-xm,system,xm.svg
-s3m,Tracker modules,#4ade80,audio/x-s3m,chippy-audio-x-s3m,system,s3m.svg
-it,Tracker modules,#4ade80,audio/x-it,chippy-audio-x-it,system,it.svg
-mtm,Tracker modules,#4ade80,audio/x-mtm,chippy-audio-x-mtm,system,mtm.svg
-669,Tracker modules,#4ade80,audio/x-669,chippy-audio-x-669,system,669.svg
-med,Tracker modules,#4ade80,audio/x-med,chippy-audio-x-med,system,med.svg
-mmd0,Tracker modules,#4ade80,audio/x-mmd0,chippy-audio-x-mmd0,yes,mmd0.svg
-mmd1,Tracker modules,#4ade80,audio/x-mmd1,chippy-audio-x-mmd1,yes,mmd1.svg
-mmd2,Tracker modules,#4ade80,audio/x-mmd2,chippy-audio-x-mmd2,yes,mmd2.svg
-mmd3,Tracker modules,#4ade80,audio/x-mmd3,chippy-audio-x-mmd3,yes,mmd3.svg
-okt,Tracker modules,#4ade80,audio/x-okt,chippy-audio-x-okt,yes,okt.svg
-stm,Tracker modules,#4ade80,audio/x-stm,chippy-audio-x-stm,system,stm.svg
-far,Tracker modules,#4ade80,audio/x-far,chippy-audio-x-far,yes,far.svg
-ult,Tracker modules,#4ade80,audio/x-ult,chippy-audio-x-ult,system,ult.svg
-ptm,Tracker modules,#4ade80,audio/x-ptm,chippy-audio-x-ptm,yes,ptm.svg
-dbm,Tracker modules,#4ade80,audio/x-dbm,chippy-audio-x-dbm,yes,dbm.svg
-amf,Tracker modules,#4ade80,,,no,amf.svg
-mdl,Tracker modules,#4ade80,audio/x-mdl,chippy-audio-x-mdl,yes,mdl.svg
-digi,Tracker modules,#4ade80,audio/x-digi,chippy-audio-x-digi,yes,digi.svg
-psm,Tracker modules,#4ade80,audio/x-psm,chippy-audio-x-psm,yes,psm.svg
-j2b,Tracker modules,#4ade80,audio/x-j2b,chippy-audio-x-j2b,yes,j2b.svg
-gdm,Tracker modules,#4ade80,audio/x-gdm,chippy-audio-x-gdm,yes,gdm.svg
-imf,Tracker modules,#4ade80,audio/x-imf,chippy-audio-x-imf,yes,imf.svg
-dsm,Tracker modules,#4ade80,audio/x-dsp,chippy-audio-x-dsp,system,dsm.svg
-stx,Tracker modules,#4ade80,audio/x-stx,chippy-audio-x-stx,yes,stx.svg
-liq,Tracker modules,#4ade80,audio/x-liq,chippy-audio-x-liq,yes,liq.svg
-masi,Tracker modules,#4ade80,audio/x-masi,chippy-audio-x-masi,yes,masi.svg
-mgt,Tracker modules,#4ade80,,,no,mgt.svg
-rtm,Tracker modules,#4ade80,audio/x-rtm,chippy-audio-x-rtm,yes,rtm.svg
-emod,Tracker modules,#4ade80,audio/x-emod,chippy-audio-x-emod,yes,emod.svg
-fnk,Tracker modules,#4ade80,audio/x-fnk,chippy-audio-x-fnk,yes,fnk.svg
-ims,Tracker modules,#4ade80,,,no,ims.svg
-xmf,Tracker modules,#4ade80,audio/x-xmf,chippy-audio-x-xmf,system,xmf.svg
-umx,Tracker modules,#4ade80,audio/x-umx,chippy-audio-x-umx,yes,umx.svg
-abk,Tracker modules,#4ade80,audio/x-abk,chippy-audio-x-abk,yes,abk.svg
-coco,Tracker modules,#4ade80,audio/x-coco,chippy-audio-x-coco,yes,coco.svg
-mid,MIDI and MIDI-based,#ffb454,audio/midi,chippy-audio-midi,system,mid.svg
-midi,MIDI and MIDI-based,#ffb454,audio/midi,chippy-audio-midi,system,midi.svg
-kar,MIDI and MIDI-based,#ffb454,audio/midi,chippy-audio-midi,system,kar.svg
-rmi,MIDI and MIDI-based,#ffb454,audio/x-rmi,chippy-audio-x-rmi,yes,rmi.svg
-smf,MIDI and MIDI-based,#ffb454,,,no,smf.svg
-mus,MIDI and MIDI-based,#ffb454,,,no,mus.svg
-xmi,MIDI and MIDI-based,#ffb454,,,no,xmi.svg
-xmid,MIDI and MIDI-based,#ffb454,audio/x-xmid,chippy-audio-x-xmid,yes,xmid.svg
-hmp,MIDI and MIDI-based,#ffb454,audio/x-hmp,chippy-audio-x-hmp,yes,hmp.svg
-hmi,MIDI and MIDI-based,#ffb454,audio/x-hmi,chippy-audio-x-hmi,yes,hmi.svg
-mids,MIDI and MIDI-based,#ffb454,audio/x-mids,chippy-audio-x-mids,yes,mids.svg
-gp3,Tablature,#e6d84e,,,no,gp3.svg
-gp4,Tablature,#e6d84e,,,no,gp4.svg
-gp5,Tablature,#e6d84e,,,no,gp5.svg
-gpx,Tablature,#e6d84e,,,no,gpx.svg
-gp,Tablature,#e6d84e,,,no,gp.svg
-musicxml,Tablature,#e6d84e,,,no,musicxml.svg
-mxl,Tablature,#e6d84e,,,no,mxl.svg
-s98,PC-98 / PC-88 register logs,#c9e65a,audio/x-s98,chippy-audio-x-s98,yes,s98.svg
-dro,AdLib / OPL,#2dd4bf,audio/x-dro,chippy-audio-x-dro,yes,dro.svg
-wlf,AdLib / OPL,#2dd4bf,audio/x-wlf,chippy-audio-x-wlf,yes,wlf.svg
-adlib,AdLib / OPL,#2dd4bf,audio/x-adlib,chippy-audio-x-adlib,yes,adlib.svg
-rad,AdLib / OPL,#2dd4bf,audio/x-rad,chippy-audio-x-rad,yes,rad.svg
-hsc,AdLib / OPL,#2dd4bf,audio/x-hsc,chippy-audio-x-hsc,yes,hsc.svg
-hsp,AdLib / OPL,#2dd4bf,audio/x-hsp,chippy-audio-x-hsp,yes,hsp.svg
-a2m,AdLib / OPL,#2dd4bf,audio/x-a2m,chippy-audio-x-a2m,yes,a2m.svg
-a2t,AdLib / OPL,#2dd4bf,audio/x-a2t,chippy-audio-x-a2t,yes,a2t.svg
-amd,AdLib / OPL,#2dd4bf,audio/x-amd,chippy-audio-x-amd,yes,amd.svg
-xms,AdLib / OPL,#2dd4bf,audio/x-xms,chippy-audio-x-xms,yes,xms.svg
-bam,AdLib / OPL,#2dd4bf,audio/x-bam,chippy-audio-x-bam,yes,bam.svg
-cmf,AdLib / OPL,#2dd4bf,audio/x-cmf,chippy-audio-x-cmf,yes,cmf.svg
-adl,AdLib / OPL,#2dd4bf,audio/x-adl,chippy-audio-x-adl,yes,adl.svg
-d00,AdLib / OPL,#2dd4bf,audio/x-d00,chippy-audio-x-d00,yes,d00.svg
-dfm,AdLib / OPL,#2dd4bf,audio/x-dfm,chippy-audio-x-dfm,yes,dfm.svg
-ksm,AdLib / OPL,#2dd4bf,audio/x-ksm,chippy-audio-x-ksm,yes,ksm.svg
-mad,AdLib / OPL,#2dd4bf,,,no,mad.svg
-mdy,AdLib / OPL,#2dd4bf,audio/x-mdy,chippy-audio-x-mdy,yes,mdy.svg
-mdi,AdLib / OPL,#2dd4bf,,,no,mdi.svg
-sci,AdLib / OPL,#2dd4bf,audio/x-sci,chippy-audio-x-sci,yes,sci.svg
-laa,AdLib / OPL,#2dd4bf,audio/x-laa,chippy-audio-x-laa,yes,laa.svg
-mkj,AdLib / OPL,#2dd4bf,audio/x-mkj,chippy-audio-x-mkj,yes,mkj.svg
-cff,AdLib / OPL,#2dd4bf,audio/x-cff,chippy-audio-x-cff,yes,cff.svg
-dmo,AdLib / OPL,#2dd4bf,audio/x-dmo,chippy-audio-x-dmo,yes,dmo.svg
-dtm,AdLib / OPL,#2dd4bf,audio/x-dtm,chippy-audio-x-dtm,yes,dtm.svg
-mtk,AdLib / OPL,#2dd4bf,audio/x-mtk,chippy-audio-x-mtk,yes,mtk.svg
-mtr,AdLib / OPL,#2dd4bf,audio/x-mtr,chippy-audio-x-mtr,yes,mtr.svg
-rac,AdLib / OPL,#2dd4bf,audio/x-rac,chippy-audio-x-rac,yes,rac.svg
-raw,AdLib / OPL,#2dd4bf,,,no,raw.svg
-sat,AdLib / OPL,#2dd4bf,audio/x-sat,chippy-audio-x-sat,yes,sat.svg
-sa2,AdLib / OPL,#2dd4bf,audio/x-sa2,chippy-audio-x-sa2,yes,sa2.svg
-xad,AdLib / OPL,#2dd4bf,audio/x-xad,chippy-audio-x-xad,yes,xad.svg
-bmf,AdLib / OPL,#2dd4bf,audio/x-bmf,chippy-audio-x-bmf,yes,bmf.svg
-lds,AdLib / OPL,#2dd4bf,audio/x-lds,chippy-audio-x-lds,yes,lds.svg
-plx,AdLib / OPL,#2dd4bf,audio/x-plx,chippy-audio-x-plx,yes,plx.svg
-rol,AdLib / OPL,#2dd4bf,audio/x-rol,chippy-audio-x-rol,yes,rol.svg
-xsm,AdLib / OPL,#2dd4bf,audio/x-xsm,chippy-audio-x-xsm,yes,xsm.svg
-pis,AdLib / OPL,#2dd4bf,audio/x-pis,chippy-audio-x-pis,yes,pis.svg
-msc,AdLib / OPL,#2dd4bf,audio/x-msc,chippy-audio-x-msc,yes,msc.svg
-rix,AdLib / OPL,#2dd4bf,audio/x-rix,chippy-audio-x-rix,yes,rix.svg
-mkf,AdLib / OPL,#2dd4bf,audio/x-mkf,chippy-audio-x-mkf,yes,mkf.svg
-jbm,AdLib / OPL,#2dd4bf,audio/x-jbm,chippy-audio-x-jbm,yes,jbm.svg
-got,AdLib / OPL,#2dd4bf,audio/x-got,chippy-audio-x-got,yes,got.svg
-sop,AdLib / OPL,#2dd4bf,audio/x-sop,chippy-audio-x-sop,yes,sop.svg
-hsq,AdLib / OPL,#2dd4bf,audio/x-hsq,chippy-audio-x-hsq,yes,hsq.svg
-sqx,AdLib / OPL,#2dd4bf,audio/x-sqx,chippy-audio-x-sqx,yes,sqx.svg
-sdb,AdLib / OPL,#2dd4bf,audio/x-sdb,chippy-audio-x-sdb,yes,sdb.svg
-agd,AdLib / OPL,#2dd4bf,audio/x-agd,chippy-audio-x-agd,yes,agd.svg
-ha2,AdLib / OPL,#2dd4bf,audio/x-ha2,chippy-audio-x-ha2,yes,ha2.svg
-fmk,AdLib / OPL,#2dd4bf,audio/x-fmk,chippy-audio-x-fmk,yes,fmk.svg
-sng,AdLib / OPL,#2dd4bf,,,no,sng.svg
-wm,AdLib / OPL,#2dd4bf,,,no,wm.svg
-cue,CD image sheets,#98a0c8,,,no,cue.svg
-chd,CD image sheets,#98a0c8,,,no,chd.svg
-gdi,CD image sheets,#98a0c8,,,no,gdi.svg
-ccd,CD image sheets,#98a0c8,audio/x-ccd,chippy-audio-x-ccd,yes,ccd.svg
-m3u,Playlists,#c8b0ff,,,no,m3u.svg
-m3u8,Playlists,#c8b0ff,,,no,m3u8.svg
-pls,Playlists,#c8b0ff,,,no,pls.svg
-11k,Game audio (vgmstream),#38c8f0,audio/x-11k,chippy-audio-x-11k,yes,11k.svg
-208,Game audio (vgmstream),#38c8f0,audio/x-208,chippy-audio-x-208,yes,208.svg
-2dx,Game audio (vgmstream),#38c8f0,audio/x-2dx,chippy-audio-x-2dx,yes,2dx.svg
-2dx9,Game audio (vgmstream),#38c8f0,audio/x-2dx9,chippy-audio-x-2dx9,yes,2dx9.svg
-3do,Game audio (vgmstream),#38c8f0,audio/x-3do,chippy-audio-x-3do,yes,3do.svg
-3ds,Game audio (vgmstream),#38c8f0,,,no,3ds.svg
-4,Game audio (vgmstream),#38c8f0,audio/x-4,chippy-audio-x-4,yes,4.svg
-8,Game audio (vgmstream),#38c8f0,audio/x-8,chippy-audio-x-8,yes,8.svg
-800,Game audio (vgmstream),#38c8f0,audio/x-800,chippy-audio-x-800,yes,800.svg
-9tav,Game audio (vgmstream),#38c8f0,audio/x-9tav,chippy-audio-x-9tav,yes,9tav.svg
-a3c,Game audio (vgmstream),#38c8f0,audio/x-a3c,chippy-audio-x-a3c,yes,a3c.svg
-aa3,Game audio (vgmstream),#38c8f0,audio/x-aa3,chippy-audio-x-aa3,yes,aa3.svg
-aaf,Game audio (vgmstream),#38c8f0,audio/x-aaf,chippy-audio-x-aaf,yes,aaf.svg
-aax,Game audio (vgmstream),#38c8f0,,,no,aax.svg
-abc,Game audio (vgmstream),#38c8f0,,,no,abc.svg
-acb,Game audio (vgmstream),#38c8f0,audio/x-acb,chippy-audio-x-acb,yes,acb.svg
-acm,Game audio (vgmstream),#38c8f0,audio/x-acm,chippy-audio-x-acm,yes,acm.svg
-acx,Game audio (vgmstream),#38c8f0,audio/x-acx,chippy-audio-x-acx,yes,acx.svg
-ad,Game audio (vgmstream),#38c8f0,audio/x-ad,chippy-audio-x-ad,yes,ad.svg
-adc,Game audio (vgmstream),#38c8f0,audio/x-adc,chippy-audio-x-adc,yes,adc.svg
-adm,Game audio (vgmstream),#38c8f0,audio/x-adm,chippy-audio-x-adm,yes,adm.svg
-adm2,Game audio (vgmstream),#38c8f0,audio/x-adm2,chippy-audio-x-adm2,yes,adm2.svg
-adp,Game audio (vgmstream),#38c8f0,audio/x-adp,chippy-audio-x-adp,yes,adp.svg
-adpcm,Game audio (vgmstream),#38c8f0,audio/x-adpcm,chippy-audio-x-adpcm,yes,adpcm.svg
-adpcmx,Game audio (vgmstream),#38c8f0,audio/x-adpcmx,chippy-audio-x-adpcmx,yes,adpcmx.svg
-ads,Game audio (vgmstream),#38c8f0,,,no,ads.svg
-adw,Game audio (vgmstream),#38c8f0,audio/x-adw,chippy-audio-x-adw,yes,adw.svg
-adx,Game audio (vgmstream),#38c8f0,audio/x-adx,chippy-audio-x-adx,yes,adx.svg
-afc,Game audio (vgmstream),#38c8f0,audio/x-afc,chippy-audio-x-afc,yes,afc.svg
-afs2,Game audio (vgmstream),#38c8f0,audio/x-afs2,chippy-audio-x-afs2,yes,afs2.svg
-agsc,Game audio (vgmstream),#38c8f0,audio/x-agsc,chippy-audio-x-agsc,yes,agsc.svg
-ahv,Game audio (vgmstream),#38c8f0,audio/x-ahv,chippy-audio-x-ahv,yes,ahv.svg
-ahx,Game audio (vgmstream),#38c8f0,audio/x-ahx,chippy-audio-x-ahx,yes,ahx.svg
-ai,Game audio (vgmstream),#38c8f0,,,no,ai.svg
-aix,Game audio (vgmstream),#38c8f0,audio/x-aix,chippy-audio-x-aix,yes,aix.svg
-akb,Game audio (vgmstream),#38c8f0,audio/x-akb,chippy-audio-x-akb,yes,akb.svg
-al,Game audio (vgmstream),#38c8f0,,,no,al.svg
-al2,Game audio (vgmstream),#38c8f0,audio/x-al2,chippy-audio-x-al2,yes,al2.svg
-amb,Game audio (vgmstream),#38c8f0,audio/x-amb,chippy-audio-x-amb,yes,amb.svg
-ams,Game audio (vgmstream),#38c8f0,audio/x-ams,chippy-audio-x-ams,yes,ams.svg
-amx,Game audio (vgmstream),#38c8f0,audio/x-amx,chippy-audio-x-amx,yes,amx.svg
-an2,Game audio (vgmstream),#38c8f0,audio/x-an2,chippy-audio-x-an2,yes,an2.svg
-ao,Game audio (vgmstream),#38c8f0,audio/x-ao,chippy-audio-x-ao,yes,ao.svg
-ap,Game audio (vgmstream),#38c8f0,audio/x-ap,chippy-audio-x-ap,yes,ap.svg
-apc,Game audio (vgmstream),#38c8f0,,,no,apc.svg
-apm,Game audio (vgmstream),#38c8f0,audio/x-apm,chippy-audio-x-apm,yes,apm.svg
-as4,Game audio (vgmstream),#38c8f0,audio/x-as4,chippy-audio-x-as4,yes,as4.svg
-asbin,Game audio (vgmstream),#38c8f0,audio/x-asbin,chippy-audio-x-asbin,yes,asbin.svg
-asd,Game audio (vgmstream),#38c8f0,,,no,asd.svg
-asr,Game audio (vgmstream),#38c8f0,audio/x-asr,chippy-audio-x-asr,yes,asr.svg
-ast,Game audio (vgmstream),#38c8f0,audio/x-ast,chippy-audio-x-ast,yes,ast.svg
-at3,Game audio (vgmstream),#38c8f0,audio/x-at3,chippy-audio-x-at3,yes,at3.svg
-at9,Game audio (vgmstream),#38c8f0,audio/x-at9,chippy-audio-x-at9,yes,at9.svg
-at9psv,Game audio (vgmstream),#38c8f0,audio/x-at9psv,chippy-audio-x-at9psv,yes,at9psv.svg
-atsl,Game audio (vgmstream),#38c8f0,audio/x-atsl,chippy-audio-x-atsl,yes,atsl.svg
-atsl3,Game audio (vgmstream),#38c8f0,audio/x-atsl3,chippy-audio-x-atsl3,yes,atsl3.svg
-atsl4,Game audio (vgmstream),#38c8f0,audio/x-atsl4,chippy-audio-x-atsl4,yes,atsl4.svg
-atslx,Game audio (vgmstream),#38c8f0,audio/x-atslx,chippy-audio-x-atslx,yes,atslx.svg
-atx,Game audio (vgmstream),#38c8f0,audio/x-atx,chippy-audio-x-atx,yes,atx.svg
-aud,Game audio (vgmstream),#38c8f0,audio/x-aud,chippy-audio-x-aud,yes,aud.svg
-audio,Game audio (vgmstream),#38c8f0,audio/x-audio,chippy-audio-x-audio,yes,audio.svg
-audio_data,Game audio (vgmstream),#38c8f0,audio/x-audiodata,chippy-audio-x-audiodata,yes,audio_data.svg
-audiopkg,Game audio (vgmstream),#38c8f0,audio/x-audiopkg,chippy-audio-x-audiopkg,yes,audiopkg.svg
-aus,Game audio (vgmstream),#38c8f0,audio/x-aus,chippy-audio-x-aus,yes,aus.svg
-awa,Game audio (vgmstream),#38c8f0,audio/x-awa,chippy-audio-x-awa,yes,awa.svg
-awb,Game audio (vgmstream),#38c8f0,,,no,awb.svg
-awc,Game audio (vgmstream),#38c8f0,audio/x-awc,chippy-audio-x-awc,yes,awc.svg
-awd,Game audio (vgmstream),#38c8f0,audio/x-awd,chippy-audio-x-awd,yes,awd.svg
-awx,Game audio (vgmstream),#38c8f0,audio/x-awx,chippy-audio-x-awx,yes,awx.svg
-b1s,Game audio (vgmstream),#38c8f0,audio/x-b1s,chippy-audio-x-b1s,yes,b1s.svg
-baa,Game audio (vgmstream),#38c8f0,audio/x-baa,chippy-audio-x-baa,yes,baa.svg
-baf,Game audio (vgmstream),#38c8f0,audio/x-baf,chippy-audio-x-baf,yes,baf.svg
-baka,Game audio (vgmstream),#38c8f0,audio/x-baka,chippy-audio-x-baka,yes,baka.svg
-bank,Game audio (vgmstream),#38c8f0,audio/x-bank,chippy-audio-x-bank,yes,bank.svg
-bao,Game audio (vgmstream),#38c8f0,audio/x-bao,chippy-audio-x-bao,yes,bao.svg
-bar,Game audio (vgmstream),#38c8f0,audio/x-bar,chippy-audio-x-bar,yes,bar.svg
-bcstm,Game audio (vgmstream),#38c8f0,audio/x-bcstm,chippy-audio-x-bcstm,yes,bcstm.svg
-bcv,Game audio (vgmstream),#38c8f0,audio/x-bcv,chippy-audio-x-bcv,yes,bcv.svg
-bcwav,Game audio (vgmstream),#38c8f0,audio/x-bcwav,chippy-audio-x-bcwav,yes,bcwav.svg
-bdm,Game audio (vgmstream),#38c8f0,,,no,bdm.svg
-bfstm,Game audio (vgmstream),#38c8f0,audio/x-bfstm,chippy-audio-x-bfstm,yes,bfstm.svg
-bfwav,Game audio (vgmstream),#38c8f0,audio/x-bfwav,chippy-audio-x-bfwav,yes,bfwav.svg
-bg00,Game audio (vgmstream),#38c8f0,audio/x-bg00,chippy-audio-x-bg00,yes,bg00.svg
-bgm,Game audio (vgmstream),#38c8f0,audio/x-bgm,chippy-audio-x-bgm,yes,bgm.svg
-bgw,Game audio (vgmstream),#38c8f0,audio/x-bgw,chippy-audio-x-bgw,yes,bgw.svg
-bigrp,Game audio (vgmstream),#38c8f0,audio/x-bigrp,chippy-audio-x-bigrp,yes,bigrp.svg
-bik,Game audio (vgmstream),#38c8f0,,,no,bik.svg
-bika,Game audio (vgmstream),#38c8f0,audio/x-bika,chippy-audio-x-bika,yes,bika.svg
-binka,Game audio (vgmstream),#38c8f0,audio/x-binka,chippy-audio-x-binka,yes,binka.svg
-bk2,Game audio (vgmstream),#38c8f0,,,no,bk2.svg
-bkh,Game audio (vgmstream),#38c8f0,audio/x-bkh,chippy-audio-x-bkh,yes,bkh.svg
-bkr,Game audio (vgmstream),#38c8f0,audio/x-bkr,chippy-audio-x-bkr,yes,bkr.svg
-blk,Game audio (vgmstream),#38c8f0,audio/x-blk,chippy-audio-x-blk,yes,blk.svg
-bms,Game audio (vgmstream),#38c8f0,audio/x-bms,chippy-audio-x-bms,yes,bms.svg
-bnk,Game audio (vgmstream),#38c8f0,audio/x-bnk,chippy-audio-x-bnk,yes,bnk.svg
-bnm,Game audio (vgmstream),#38c8f0,audio/x-bnm,chippy-audio-x-bnm,yes,bnm.svg
-bns,Game audio (vgmstream),#38c8f0,audio/x-bns,chippy-audio-x-bns,yes,bns.svg
-bnsf,Game audio (vgmstream),#38c8f0,audio/x-bnsf,chippy-audio-x-bnsf,yes,bnsf.svg
-bo2,Game audio (vgmstream),#38c8f0,audio/x-bo2,chippy-audio-x-bo2,yes,bo2.svg
-brstm,Game audio (vgmstream),#38c8f0,audio/x-brstm,chippy-audio-x-brstm,yes,brstm.svg
-brstmspm,Game audio (vgmstream),#38c8f0,audio/x-brstmspm,chippy-audio-x-brstmspm,yes,brstmspm.svg
-brwav,Game audio (vgmstream),#38c8f0,audio/x-brwav,chippy-audio-x-brwav,yes,brwav.svg
-brwsd,Game audio (vgmstream),#38c8f0,audio/x-brwsd,chippy-audio-x-brwsd,yes,brwsd.svg
-bsnd,Game audio (vgmstream),#38c8f0,audio/x-bsnd,chippy-audio-x-bsnd,yes,bsnd.svg
-btsnd,Game audio (vgmstream),#38c8f0,audio/x-btsnd,chippy-audio-x-btsnd,yes,btsnd.svg
-bvg,Game audio (vgmstream),#38c8f0,audio/x-bvg,chippy-audio-x-bvg,yes,bvg.svg
-bwav,Game audio (vgmstream),#38c8f0,audio/x-bwav,chippy-audio-x-bwav,yes,bwav.svg
-bx,Game audio (vgmstream),#38c8f0,audio/x-bx,chippy-audio-x-bx,yes,bx.svg
-cads,Game audio (vgmstream),#38c8f0,audio/x-cads,chippy-audio-x-cads,yes,cads.svg
-cat,Game audio (vgmstream),#38c8f0,,,no,cat.svg
-cbd2,Game audio (vgmstream),#38c8f0,audio/x-cbd2,chippy-audio-x-cbd2,yes,cbd2.svg
-cbx,Game audio (vgmstream),#38c8f0,audio/x-cbx,chippy-audio-x-cbx,yes,cbx.svg
-cd,Game audio (vgmstream),#38c8f0,audio/x-cd,chippy-audio-x-cd,yes,cd.svg
-cfn,Game audio (vgmstream),#38c8f0,audio/x-cfn,chippy-audio-x-cfn,yes,cfn.svg
-chk,Game audio (vgmstream),#38c8f0,audio/x-chk,chippy-audio-x-chk,yes,chk.svg
-ckb,Game audio (vgmstream),#38c8f0,audio/x-ckb,chippy-audio-x-ckb,yes,ckb.svg
-ckd,Game audio (vgmstream),#38c8f0,audio/x-ckd,chippy-audio-x-ckd,yes,ckd.svg
-cks,Game audio (vgmstream),#38c8f0,audio/x-cks,chippy-audio-x-cks,yes,cks.svg
-cnk,Game audio (vgmstream),#38c8f0,audio/x-cnk,chippy-audio-x-cnk,yes,cnk.svg
-cpk,Game audio (vgmstream),#38c8f0,audio/x-cpk,chippy-audio-x-cpk,yes,cpk.svg
-cps,Game audio (vgmstream),#38c8f0,audio/x-cps,chippy-audio-x-cps,yes,cps.svg
-crd,Game audio (vgmstream),#38c8f0,audio/x-crd,chippy-audio-x-crd,yes,crd.svg
-csa,Game audio (vgmstream),#38c8f0,audio/x-csa,chippy-audio-x-csa,yes,csa.svg
-csb,Game audio (vgmstream),#38c8f0,audio/x-csb,chippy-audio-x-csb,yes,csb.svg
-csmp,Game audio (vgmstream),#38c8f0,audio/x-csmp,chippy-audio-x-csmp,yes,csmp.svg
-cvs,Game audio (vgmstream),#38c8f0,audio/x-cvs,chippy-audio-x-cvs,yes,cvs.svg
-cwav,Game audio (vgmstream),#38c8f0,audio/x-cwav,chippy-audio-x-cwav,yes,cwav.svg
-cwv,Game audio (vgmstream),#38c8f0,audio/x-cwv,chippy-audio-x-cwv,yes,cwv.svg
-cxb,Game audio (vgmstream),#38c8f0,audio/x-cxb,chippy-audio-x-cxb,yes,cxb.svg
-cxk,Game audio (vgmstream),#38c8f0,audio/x-cxk,chippy-audio-x-cxk,yes,cxk.svg
-cxs,Game audio (vgmstream),#38c8f0,audio/x-cxs,chippy-audio-x-cxs,yes,cxs.svg
-d2,Game audio (vgmstream),#38c8f0,audio/x-d2,chippy-audio-x-d2,yes,d2.svg
-da,Game audio (vgmstream),#38c8f0,audio/x-da,chippy-audio-x-da,yes,da.svg
-data,Game audio (vgmstream),#38c8f0,audio/x-data,chippy-audio-x-data,yes,data.svg
-dax,Game audio (vgmstream),#38c8f0,audio/x-dax,chippy-audio-x-dax,yes,dax.svg
-dcs,Game audio (vgmstream),#38c8f0,audio/x-dcs,chippy-audio-x-dcs,yes,dcs.svg
-dct,Game audio (vgmstream),#38c8f0,audio/x-dct,chippy-audio-x-dct,yes,dct.svg
-ddsp,Game audio (vgmstream),#38c8f0,audio/x-ddsp,chippy-audio-x-ddsp,yes,ddsp.svg
-de2,Game audio (vgmstream),#38c8f0,audio/x-de2,chippy-audio-x-de2,yes,de2.svg
-dec,Game audio (vgmstream),#38c8f0,audio/x-dec,chippy-audio-x-dec,yes,dec.svg
-dic,Game audio (vgmstream),#38c8f0,audio/x-dic,chippy-audio-x-dic,yes,dic.svg
-diva,Game audio (vgmstream),#38c8f0,audio/x-diva,chippy-audio-x-diva,yes,diva.svg
-dmsg,Game audio (vgmstream),#38c8f0,audio/x-dmsg,chippy-audio-x-dmsg,yes,dmsg.svg
-drm,Game audio (vgmstream),#38c8f0,audio/x-drm,chippy-audio-x-drm,yes,drm.svg
-ds2,Game audio (vgmstream),#38c8f0,audio/x-ds2,chippy-audio-x-ds2,yes,ds2.svg
-dsb,Game audio (vgmstream),#38c8f0,audio/x-dsb,chippy-audio-x-dsb,yes,dsb.svg
-dsp,Game audio (vgmstream),#38c8f0,audio/x-dsp,chippy-audio-x-dsp,system,dsp.svg
-dspw,Game audio (vgmstream),#38c8f0,audio/x-dspw,chippy-audio-x-dspw,yes,dspw.svg
-dtk,Game audio (vgmstream),#38c8f0,audio/x-dtk,chippy-audio-x-dtk,yes,dtk.svg
-dty,Game audio (vgmstream),#38c8f0,audio/x-dty,chippy-audio-x-dty,yes,dty.svg
-dvi,Game audio (vgmstream),#38c8f0,,,no,dvi.svg
-dyx,Game audio (vgmstream),#38c8f0,audio/x-dyx,chippy-audio-x-dyx,yes,dyx.svg
-e4x,Game audio (vgmstream),#38c8f0,audio/x-e4x,chippy-audio-x-e4x,yes,e4x.svg
-eas,Game audio (vgmstream),#38c8f0,audio/x-eas,chippy-audio-x-eas,yes,eas.svg
-eda,Game audio (vgmstream),#38c8f0,audio/x-eda,chippy-audio-x-eda,yes,eda.svg
-emff,Game audio (vgmstream),#38c8f0,audio/x-emff,chippy-audio-x-emff,yes,emff.svg
-enm,Game audio (vgmstream),#38c8f0,audio/x-enm,chippy-audio-x-enm,yes,enm.svg
-eno,Game audio (vgmstream),#38c8f0,audio/x-eno,chippy-audio-x-eno,yes,eno.svg
-ens,Game audio (vgmstream),#38c8f0,audio/x-ens,chippy-audio-x-ens,yes,ens.svg
-esf,Game audio (vgmstream),#38c8f0,audio/x-esf,chippy-audio-x-esf,yes,esf.svg
-exa,Game audio (vgmstream),#38c8f0,audio/x-exa,chippy-audio-x-exa,yes,exa.svg
-ezw,Game audio (vgmstream),#38c8f0,audio/x-ezw,chippy-audio-x-ezw,yes,ezw.svg
-fag,Game audio (vgmstream),#38c8f0,audio/x-fag,chippy-audio-x-fag,yes,fag.svg
-fda,Game audio (vgmstream),#38c8f0,audio/x-fda,chippy-audio-x-fda,yes,fda.svg
-fil,Game audio (vgmstream),#38c8f0,audio/x-fil,chippy-audio-x-fil,yes,fil.svg
-fish,Game audio (vgmstream),#38c8f0,,,no,fish.svg
-flx,Game audio (vgmstream),#38c8f0,audio/x-flx,chippy-audio-x-flx,yes,flx.svg
-fsb,Game audio (vgmstream),#38c8f0,audio/x-fsb,chippy-audio-x-fsb,yes,fsb.svg
-fsv,Game audio (vgmstream),#38c8f0,audio/x-fsv,chippy-audio-x-fsv,yes,fsv.svg
-fwav,Game audio (vgmstream),#38c8f0,audio/x-fwav,chippy-audio-x-fwav,yes,fwav.svg
-fwse,Game audio (vgmstream),#38c8f0,audio/x-fwse,chippy-audio-x-fwse,yes,fwse.svg
-g1l,Game audio (vgmstream),#38c8f0,audio/x-g1l,chippy-audio-x-g1l,yes,g1l.svg
-gbts,Game audio (vgmstream),#38c8f0,audio/x-gbts,chippy-audio-x-gbts,yes,gbts.svg
-gca,Game audio (vgmstream),#38c8f0,audio/x-gca,chippy-audio-x-gca,yes,gca.svg
-gcm,Game audio (vgmstream),#38c8f0,audio/x-gcm,chippy-audio-x-gcm,yes,gcm.svg
-gcub,Game audio (vgmstream),#38c8f0,audio/x-gcub,chippy-audio-x-gcub,yes,gcub.svg
-gcw,Game audio (vgmstream),#38c8f0,audio/x-gcw,chippy-audio-x-gcw,yes,gcw.svg
-ged,Game audio (vgmstream),#38c8f0,,,no,ged.svg
-gen,Game audio (vgmstream),#38c8f0,,,no,gen.svg
-genh,Game audio (vgmstream),#38c8f0,audio/x-genh,chippy-audio-x-genh,yes,genh.svg
-gin,Game audio (vgmstream),#38c8f0,audio/x-gin,chippy-audio-x-gin,yes,gin.svg
-gmd,Game audio (vgmstream),#38c8f0,audio/x-gmd,chippy-audio-x-gmd,yes,gmd.svg
-gms,Game audio (vgmstream),#38c8f0,audio/x-gms,chippy-audio-x-gms,yes,gms.svg
-grn,Game audio (vgmstream),#38c8f0,audio/x-grn,chippy-audio-x-grn,yes,grn.svg
-gsp,Game audio (vgmstream),#38c8f0,audio/x-gsp,chippy-audio-x-gsp,yes,gsp.svg
-gtd,Game audio (vgmstream),#38c8f0,audio/x-gtd,chippy-audio-x-gtd,yes,gtd.svg
-gwb,Game audio (vgmstream),#38c8f0,audio/x-gwb,chippy-audio-x-gwb,yes,gwb.svg
-gwm,Game audio (vgmstream),#38c8f0,audio/x-gwm,chippy-audio-x-gwm,yes,gwm.svg
-h4m,Game audio (vgmstream),#38c8f0,audio/x-h4m,chippy-audio-x-h4m,yes,h4m.svg
-hab,Game audio (vgmstream),#38c8f0,audio/x-hab,chippy-audio-x-hab,yes,hab.svg
-hbd,Game audio (vgmstream),#38c8f0,audio/x-hbd,chippy-audio-x-hbd,yes,hbd.svg
-hca,Game audio (vgmstream),#38c8f0,audio/x-hca,chippy-audio-x-hca,yes,hca.svg
-hd,Game audio (vgmstream),#38c8f0,audio/x-hd,chippy-audio-x-hd,yes,hd.svg
-hd2,Game audio (vgmstream),#38c8f0,audio/x-hd2,chippy-audio-x-hd2,yes,hd2.svg
-hd3,Game audio (vgmstream),#38c8f0,audio/x-hd3,chippy-audio-x-hd3,yes,hd3.svg
-hdr,Game audio (vgmstream),#38c8f0,,,no,hdr.svg
-hdt,Game audio (vgmstream),#38c8f0,audio/x-hdt,chippy-audio-x-hdt,yes,hdt.svg
-his,Game audio (vgmstream),#38c8f0,audio/x-his,chippy-audio-x-his,yes,his.svg
-hps,Game audio (vgmstream),#38c8f0,audio/x-hps,chippy-audio-x-hps,yes,hps.svg
-hsf,Game audio (vgmstream),#38c8f0,audio/x-hsf,chippy-audio-x-hsf,yes,hsf.svg
-hvg,Game audio (vgmstream),#38c8f0,audio/x-hvg,chippy-audio-x-hvg,yes,hvg.svg
-hvqm,Game audio (vgmstream),#38c8f0,audio/x-hvqm,chippy-audio-x-hvqm,yes,hvqm.svg
-hwas,Game audio (vgmstream),#38c8f0,audio/x-hwas,chippy-audio-x-hwas,yes,hwas.svg
-hwb,Game audio (vgmstream),#38c8f0,audio/x-hwb,chippy-audio-x-hwb,yes,hwb.svg
-hwd,Game audio (vgmstream),#38c8f0,audio/x-hwd,chippy-audio-x-hwd,yes,hwd.svg
-hwx,Game audio (vgmstream),#38c8f0,audio/x-hwx,chippy-audio-x-hwx,yes,hwx.svg
-hx2,Game audio (vgmstream),#38c8f0,audio/x-hx2,chippy-audio-x-hx2,yes,hx2.svg
-hx3,Game audio (vgmstream),#38c8f0,audio/x-hx3,chippy-audio-x-hx3,yes,hx3.svg
-hxc,Game audio (vgmstream),#38c8f0,audio/x-hxc,chippy-audio-x-hxc,yes,hxc.svg
-hxd,Game audio (vgmstream),#38c8f0,audio/x-hxd,chippy-audio-x-hxd,yes,hxd.svg
-hxg,Game audio (vgmstream),#38c8f0,audio/x-hxg,chippy-audio-x-hxg,yes,hxg.svg
-hxx,Game audio (vgmstream),#38c8f0,,,no,hxx.svg
-iab,Game audio (vgmstream),#38c8f0,audio/x-iab,chippy-audio-x-iab,yes,iab.svg
-iadp,Game audio (vgmstream),#38c8f0,audio/x-iadp,chippy-audio-x-iadp,yes,iadp.svg
-iap,Game audio (vgmstream),#38c8f0,audio/x-iap,chippy-audio-x-iap,yes,iap.svg
-idmsf,Game audio (vgmstream),#38c8f0,audio/x-idmsf,chippy-audio-x-idmsf,yes,idmsf.svg
-idsp,Game audio (vgmstream),#38c8f0,audio/x-idsp,chippy-audio-x-idsp,yes,idsp.svg
-idvi,Game audio (vgmstream),#38c8f0,audio/x-idvi,chippy-audio-x-idvi,yes,idvi.svg
-idwav,Game audio (vgmstream),#38c8f0,audio/x-idwav,chippy-audio-x-idwav,yes,idwav.svg
-idx,Game audio (vgmstream),#38c8f0,audio/x-idx,chippy-audio-x-idx,yes,idx.svg
-idxma,Game audio (vgmstream),#38c8f0,audio/x-idxma,chippy-audio-x-idxma,yes,idxma.svg
-ifs,Game audio (vgmstream),#38c8f0,audio/x-ifs,chippy-audio-x-ifs,yes,ifs.svg
-ikm,Game audio (vgmstream),#38c8f0,audio/x-ikm,chippy-audio-x-ikm,yes,ikm.svg
-ild,Game audio (vgmstream),#38c8f0,audio/x-ild,chippy-audio-x-ild,yes,ild.svg
-ilf,Game audio (vgmstream),#38c8f0,audio/x-ilf,chippy-audio-x-ilf,yes,ilf.svg
-ilv,Game audio (vgmstream),#38c8f0,audio/x-ilv,chippy-audio-x-ilv,yes,ilv.svg
-ima,Game audio (vgmstream),#38c8f0,audio/x-ima,chippy-audio-x-ima,yes,ima.svg
-imc,Game audio (vgmstream),#38c8f0,audio/x-imc,chippy-audio-x-imc,yes,imc.svg
-imx,Game audio (vgmstream),#38c8f0,audio/x-imx,chippy-audio-x-imx,yes,imx.svg
-int,Game audio (vgmstream),#38c8f0,audio/x-int,chippy-audio-x-int,yes,int.svg
-is14,Game audio (vgmstream),#38c8f0,audio/x-is14,chippy-audio-x-is14,yes,is14.svg
-isb,Game audio (vgmstream),#38c8f0,audio/x-isb,chippy-audio-x-isb,yes,isb.svg
-isd,Game audio (vgmstream),#38c8f0,audio/x-isd,chippy-audio-x-isd,yes,isd.svg
-ish,Game audio (vgmstream),#38c8f0,audio/x-ish,chippy-audio-x-ish,yes,ish.svg
-isws,Game audio (vgmstream),#38c8f0,audio/x-isws,chippy-audio-x-isws,yes,isws.svg
-itl,Game audio (vgmstream),#38c8f0,audio/x-itl,chippy-audio-x-itl,yes,itl.svg
-ivag,Game audio (vgmstream),#38c8f0,audio/x-ivag,chippy-audio-x-ivag,yes,ivag.svg
-ivaud,Game audio (vgmstream),#38c8f0,audio/x-ivaud,chippy-audio-x-ivaud,yes,ivaud.svg
-ivb,Game audio (vgmstream),#38c8f0,audio/x-ivb,chippy-audio-x-ivb,yes,ivb.svg
-ivs,Game audio (vgmstream),#38c8f0,audio/x-ivs,chippy-audio-x-ivs,yes,ivs.svg
-ixa,Game audio (vgmstream),#38c8f0,audio/x-ixa,chippy-audio-x-ixa,yes,ixa.svg
-joe,Game audio (vgmstream),#38c8f0,audio/x-joe,chippy-audio-x-joe,yes,joe.svg
-jstm,Game audio (vgmstream),#38c8f0,audio/x-jstm,chippy-audio-x-jstm,yes,jstm.svg
-k2sb,Game audio (vgmstream),#38c8f0,audio/x-k2sb,chippy-audio-x-k2sb,yes,k2sb.svg
-ka1a,Game audio (vgmstream),#38c8f0,audio/x-ka1a,chippy-audio-x-ka1a,yes,ka1a.svg
-kat,Game audio (vgmstream),#38c8f0,audio/x-kat,chippy-audio-x-kat,yes,kat.svg
-kces,Game audio (vgmstream),#38c8f0,audio/x-kces,chippy-audio-x-kces,yes,kces.svg
-kcey,Game audio (vgmstream),#38c8f0,audio/x-kcey,chippy-audio-x-kcey,yes,kcey.svg
-km9,Game audio (vgmstream),#38c8f0,audio/x-km9,chippy-audio-x-km9,yes,km9.svg
-kma,Game audio (vgmstream),#38c8f0,audio/x-kma,chippy-audio-x-kma,yes,kma.svg
-kmx,Game audio (vgmstream),#38c8f0,audio/x-kmx,chippy-audio-x-kmx,yes,kmx.svg
-kno,Game audio (vgmstream),#38c8f0,audio/x-kno,chippy-audio-x-kno,yes,kno.svg
-kns,Game audio (vgmstream),#38c8f0,,,no,kns.svg
-koe,Game audio (vgmstream),#38c8f0,audio/x-koe,chippy-audio-x-koe,yes,koe.svg
-kovs,Game audio (vgmstream),#38c8f0,audio/x-kovs,chippy-audio-x-kovs,yes,kovs.svg
-kraw,Game audio (vgmstream),#38c8f0,audio/x-kraw,chippy-audio-x-kraw,yes,kraw.svg
-ktac,Game audio (vgmstream),#38c8f0,audio/x-ktac,chippy-audio-x-ktac,yes,ktac.svg
-ktsl2asbin,Game audio (vgmstream),#38c8f0,audio/x-ktsl2asbin,chippy-audio-x-ktsl2asbin,yes,ktsl2asbin.svg
-ktss,Game audio (vgmstream),#38c8f0,audio/x-ktss,chippy-audio-x-ktss,yes,ktss.svg
-kvs,Game audio (vgmstream),#38c8f0,audio/x-kvs,chippy-audio-x-kvs,yes,kvs.svg
-kwa,Game audio (vgmstream),#38c8f0,audio/x-kwa,chippy-audio-x-kwa,yes,kwa.svg
-l,Game audio (vgmstream),#38c8f0,audio/x-l,chippy-audio-x-l,yes,l.svg
-l00,Game audio (vgmstream),#38c8f0,audio/x-l00,chippy-audio-x-l00,yes,l00.svg
-laac,Game audio (vgmstream),#38c8f0,audio/x-laac,chippy-audio-x-laac,yes,laac.svg
-lac3,Game audio (vgmstream),#38c8f0,audio/x-lac3,chippy-audio-x-lac3,yes,lac3.svg
-ladpcm,Game audio (vgmstream),#38c8f0,audio/x-ladpcm,chippy-audio-x-ladpcm,yes,ladpcm.svg
-laif,Game audio (vgmstream),#38c8f0,audio/x-laif,chippy-audio-x-laif,yes,laif.svg
-laifc,Game audio (vgmstream),#38c8f0,audio/x-laifc,chippy-audio-x-laifc,yes,laifc.svg
-laiff,Game audio (vgmstream),#38c8f0,audio/x-laiff,chippy-audio-x-laiff,yes,laiff.svg
-lasf,Game audio (vgmstream),#38c8f0,audio/x-lasf,chippy-audio-x-lasf,yes,lasf.svg
-lbin,Game audio (vgmstream),#38c8f0,audio/x-lbin,chippy-audio-x-lbin,yes,lbin.svg
-ldat,Game audio (vgmstream),#38c8f0,audio/x-ldat,chippy-audio-x-ldat,yes,ldat.svg
-ldt,Game audio (vgmstream),#38c8f0,audio/x-ldt,chippy-audio-x-ldt,yes,ldt.svg
-lep,Game audio (vgmstream),#38c8f0,audio/x-lep,chippy-audio-x-lep,yes,lep.svg
-lflac,Game audio (vgmstream),#38c8f0,audio/x-lflac,chippy-audio-x-lflac,yes,lflac.svg
-lin,Game audio (vgmstream),#38c8f0,audio/x-lin,chippy-audio-x-lin,yes,lin.svg
-lm0,Game audio (vgmstream),#38c8f0,audio/x-lm0,chippy-audio-x-lm0,yes,lm0.svg
-lm1,Game audio (vgmstream),#38c8f0,audio/x-lm1,chippy-audio-x-lm1,yes,lm1.svg
-lm2,Game audio (vgmstream),#38c8f0,audio/x-lm2,chippy-audio-x-lm2,yes,lm2.svg
-lm3,Game audio (vgmstream),#38c8f0,audio/x-lm3,chippy-audio-x-lm3,yes,lm3.svg
-lm4,Game audio (vgmstream),#38c8f0,audio/x-lm4,chippy-audio-x-lm4,yes,lm4.svg
-lm5,Game audio (vgmstream),#38c8f0,audio/x-lm5,chippy-audio-x-lm5,yes,lm5.svg
-lm6,Game audio (vgmstream),#38c8f0,audio/x-lm6,chippy-audio-x-lm6,yes,lm6.svg
-lm7,Game audio (vgmstream),#38c8f0,audio/x-lm7,chippy-audio-x-lm7,yes,lm7.svg
-lmp2,Game audio (vgmstream),#38c8f0,audio/x-lmp2,chippy-audio-x-lmp2,yes,lmp2.svg
-lmp3,Game audio (vgmstream),#38c8f0,audio/x-lmp3,chippy-audio-x-lmp3,yes,lmp3.svg
-lmp4,Game audio (vgmstream),#38c8f0,audio/x-lmp4,chippy-audio-x-lmp4,yes,lmp4.svg
-lmpc,Game audio (vgmstream),#38c8f0,audio/x-lmpc,chippy-audio-x-lmpc,yes,lmpc.svg
-logg,Game audio (vgmstream),#38c8f0,audio/x-logg,chippy-audio-x-logg,yes,logg.svg
-lopus,Game audio (vgmstream),#38c8f0,audio/x-lopus,chippy-audio-x-lopus,yes,lopus.svg
-lp,Game audio (vgmstream),#38c8f0,audio/x-lp,chippy-audio-x-lp,yes,lp.svg
-lpcm,Game audio (vgmstream),#38c8f0,audio/x-lpcm,chippy-audio-x-lpcm,yes,lpcm.svg
-lpk,Game audio (vgmstream),#38c8f0,audio/x-lpk,chippy-audio-x-lpk,yes,lpk.svg
-lps,Game audio (vgmstream),#38c8f0,audio/x-lps,chippy-audio-x-lps,yes,lps.svg
-lrmh,Game audio (vgmstream),#38c8f0,audio/x-lrmh,chippy-audio-x-lrmh,yes,lrmh.svg
-lse,Game audio (vgmstream),#38c8f0,audio/x-lse,chippy-audio-x-lse,yes,lse.svg
-lsf,Game audio (vgmstream),#38c8f0,audio/x-lsf,chippy-audio-x-lsf,yes,lsf.svg
-lstm,Game audio (vgmstream),#38c8f0,audio/x-lstm,chippy-audio-x-lstm,yes,lstm.svg
-lwav,Game audio (vgmstream),#38c8f0,audio/x-lwav,chippy-audio-x-lwav,yes,lwav.svg
-lwd,Game audio (vgmstream),#38c8f0,audio/x-lwd,chippy-audio-x-lwd,yes,lwd.svg
-lwma,Game audio (vgmstream),#38c8f0,audio/x-lwma,chippy-audio-x-lwma,yes,lwma.svg
-mab,Game audio (vgmstream),#38c8f0,,,no,mab.svg
-map,Game audio (vgmstream),#38c8f0,audio/x-map,chippy-audio-x-map,yes,map.svg
-mc3,Game audio (vgmstream),#38c8f0,audio/x-mc3,chippy-audio-x-mc3,yes,mc3.svg
-mca,Game audio (vgmstream),#38c8f0,audio/x-mca,chippy-audio-x-mca,yes,mca.svg
-mcadpcm,Game audio (vgmstream),#38c8f0,audio/x-mcadpcm,chippy-audio-x-mcadpcm,yes,mcadpcm.svg
-mcg,Game audio (vgmstream),#38c8f0,audio/x-mcg,chippy-audio-x-mcg,yes,mcg.svg
-mds,Game audio (vgmstream),#38c8f0,audio/x-mds,chippy-audio-x-mds,yes,mds.svg
-mdsp,Game audio (vgmstream),#38c8f0,audio/x-mdsp,chippy-audio-x-mdsp,yes,mdsp.svg
-mhk,Game audio (vgmstream),#38c8f0,audio/x-mhk,chippy-audio-x-mhk,yes,mhk.svg
-mi4,Game audio (vgmstream),#38c8f0,audio/x-mi4,chippy-audio-x-mi4,yes,mi4.svg
-mib,Game audio (vgmstream),#38c8f0,audio/x-mib,chippy-audio-x-mib,yes,mib.svg
-mic,Game audio (vgmstream),#38c8f0,audio/x-mic,chippy-audio-x-mic,yes,mic.svg
-mio,Game audio (vgmstream),#38c8f0,audio/x-mio,chippy-audio-x-mio,yes,mio.svg
-mjh,Game audio (vgmstream),#38c8f0,audio/x-mjh,chippy-audio-x-mjh,yes,mjh.svg
-mogg,Game audio (vgmstream),#38c8f0,audio/x-mogg,chippy-audio-x-mogg,yes,mogg.svg
-mon,Game audio (vgmstream),#38c8f0,audio/x-mon,chippy-audio-x-mon,yes,mon.svg
-move,Game audio (vgmstream),#38c8f0,audio/x-move,chippy-audio-x-move,yes,move.svg
-mpds,Game audio (vgmstream),#38c8f0,audio/x-mpds,chippy-audio-x-mpds,yes,mpds.svg
-mpdsp,Game audio (vgmstream),#38c8f0,audio/x-mpdsp,chippy-audio-x-mpdsp,yes,mpdsp.svg
-mpf,Game audio (vgmstream),#38c8f0,audio/x-mpf,chippy-audio-x-mpf,yes,mpf.svg
-mps,Game audio (vgmstream),#38c8f0,audio/x-mps,chippy-audio-x-mps,yes,mps.svg
-ms,Game audio (vgmstream),#38c8f0,,,no,ms.svg
-msa,Game audio (vgmstream),#38c8f0,audio/x-msa,chippy-audio-x-msa,yes,msa.svg
-msb,Game audio (vgmstream),#38c8f0,audio/x-msb,chippy-audio-x-msb,yes,msb.svg
-msd,Game audio (vgmstream),#38c8f0,audio/x-msd,chippy-audio-x-msd,yes,msd.svg
-mse,Game audio (vgmstream),#38c8f0,audio/x-mse,chippy-audio-x-mse,yes,mse.svg
-msenc,Game audio (vgmstream),#38c8f0,audio/x-msenc,chippy-audio-x-msenc,yes,msenc.svg
-msf,Game audio (vgmstream),#38c8f0,audio/x-msf,chippy-audio-x-msf,yes,msf.svg
-msh,Game audio (vgmstream),#38c8f0,audio/x-msh,chippy-audio-x-msh,yes,msh.svg
-mss,Game audio (vgmstream),#38c8f0,audio/x-mss,chippy-audio-x-mss,yes,mss.svg
-msv,Game audio (vgmstream),#38c8f0,audio/x-msv,chippy-audio-x-msv,yes,msv.svg
-msvp,Game audio (vgmstream),#38c8f0,audio/x-msvp,chippy-audio-x-msvp,yes,msvp.svg
-msx,Game audio (vgmstream),#38c8f0,,,no,msx.svg
-mta,Game audio (vgmstream),#38c8f0,audio/x-mta,chippy-audio-x-mta,yes,mta.svg
-mta2,Game audio (vgmstream),#38c8f0,audio/x-mta2,chippy-audio-x-mta2,yes,mta2.svg
-mtaf,Game audio (vgmstream),#38c8f0,audio/x-mtaf,chippy-audio-x-mtaf,yes,mtaf.svg
-mtt,Game audio (vgmstream),#38c8f0,audio/x-mtt,chippy-audio-x-mtt,yes,mtt.svg
-mul,Game audio (vgmstream),#38c8f0,audio/x-mul,chippy-audio-x-mul,yes,mul.svg
-mups,Game audio (vgmstream),#38c8f0,audio/x-mups,chippy-audio-x-mups,yes,mups.svg
-musc,Game audio (vgmstream),#38c8f0,audio/x-musc,chippy-audio-x-musc,yes,musc.svg
-musx,Game audio (vgmstream),#38c8f0,audio/x-musx,chippy-audio-x-musx,yes,musx.svg
-mvb,Game audio (vgmstream),#38c8f0,audio/x-mvb,chippy-audio-x-mvb,yes,mvb.svg
-mwa,Game audio (vgmstream),#38c8f0,audio/x-mwa,chippy-audio-x-mwa,yes,mwa.svg
-mwv,Game audio (vgmstream),#38c8f0,audio/x-mwv,chippy-audio-x-mwv,yes,mwv.svg
-myspd,Game audio (vgmstream),#38c8f0,audio/x-myspd,chippy-audio-x-myspd,yes,myspd.svg
-n64,Game audio (vgmstream),#38c8f0,,,no,n64.svg
-naac,Game audio (vgmstream),#38c8f0,audio/x-naac,chippy-audio-x-naac,yes,naac.svg
-ndp,Game audio (vgmstream),#38c8f0,audio/x-ndp,chippy-audio-x-ndp,yes,ndp.svg
-new,Game audio (vgmstream),#38c8f0,audio/x-new,chippy-audio-x-new,yes,new.svg
-nfx,Game audio (vgmstream),#38c8f0,audio/x-nfx,chippy-audio-x-nfx,yes,nfx.svg
-nlsd,Game audio (vgmstream),#38c8f0,audio/x-nlsd,chippy-audio-x-nlsd,yes,nlsd.svg
-no,Game audio (vgmstream),#38c8f0,audio/x-no,chippy-audio-x-no,yes,no.svg
-nop,Game audio (vgmstream),#38c8f0,audio/x-nop,chippy-audio-x-nop,yes,nop.svg
-nps,Game audio (vgmstream),#38c8f0,audio/x-nps,chippy-audio-x-nps,yes,nps.svg
-npsf,Game audio (vgmstream),#38c8f0,audio/x-npsf,chippy-audio-x-npsf,yes,npsf.svg
-nsa,Game audio (vgmstream),#38c8f0,audio/x-nsa,chippy-audio-x-nsa,yes,nsa.svg
-nsopus,Game audio (vgmstream),#38c8f0,audio/x-nsopus,chippy-audio-x-nsopus,yes,nsopus.svg
-nst,Game audio (vgmstream),#38c8f0,audio/x-mod,chippy-audio-x-mod,system,nst.svg
-nub,Game audio (vgmstream),#38c8f0,audio/x-nub,chippy-audio-x-nub,yes,nub.svg
-nub2,Game audio (vgmstream),#38c8f0,audio/x-nub2,chippy-audio-x-nub2,yes,nub2.svg
-nus3audio,Game audio (vgmstream),#38c8f0,audio/x-nus3audio,chippy-audio-x-nus3audio,yes,nus3audio.svg
-nus3bank,Game audio (vgmstream),#38c8f0,audio/x-nus3bank,chippy-audio-x-nus3bank,yes,nus3bank.svg
-nusnub,Game audio (vgmstream),#38c8f0,audio/x-nusnub,chippy-audio-x-nusnub,yes,nusnub.svg
-nwa,Game audio (vgmstream),#38c8f0,audio/x-nwa,chippy-audio-x-nwa,yes,nwa.svg
-nwav,Game audio (vgmstream),#38c8f0,audio/x-nwav,chippy-audio-x-nwav,yes,nwav.svg
-nxa,Game audio (vgmstream),#38c8f0,audio/x-nxa,chippy-audio-x-nxa,yes,nxa.svg
-nxms,Game audio (vgmstream),#38c8f0,audio/x-nxms,chippy-audio-x-nxms,yes,nxms.svg
-nxopus,Game audio (vgmstream),#38c8f0,audio/x-nxopus,chippy-audio-x-nxopus,yes,nxopus.svg
-nxse,Game audio (vgmstream),#38c8f0,audio/x-nxse,chippy-audio-x-nxse,yes,nxse.svg
-ogg_,Game audio (vgmstream),#38c8f0,audio/ogg,chippy-audio-ogg,yes,ogg_.svg
-ogl,Game audio (vgmstream),#38c8f0,audio/x-ogl,chippy-audio-x-ogl,yes,ogl.svg
-ogs,Game audio (vgmstream),#38c8f0,audio/x-ogs,chippy-audio-x-ogs,yes,ogs.svg
-ogv,Game audio (vgmstream),#38c8f0,,,no,ogv.svg
-oma,Game audio (vgmstream),#38c8f0,audio/x-oma,chippy-audio-x-oma,yes,oma.svg
-omu,Game audio (vgmstream),#38c8f0,audio/x-omu,chippy-audio-x-omu,yes,omu.svg
-oor,Game audio (vgmstream),#38c8f0,audio/x-oor,chippy-audio-x-oor,yes,oor.svg
-opu,Game audio (vgmstream),#38c8f0,audio/x-opu,chippy-audio-x-opu,yes,opu.svg
-opusnsw,Game audio (vgmstream),#38c8f0,audio/x-opusnsw,chippy-audio-x-opusnsw,yes,opusnsw.svg
-opusnx,Game audio (vgmstream),#38c8f0,audio/x-opusnx,chippy-audio-x-opusnx,yes,opusnx.svg
-opusx,Game audio (vgmstream),#38c8f0,audio/x-opusx,chippy-audio-x-opusx,yes,opusx.svg
-oto,Game audio (vgmstream),#38c8f0,audio/x-oto,chippy-audio-x-oto,yes,oto.svg
-ovb,Game audio (vgmstream),#38c8f0,audio/x-ovb,chippy-audio-x-ovb,yes,ovb.svg
-owp,Game audio (vgmstream),#38c8f0,audio/x-owp,chippy-audio-x-owp,yes,owp.svg
-p04,Game audio (vgmstream),#38c8f0,audio/x-p04,chippy-audio-x-p04,yes,p04.svg
-p08,Game audio (vgmstream),#38c8f0,audio/x-p08,chippy-audio-x-p08,yes,p08.svg
-p16,Game audio (vgmstream),#38c8f0,audio/x-p16,chippy-audio-x-p16,yes,p16.svg
-p1d,Game audio (vgmstream),#38c8f0,audio/x-p1d,chippy-audio-x-p1d,yes,p1d.svg
-p2a,Game audio (vgmstream),#38c8f0,audio/x-p2a,chippy-audio-x-p2a,yes,p2a.svg
-p2bt,Game audio (vgmstream),#38c8f0,audio/x-p2bt,chippy-audio-x-p2bt,yes,p2bt.svg
-p3d,Game audio (vgmstream),#38c8f0,audio/x-p3d,chippy-audio-x-p3d,yes,p3d.svg
-paf,Game audio (vgmstream),#38c8f0,audio/x-paf,chippy-audio-x-paf,yes,paf.svg
-past,Game audio (vgmstream),#38c8f0,audio/x-past,chippy-audio-x-past,yes,past.svg
-patch3audio,Game audio (vgmstream),#38c8f0,audio/x-patch3audio,chippy-audio-x-patch3audio,yes,patch3audio.svg
-pcm,Game audio (vgmstream),#38c8f0,audio/x-pcm,chippy-audio-x-pcm,yes,pcm.svg
-pdt,Game audio (vgmstream),#38c8f0,audio/x-pdt,chippy-audio-x-pdt,yes,pdt.svg
-phd,Game audio (vgmstream),#38c8f0,audio/x-phd,chippy-audio-x-phd,yes,phd.svg
-pk,Game audio (vgmstream),#38c8f0,,,no,pk.svg
-pona,Game audio (vgmstream),#38c8f0,audio/x-pona,chippy-audio-x-pona,yes,pona.svg
-pos,Game audio (vgmstream),#38c8f0,audio/x-pos,chippy-audio-x-pos,yes,pos.svg
-ps3,Game audio (vgmstream),#38c8f0,audio/x-ps3,chippy-audio-x-ps3,yes,ps3.svg
-ps3audio,Game audio (vgmstream),#38c8f0,audio/x-ps3audio,chippy-audio-x-ps3audio,yes,ps3audio.svg
-psb,Game audio (vgmstream),#38c8f0,audio/x-psb,chippy-audio-x-psb,yes,psb.svg
-psh,Game audio (vgmstream),#38c8f0,audio/x-psh,chippy-audio-x-psh,yes,psh.svg
-psn,Game audio (vgmstream),#38c8f0,audio/x-psn,chippy-audio-x-psn,yes,psn.svg
-pth,Game audio (vgmstream),#38c8f0,audio/x-pth,chippy-audio-x-pth,yes,pth.svg
-pwb,Game audio (vgmstream),#38c8f0,audio/x-pwb,chippy-audio-x-pwb,yes,pwb.svg
-qwv,Game audio (vgmstream),#38c8f0,audio/x-qwv,chippy-audio-x-qwv,yes,qwv.svg
-r,Game audio (vgmstream),#38c8f0,audio/x-r,chippy-audio-x-r,yes,r.svg
-rak,Game audio (vgmstream),#38c8f0,audio/x-rak,chippy-audio-x-rak,yes,rak.svg
-ras,Game audio (vgmstream),#38c8f0,,,no,ras.svg
-rda,Game audio (vgmstream),#38c8f0,audio/x-rda,chippy-audio-x-rda,yes,rda.svg
-res,Game audio (vgmstream),#38c8f0,,,no,res.svg
-rkv,Game audio (vgmstream),#38c8f0,audio/x-rkv,chippy-audio-x-rkv,yes,rkv.svg
-rof,Game audio (vgmstream),#38c8f0,audio/x-rof,chippy-audio-x-rof,yes,rof.svg
-rpgmvo,Game audio (vgmstream),#38c8f0,audio/x-rpgmvo,chippy-audio-x-rpgmvo,yes,rpgmvo.svg
-rrds,Game audio (vgmstream),#38c8f0,audio/x-rrds,chippy-audio-x-rrds,yes,rrds.svg
-rsd,Game audio (vgmstream),#38c8f0,audio/x-rsd,chippy-audio-x-rsd,yes,rsd.svg
-rsf,Game audio (vgmstream),#38c8f0,audio/x-rsf,chippy-audio-x-rsf,yes,rsf.svg
-rsm,Game audio (vgmstream),#38c8f0,audio/x-rsm,chippy-audio-x-rsm,yes,rsm.svg
-rsnd,Game audio (vgmstream),#38c8f0,audio/x-rsnd,chippy-audio-x-rsnd,yes,rsnd.svg
-rsoundast,Game audio (vgmstream),#38c8f0,audio/x-rsoundast,chippy-audio-x-rsoundast,yes,rsoundast.svg
-rsoundsnd,Game audio (vgmstream),#38c8f0,audio/x-rsoundsnd,chippy-audio-x-rsoundsnd,yes,rsoundsnd.svg
-rsp,Game audio (vgmstream),#38c8f0,audio/x-rsp,chippy-audio-x-rsp,yes,rsp.svg
-rstm,Game audio (vgmstream),#38c8f0,audio/x-rstm,chippy-audio-x-rstm,yes,rstm.svg
-rvw,Game audio (vgmstream),#38c8f0,audio/x-rvw,chippy-audio-x-rvw,yes,rvw.svg
-rvws,Game audio (vgmstream),#38c8f0,audio/x-rvws,chippy-audio-x-rvws,yes,rvws.svg
-rwar,Game audio (vgmstream),#38c8f0,audio/x-rwar,chippy-audio-x-rwar,yes,rwar.svg
-rwav,Game audio (vgmstream),#38c8f0,audio/x-rwav,chippy-audio-x-rwav,yes,rwav.svg
-rws,Game audio (vgmstream),#38c8f0,audio/x-rws,chippy-audio-x-rws,yes,rws.svg
-rwsd,Game audio (vgmstream),#38c8f0,audio/x-rwsd,chippy-audio-x-rwsd,yes,rwsd.svg
-rwx,Game audio (vgmstream),#38c8f0,audio/x-rwx,chippy-audio-x-rwx,yes,rwx.svg
-rxx,Game audio (vgmstream),#38c8f0,audio/x-rxx,chippy-audio-x-rxx,yes,rxx.svg
-s14,Game audio (vgmstream),#38c8f0,audio/x-s14,chippy-audio-x-s14,yes,s14.svg
-s3s,Game audio (vgmstream),#38c8f0,audio/x-s3s,chippy-audio-x-s3s,yes,s3s.svg
-s3v,Game audio (vgmstream),#38c8f0,audio/x-s3v,chippy-audio-x-s3v,yes,s3v.svg
-sab,Game audio (vgmstream),#38c8f0,audio/x-sab,chippy-audio-x-sab,yes,sab.svg
-sad,Game audio (vgmstream),#38c8f0,audio/x-sad,chippy-audio-x-sad,yes,sad.svg
-saf,Game audio (vgmstream),#38c8f0,audio/x-saf,chippy-audio-x-saf,yes,saf.svg
-sag,Game audio (vgmstream),#38c8f0,audio/x-sag,chippy-audio-x-sag,yes,sag.svg
-sam,Game audio (vgmstream),#38c8f0,,,no,sam.svg
-sb0,Game audio (vgmstream),#38c8f0,audio/x-sb0,chippy-audio-x-sb0,yes,sb0.svg
-sb1,Game audio (vgmstream),#38c8f0,audio/x-sb1,chippy-audio-x-sb1,yes,sb1.svg
-sb2,Game audio (vgmstream),#38c8f0,audio/x-sb2,chippy-audio-x-sb2,yes,sb2.svg
-sb3,Game audio (vgmstream),#38c8f0,audio/x-sb3,chippy-audio-x-sb3,yes,sb3.svg
-sb4,Game audio (vgmstream),#38c8f0,audio/x-sb4,chippy-audio-x-sb4,yes,sb4.svg
-sb5,Game audio (vgmstream),#38c8f0,audio/x-sb5,chippy-audio-x-sb5,yes,sb5.svg
-sb6,Game audio (vgmstream),#38c8f0,audio/x-sb6,chippy-audio-x-sb6,yes,sb6.svg
-sb7,Game audio (vgmstream),#38c8f0,audio/x-sb7,chippy-audio-x-sb7,yes,sb7.svg
-sbin,Game audio (vgmstream),#38c8f0,audio/x-sbin,chippy-audio-x-sbin,yes,sbin.svg
-sbk,Game audio (vgmstream),#38c8f0,audio/x-sbk,chippy-audio-x-sbk,yes,sbk.svg
-sbr,Game audio (vgmstream),#38c8f0,audio/x-sbr,chippy-audio-x-sbr,yes,sbr.svg
-sbv,Game audio (vgmstream),#38c8f0,audio/x-sbv,chippy-audio-x-sbv,yes,sbv.svg
-sc,Game audio (vgmstream),#38c8f0,,,no,sc.svg
-scd,Game audio (vgmstream),#38c8f0,audio/x-scd,chippy-audio-x-scd,yes,scd.svg
-sch,Game audio (vgmstream),#38c8f0,audio/x-sch,chippy-audio-x-sch,yes,sch.svg
-sd9,Game audio (vgmstream),#38c8f0,audio/x-sd9,chippy-audio-x-sd9,yes,sd9.svg
-sdd,Game audio (vgmstream),#38c8f0,,,no,sdd.svg
-sdf,Game audio (vgmstream),#38c8f0,audio/x-sdf,chippy-audio-x-sdf,yes,sdf.svg
-sdl,Game audio (vgmstream),#38c8f0,audio/x-sdl,chippy-audio-x-sdl,yes,sdl.svg
-sdp,Game audio (vgmstream),#38c8f0,,,no,sdp.svg
-sdt,Game audio (vgmstream),#38c8f0,audio/x-sdt,chippy-audio-x-sdt,yes,sdt.svg
-sdx,Game audio (vgmstream),#38c8f0,audio/x-sdx,chippy-audio-x-sdx,yes,sdx.svg
-se,Game audio (vgmstream),#38c8f0,audio/x-se,chippy-audio-x-se,yes,se.svg
-se3,Game audio (vgmstream),#38c8f0,audio/x-se3,chippy-audio-x-se3,yes,se3.svg
-seb,Game audio (vgmstream),#38c8f0,audio/x-seb,chippy-audio-x-seb,yes,seb.svg
-sed,Game audio (vgmstream),#38c8f0,,,no,sed.svg
-seg,Game audio (vgmstream),#38c8f0,,,no,seg.svg
-sem,Game audio (vgmstream),#38c8f0,audio/x-sem,chippy-audio-x-sem,yes,sem.svg
-sf0,Game audio (vgmstream),#38c8f0,audio/x-sf0,chippy-audio-x-sf0,yes,sf0.svg
-sfa,Game audio (vgmstream),#38c8f0,audio/x-sfa,chippy-audio-x-sfa,yes,sfa.svg
-sfl,Game audio (vgmstream),#38c8f0,audio/x-sfl,chippy-audio-x-sfl,yes,sfl.svg
-sfs,Game audio (vgmstream),#38c8f0,,,no,sfs.svg
-sfx,Game audio (vgmstream),#38c8f0,audio/x-sfx,chippy-audio-x-sfx,yes,sfx.svg
-sgb,Game audio (vgmstream),#38c8f0,,,no,sgb.svg
-sgd,Game audio (vgmstream),#38c8f0,,,no,sgd.svg
-sgt,Game audio (vgmstream),#38c8f0,audio/x-sgt,chippy-audio-x-sgt,yes,sgt.svg
-shaa,Game audio (vgmstream),#38c8f0,audio/x-shaa,chippy-audio-x-shaa,yes,shaa.svg
-shsa,Game audio (vgmstream),#38c8f0,audio/x-shsa,chippy-audio-x-shsa,yes,shsa.svg
-sig,Game audio (vgmstream),#38c8f0,,,no,sig.svg
-skx,Game audio (vgmstream),#38c8f0,audio/x-skx,chippy-audio-x-skx,yes,skx.svg
-slb,Game audio (vgmstream),#38c8f0,audio/x-slb,chippy-audio-x-slb,yes,slb.svg
-sli,Game audio (vgmstream),#38c8f0,audio/x-sli,chippy-audio-x-sli,yes,sli.svg
-sm0,Game audio (vgmstream),#38c8f0,audio/x-sm0,chippy-audio-x-sm0,yes,sm0.svg
-sm1,Game audio (vgmstream),#38c8f0,audio/x-sm1,chippy-audio-x-sm1,yes,sm1.svg
-sm2,Game audio (vgmstream),#38c8f0,audio/x-sm2,chippy-audio-x-sm2,yes,sm2.svg
-sm3,Game audio (vgmstream),#38c8f0,audio/x-sm3,chippy-audio-x-sm3,yes,sm3.svg
-sm4,Game audio (vgmstream),#38c8f0,audio/x-sm4,chippy-audio-x-sm4,yes,sm4.svg
-sm5,Game audio (vgmstream),#38c8f0,audio/x-sm5,chippy-audio-x-sm5,yes,sm5.svg
-sm6,Game audio (vgmstream),#38c8f0,audio/x-sm6,chippy-audio-x-sm6,yes,sm6.svg
-sm7,Game audio (vgmstream),#38c8f0,audio/x-sm7,chippy-audio-x-sm7,yes,sm7.svg
-smh,Game audio (vgmstream),#38c8f0,audio/x-smh,chippy-audio-x-smh,yes,smh.svg
-smk,Game audio (vgmstream),#38c8f0,,,no,smk.svg
-smp,Game audio (vgmstream),#38c8f0,audio/x-smp,chippy-audio-x-smp,yes,smp.svg
-smv,Game audio (vgmstream),#38c8f0,audio/x-smv,chippy-audio-x-smv,yes,smv.svg
-sn0,Game audio (vgmstream),#38c8f0,audio/x-sn0,chippy-audio-x-sn0,yes,sn0.svg
-snb,Game audio (vgmstream),#38c8f0,audio/x-snb,chippy-audio-x-snb,yes,snb.svg
-snd,Game audio (vgmstream),#38c8f0,audio/basic,chippy-audio-basic,system,snd.svg
-snds,Game audio (vgmstream),#38c8f0,audio/x-snds,chippy-audio-x-snds,yes,snds.svg
-sngw,Game audio (vgmstream),#38c8f0,audio/x-sngw,chippy-audio-x-sngw,yes,sngw.svg
-snr,Game audio (vgmstream),#38c8f0,audio/x-snr,chippy-audio-x-snr,yes,snr.svg
-sns,Game audio (vgmstream),#38c8f0,audio/x-sns,chippy-audio-x-sns,yes,sns.svg
-snu,Game audio (vgmstream),#38c8f0,audio/x-snu,chippy-audio-x-snu,yes,snu.svg
-snz,Game audio (vgmstream),#38c8f0,audio/x-snz,chippy-audio-x-snz,yes,snz.svg
-sod,Game audio (vgmstream),#38c8f0,audio/x-sod,chippy-audio-x-sod,yes,sod.svg
-son,Game audio (vgmstream),#38c8f0,audio/x-son,chippy-audio-x-son,yes,son.svg
-sounds,Game audio (vgmstream),#38c8f0,audio/x-sounds,chippy-audio-x-sounds,yes,sounds.svg
-soundstream,Game audio (vgmstream),#38c8f0,audio/x-soundstream,chippy-audio-x-soundstream,yes,soundstream.svg
-sph,Game audio (vgmstream),#38c8f0,audio/x-sph,chippy-audio-x-sph,yes,sph.svg
-spk,Game audio (vgmstream),#38c8f0,audio/x-spk,chippy-audio-x-spk,yes,spk.svg
-spm,Game audio (vgmstream),#38c8f0,,,no,spm.svg
-sps,Game audio (vgmstream),#38c8f0,audio/x-sps,chippy-audio-x-sps,yes,sps.svg
-spsd,Game audio (vgmstream),#38c8f0,audio/x-spsd,chippy-audio-x-spsd,yes,spsd.svg
-spsis14,Game audio (vgmstream),#38c8f0,audio/x-spsis14,chippy-audio-x-spsis14,yes,spsis14.svg
-spsis22,Game audio (vgmstream),#38c8f0,audio/x-spsis22,chippy-audio-x-spsis22,yes,spsis22.svg
-spt,Game audio (vgmstream),#38c8f0,audio/x-spt,chippy-audio-x-spt,yes,spt.svg
-spw,Game audio (vgmstream),#38c8f0,audio/x-spw,chippy-audio-x-spw,yes,spw.svg
-srcd,Game audio (vgmstream),#38c8f0,audio/x-srcd,chippy-audio-x-srcd,yes,srcd.svg
-sre,Game audio (vgmstream),#38c8f0,audio/x-sre,chippy-audio-x-sre,yes,sre.svg
-srsa,Game audio (vgmstream),#38c8f0,audio/x-srsa,chippy-audio-x-srsa,yes,srsa.svg
-ss2,Game audio (vgmstream),#38c8f0,audio/x-ss2,chippy-audio-x-ss2,yes,ss2.svg
-ssd,Game audio (vgmstream),#38c8f0,audio/x-ssd,chippy-audio-x-ssd,yes,ssd.svg
-ssm,Game audio (vgmstream),#38c8f0,audio/x-ssm,chippy-audio-x-ssm,yes,ssm.svg
-ssp,Game audio (vgmstream),#38c8f0,audio/x-ssp,chippy-audio-x-ssp,yes,ssp.svg
-sspr,Game audio (vgmstream),#38c8f0,audio/x-sspr,chippy-audio-x-sspr,yes,sspr.svg
-sss,Game audio (vgmstream),#38c8f0,audio/x-sss,chippy-audio-x-sss,yes,sss.svg
-ste,Game audio (vgmstream),#38c8f0,audio/x-ste,chippy-audio-x-ste,yes,ste.svg
-ster,Game audio (vgmstream),#38c8f0,audio/x-ster,chippy-audio-x-ster,yes,ster.svg
-sth,Game audio (vgmstream),#38c8f0,audio/x-sth,chippy-audio-x-sth,yes,sth.svg
-str,Game audio (vgmstream),#38c8f0,audio/x-str,chippy-audio-x-str,yes,str.svg
-stream,Game audio (vgmstream),#38c8f0,audio/x-stream,chippy-audio-x-stream,yes,stream.svg
-strm,Game audio (vgmstream),#38c8f0,audio/x-strm,chippy-audio-x-strm,yes,strm.svg
-sts,Game audio (vgmstream),#38c8f0,audio/x-sts,chippy-audio-x-sts,yes,sts.svg
-sts_cp3,Game audio (vgmstream),#38c8f0,audio/x-stscp3,chippy-audio-x-stscp3,yes,sts_cp3.svg
-stv,Game audio (vgmstream),#38c8f0,audio/x-stv,chippy-audio-x-stv,yes,stv.svg
-svag,Game audio (vgmstream),#38c8f0,audio/x-svag,chippy-audio-x-svag,yes,svag.svg
-svg,Game audio (vgmstream),#38c8f0,,,no,svg.svg
-svs,Game audio (vgmstream),#38c8f0,audio/x-svs,chippy-audio-x-svs,yes,svs.svg
-sw,Game audio (vgmstream),#38c8f0,audio/x-sw,chippy-audio-x-sw,yes,sw.svg
-sw2,Game audio (vgmstream),#38c8f0,audio/x-sw2,chippy-audio-x-sw2,yes,sw2.svg
-swag,Game audio (vgmstream),#38c8f0,audio/x-swag,chippy-audio-x-swag,yes,swag.svg
-swar,Game audio (vgmstream),#38c8f0,audio/x-swar,chippy-audio-x-swar,yes,swar.svg
-swav,Game audio (vgmstream),#38c8f0,audio/x-swav,chippy-audio-x-swav,yes,swav.svg
-swd,Game audio (vgmstream),#38c8f0,audio/x-swd,chippy-audio-x-swd,yes,swd.svg
-switch,Game audio (vgmstream),#38c8f0,audio/x-switch,chippy-audio-x-switch,yes,switch.svg
-switch_audio,Game audio (vgmstream),#38c8f0,audio/x-switchaudio,chippy-audio-x-switchaudio,yes,switch_audio.svg
-sx,Game audio (vgmstream),#38c8f0,audio/x-sx,chippy-audio-x-sx,yes,sx.svg
-sxd,Game audio (vgmstream),#38c8f0,,,no,sxd.svg
-sxd2,Game audio (vgmstream),#38c8f0,audio/x-sxd2,chippy-audio-x-sxd2,yes,sxd2.svg
-sxd3,Game audio (vgmstream),#38c8f0,audio/x-sxd3,chippy-audio-x-sxd3,yes,sxd3.svg
-szd,Game audio (vgmstream),#38c8f0,audio/x-szd,chippy-audio-x-szd,yes,szd.svg
-szd1,Game audio (vgmstream),#38c8f0,audio/x-szd1,chippy-audio-x-szd1,yes,szd1.svg
-szd3,Game audio (vgmstream),#38c8f0,audio/x-szd3,chippy-audio-x-szd3,yes,szd3.svg
-tad,Game audio (vgmstream),#38c8f0,audio/x-tad,chippy-audio-x-tad,yes,tad.svg
-tgq,Game audio (vgmstream),#38c8f0,audio/x-tgq,chippy-audio-x-tgq,yes,tgq.svg
-tgv,Game audio (vgmstream),#38c8f0,audio/x-tgv,chippy-audio-x-tgv,yes,tgv.svg
-thp,Game audio (vgmstream),#38c8f0,audio/x-thp,chippy-audio-x-thp,yes,thp.svg
-tmx,Game audio (vgmstream),#38c8f0,,,no,tmx.svg
-tra,Game audio (vgmstream),#38c8f0,audio/x-tra,chippy-audio-x-tra,yes,tra.svg
-trk,Game audio (vgmstream),#38c8f0,audio/x-trk,chippy-audio-x-trk,yes,trk.svg
-trs,Game audio (vgmstream),#38c8f0,audio/x-trs,chippy-audio-x-trs,yes,trs.svg
-tsdse3,Game audio (vgmstream),#38c8f0,audio/x-tsdse3,chippy-audio-x-tsdse3,yes,tsdse3.svg
-tsdse4,Game audio (vgmstream),#38c8f0,audio/x-tsdse4,chippy-audio-x-tsdse4,yes,tsdse4.svg
-tun,Game audio (vgmstream),#38c8f0,audio/x-tun,chippy-audio-x-tun,yes,tun.svg
-txth,Game audio (vgmstream),#38c8f0,audio/x-txth,chippy-audio-x-txth,yes,txth.svg
-txtp,Game audio (vgmstream),#38c8f0,audio/x-txtp,chippy-audio-x-txtp,yes,txtp.svg
-u0,Game audio (vgmstream),#38c8f0,audio/x-u0,chippy-audio-x-u0,yes,u0.svg
-ue4opus,Game audio (vgmstream),#38c8f0,audio/x-ue4opus,chippy-audio-x-ue4opus,yes,ue4opus.svg
-ueba,Game audio (vgmstream),#38c8f0,audio/x-ueba,chippy-audio-x-ueba,yes,ueba.svg
-ueopus,Game audio (vgmstream),#38c8f0,audio/x-ueopus,chippy-audio-x-ueopus,yes,ueopus.svg
-ulw,Game audio (vgmstream),#38c8f0,audio/x-ulw,chippy-audio-x-ulw,yes,ulw.svg
-um3,Game audio (vgmstream),#38c8f0,audio/x-um3,chippy-audio-x-um3,yes,um3.svg
-usm,Game audio (vgmstream),#38c8f0,audio/x-usm,chippy-audio-x-usm,yes,usm.svg
-utk,Game audio (vgmstream),#38c8f0,audio/x-utk,chippy-audio-x-utk,yes,utk.svg
-uv,Game audio (vgmstream),#38c8f0,audio/x-uv,chippy-audio-x-uv,yes,uv.svg
-v,Game audio (vgmstream),#38c8f0,,,no,v.svg
-v0,Game audio (vgmstream),#38c8f0,audio/x-v0,chippy-audio-x-v0,yes,v0.svg
-va3,Game audio (vgmstream),#38c8f0,audio/x-va3,chippy-audio-x-va3,yes,va3.svg
-vab,Game audio (vgmstream),#38c8f0,audio/x-vab,chippy-audio-x-vab,yes,vab.svg
-vag,Game audio (vgmstream),#38c8f0,audio/x-vag,chippy-audio-x-vag,yes,vag.svg
-vai,Game audio (vgmstream),#38c8f0,audio/x-vai,chippy-audio-x-vai,yes,vai.svg
-vam,Game audio (vgmstream),#38c8f0,audio/x-vam,chippy-audio-x-vam,yes,vam.svg
-vas,Game audio (vgmstream),#38c8f0,audio/x-vas,chippy-audio-x-vas,yes,vas.svg
-vb,Game audio (vgmstream),#38c8f0,,,no,vb.svg
-vbk,Game audio (vgmstream),#38c8f0,audio/x-vbk,chippy-audio-x-vbk,yes,vbk.svg
-vbx,Game audio (vgmstream),#38c8f0,audio/x-vbx,chippy-audio-x-vbx,yes,vbx.svg
-vca,Game audio (vgmstream),#38c8f0,audio/x-vca,chippy-audio-x-vca,yes,vca.svg
-vcb,Game audio (vgmstream),#38c8f0,audio/x-vcb,chippy-audio-x-vcb,yes,vcb.svg
-vdm,Game audio (vgmstream),#38c8f0,audio/x-vdm,chippy-audio-x-vdm,yes,vdm.svg
-vds,Game audio (vgmstream),#38c8f0,audio/x-vds,chippy-audio-x-vds,yes,vds.svg
-vgi,Game audio (vgmstream),#38c8f0,audio/x-vgi,chippy-audio-x-vgi,yes,vgi.svg
-vgmstream,Game audio (vgmstream),#38c8f0,audio/x-vgmstream,chippy-audio-x-vgmstream,yes,vgmstream.svg
-vgs,Game audio (vgmstream),#38c8f0,audio/x-vgs,chippy-audio-x-vgs,yes,vgs.svg
-vgv,Game audio (vgmstream),#38c8f0,audio/x-vgv,chippy-audio-x-vgv,yes,vgv.svg
-vh,Game audio (vgmstream),#38c8f0,audio/x-vh,chippy-audio-x-vh,yes,vh.svg
-vid,Game audio (vgmstream),#38c8f0,audio/x-vid,chippy-audio-x-vid,yes,vid.svg
-vig,Game audio (vgmstream),#38c8f0,audio/x-vig,chippy-audio-x-vig,yes,vig.svg
-vis,Game audio (vgmstream),#38c8f0,audio/x-vis,chippy-audio-x-vis,yes,vis.svg
-vm4,Game audio (vgmstream),#38c8f0,audio/x-vm4,chippy-audio-x-vm4,yes,vm4.svg
-vms,Game audio (vgmstream),#38c8f0,audio/x-vms,chippy-audio-x-vms,yes,vms.svg
-vmu,Game audio (vgmstream),#38c8f0,audio/x-vmu,chippy-audio-x-vmu,yes,vmu.svg
-voi,Game audio (vgmstream),#38c8f0,audio/x-voi,chippy-audio-x-voi,yes,voi.svg
-vp6,Game audio (vgmstream),#38c8f0,audio/x-vp6,chippy-audio-x-vp6,yes,vp6.svg
-vpk,Game audio (vgmstream),#38c8f0,audio/x-vpk,chippy-audio-x-vpk,yes,vpk.svg
-vs,Game audio (vgmstream),#38c8f0,audio/x-vs,chippy-audio-x-vs,yes,vs.svg
-vsf,Game audio (vgmstream),#38c8f0,audio/x-vsf,chippy-audio-x-vsf,yes,vsf.svg
-vsv,Game audio (vgmstream),#38c8f0,audio/x-vsv,chippy-audio-x-vsv,yes,vsv.svg
-vxn,Game audio (vgmstream),#38c8f0,audio/x-vxn,chippy-audio-x-vxn,yes,vxn.svg
-w,Game audio (vgmstream),#38c8f0,audio/x-w,chippy-audio-x-w,yes,w.svg
-waa,Game audio (vgmstream),#38c8f0,audio/x-waa,chippy-audio-x-waa,yes,waa.svg
-wac,Game audio (vgmstream),#38c8f0,audio/x-wac,chippy-audio-x-wac,yes,wac.svg
-wad,Game audio (vgmstream),#38c8f0,,,no,wad.svg
-waf,Game audio (vgmstream),#38c8f0,audio/x-waf,chippy-audio-x-waf,yes,waf.svg
-wam,Game audio (vgmstream),#38c8f0,audio/x-wam,chippy-audio-x-wam,yes,wam.svg
-was,Game audio (vgmstream),#38c8f0,audio/x-was,chippy-audio-x-was,yes,was.svg
-wavc,Game audio (vgmstream),#38c8f0,audio/x-wavc,chippy-audio-x-wavc,yes,wavc.svg
-wavebatch,Game audio (vgmstream),#38c8f0,audio/x-wavebatch,chippy-audio-x-wavebatch,yes,wavebatch.svg
-wavm,Game audio (vgmstream),#38c8f0,audio/x-wavm,chippy-audio-x-wavm,yes,wavm.svg
-wavx,Game audio (vgmstream),#38c8f0,audio/x-wavx,chippy-audio-x-wavx,yes,wavx.svg
-wax,Game audio (vgmstream),#38c8f0,,,no,wax.svg
-way,Game audio (vgmstream),#38c8f0,audio/x-way,chippy-audio-x-way,yes,way.svg
-wb,Game audio (vgmstream),#38c8f0,audio/x-wb,chippy-audio-x-wb,yes,wb.svg
-wb2,Game audio (vgmstream),#38c8f0,,,no,wb2.svg
-wbd,Game audio (vgmstream),#38c8f0,audio/x-wbd,chippy-audio-x-wbd,yes,wbd.svg
-wbk,Game audio (vgmstream),#38c8f0,audio/x-wbk,chippy-audio-x-wbk,yes,wbk.svg
-wd,Game audio (vgmstream),#38c8f0,audio/x-wd,chippy-audio-x-wd,yes,wd.svg
-wem,Game audio (vgmstream),#38c8f0,audio/x-wem,chippy-audio-x-wem,yes,wem.svg
-wic,Game audio (vgmstream),#38c8f0,audio/x-wic,chippy-audio-x-wic,yes,wic.svg
-wiive,Game audio (vgmstream),#38c8f0,audio/x-wiive,chippy-audio-x-wiive,yes,wiive.svg
-wip,Game audio (vgmstream),#38c8f0,audio/x-wip,chippy-audio-x-wip,yes,wip.svg
-wlv,Game audio (vgmstream),#38c8f0,audio/x-wlv,chippy-audio-x-wlv,yes,wlv.svg
-wmw,Game audio (vgmstream),#38c8f0,audio/x-wmw,chippy-audio-x-wmw,yes,wmw.svg
-wp2,Game audio (vgmstream),#38c8f0,audio/x-wp2,chippy-audio-x-wp2,yes,wp2.svg
-wpd,Game audio (vgmstream),#38c8f0,,,no,wpd.svg
-wsd,Game audio (vgmstream),#38c8f0,audio/x-wsd,chippy-audio-x-wsd,yes,wsd.svg
-wsi,Game audio (vgmstream),#38c8f0,audio/x-wsi,chippy-audio-x-wsi,yes,wsi.svg
-wst,Game audio (vgmstream),#38c8f0,audio/x-wst,chippy-audio-x-wst,yes,wst.svg
-wua,Game audio (vgmstream),#38c8f0,audio/x-wua,chippy-audio-x-wua,yes,wua.svg
-wv2,Game audio (vgmstream),#38c8f0,audio/x-wv2,chippy-audio-x-wv2,yes,wv2.svg
-wv6,Game audio (vgmstream),#38c8f0,audio/x-wv6,chippy-audio-x-wv6,yes,wv6.svg
-wvd,Game audio (vgmstream),#38c8f0,audio/x-wvd,chippy-audio-x-wvd,yes,wvd.svg
-wve,Game audio (vgmstream),#38c8f0,audio/x-wve,chippy-audio-x-wve,yes,wve.svg
-wvp,Game audio (vgmstream),#38c8f0,audio/x-wavpack,chippy-audio-x-wavpack,system,wvp.svg
-wvs,Game audio (vgmstream),#38c8f0,audio/x-wvs,chippy-audio-x-wvs,yes,wvs.svg
-wvx,Game audio (vgmstream),#38c8f0,,,no,wvx.svg
-wxh,Game audio (vgmstream),#38c8f0,audio/x-wxh,chippy-audio-x-wxh,yes,wxh.svg
-wxv,Game audio (vgmstream),#38c8f0,audio/x-wxv,chippy-audio-x-wxv,yes,wxv.svg
-x,Game audio (vgmstream),#38c8f0,audio/x-x,chippy-audio-x-x,yes,x.svg
-x360audio,Game audio (vgmstream),#38c8f0,audio/x-x360audio,chippy-audio-x-x360audio,yes,x360audio.svg
-xa,Game audio (vgmstream),#38c8f0,audio/x-xa,chippy-audio-x-xa,yes,xa.svg
-xa2,Game audio (vgmstream),#38c8f0,audio/x-xa2,chippy-audio-x-xa2,yes,xa2.svg
-xa30,Game audio (vgmstream),#38c8f0,audio/x-xa30,chippy-audio-x-xa30,yes,xa30.svg
-xag,Game audio (vgmstream),#38c8f0,audio/x-xag,chippy-audio-x-xag,yes,xag.svg
-xai,Game audio (vgmstream),#38c8f0,audio/x-xai,chippy-audio-x-xai,yes,xai.svg
-xau,Game audio (vgmstream),#38c8f0,audio/x-xau,chippy-audio-x-xau,yes,xau.svg
-xav,Game audio (vgmstream),#38c8f0,audio/x-xav,chippy-audio-x-xav,yes,xav.svg
-xb,Game audio (vgmstream),#38c8f0,audio/x-xb,chippy-audio-x-xb,yes,xb.svg
-xbw,Game audio (vgmstream),#38c8f0,audio/x-xbw,chippy-audio-x-xbw,yes,xbw.svg
-xen,Game audio (vgmstream),#38c8f0,audio/x-xen,chippy-audio-x-xen,yes,xen.svg
-xhd,Game audio (vgmstream),#38c8f0,audio/x-xhd,chippy-audio-x-xhd,yes,xhd.svg
-xma,Game audio (vgmstream),#38c8f0,audio/x-xma,chippy-audio-x-xma,yes,xma.svg
-xma2,Game audio (vgmstream),#38c8f0,audio/x-xma2,chippy-audio-x-xma2,yes,xma2.svg
-xmd,Game audio (vgmstream),#38c8f0,audio/x-xmd,chippy-audio-x-xmd,yes,xmd.svg
-xmu,Game audio (vgmstream),#38c8f0,audio/x-xmu,chippy-audio-x-xmu,yes,xmu.svg
-xmv,Game audio (vgmstream),#38c8f0,audio/x-xmv,chippy-audio-x-xmv,yes,xmv.svg
-xnb,Game audio (vgmstream),#38c8f0,audio/x-xnb,chippy-audio-x-xnb,yes,xnb.svg
-xopus,Game audio (vgmstream),#38c8f0,audio/x-xopus,chippy-audio-x-xopus,yes,xopus.svg
-xps,Game audio (vgmstream),#38c8f0,,,no,xps.svg
-xse,Game audio (vgmstream),#38c8f0,audio/x-xse,chippy-audio-x-xse,yes,xse.svg
-xsew,Game audio (vgmstream),#38c8f0,audio/x-xsew,chippy-audio-x-xsew,yes,xsew.svg
-xsf,Game audio (vgmstream),#38c8f0,audio/x-xsf,chippy-audio-x-xsf,yes,xsf.svg
-xsh,Game audio (vgmstream),#38c8f0,audio/x-xsh,chippy-audio-x-xsh,yes,xsh.svg
-xsnd,Game audio (vgmstream),#38c8f0,audio/x-xsnd,chippy-audio-x-xsnd,yes,xsnd.svg
-xss,Game audio (vgmstream),#38c8f0,audio/x-xss,chippy-audio-x-xss,yes,xss.svg
-xst,Game audio (vgmstream),#38c8f0,audio/x-xst,chippy-audio-x-xst,yes,xst.svg
-xvag,Game audio (vgmstream),#38c8f0,audio/x-xvag,chippy-audio-x-xvag,yes,xvag.svg
-xwav,Game audio (vgmstream),#38c8f0,audio/x-xwav,chippy-audio-x-xwav,yes,xwav.svg
-xwb,Game audio (vgmstream),#38c8f0,audio/x-xwb,chippy-audio-x-xwb,yes,xwb.svg
-xwc,Game audio (vgmstream),#38c8f0,audio/x-xwc,chippy-audio-x-xwc,yes,xwc.svg
-xwm,Game audio (vgmstream),#38c8f0,audio/x-xwm,chippy-audio-x-xwm,yes,xwm.svg
-xwma,Game audio (vgmstream),#38c8f0,audio/x-xwma,chippy-audio-x-xwma,yes,xwma.svg
-xws,Game audio (vgmstream),#38c8f0,audio/x-xws,chippy-audio-x-xws,yes,xws.svg
-xwv,Game audio (vgmstream),#38c8f0,audio/x-xwv,chippy-audio-x-xwv,yes,xwv.svg
-ydsp,Game audio (vgmstream),#38c8f0,audio/x-ydsp,chippy-audio-x-ydsp,yes,ydsp.svg
-ymf,Game audio (vgmstream),#38c8f0,audio/x-ymf,chippy-audio-x-ymf,yes,ymf.svg
-zic,Game audio (vgmstream),#38c8f0,audio/x-zic,chippy-audio-x-zic,yes,zic.svg
-zsd,Game audio (vgmstream),#38c8f0,audio/x-zsd,chippy-audio-x-zsd,yes,zsd.svg
-zsm,Game audio (vgmstream),#38c8f0,audio/x-zsm,chippy-audio-x-zsm,yes,zsm.svg
-zss,Game audio (vgmstream),#38c8f0,audio/x-zss,chippy-audio-x-zss,yes,zss.svg
-zwv,Game audio (vgmstream),#38c8f0,audio/x-zwv,chippy-audio-x-zwv,yes,zwv.svg
+extension,kind,mime,linux_icon_name,mime_glob,file
+nsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nsfe,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gbs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hes,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kss,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ay,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sap,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vgm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vgz,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gym,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mp3,Common audio,audio/mpeg,chippy-mp3,system,mp3.svg
+mp2,Common audio,audio/mp2,chippy-mp2,system,mp2.svg
+mp1,Common audio,audio/x-mp1,chippy-mp1,yes,mp1.svg
+flac,Common audio,audio/flac,chippy-flac,system,flac.svg
+wav,Common audio,audio/vnd.wave,chippy-wav,system,wav.svg
+wave,Common audio,audio/x-wave,chippy-wave,yes,wave.svg
+ogg,Common audio,audio/ogg audio/x-flac+ogg audio/x-speex+ogg audio/x-vorbis+ogg,chippy-ogg chippy-ogg chippy-ogg chippy-ogg,system,ogg.svg
+oga,Common audio,audio/ogg audio/x-flac+ogg audio/x-speex+ogg audio/x-vorbis+ogg,chippy-ogg chippy-ogg chippy-ogg chippy-ogg,system,oga.svg
+m4a,Common audio,audio/mp4,chippy-m4a,system,m4a.svg
+m4b,Common audio,audio/x-m4b,chippy-m4b,system,m4b.svg
+mp4,Common audio,,,no,mp4.svg
+aac,Common audio,audio/aac,chippy-aac,system,aac.svg
+alac,Common audio,audio/x-alac,chippy-alac,yes,alac.svg
+aif,Common audio,audio/x-aiff,chippy-aif,system,aif.svg
+aiff,Common audio,audio/x-aiff,chippy-aif,system,aiff.svg
+aifc,Common audio,audio/x-aifc,chippy-aifc,system,aifc.svg
+caf,Common audio,audio/x-caf,chippy-caf,yes,caf.svg
+mka,Common audio,audio/matroska,chippy-mka,system,mka.svg
+webm,Common audio,,,no,webm.svg
+opus,Common audio,audio/ogg audio/x-opus+ogg,chippy-ogg chippy-opus,system,opus.svg
+wma,Common audio,audio/x-ms-wma,chippy-wma,system,wma.svg
+ac3,Common audio,audio/ac3,chippy-ac3,system,ac3.svg
+m4r,Common audio,audio/x-m4r,chippy-m4r,system,m4r.svg
+f4a,Common audio,audio/mp4,chippy-m4a,system,f4a.svg
+3gp,Common audio,,,no,3gp.svg
+3g2,Common audio,,,no,3g2.svg
+ogx,Common audio,application/ogg,chippy-ogx,system,ogx.svg
+weba,Common audio,audio/x-weba,chippy-weba,yes,weba.svg
+mpga,Common audio,audio/mpeg,chippy-mp3,system,mpga.svg
+ape,Common audio,audio/x-ape,chippy-ape,system,ape.svg
+wv,Common audio,audio/x-wavpack,chippy-wv,system,wv.svg
+tta,Common audio,audio/x-tta,chippy-tta,system,tta.svg
+tak,Common audio,audio/x-tak,chippy-tak,system,tak.svg
+mpc,Common audio,audio/x-musepack,chippy-mpc,system,mpc.svg
+mp+,Common audio,audio/x-musepack,chippy-mpc,system,mpplus.svg
+mpp,Common audio,audio/x-musepack,chippy-mpc,system,mpp.svg
+shn,Common audio,application/x-shorten,chippy-shn,system,shn.svg
+ra,Common audio,audio/vnd.rn-realaudio,chippy-ra,system,ra.svg
+rm,Common audio,,,no,rm.svg
+au,Common audio,audio/basic,chippy-au,system,au.svg
+w64,Common audio,audio/x-w64,chippy-w64,yes,w64.svg
+dff,Common audio,audio/x-dff,chippy-dff,system,dff.svg
+dts,Common audio,audio/vnd.dts,chippy-dts,system,dts.svg
+asf,Common audio,,,no,asf.svg
+voc,Common audio,audio/x-voc,chippy-voc,system,voc.svg
+amr,Common audio,audio/AMR,chippy-amr,system,amr.svg
+spx,Common audio,audio/x-speex audio/x-speex+ogg,chippy-spx chippy-ogg,system,spx.svg
+psf,Video game music,audio/x-psf,chippy-game,system,family-game.svg
+minipsf,Video game music,audio/x-minipsf,chippy-game,system,family-game.svg
+psf1,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+minipsf1,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+psf2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+minipsf2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ssf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+minissf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dsf,Video game music,audio/x-dsf,chippy-game,system,family-game.svg
+minidsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+qsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+miniqsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spu,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sid,Commodore 64 music,audio/prs.sid,chippy-sid,system,family-sid.svg
+psid,Commodore 64 music,audio/prs.sid,chippy-sid,system,family-sid.svg
+rsid,Commodore 64 music,audio/x-chippy-sid,chippy-sid,yes,family-sid.svg
+usf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+miniusf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+minigsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+2sf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mini2sf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sgc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wsr,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gba,Video game music,,,no,family-game.svg
+agb,Video game music,,,no,family-game.svg
+sdat,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nds,Video game music,,,no,family-game.svg
+mod,Tracker module,audio/x-mod,chippy-module,system,family-module.svg
+xm,Tracker module,audio/x-xm,chippy-module,system,family-module.svg
+s3m,Tracker module,audio/x-s3m,chippy-module,system,family-module.svg
+it,Tracker module,audio/x-it,chippy-module,system,family-module.svg
+mtm,Tracker module,audio/x-mtm,chippy-module,system,family-module.svg
+669,Tracker module,audio/x-669,chippy-module,system,family-module.svg
+med,Tracker module,audio/x-med,chippy-module,system,family-module.svg
+mmd0,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+mmd1,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+mmd2,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+mmd3,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+okt,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+stm,Tracker module,audio/x-stm,chippy-module,system,family-module.svg
+far,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+ult,Tracker module,audio/x-ult,chippy-module,system,family-module.svg
+ptm,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+dbm,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+amf,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+mdl,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+digi,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+psm,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+j2b,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+gdm,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+imf,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+dsm,Tracker module,audio/x-dsp,chippy-module,system,family-module.svg
+stx,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+liq,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+masi,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+mgt,Tracker module,,,no,family-module.svg
+rtm,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+emod,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+fnk,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+ims,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+xmf,Tracker module,audio/x-xmf,chippy-module,system,family-module.svg
+umx,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+abk,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+coco,Tracker module,audio/x-chippy-module,chippy-module,yes,family-module.svg
+mid,MIDI music,audio/midi,chippy-midi,system,family-midi.svg
+midi,MIDI music,audio/midi,chippy-midi,system,family-midi.svg
+kar,MIDI music,audio/midi,chippy-midi,system,family-midi.svg
+rmi,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+smf,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+mus,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+xmi,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+xmid,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+hmp,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+hmi,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+mids,MIDI music,audio/x-chippy-midi,chippy-midi,yes,family-midi.svg
+gp3,Tablature,,,no,family-tab.svg
+gp4,Tablature,,,no,family-tab.svg
+gp5,Tablature,,,no,family-tab.svg
+gpx,Tablature,,,no,family-tab.svg
+gp,Tablature,,,no,family-tab.svg
+musicxml,Tablature,,,no,family-tab.svg
+mxl,Tablature,,,no,family-tab.svg
+ptb,Tablature,,,no,family-tab.svg
+gtp,Tablature,,,no,family-tab.svg
+tef,Tablature,,,no,family-tab.svg
+s98,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dro,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+wlf,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+adlib,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+rad,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+hsc,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+hsp,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+a2m,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+a2t,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+amd,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+xms,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+bam,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+cmf,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+adl,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+d00,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+dfm,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+ksm,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+mad,AdLib music,,,no,family-adlib.svg
+mdy,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+mdi,AdLib music,,,no,family-adlib.svg
+sci,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+laa,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+mkj,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+cff,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+dmo,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+dtm,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+mtk,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+mtr,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+rac,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+raw,AdLib music,,,no,family-adlib.svg
+sat,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+sa2,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+xad,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+bmf,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+lds,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+plx,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+rol,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+xsm,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+pis,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+msc,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+rix,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+mkf,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+jbm,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+got,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+sop,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+hsq,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+sqx,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+sdb,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+agd,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+ha2,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+fmk,AdLib music,audio/x-chippy-adlib,chippy-adlib,yes,family-adlib.svg
+sng,AdLib music,,,no,family-adlib.svg
+wm,AdLib music,,,no,family-adlib.svg
+cue,CD image,,,no,family-disc.svg
+chd,CD image,,,no,family-disc.svg
+gdi,CD image,,,no,family-disc.svg
+ccd,CD image,audio/x-chippy-disc,chippy-disc,yes,family-disc.svg
+m3u,Playlist,application/vnd.apple.mpegurl audio/x-mpegurl,chippy-m3u chippy-m3u,system,m3u.svg
+m3u8,Playlist,application/vnd.apple.mpegurl audio/x-mpegurl,chippy-m3u chippy-m3u,system,m3u8.svg
+pls,Playlist,audio/x-scpls,chippy-pls,system,pls.svg
+xspf,Playlist,application/xspf+xml,chippy-xspf,system,xspf.svg
+wpl,Playlist,application/vnd.ms-wpl,chippy-wpl,system,wpl.svg
+11k,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+208,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+2dx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+2dx9,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+3do,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+3ds,Video game music,,,no,family-game.svg
+4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+8,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+800,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+9tav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+a3c,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+aa3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+aaf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+aax,Video game music,,,no,family-game.svg
+abc,Video game music,,,no,family-game.svg
+acb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+acm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+acx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ad,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adm2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adpcm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adpcmx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ads,Video game music,,,no,family-game.svg
+adw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+adx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+afc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+afs2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+agsc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ahv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ahx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ai,Video game music,,,no,family-game.svg
+aix,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+akb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+al,Video game music,,,no,family-game.svg
+al2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+amb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ams,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+amx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+an2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ao,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ap,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+apc,Video game music,,,no,family-game.svg
+apm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+as4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+asbin,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+asd,Video game music,,,no,family-game.svg
+asr,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ast,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+at3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+at9,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+at9psv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+atsl,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+atsl3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+atsl4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+atslx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+atx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+aud,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+audio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+audio_data,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+audiopkg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+aus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+awa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+awb,Video game music,,,no,family-game.svg
+awc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+awd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+awx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+b1s,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+baa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+baf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+baka,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bank,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bao,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bar,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bcstm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bcv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bcwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bdm,Video game music,,,no,family-game.svg
+bfstm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bfwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bg00,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bgm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bgw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bigrp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bik,Video game music,,,no,family-game.svg
+bika,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+binka,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bk2,Video game music,,,no,family-game.svg
+bkh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bkr,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+blk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bms,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bnk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bnm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bns,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bnsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bo2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+brstm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+brstmspm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+brwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+brwsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bsnd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+btsnd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bvg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+bx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cads,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cat,Video game music,,,no,family-game.svg
+cbd2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cbx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cfn,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+chk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ckb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ckd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cks,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cnk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cpk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cps,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+crd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+csa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+csb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+csmp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cvs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cwv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cxb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cxk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+cxs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+d2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+da,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+data,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dax,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dcs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dct,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ddsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+de2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dec,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dic,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+diva,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dmsg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+drm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ds2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dsb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dsp,Video game music,audio/x-dsp,chippy-module,system,family-game.svg
+dspw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dtk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dty,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+dvi,Video game music,,,no,family-game.svg
+dyx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+e4x,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+eas,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+eda,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+emff,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+enm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+eno,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ens,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+esf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+exa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ezw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fda,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fil,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fish,Video game music,,,no,family-game.svg
+flx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fsb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fsv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+fwse,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+g1l,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gbts,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gca,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gcm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gcub,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gcw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ged,Video game music,,,no,family-game.svg
+gen,Video game music,,,no,family-game.svg
+genh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gin,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gmd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gms,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+grn,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gtd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gwb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+gwm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+h4m,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hab,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hbd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hca,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hd2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hd3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hdr,Video game music,,,no,family-game.svg
+hdt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+his,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hps,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hvg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hvqm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hwas,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hwb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hwd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hwx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hx2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hx3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hxc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hxd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hxg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+hxx,Video game music,,,no,family-game.svg
+iab,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+iadp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+iap,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+idmsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+idsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+idvi,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+idwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+idx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+idxma,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ifs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ikm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ild,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ilf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ilv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ima,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+imc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+imx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+int,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+is14,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+isb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+isd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ish,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+isws,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+itl,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ivag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ivaud,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ivb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ivs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ixa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+joe,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+jstm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+k2sb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ka1a,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kat,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kces,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kcey,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+km9,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kma,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kmx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kno,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kns,Video game music,,,no,family-game.svg
+koe,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kovs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kraw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ktac,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ktsl2asbin,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ktss,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kvs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+kwa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+l,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+l00,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+laac,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lac3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ladpcm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+laif,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+laifc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+laiff,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lasf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lbin,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ldat,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ldt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lep,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lflac,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lin,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm1,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm5,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm6,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lm7,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lmp2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lmp3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lmp4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lmpc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+logg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lopus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lpcm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lpk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lps,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lrmh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lse,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lstm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lwd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+lwma,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mab,Video game music,,,no,family-game.svg
+map,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mc3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mca,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mcadpcm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mcg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mds,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mdsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mhk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mi4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mib,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mic,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mjh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mogg,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mon,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+move,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mpds,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mpdsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mpf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mps,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ms,Video game music,,,no,family-game.svg
+msa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mse,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msenc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mss,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msvp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+msx,Video game music,,,no,family-game.svg
+mta,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mta2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mtaf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mtt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mul,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mups,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+musc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+musx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mvb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mwa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+mwv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+myspd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+n64,Video game music,,,no,family-game.svg
+naac,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ndp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+new,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nfx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nlsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+no,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nop,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nps,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+npsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nsa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nsopus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nst,Video game music,audio/x-mod,chippy-module,system,family-game.svg
+nub,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nub2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nus3audio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nus3bank,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nusnub,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nwa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nxa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nxms,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nxopus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+nxse,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ogg_,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ogl,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ogs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ogv,Video game music,,,no,family-game.svg
+oma,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+omu,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+oor,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+opu,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+opusnsw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+opusnx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+opusx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+oto,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ovb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+owp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p04,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p08,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p16,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p1d,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p2a,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p2bt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+p3d,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+paf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+past,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+patch3audio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+pcm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+pdt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+phd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+pk,Video game music,,,no,family-game.svg
+pona,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+pos,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ps3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ps3audio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+psb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+psh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+psn,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+pth,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+pwb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+qwv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+r,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rak,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ras,Video game music,,,no,family-game.svg
+rda,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+res,Video game music,,,no,family-game.svg
+rkv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rof,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rpgmvo,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rrds,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsnd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsoundast,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsoundsnd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rstm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rvw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rvws,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rwar,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rws,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rwsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rwx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+rxx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+s14,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+s3s,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+s3v,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sab,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sad,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+saf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sam,Video game music,,,no,family-game.svg
+sb0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb1,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb5,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb6,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sb7,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sbin,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sbk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sbr,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sbv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sc,Video game music,,,no,family-game.svg
+scd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sch,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sd9,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sdd,Video game music,,,no,family-game.svg
+sdf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sdl,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sdp,Video game music,,,no,family-game.svg
+sdt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sdx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+se,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+se3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+seb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sed,Video game music,,,no,family-game.svg
+seg,Video game music,,,no,family-game.svg
+sem,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sf0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sfa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sfl,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sfs,Video game music,,,no,family-game.svg
+sfx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sgb,Video game music,,,no,family-game.svg
+sgd,Video game music,,,no,family-game.svg
+sgt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+shaa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+shsa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sig,Video game music,,,no,family-game.svg
+skx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+slb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sli,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm1,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm5,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm6,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sm7,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+smh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+smk,Video game music,,,no,family-game.svg
+smp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+smv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sn0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+snb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+snd,Video game music,audio/basic,chippy-au,system,family-game.svg
+snds,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sngw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+snr,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sns,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+snu,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+snz,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sod,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+son,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sounds,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+soundstream,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sph,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spm,Video game music,,,no,family-game.svg
+sps,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spsis14,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spsis22,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spt,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+spw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+srcd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sre,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+srsa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ss2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ssd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ssm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ssp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sspr,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sss,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ste,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ster,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sth,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+str,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+stream,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+strm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sts,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sts_cp3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+stv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+svag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+svg,Video game music,,,no,family-game.svg
+svs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sw2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+swag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+swar,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+swav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+swd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+switch,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+switch_audio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sxd,Video game music,,,no,family-game.svg
+sxd2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+sxd3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+szd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+szd1,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+szd3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tad,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tgq,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tgv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+thp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tmx,Video game music,,,no,family-game.svg
+tra,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+trk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+trs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tsdse3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tsdse4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+tun,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+txth,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+txtp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+u0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ue4opus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ueba,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ueopus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ulw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+um3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+usm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+utk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+uv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+v,Video game music,,,no,family-game.svg
+v0,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+va3,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vab,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vai,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vam,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vas,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vb,Video game music,,,no,family-game.svg
+vbk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vbx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vca,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vcb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vdm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vds,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vgi,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vgmstream,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vgs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vgv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vid,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vig,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vis,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vm4,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vms,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vmu,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+voi,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vp6,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vpk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vsv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+vxn,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+w,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+waa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wac,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wad,Video game music,,,no,family-game.svg
+waf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wam,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+was,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wavc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wavebatch,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wavm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wavx,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wax,Video game music,,,no,family-game.svg
+way,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wb2,Video game music,,,no,family-game.svg
+wbd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wbk,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wem,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wic,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wiive,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wip,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wlv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wmw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wp2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wpd,Video game music,,,no,family-game.svg
+wsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wsi,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wst,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wua,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wv2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wv6,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wvd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wve,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wvp,Video game music,audio/x-wavpack,chippy-wv,system,family-game.svg
+wvs,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wvx,Video game music,,,no,family-game.svg
+wxh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+wxv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+x,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+x360audio,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xa,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xa2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xa30,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xai,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xau,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xbw,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xen,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xhd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xma,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xma2,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xmd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xmu,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xmv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xnb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xopus,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xps,Video game music,,,no,family-game.svg
+xse,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xsew,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xsf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xsh,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xsnd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xss,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xst,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xvag,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xwav,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xwb,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xwc,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xwm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xwma,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xws,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+xwv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ydsp,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+ymf,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+zic,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+zsd,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+zsm,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+zss,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg
+zwv,Video game music,audio/x-chippy-game,chippy-game,yes,family-game.svg

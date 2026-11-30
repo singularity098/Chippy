@@ -36,6 +36,8 @@ symphonia = { version = "0.5", features = ["all"] }
 lofty = "0.22"
 # Shift-JIS titles (S98 files from Japanese PCs).
 encoding_rs = "0.8"
+# XSPF and Windows Media (WPL) playlists.
+roxmltree = "0.20"
 # Opus in WebM/Matroska, which Symphonia cannot decode.
 opus = "0.3"
 zip = { version = "2", default-features = false, features = ["deflate", "deflate64"] }

@@ -1898,11 +1898,16 @@ impl Core {
         let e = self.entries[i].clone();
         let tracks: Vec<TrackRef> = match e.kind {
             EntryKind::Audio | EntryKind::Track => e.track.into_iter().collect(),
+            // A folder's files holding several tracks (or none), and its
+            // CD images and game ROMs, stay out, as when playing a folder;
+            // a playlist's tracks all go in.
             EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => vfs::resolve(&e.vpath)
                 .and_then(|n| vfs::list(&n, false, &self.decode_options()))
                 .map(|l| {
+                    let opts = self.decode_options();
+                    let whole = e.kind == EntryKind::Playlist;
                     l.into_iter()
-                        .filter(|x| x.kind.is_playable())
+                        .filter(|x| x.kind.is_playable() && (whole || x.plays_with_folder(&opts)))
                         .filter_map(|x| x.track)
                         .collect()
                 })

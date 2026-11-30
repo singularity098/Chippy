@@ -221,7 +221,7 @@ fn status_in(folders: &[PathBuf]) -> Vec<RomStatus> {
 }
 
 fn size_text(size: usize) -> String {
-    if size % 1024 == 0 {
+    if size.is_multiple_of(1024) {
         format!("{} KB", size / 1024)
     } else {
         format!("{size} bytes")

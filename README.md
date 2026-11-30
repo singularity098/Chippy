@@ -88,9 +88,11 @@ info, PSF tags, vgmstream stream names).
 * **Double-click a track** and the whole folder's music becomes the
   playlist, in order, starting from that track (or, with *Files played
   from the browser bring their folder* off in Settings, the track plays on
-  its own). Playlists and files holding several tracks (CD images'
-  sheets, multi-song chiptunes) in the folder are left out: they're
-  queued only when opened themselves. Right-click for *Add to playlist*.
+  its own). Playlists, files holding several tracks (multi-song
+  chiptunes) or none, and CD images and game ROMs (CHD, CUE, GDI, CCD,
+  GBA, NDS: left out unopened, since they can be huge) are left out of
+  the folder: they're queued only when opened themselves. Right-click for
+  *Add to playlist*; adding a folder leaves out the same files.
   Files opened from outside Chippy have a setting of their own for
   bringing their folder.
 * **Archives** (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.rar`, and `.rsn` SNES

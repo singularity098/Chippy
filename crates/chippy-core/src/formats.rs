@@ -301,6 +301,17 @@ pub fn may_hold_tracks_ext(ext: &str) -> bool {
     }
 }
 
+/// Whether a file with this (lowercase) extension is a CD image or a game
+/// ROM (CHD, CUE, GDI, CCD, GBA and DS ROMs, DS sound archives): files that
+/// can be huge, hold any number of tracks (none, even), and are costly to
+/// look inside.
+pub fn is_game_image_ext(ext: &str) -> bool {
+    matches!(
+        kind_of_ext(ext),
+        FileKind::Audio(Codec::Disc | Codec::GbaRom | Codec::Sdat)
+    )
+}
+
 /// How many of a file's first bytes [`sniff`] looks at.
 pub const SNIFF_LEN: usize = 8192;
 
@@ -502,6 +513,8 @@ mod tests {
         assert_eq!(kind_of("Game.CUE"), FileKind::Audio(Codec::Disc));
         assert_eq!(kind_of("game.chd"), FileKind::Audio(Codec::Disc));
         assert!(may_hold_tracks("disc.gdi") && may_hold_tracks("disc.ccd"));
+        assert!(is_game_image_ext("chd") && is_game_image_ext("cue") && is_game_image_ext("nds"));
+        assert!(!is_game_image_ext("nsf") && !is_game_image_ext("flac"));
         assert!(plays_through_soundfont("a.mid") && plays_through_soundfont("a.gp4"));
         assert!(!plays_through_soundfont("a.nsf"));
         assert_eq!(kind_of("Mix.M3U8"), FileKind::Playlist);

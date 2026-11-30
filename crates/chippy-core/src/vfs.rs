@@ -301,17 +301,27 @@ pub struct Entry {
 
 impl Entry {
     /// Whether the entry joins the playlist when another file of its
-    /// folder is played with the folder as the playlist: music files and
-    /// tracks do, but files that hold several tracks (a CD image's sheet,
-    /// a game's songs) don't. Like playlists, those are queued only when
-    /// opened themselves.
+    /// folder is played with the folder as the playlist, or the folder is
+    /// added to the playlist: music files and tracks do, but files that
+    /// don't hold exactly one track (a CD image's sheet, a game's songs,
+    /// an image with no audio tracks) don't. Like playlists, those are
+    /// queued only when opened themselves. CD images and game ROMs are
+    /// left out by their extension alone: they can be huge, and reading
+    /// each one to count its tracks would make playing a folder slow.
     pub fn plays_with_folder(&self, opts: &DecodeOptions) -> bool {
-        self.kind.is_playable()
-            && !(self.may_hold_tracks
-                && self
-                    .track
-                    .as_ref()
-                    .is_some_and(|t| decode::track_list(&t.loc, opts).is_ok_and(|l| l.len() > 1)))
+        if !self.kind.is_playable() {
+            return false;
+        }
+        if !self.may_hold_tracks {
+            return true;
+        }
+        let Some(t) = &self.track else {
+            return false;
+        };
+        if formats::is_game_image_ext(&t.loc.extension()) {
+            return false;
+        }
+        decode::track_list(&t.loc, opts).is_ok_and(|l| l.len() == 1)
     }
 }
 

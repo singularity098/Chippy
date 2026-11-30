@@ -11,8 +11,37 @@ the icons, `packaging/linux/chippy-music.xml` (mime types) and
 `chippy.desktop`, and `packaging/windows/filetypes.iss` (one file type with
 its icon per extension). Run it after adding a format to `formats.rs`
 (extensions from vgmstream are in `vgmstream-extensions.txt`).
+`make.py --no-render` skips drawing the icons (no fonts or cairosvg needed)
+and regenerates only the mime types, Linux icons, desktop entry and Windows
+file types from the icons already in `assets/file-icons/svg`.
 
-On Linux the tab formats (GP3-5, GPX, MusicXML) are left to Tabby's own mime
-types and icons: Chippy's desktop entry lists Tabby's types so it can open
-those files, but defines none of its own for them. Windows has no such
+## Linux mime types
+
+`system-mime.tsv` is a snapshot of the file types a Linux desktop already
+defines (shared-mime-info, KDE, LibreOffice...), written by
+`snapshot-system-mime.py` from `/usr/share/mime/packages`; rerun it on an
+up-to-date desktop now and then. `make.py` sorts every extension against it:
+
+- **The system has an audio type for it** (FLAC, MP3, Ogg, tracker
+  modules, MIDI...): Chippy reuses the system's type, adds no glob, and only
+  gives it Chippy's icon (repeating the system's description, since the
+  first folder that defines a type supplies it). The desktop entry lists the
+  type and all its aliases, so Chippy can be the default music player.
+- **The system has a non-audio type for it** (`*.svg` images, `*.sig`
+  signatures, ROMs, source code...): Chippy leaves the extension alone,
+  except for the chiptune formats in `CHIPTUNE_FIRST` (SPC, SAP, GSF), whose
+  globs get weight 60 to win over the rarely seen system types.
+- **Nobody claims it**: Chippy defines its own `audio/x-<ext>` type.
+
+Icon names start with `chippy-` (`chippy-audio-x-vgm`, `chippy-audio-flac`).
+KDE's icon loader shortens a name it can't find in the current icon theme
+(`audio-x-vgm` → `audio` → `audio-x-generic`) before it looks in hicolor, so
+an `audio-*` icon installed in hicolor loses to Breeze's generic audio icon.
+A `chippy-` name never shortens to a generic icon, so Chippy's icons show
+under any icon theme.
+
+On Linux the tab formats (GP3-5, GPX, MusicXML) are left to Tabby: Chippy
+defines no mime types or icons for them and its desktop entry doesn't list
+Tabby's types, so file managers never offer Chippy for tab files (it still
+opens them from its own file browser). Windows has no such
 overlap, so the tab formats get Chippy's icons there.

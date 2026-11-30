@@ -145,11 +145,14 @@ open(f'{LINUX}/chippy-music.xml', 'w').write('\n'.join(xml) + '\n')
 with open(f'{ICONS}/index.csv', 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['extension', 'group', 'colour', 'mime', 'linux_icon_name', 'mime_glob', 'file']); w.writerows(csvrows)
 globbed = sorted(m for m, it in byMime.items() if any(e not in NO_GLOB for e, _ in it))
+# Types the system's shared-mime-info already defines for formats Chippy plays: no glob of Chippy's
+# own (NO_GLOB), but the desktop entry still has to say Chippy opens them
+SYSTEM_TYPES = {'audio/basic', 'audio/vnd.rn-realaudio', 'audio/x-pn-realaudio'}
 dp = f'{LINUX}/chippy.desktop'   # keep the desktop entry's MimeType in step
 lines = open(dp).read().splitlines()
 for i, l in enumerate(lines):
     if l.startswith('MimeType='):
-        lines[i] = 'MimeType=' + ';'.join(sorted({'application/zip', 'application/x-7z-compressed'} | set(globbed) | TABBY_TYPES)) + ';'
+        lines[i] = 'MimeType=' + ';'.join(sorted({'application/zip', 'application/x-7z-compressed'} | set(globbed) | SYSTEM_TYPES | TABBY_TYPES)) + ';'
 open(dp, 'w').write('\n'.join(lines) + '\n')
 print(len(rows), 'icons', len(done_mime), 'mime types')
 

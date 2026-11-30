@@ -265,15 +265,20 @@ pub enum EntryKind {
     Archive,
     /// A music file (which may turn out to hold several tracks).
     Audio,
-    /// One track of a multi-track file.
+    /// One track of a multi-track file (or of a playlist).
     Track,
+    /// A playlist file: opens as a list of its tracks.
+    Playlist,
     Image,
     Other,
 }
 
 impl EntryKind {
     pub fn is_container(self) -> bool {
-        matches!(self, EntryKind::Dir | EntryKind::Archive)
+        matches!(
+            self,
+            EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist
+        )
     }
     pub fn is_playable(self) -> bool {
         matches!(self, EntryKind::Audio | EntryKind::Track)
@@ -366,6 +371,7 @@ fn file_entry(name: String, vpath: PathBuf, size: u64, loc: Location) -> Entry {
     let (kind, track) = match formats::kind_of_ext(&ext) {
         FileKind::Archive(_) => (EntryKind::Archive, None),
         FileKind::Audio(_) => (EntryKind::Audio, Some(TrackRef::file(loc))),
+        FileKind::Playlist => (EntryKind::Playlist, None),
         FileKind::Image => (EntryKind::Image, None),
         FileKind::Other => (EntryKind::Other, None),
     };
@@ -386,7 +392,11 @@ fn shown(e: &Entry, show_all: bool) -> bool {
         || (!e.name.starts_with('.')
             && matches!(
                 e.kind,
-                EntryKind::Dir | EntryKind::Archive | EntryKind::Audio | EntryKind::Track
+                EntryKind::Dir
+                    | EntryKind::Archive
+                    | EntryKind::Audio
+                    | EntryKind::Track
+                    | EntryKind::Playlist
             ))
 }
 
@@ -416,6 +426,7 @@ fn list_dir(dir: &Path, show_all: bool) -> Result<Vec<Entry>> {
         out.push(entry);
     }
     promote_m3us(&mut out);
+    hide_track_lists(&mut out);
     if !show_all {
         hide_disc_files(&mut out);
     }
@@ -458,6 +469,7 @@ fn list_archive(archive_path: &Path, dir: &str, show_all: bool) -> Result<Vec<En
         out.push(entry);
     }
     promote_m3us(&mut out);
+    hide_track_lists(&mut out);
     if !show_all {
         hide_disc_files(&mut out);
     }
@@ -492,7 +504,7 @@ fn promote_m3us(entries: &mut [Entry]) {
         for song in decode::wsr::m3u_songs(&wsr) {
             let Some(e) = entries
                 .iter_mut()
-                .find(|e| e.kind == EntryKind::Other && e.name == song.m3u_name)
+                .find(|e| e.kind == EntryKind::Playlist && e.name == song.m3u_name)
             else {
                 continue;
             };
@@ -507,7 +519,45 @@ fn promote_m3us(entries: &mut [Entry]) {
     }
 }
 
+/// Leaves out the M3Us that name a chiptune's songs (`game.m3u` beside
+/// `game.nsf`): the file lists its songs by them itself.
+fn hide_track_lists(entries: &mut Vec<Entry>) {
+    let stems: std::collections::HashSet<String> = entries
+        .iter()
+        .filter(|e| e.kind == EntryKind::Audio)
+        .map(|e| formats::split_name(&e.name).0.to_lowercase())
+        .collect();
+    entries.retain(|e| {
+        e.kind != EntryKind::Playlist
+            || formats::extension(&e.name) != "m3u"
+            || !stems.contains(&formats::split_name(&e.name).0.to_lowercase())
+    });
+}
+
+/// A playlist's tracks, in its order, named by its titles.
+fn list_playlist(loc: &Location) -> Result<Vec<Entry>> {
+    let items = crate::playlist_file::read(loc)?;
+    if items.is_empty() {
+        bail!("{} names no music Chippy can find", loc.name());
+    }
+    Ok(items
+        .into_iter()
+        .map(|i| Entry {
+            name: i.title.unwrap_or_else(|| i.track.loc.name()),
+            kind: EntryKind::Track,
+            vpath: i.track.loc.vpath(),
+            size: 0,
+            track: Some(i.track),
+            length_ms: i.length_ms,
+            may_hold_tracks: false,
+        })
+        .collect())
+}
+
 fn list_tracks(loc: &Location, opts: &DecodeOptions) -> Result<Vec<Entry>> {
+    if loc.kind() == FileKind::Playlist {
+        return list_playlist(loc);
+    }
     // A CD image's or cartridge's files, in a folder after its tracks.
     let files = match loc {
         Location::Fs(p) if image::is_host(p) && image::has_files(p) => Some(Entry {
@@ -693,6 +743,44 @@ mod tests {
         assert!(top.iter().all(|e| e.kind == EntryKind::Audio));
         assert!(!top[0].may_hold_tracks && top[1].may_hold_tracks);
         assert_eq!(Location::Fs(d.join("f5")).extension(), "flac");
+    }
+
+    #[test]
+    fn playlists_open_as_their_tracks() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::write(d.join("b.flac"), b"fLaC").unwrap();
+        std::fs::write(d.join("a.mp3"), b"x").unwrap();
+        // GME's song list beside its NSF: not a playlist to show.
+        std::fs::write(d.join("game.nsf"), b"NESM\x1a").unwrap();
+        std::fs::write(d.join("game.m3u"), "game.nsf::NSF,1,Intro\n").unwrap();
+        std::fs::write(
+            d.join("Mix.m3u8"),
+            "#EXTM3U\n#EXTINF:61,Bee\nb.flac\na.mp3\n",
+        )
+        .unwrap();
+        let opts = DecodeOptions::default();
+        let top = list(&Node::Dir(d.into()), false, &opts).unwrap();
+        let names: Vec<_> = top.iter().map(|e| (e.name.as_str(), e.kind)).collect();
+        assert_eq!(
+            names,
+            [
+                ("Mix.m3u8", EntryKind::Playlist),
+                ("a.mp3", EntryKind::Audio),
+                ("b.flac", EntryKind::Audio),
+                ("game.nsf", EntryKind::Audio),
+            ]
+        );
+        let node = resolve(&d.join("Mix.m3u8")).unwrap();
+        let tracks = list(&node, false, &opts).unwrap();
+        let names: Vec<_> = tracks.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["Bee", "a.mp3"]);
+        assert!(tracks.iter().all(|e| e.kind == EntryKind::Track));
+        assert_eq!(tracks[0].length_ms, Some(61_000));
+        assert_eq!(
+            tracks[1].track.as_ref().unwrap().loc,
+            Location::Fs(d.join("a.mp3"))
+        );
     }
 
     #[test]

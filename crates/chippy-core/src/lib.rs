@@ -13,6 +13,7 @@ pub mod lyrics;
 pub mod meta;
 pub mod notes;
 pub mod playlist;
+pub mod playlist_file;
 pub mod psf;
 pub mod roms;
 pub mod settings;

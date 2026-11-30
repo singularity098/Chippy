@@ -203,7 +203,11 @@ impl App {
         for p in rest {
             let Ok(node) = vfs::resolve(&p) else { continue };
             match node {
-                vfs::Node::Tracks(loc) => tracks.push(TrackRef::file(loc)),
+                vfs::Node::Tracks(loc)
+                    if loc.kind() != chippy_core::formats::FileKind::Playlist =>
+                {
+                    tracks.push(TrackRef::file(loc))
+                }
                 n => {
                     if let Ok(list) = vfs::list(&n, false, &opts) {
                         tracks.extend(

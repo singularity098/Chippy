@@ -65,16 +65,18 @@ component FileRow inherits Rectangle {
         : root.item.kind == 3 ? Icons.chip-line
         : root.item.kind == 2 || root.item.kind == 4 ? Icons.note-line
         : root.item.kind == 5 ? Icons.image-line
+        : root.item.kind == 7 ? Icons.queue-line
         : Icons.file-line;
     property <string> icon-solid: root.item.kind == 3 ? Icons.chip-solid
         : root.item.kind == 2 || root.item.kind == 4 ? Icons.note-solid
-        : root.item.kind == 5 ? Icons.image-solid : "";
+        : root.item.kind == 5 ? Icons.image-solid
+        : root.item.kind == 7 ? Icons.queue-solid : "";
     property <brush> tint: root.item.playing ? Theme.paint
         : root.item.kind == 0 ? Theme.paint-a
         : root.item.kind == 1 ? Theme.paint-c
-        : root.item.kind == 3 ? Theme.paint-b
-        : root.item.kind >= 5 ? Theme.text-faint : Theme.text-dim;
-    property <bool> dim: root.item.kind >= 5;
+        : root.item.kind == 3 || root.item.kind == 7 ? Theme.paint-b
+        : root.item.kind == 5 || root.item.kind == 6 ? Theme.text-faint : Theme.text-dim;
+    property <bool> dim: root.item.kind == 5 || root.item.kind == 6;
 
     if root.item.playing: Rectangle {
         x: 0;

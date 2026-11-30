@@ -25,6 +25,7 @@ wsr-sys.workspace = true
 xmp-sys.workspace = true
 adplug-sys.workspace = true
 ymfm-sys.workspace = true
+speex-sys.workspace = true
 tablature.workspace = true
 anyhow.workspace = true
 log.workspace = true

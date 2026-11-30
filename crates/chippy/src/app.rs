@@ -1445,7 +1445,7 @@ impl App {
         let (mut dirs, mut files, mut tracks) = (0, 0, 0);
         for &i in &self.shown {
             match self.entries[i].kind {
-                EntryKind::Dir | EntryKind::Archive => dirs += 1,
+                EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => dirs += 1,
                 EntryKind::Track => tracks += 1,
                 _ => files += 1,
             }
@@ -1616,6 +1616,7 @@ impl App {
                     EntryKind::Track => 4,
                     EntryKind::Image => 5,
                     EntryKind::Other => 6,
+                    EntryKind::Playlist => 7,
                 };
                 let detail = match e.kind {
                     // Search results: the folder each was found in.
@@ -1650,6 +1651,7 @@ impl App {
             EntryKind::Dir | EntryKind::Archive => {
                 self.navigate(&e.vpath, true);
             }
+            EntryKind::Playlist => self.open_playlist(&e.vpath),
             EntryKind::Audio => {
                 if e.may_hold_tracks {
                     let loc = &e.track.as_ref().unwrap().loc;
@@ -1729,7 +1731,7 @@ impl App {
         let e = self.entries[i].clone();
         let tracks: Vec<TrackRef> = match e.kind {
             EntryKind::Audio | EntryKind::Track => e.track.into_iter().collect(),
-            EntryKind::Dir | EntryKind::Archive => vfs::resolve(&e.vpath)
+            EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => vfs::resolve(&e.vpath)
                 .and_then(|n| vfs::list(&n, false, &self.decode_options()))
                 .map(|l| {
                     l.into_iter()
@@ -1755,6 +1757,16 @@ impl App {
         );
     }
 
+    /// Shows a playlist's tracks in the browser and plays them all, from
+    /// the first.
+    fn open_playlist(&mut self, vpath: &Path) {
+        if self.navigate(vpath, true) {
+            if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
+                self.play_from_listing(i, true);
+            }
+        }
+    }
+
     /// Plays a file given from outside (command line, drag and drop).
     pub fn open_external(&mut self, path: &Path) {
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
@@ -1768,6 +1780,9 @@ impl App {
         match node {
             Node::Dir(_) | Node::ArchiveDir { .. } => {
                 self.navigate(&path, true);
+            }
+            Node::Tracks(loc) if loc.kind() == formats::FileKind::Playlist => {
+                self.open_playlist(&path);
             }
             Node::Tracks(loc) => {
                 let is_multi = decode::track_list(&loc, &self.decode_options())

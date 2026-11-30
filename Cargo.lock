@@ -1183,6 +1183,7 @@ dependencies = [
  "serde_json",
  "sevenz-rust",
  "sidplayfp-sys",
+ "speex-sys",
  "symphonia",
  "tablature",
  "tar",
@@ -5774,6 +5775,13 @@ dependencies = [
  "zbus",
  "zbus_macros",
  "zvariant",
+]
+
+[[package]]
+name = "speex-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
 ]
 
 [[package]]

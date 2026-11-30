@@ -31,7 +31,7 @@ def text_path(txt, size, cx, base):
 # ---- groups: (key, label, colour, extensions) in Chippy's own match order ----
 GME = "nsf nsfe gbs hes kss ay sap spc vgm vgz gym".split()
 COMMON = ("mp3 mp2 mp1 flac wav wave ogg oga m4a m4b mp4 aac alac aif aiff aifc caf mka webm opus wma ac3 "
-          "m4r f4a 3gp 3g2 ogx weba mpga ape wv tta tak mpc mp+ mpp shn ra rm au w64 dff dts asf voc amr").split()
+          "m4r f4a 3gp 3g2 ogx weba mpga ape wv tta tak mpc mp+ mpp shn ra rm au w64 dff dts asf voc amr spx").split()
 AO = "psf minipsf psf1 minipsf1 psf2 minipsf2 ssf minissf dsf minidsf qsf miniqsf spu".split()
 SID = "sid psid rsid".split()
 CONSOLE = "usf miniusf gsf minigsf 2sf mini2sf sgc wsr gba agb sdat nds".split()
@@ -43,7 +43,8 @@ ADLIB = ("dro wlf adlib rad hsc hsp a2m a2t amd xms bam cmf adl d00 dfm ksm mad 
          "mtk mtr rac raw sat sa2 xad bmf lds plx rol xsm pis msc rix mkf jbm got sop hsq sqx sdb agd ha2 fmk sng wm").split()
 S98 = ['s98']
 DISC = "cue chd gdi ccd".split()
-SKIP = set("txt zip 7z rar rsn jpg png nfo m3u pdf exe dll jpeg gif bmp webp".split())
+PLAYLIST = "m3u m3u8 pls".split()
+SKIP = set("txt zip 7z rar rsn jpg png nfo pdf exe dll jpeg gif bmp webp".split())
 VGM = [l.strip() for l in open(HERE + '/vgmstream-extensions.txt') if re.fullmatch(r'[a-z0-9_+-]+', l.strip())]
 
 GROUPS = [
@@ -58,6 +59,7 @@ GROUPS = [
  ('s98', 'PC-98 / PC-88 register logs', '#c9e65a', S98),
  ('adlib', 'AdLib / OPL', '#2dd4bf', ADLIB),
  ('disc', 'CD image sheets', '#98a0c8', DISC),
+ ('playlist', 'Playlists', '#c8b0ff', PLAYLIST),
  ('vgmstream', 'Game audio (vgmstream)', '#38c8f0', VGM),
 ]
 seen = {}; rows = []
@@ -105,7 +107,8 @@ KNOWN = {'nsf':'audio/x-nsf','nsfe':'audio/x-nsfe','spc':'audio/x-spc','gbs':'au
  'ogg':'audio/ogg','oga':'audio/ogg','m4a':'audio/mp4','aac':'audio/aac','aif':'audio/x-aiff','aiff':'audio/x-aiff','opus':'audio/x-opus+ogg',
  'wma':'audio/x-ms-wma','ac3':'audio/ac3','ape':'audio/x-ape','wv':'audio/x-wavpack','mpc':'audio/x-musepack','mp+':'audio/x-musepack',
  'mpp':'audio/x-musepack','tta':'audio/x-tta','au':'audio/basic','voc':'audio/x-voc','caf':'audio/x-caf','mka':'audio/x-matroska',
- 'webm':'audio/webm','rm':'audio/x-pn-realaudio','ra':'audio/vnd.rn-realaudio','mp2':'audio/mpeg'}
+ 'webm':'audio/webm','rm':'audio/x-pn-realaudio','ra':'audio/vnd.rn-realaudio','mp2':'audio/mpeg','spx':'audio/x-speex',
+ 'm3u':'audio/x-mpegurl','m3u8':'audio/x-mpegurl','pls':'audio/x-scpls'}
 NO_GLOB = {'bin', 'dat', 'mov', 'mp4', 'webm', '3gp', '3g2', 'asf', 'cue', 'raw', 'rm', 'sng', 'wm', 'au', 'ra', 'gp', 'it', 'mus', 'ims', 'mad'}  # claimed by other software or too generic
 def mime_of(e):
     return KNOWN.get(e) or 'audio/x-' + re.sub(r'[^a-z0-9]+', '', e.replace('+', 'plus')) if e not in KNOWN else KNOWN[e]
@@ -115,11 +118,12 @@ def fname(e): return e.replace('+', 'plus')
 
 TABBY_TYPES = {'application/x-guitar-pro', 'application/x-guitar-pro-3', 'application/x-guitar-pro-4', 'application/x-guitar-pro-5', 'application/x-guitar-pro-6', 'application/x-guitar-pro-7', 'application/vnd.recordare.musicxml+xml', 'application/vnd.recordare.musicxml'}
 TABBY = set(TAB)   # Tabby owns these types on Linux; Chippy only lists itself as able to open them
+SYSTEM_OWNED = TABBY | set(PLAYLIST)   # likewise the system's playlist types: no mime types or icons of Chippy's
 done_mime = {}; xml = ['<?xml version="1.0" encoding="UTF-8"?>',
  '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">']
 byMime = {}
 for e, key, label, col in rows:
-    if e not in TABBY: byMime.setdefault(mime_of(e), []).append((e, label))
+    if e not in SYSTEM_OWNED: byMime.setdefault(mime_of(e), []).append((e, label))
 csvrows = []
 for e, key, label, col in rows:
     svg = icon(e, col)
@@ -127,7 +131,7 @@ for e, key, label, col in rows:
     if PNG: cairosvg.svg2png(bytestring=svg.encode(), write_to=f'{PNG}/{fname(e)}.png', output_width=256, output_height=320)
     open(f'{ICONS}/ico/{fname(e)}.ico', 'wb').write(ico(svg))
     m = mime_of(e)
-    if m not in done_mime and e not in TABBY:
+    if m not in done_mime and e not in SYSTEM_OWNED:
         done_mime[m] = e
         open(f'{MIMEICONS}/{icon_name(m)}.svg', 'w').write(svg)
     csvrows.append((e, label, col, m, icon_name(m), 'no' if e in NO_GLOB else 'yes', f'{fname(e)}.svg'))
@@ -147,7 +151,9 @@ with open(f'{ICONS}/index.csv', 'w', newline='') as f:
 globbed = sorted(m for m, it in byMime.items() if any(e not in NO_GLOB for e, _ in it))
 # Types the system's shared-mime-info already defines for formats Chippy plays: no glob of Chippy's
 # own (NO_GLOB), but the desktop entry still has to say Chippy opens them
-SYSTEM_TYPES = {'audio/basic', 'audio/vnd.rn-realaudio', 'audio/x-pn-realaudio'}
+SYSTEM_TYPES = {'audio/basic', 'audio/vnd.rn-realaudio', 'audio/x-pn-realaudio', 'audio/x-speex+ogg',
+                # playlists (audio/mpegurl is an alias of audio/x-mpegurl, listed too for desktops that ask for it)
+                'audio/x-mpegurl', 'audio/mpegurl', 'audio/x-scpls', 'application/vnd.apple.mpegurl'}
 dp = f'{LINUX}/chippy.desktop'   # keep the desktop entry's MimeType in step
 lines = open(dp).read().splitlines()
 for i, l in enumerate(lines):

@@ -25,3 +25,6 @@
 [submodule "third_party/ymfm"]
 	path = third_party/ymfm
 	url = https://github.com/aaronsgiles/ymfm
+[submodule "third_party/speex"]
+	path = third_party/speex
+	url = https://github.com/xiph/speex

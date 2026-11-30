@@ -56,6 +56,7 @@ dts,Common audio,#ff7ac8,audio/x-dts,audio-x-dts,yes,dts.svg
 asf,Common audio,#ff7ac8,audio/x-asf,audio-x-asf,no,asf.svg
 voc,Common audio,#ff7ac8,audio/x-voc,audio-x-voc,yes,voc.svg
 amr,Common audio,#ff7ac8,audio/x-amr,audio-x-amr,yes,amr.svg
+spx,Common audio,#ff7ac8,audio/x-speex,audio-x-speex,yes,spx.svg
 psf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf,audio-x-psf,yes,psf.svg
 minipsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf,audio-x-minipsf,yes,minipsf.svg
 psf1,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf1,audio-x-psf1,yes,psf1.svg
@@ -196,6 +197,9 @@ cue,CD image sheets,#98a0c8,audio/x-cue,audio-x-cue,no,cue.svg
 chd,CD image sheets,#98a0c8,audio/x-chd,audio-x-chd,yes,chd.svg
 gdi,CD image sheets,#98a0c8,audio/x-gdi,audio-x-gdi,yes,gdi.svg
 ccd,CD image sheets,#98a0c8,audio/x-ccd,audio-x-ccd,yes,ccd.svg
+m3u,Playlists,#c8b0ff,audio/x-mpegurl,audio-x-mpegurl,yes,m3u.svg
+m3u8,Playlists,#c8b0ff,audio/x-mpegurl,audio-x-mpegurl,yes,m3u8.svg
+pls,Playlists,#c8b0ff,audio/x-scpls,audio-x-scpls,yes,pls.svg
 11k,Game audio (vgmstream),#38c8f0,audio/x-11k,audio-x-11k,yes,11k.svg
 208,Game audio (vgmstream),#38c8f0,audio/x-208,audio-x-208,yes,208.svg
 2dx,Game audio (vgmstream),#38c8f0,audio/x-2dx,audio-x-2dx,yes,2dx.svg

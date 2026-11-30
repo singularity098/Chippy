@@ -6,7 +6,8 @@ export struct FileItem {
     stem: string,
     ext: string,
     // 0 folder, 1 archive, 2 music file, 3 music file that may hold several
-    // tracks, 4 track of a multi-track file, 5 image, 6 other file.
+    // tracks, 4 track of a multi-track file (or playlist), 5 image, 6 other
+    // file, 7 playlist.
     kind: int,
     // Right-aligned detail (a track's length, a file's size).
     detail: string,

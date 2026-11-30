@@ -10,8 +10,10 @@ pub enum FileKind {
     Audio,
     /// A music file that may hold several tracks (opens as a folder).
     MultiTrack,
-    /// One track of a multi-track file.
+    /// One track of a multi-track file (or of a playlist).
     Track,
+    /// A playlist file (M3U, PLS): opens as a folder of its tracks.
+    Playlist,
     Image,
     Other,
 }

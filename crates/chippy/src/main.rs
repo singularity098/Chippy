@@ -22,7 +22,8 @@ fn main() -> anyhow::Result<()> {
                 println!(
                     "Usage: chippy [--fullscreen|--windowed] [FILE or FOLDER]\n\n\
                      A FILE plays at once (with the rest of its folder, unless turned off in\n\
-                     Settings); a FOLDER opens in the file browser. Paths may run into archives\n\
+                     Settings); a playlist (M3U, PLS) plays its tracks; a FOLDER opens in the\n\
+                     file browser. Paths may run into archives\n\
                      and multi-track files: chippy ~/music/nes.zip/MegaMan2.nsfe\n\n\
                      Environment:\n  CHIPPY_HOME     keep settings below this folder\n  \
                      SLINT_BACKEND   e.g. winit-software when no OpenGL is available"

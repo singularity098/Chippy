@@ -37,6 +37,7 @@ files as if they were folders.
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
 | vgmstream's FFmpeg (or FFmpeg directly, for files vgmstream won't take, such as those under 4 KB) | Opus, WMA (and ASF), AC-3, DTS, Monkey's Audio (APE), WavPack (WV), TTA, TAK, Musepack (MPC), Shorten (SHN), RealAudio (RA, RM), Sun/NeXT AU, Wave64, DSDIFF, Creative Voice (VOC), AMR (AMR-NB and AMR-WB voice recordings) |
+| [libspeex](https://github.com/xiph/speex) | Speex (SPX): speech in Ogg, narrowband to ultra-wideband, mono or stereo, with its tags |
 
 ### ROM files
 
@@ -114,6 +115,15 @@ info, PSF tags, vgmstream stream names).
   A track stops where the next one's pregap starts (on game discs, two
   seconds of silence). Images inside archives are unpacked into memory to
   play.
+* **Playlists** (M3U, M3U8 and PLS) open like folders listing their
+  tracks in the playlist's order, by the titles it gives them; opening one
+  (from the browser, or from outside Chippy) plays it all from the top, and
+  *Add to playlist* adds its tracks. Entries may be relative or absolute
+  paths, or `file://` URLs, and may run into archives and multi-track files;
+  letter case is forgiven where the disk disagrees (playlists made on
+  Windows). Internet streams are skipped, as are entries that can't be found.
+  The M3Us beside chiptunes that only name their songs (`game.m3u` next to
+  `game.nsf`) aren't listed as playlists.
 * **Paths run through all of this**: you can type
   `~/music/nes.zip/Mega Man 2.nsfe` in the path box, or pass it on the
   command line.
@@ -475,6 +485,7 @@ crates/
   sidplayfp-sys/   third_party/libsidplayfp (SID)
   ymfm-sys/        third_party/ymfm (Yamaha FM chips: S98, VGMs GME can't play)
   stretch-sys/     third_party/signalsmith-stretch (playback speed, pitch kept)
+  speex-sys/       third_party/speex (Speex)
   xmp-sys/         third_party/libxmp (tracker modules)
   archive-sys/     third_party/libarchive (RAR, RSN)
 (The tablature crate, notes, beats and bars, guitar tab fingering, Guitar
@@ -502,7 +513,7 @@ GPL-3.0-or-later. The vendored libraries keep their own licences: Game Music
 Emu is LGPL-2.1, lazyusf2, vio2sf, Mednafen and libsidplayfp are GPL-2.0+,
 the Audio Overload SDK is BSD with MAME-licensed parts, mGBA is MPL-2.0,
 libxmp is MIT, libarchive is BSD, vgmstream is ISC-style, ymfm is BSD-3-Clause,
-Signalsmith Stretch is MIT. The DS sound
+Signalsmith Stretch is MIT, libspeex is BSD-3-Clause. The DS sound
 player is a port of Naram Qashat's SSEQ Player (BSD), after fincs' FeOS
 Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg

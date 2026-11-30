@@ -383,6 +383,7 @@ impl Core {
                     EntryKind::Audio if e.may_hold_tracks => FileKind::MultiTrack,
                     EntryKind::Audio => FileKind::Audio,
                     EntryKind::Track => FileKind::Track,
+                    EntryKind::Playlist => FileKind::Playlist,
                     EntryKind::Image => FileKind::Image,
                     EntryKind::Other => FileKind::Other,
                 };
@@ -1612,7 +1613,7 @@ impl Core {
         let (mut dirs, mut files, mut tracks) = (0, 0, 0);
         for &i in &self.shown {
             match self.entries[i].kind {
-                EntryKind::Dir | EntryKind::Archive => dirs += 1,
+                EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => dirs += 1,
                 EntryKind::Track => tracks += 1,
                 _ => files += 1,
             }
@@ -1771,6 +1772,14 @@ impl Core {
             EntryKind::Dir | EntryKind::Archive => {
                 self.navigate(&e.vpath, true);
             }
+            // A playlist: its tracks in the browser, all of them playing.
+            EntryKind::Playlist => {
+                if self.navigate(&e.vpath, true) {
+                    if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
+                        self.play_from_listing(i, true);
+                    }
+                }
+            }
             EntryKind::Audio => {
                 if e.may_hold_tracks {
                     if let Some(t) = &e.track {
@@ -1849,7 +1858,7 @@ impl Core {
         let e = self.entries[i].clone();
         let tracks: Vec<TrackRef> = match e.kind {
             EntryKind::Audio | EntryKind::Track => e.track.into_iter().collect(),
-            EntryKind::Dir | EntryKind::Archive => vfs::resolve(&e.vpath)
+            EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => vfs::resolve(&e.vpath)
                 .and_then(|n| vfs::list(&n, false, &self.decode_options()))
                 .map(|l| {
                     l.into_iter()

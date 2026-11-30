@@ -13,6 +13,7 @@ pub mod s98;
 pub mod sdat;
 pub mod sgc;
 pub mod sid;
+pub mod speex;
 pub mod sseq;
 pub mod sym;
 pub mod tabfile;
@@ -238,6 +239,7 @@ fn open_by(codec: Option<Codec>, t: &TrackRef, opts: &DecodeOptions) -> Result<B
         Some(Codec::GbaRom) => Ok(Box::new(gbarom::open(&t.loc, t.sub, opts)?)),
         Some(Codec::Sdat) => Ok(Box::new(sdat::open(&t.loc, t.sub, opts)?)),
         Some(Codec::S98) => Ok(Box::new(s98::open(&t.loc, opts)?)),
+        Some(Codec::Speex) => Ok(Box::new(speex::open(&t.loc)?)),
         Some(Codec::YmVgm) => Ok(Box::new(vgmchips::open(&t.loc, opts)?)),
         // Extensions AdPlug shares (RAW, SNG...) get a second try.
         Some(Codec::Adlib) => match adlib::open(&t.loc, t.sub, opts) {
@@ -317,6 +319,7 @@ fn meta_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
         Some(Codec::GbaRom) => gbarom::meta(&t.loc, t.sub, opts),
         Some(Codec::Sdat) => sdat::meta(&t.loc, t.sub, opts),
         Some(Codec::S98) => s98::meta(&t.loc, opts),
+        Some(Codec::Speex) => speex::meta(&t.loc),
         Some(Codec::YmVgm) => vgmchips::meta(&t.loc, opts),
         Some(Codec::Adlib) => adlib::meta(&t.loc, t.sub, opts)
             .or_else(|e| vgm::meta(&t.loc, t.sub, opts).map_err(|_| e)),

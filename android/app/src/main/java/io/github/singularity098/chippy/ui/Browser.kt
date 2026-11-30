@@ -73,12 +73,14 @@ private fun FileKind.icon(): ImageVector = when (this) {
     FileKind.ARCHIVE -> ChippyIcons.Archive
     FileKind.AUDIO, FileKind.TRACK -> ChippyIcons.Note
     FileKind.MULTI_TRACK -> ChippyIcons.Disc
+    FileKind.PLAYLIST -> ChippyIcons.Queue
     FileKind.IMAGE -> ChippyIcons.Image
     FileKind.OTHER -> ChippyIcons.File
 }
 
 private val FileKind.opens: Boolean
-    get() = this == FileKind.FOLDER || this == FileKind.ARCHIVE || this == FileKind.MULTI_TRACK
+    get() = this == FileKind.FOLDER || this == FileKind.ARCHIVE || this == FileKind.MULTI_TRACK ||
+        this == FileKind.PLAYLIST
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable

@@ -34,6 +34,8 @@ pub enum Codec {
     Wsr,
     /// Tracker modules (libxmp).
     Module,
+    /// Speex speech in Ogg (libspeex).
+    Speex,
     /// Tab files (Guitar Pro, MusicXML), played through a SoundFont.
     Tab,
     /// CD images (BIN/CUE, CHD, GDI, CCD): their audio tracks.
@@ -67,6 +69,8 @@ pub enum ArchiveKind {
 pub enum FileKind {
     Archive(ArchiveKind),
     Audio(Codec),
+    /// A playlist (M3U, M3U8, PLS): opened as a list of the tracks it names.
+    Playlist,
     Image,
     Other,
 }
@@ -138,7 +142,10 @@ pub const ADLIB_TOO: &[&str] = &["ims", "s3m", "imf", "mus"];
 /// Register logs of Japanese computers' sound chips (PC-98, PC-88, X1,
 /// MSX...).
 pub const S98: &[&str] = &["s98"];
+pub const SPEEX: &[&str] = &["spx"];
 pub const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "bmp", "webp"];
+/// Playlists ([`crate::playlist_file`]).
+pub const PLAYLISTS: &[&str] = &["m3u", "m3u8", "pls"];
 
 /// Extensions vgmstream accepts that are better shown as something else, or
 /// are too generic to call music.
@@ -181,6 +188,7 @@ pub fn kind_of_ext(e: &str) -> FileKind {
         "tar" => return FileKind::Archive(ArchiveKind::Tar),
         "tgz" | "tar.gz" => return FileKind::Archive(ArchiveKind::TarGz),
         "rar" | "rsn" => return FileKind::Archive(ArchiveKind::Rar),
+        "m3u" | "m3u8" | "pls" => return FileKind::Playlist,
         _ if crate::image::FOLDER_IMAGES.contains(&e) => {
             return FileKind::Archive(ArchiveKind::Image)
         }
@@ -233,6 +241,9 @@ pub fn kind_of_ext(e: &str) -> FileKind {
     }
     if S98.contains(&e) {
         return FileKind::Audio(Codec::S98);
+    }
+    if SPEEX.contains(&e) {
+        return FileKind::Audio(Codec::Speex);
     }
     if DISC.contains(&e) {
         return FileKind::Audio(Codec::Disc);
@@ -493,6 +504,9 @@ mod tests {
         assert!(may_hold_tracks("disc.gdi") && may_hold_tracks("disc.ccd"));
         assert!(plays_through_soundfont("a.mid") && plays_through_soundfont("a.gp4"));
         assert!(!plays_through_soundfont("a.nsf"));
+        assert_eq!(kind_of("Mix.M3U8"), FileKind::Playlist);
+        assert_eq!(kind_of("talk.spx"), FileKind::Audio(Codec::Speex));
+        assert_eq!(kind_of("radio.pls"), FileKind::Playlist);
         assert_eq!(kind_of("readme.txt"), FileKind::Other);
         assert_eq!(kind_of("noext"), FileKind::Other);
     }

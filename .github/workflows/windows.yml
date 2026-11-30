@@ -140,7 +140,7 @@ jobs:
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Chippy.lnk")) { throw "no Start menu shortcut" }
           $p = Start-Process $exe -ArgumentList '--version' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "chippy --version failed: $($p.ExitCode)" }
-          if (-not (Get-ItemProperty 'HKCU:\Software\Classes\.nsf\OpenWithProgids' -Name 'Chippy.Music' -ErrorAction SilentlyContinue)) { throw "not listed under Open with for .nsf" }
+          if (-not (Get-ItemProperty 'HKCU:\Software\Classes\.nsf\OpenWithProgids' -Name 'Chippy.GameMusic' -ErrorAction SilentlyContinue)) { throw "not listed under Open with for .nsf" }
           # Settings as Chippy would leave them: a silent uninstall keeps them.
           New-Item -ItemType Directory -Force "$env:APPDATA\chippy\config" | Out-Null
           Set-Content "$env:APPDATA\chippy\config\settings.json" '{}'
@@ -149,7 +149,7 @@ jobs:
           # The uninstaller finishes removing itself in the background.
           for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep 1 }
           if (Test-Path $app) { throw "$app is still there after uninstalling" }
-          if (Get-ItemProperty 'HKCU:\Software\Classes\.nsf\OpenWithProgids' -Name 'Chippy.Music' -ErrorAction SilentlyContinue) { throw "Open with entry left behind" }
+          if (Get-ItemProperty 'HKCU:\Software\Classes\.nsf\OpenWithProgids' -Name 'Chippy.GameMusic' -ErrorAction SilentlyContinue) { throw "Open with entry left behind" }
           if (-not (Test-Path "$env:APPDATA\chippy\config\settings.json")) { throw "a silent uninstall deleted the settings" }
           Write-Host "installed, ran and uninstalled cleanly"
       - uses: actions/upload-artifact@v4

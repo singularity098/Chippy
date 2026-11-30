@@ -1177,6 +1177,7 @@ dependencies = [
  "lzma-rust",
  "opus",
  "rand 0.8.8",
+ "roxmltree",
  "rustysynth",
  "ruzstd",
  "serde",
@@ -6115,7 +6116,7 @@ dependencies = [
 [[package]]
 name = "tablature"
 version = "0.1.0"
-source = "git+https://github.com/singularity098/Tabby?branch=main#bf9064a83e83912089460dd970821ca7af5637d0"
+source = "git+https://github.com/singularity098/Tabby?branch=main#d6da126302c39e5b904f0e85d0e68b3b555a7858"
 dependencies = [
  "roxmltree",
  "zip",

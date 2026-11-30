@@ -23,6 +23,7 @@
     <string name="nothing_playing">Nothing playing</string>
     <string name="nothing_playing_hint">Pick some music in the file browser</string>
     <string name="up_next">Up next</string>
+    <string name="view_playlist">View playlist</string>
     <string name="album_art">Album art</string>
     <string name="playing">Playing</string>
 

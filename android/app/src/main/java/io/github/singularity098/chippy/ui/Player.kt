@@ -353,8 +353,11 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
         }
     }
 
-    // What comes next: a tap shows the playlist.
-    AnimatedVisibility(!now?.upNext.isNullOrEmpty(), enter = fadeIn(), exit = fadeOut()) {
+    // What comes next: a tap shows the playlist. Shown whenever a track is loaded, even on the
+    // last (or only) one, since it's the way to the playlist.
+    val upNext = now?.upNext.orEmpty()
+    val showCard = now?.hasTrack == true
+    AnimatedVisibility(showCard, enter = fadeIn(), exit = fadeOut()) {
         Surface(
             onClick = onOpenPlaylist,
             shape = RoundedCornerShape(16.dp),
@@ -370,14 +373,14 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
                 Icon(ChippyIcons.Queue, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    stringResource(R.string.up_next).uppercase(),
+                    stringResource(if (upNext.isNotEmpty()) R.string.up_next else R.string.playlist).uppercase(),
                     style = MaterialTheme.typography.labelMedium,
                     letterSpacing = 1.4.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    now?.upNext ?: "",
+                    upNext.ifEmpty { stringResource(R.string.view_playlist) },
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -387,7 +390,7 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
             }
         }
     }
-    if (now?.upNext.isNullOrEmpty()) Spacer(Modifier.height(16.dp))
+    if (!showCard) Spacer(Modifier.height(16.dp))
 }
 
 /** ‹ SoundFont › beside a MIDI track's title. */

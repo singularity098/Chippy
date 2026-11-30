@@ -239,7 +239,7 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
         track: track.clone(),
         mutes,
         muted,
-        cheap_seek: chippy_core::formats::plays_through_soundfont(&track.loc.name()),
+        cheap_seek: chippy_core::formats::kind_plays_through_soundfont(track.loc.kind()),
         resampler,
         done: false,
         seek_to: (start_ms > 0).then_some(start_ms),

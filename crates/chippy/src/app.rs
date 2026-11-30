@@ -2234,7 +2234,7 @@ impl App {
                     self.duration_ms = m.length_ms;
                 }
                 ui.set_subtitle(ss(tilde(&item.track.loc.vpath())));
-                n.set_midi(formats::plays_through_soundfont(&item.track.loc.name()));
+                n.set_midi(formats::kind_plays_through_soundfont(item.track.loc.kind()));
             }
             None => {
                 n.set_title(SharedString::new());

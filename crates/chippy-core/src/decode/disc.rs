@@ -183,7 +183,7 @@ fn words(line: &str) -> Vec<String> {
 /// Whether Symphonia, not raw sectors, reads a file named in a sheet.
 fn is_encoded(file: &Location) -> bool {
     matches!(
-        formats::kind_of(&file.name()),
+        file.kind(),
         FileKind::Audio(Codec::Common)
     )
 }

@@ -1,4 +1,5 @@
-//! What a file is, judged by its extension.
+//! What a file is, judged by its extension (or, for a file without one,
+//! by its first bytes: [`sniff`]).
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -73,6 +74,9 @@ pub const USF: &[&str] = &["usf", "miniusf"];
 pub const COMMON: &[&str] = &[
     "mp3", "mp2", "mp1", "flac", "wav", "wave", "ogg", "oga", "m4a", "m4b", "mp4", "aac", "alac",
     "aif", "aiff", "aifc", "caf", "mka", "webm", "opus", "wma", "ac3",
+    // Other names for the same containers: iPhone ringtones, Flash and
+    // 3GPP audio, Ogg and WebM audio, MPEG audio.
+    "m4r", "f4a", "3gp", "3g2", "ogx", "weba", "mpga",
     // Through vgmstream's FFmpeg: Monkey's Audio, WavPack, TTA, TAK,
     // Musepack, Shorten, RealAudio, Sun/NeXT audio, Wave64, DSDIFF, DTS,
     // Windows Media (ASF), Creative Voice (VOC, DOS Sound Blaster).
@@ -157,8 +161,11 @@ pub fn extension(name: &str) -> String {
 }
 
 pub fn kind_of(name: &str) -> FileKind {
-    let ext = extension(name);
-    let e = ext.as_str();
+    kind_of_ext(&extension(name))
+}
+
+/// What a file with this (lowercase) extension is.
+pub fn kind_of_ext(e: &str) -> FileKind {
     match e {
         "zip" => return FileKind::Archive(ArchiveKind::Zip),
         "7z" => return FileKind::Archive(ArchiveKind::SevenZip),
@@ -235,19 +242,28 @@ pub fn kind_of_path(p: &Path) -> FileKind {
 
 /// Whether a file plays through the SoundFont (MIDI files and tab files).
 pub fn plays_through_soundfont(name: &str) -> bool {
+    kind_plays_through_soundfont(kind_of(name))
+}
+
+/// [`plays_through_soundfont`] for a file of this kind.
+pub fn kind_plays_through_soundfont(kind: FileKind) -> bool {
     matches!(
-        kind_of(name),
+        kind,
         FileKind::Audio(Codec::Midi) | FileKind::Audio(Codec::Tab)
     )
 }
 
 /// Whether opening this file might show a list of tracks rather than play.
 pub fn may_hold_tracks(name: &str) -> bool {
-    let ext = extension(name);
-    match kind_of(name) {
-        FileKind::Audio(Codec::Gme) => GME_MULTI.contains(&ext.as_str()),
+    may_hold_tracks_ext(&extension(name))
+}
+
+/// [`may_hold_tracks`] for a file with this (lowercase) extension.
+pub fn may_hold_tracks_ext(ext: &str) -> bool {
+    match kind_of_ext(ext) {
+        FileKind::Audio(Codec::Gme) => GME_MULTI.contains(&ext),
         // XMIDI files can hold several songs.
-        FileKind::Audio(Codec::Midi) => matches!(ext.as_str(), "xmi" | "xmid"),
+        FileKind::Audio(Codec::Midi) => matches!(ext, "xmi" | "xmid"),
         FileKind::Audio(
             Codec::Vgmstream
             | Codec::Sid
@@ -260,6 +276,160 @@ pub fn may_hold_tracks(name: &str) -> bool {
         ) => true,
         _ => false,
     }
+}
+
+/// How many of a file's first bytes [`sniff`] looks at.
+pub const SNIFF_LEN: usize = 8192;
+
+/// The extension a file without one would have, judged by its first bytes
+/// (up to [`SNIFF_LEN`] of them): music files saved without their extension
+/// are listed and played as what they are. Only formats with a clear
+/// signature are recognised.
+pub fn sniff(d: &[u8]) -> Option<&'static str> {
+    let at = |off: usize, magic: &[u8]| d.get(off..off + magic.len()) == Some(magic);
+    let ext = if at(0, b"fLaC") {
+        "flac"
+    } else if at(0, b"RIFF") && at(8, b"WAVE") {
+        "wav"
+    } else if at(0, b"RIFF") && at(8, b"RMID") {
+        "rmi"
+    } else if at(0, b"OggS") {
+        if d.windows(8).take(128).any(|w| w == b"OpusHead") {
+            "opus"
+        } else {
+            "ogg"
+        }
+    } else if at(0, b"FORM") && (at(8, b"AIFF") || at(8, b"AIFC")) {
+        "aiff"
+    } else if at(4, b"ftyp") {
+        "m4a"
+    } else if at(0, b"caff") {
+        "caf"
+    } else if at(0, &[0x1a, 0x45, 0xdf, 0xa3]) {
+        "mka"
+    } else if at(0, b"MAC ") {
+        "ape"
+    } else if at(0, b"wvpk") {
+        "wv"
+    } else if at(0, b"TTA1") {
+        "tta"
+    } else if at(0, b"tBaK") {
+        "tak"
+    } else if at(0, b"MPCK") || at(0, b"MP+") {
+        "mpc"
+    } else if at(0, b"ajkg") {
+        "shn"
+    } else if at(0, b".snd") {
+        "au"
+    } else if at(0, b"FRM8") {
+        "dff"
+    } else if at(0, b"Creative Voice File\x1a") {
+        "voc"
+    } else if at(0, &[0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11]) {
+        "wma"
+    } else if at(0, b"NESM\x1a") {
+        "nsf"
+    } else if at(0, b"NSFE") {
+        "nsfe"
+    } else if at(0, b"SNES-SPC700 Sound File Data") {
+        "spc"
+    } else if at(0, b"Vgm ") {
+        "vgm"
+    } else if at(0, b"GBS\x01") {
+        "gbs"
+    } else if at(0, b"HESM") {
+        "hes"
+    } else if at(0, b"KSCC") || at(0, b"KSSX") {
+        "kss"
+    } else if at(0, b"ZXAYEMUL") {
+        "ay"
+    } else if at(0, b"SAP\r\n") {
+        "sap"
+    } else if at(0, b"GYMX") {
+        "gym"
+    } else if at(0, b"PSF") {
+        match d.get(3)? {
+            0x01 => "psf",
+            0x02 => "psf2",
+            0x11 => "ssf",
+            0x12 => "dsf",
+            0x21 => "usf",
+            0x22 => "gsf",
+            0x24 => "2sf",
+            0x41 => "qsf",
+            _ => return None,
+        }
+    } else if at(0, b"PSID") || at(0, b"RSID") {
+        "sid"
+    } else if at(0, b"SGC\x1a") {
+        "sgc"
+    } else if at(0, b"MThd") {
+        "mid"
+    } else if at(0, b"MUS\x1a") {
+        "mus"
+    } else if at(0, b"Extended Module: ") {
+        "xm"
+    } else if at(0x2c, b"SCRM") {
+        "s3m"
+    } else if at(0, b"IMPM") {
+        "it"
+    } else if at(1080, b"M.K.") || at(1080, b"M!K!") || at(1080, b"FLT4") {
+        "mod"
+    } else if at(0, b"DBRAWOPL") {
+        "dro"
+    } else if at(0, b"S98") && matches!(d.get(3), Some(b'1'..=b'3')) {
+        "s98"
+    } else if at(0, b"ID3") || is_mpeg_audio(d) {
+        "mp3"
+    } else {
+        return None;
+    };
+    Some(ext)
+}
+
+/// Whether the bytes start with two MPEG audio frames in a row (an MP3
+/// without tags).
+fn is_mpeg_audio(d: &[u8]) -> bool {
+    let frame_len = |h: &[u8]| -> Option<usize> {
+        if h.len() < 4 || h[0] != 0xff || h[1] & 0xe0 != 0xe0 {
+            return None;
+        }
+        let version = (h[1] >> 3) & 3; // 0: 2.5, 2: 2, 3: 1
+        let layer = (h[1] >> 1) & 3; // 1: III, 2: II, 3: I
+        let bitrate = (h[2] >> 4) as usize;
+        let rate = ((h[2] >> 2) & 3) as usize;
+        if version == 1 || layer == 0 || bitrate == 0 || bitrate == 15 || rate == 3 {
+            return None;
+        }
+        let padding = ((h[2] >> 1) & 1) as usize;
+        const V1: [[u32; 15]; 3] = [
+            [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+            [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+            [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+        ];
+        const V2: [[u32; 15]; 2] = [
+            [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+            [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+        ];
+        let rates = match version {
+            3 => [44100, 48000, 32000],
+            2 => [22050, 24000, 16000],
+            _ => [11025, 12000, 8000],
+        };
+        let sr = rates[rate] as usize;
+        let kbps = if version == 3 {
+            V1[(3 - layer) as usize][bitrate]
+        } else {
+            V2[if layer == 3 { 0 } else { 1 }][bitrate]
+        } as usize;
+        Some(match layer {
+            3 => (12 * kbps * 1000 / sr + padding) * 4,
+            1 if version != 3 => 72 * kbps * 1000 / sr + padding,
+            _ => 144 * kbps * 1000 / sr + padding,
+        })
+    };
+    let Some(n) = frame_len(d) else { return false };
+    n >= 4 && d.get(n..).and_then(frame_len).is_some()
 }
 
 /// Splits a file name into the part shown bright and the extension shown
@@ -303,6 +473,24 @@ mod tests {
         assert!(!plays_through_soundfont("a.nsf"));
         assert_eq!(kind_of("readme.txt"), FileKind::Other);
         assert_eq!(kind_of("noext"), FileKind::Other);
+    }
+
+    #[test]
+    fn sniffing() {
+        assert_eq!(sniff(b"fLaC\0\0\0\x22"), Some("flac"));
+        assert_eq!(sniff(b"MAC \x96\x0f"), Some("ape"));
+        assert_eq!(sniff(b"NESM\x1a\x01"), Some("nsf"));
+        assert_eq!(sniff(b"PSF\x22rest"), Some("gsf"));
+        assert_eq!(sniff(b"S981\0\0\0\0"), Some("s98"));
+        // Two MPEG-1 layer III frames, 128 kbit/s at 44.1 kHz (417 bytes).
+        let mut mp3 = vec![0u8; 900];
+        mp3[..4].copy_from_slice(&[0xff, 0xfb, 0x90, 0x00]);
+        mp3[417..421].copy_from_slice(&[0xff, 0xfb, 0x90, 0x00]);
+        assert_eq!(sniff(&mp3), Some("mp3"));
+        // A lone frame header is not enough.
+        mp3[417] = 0;
+        assert_eq!(sniff(&mp3), None);
+        assert_eq!(sniff(b"plain text, not music"), None);
     }
 
     #[test]

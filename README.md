@@ -58,7 +58,9 @@ info, PSF tags, vgmstream stream names).
   filter then narrows the results; a track found plays with its folder).
   Extensions are
   drawn dimmer than names. By default only folders, archives and music are
-  listed; the eye button shows every file.
+  listed; the eye button shows every file. A file saved without an
+  extension is judged by its first bytes, so an MP3, FLAC, NSF, PSF, MIDI...
+  that lost its extension is still listed and played as what it is.
 * **Double-click a track** and the whole folder's music becomes the
   playlist, in order, starting from that track (or, with *Files played
   from the browser bring their folder* off in Settings, the track plays on

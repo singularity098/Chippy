@@ -138,9 +138,52 @@ impl Location {
         }
     }
 
-    /// The file's extension, lowercase.
+    /// The file's extension, lowercase; for a file named without one, the
+    /// extension its first bytes call for ([`formats::sniff`]), if any.
     pub fn extension(&self) -> String {
-        formats::extension(&self.name())
+        let ext = formats::extension(&self.name());
+        if !ext.is_empty() {
+            return ext;
+        }
+        self.sniffed().unwrap_or_default().to_string()
+    }
+
+    /// What the file is: by its extension, or by its first bytes.
+    pub fn kind(&self) -> FileKind {
+        formats::kind_of_ext(&self.extension())
+    }
+
+    /// [`formats::sniff`] on the file's first bytes, remembered.
+    fn sniffed(&self) -> Option<&'static str> {
+        use std::collections::HashMap;
+        use std::sync::Mutex;
+        type Key = (PathBuf, Option<std::time::SystemTime>, u64);
+        static SEEN: Mutex<Option<HashMap<Key, Option<&'static str>>>> = Mutex::new(None);
+        let key = decode::stamp(self);
+        if let Some(v) = SEEN.lock().unwrap().as_ref().and_then(|m| m.get(&key)) {
+            return *v;
+        }
+        let v = match self {
+            Location::Fs(p) => {
+                use std::io::Read;
+                let mut head = Vec::with_capacity(formats::SNIFF_LEN);
+                std::fs::File::open(p)
+                    .and_then(|f| f.take(formats::SNIFF_LEN as u64).read_to_end(&mut head))
+                    .ok()
+                    .and_then(|_| formats::sniff(&head))
+            }
+            Location::Archive { .. } => self
+                .read()
+                .ok()
+                .and_then(|d| formats::sniff(&d[..d.len().min(formats::SNIFF_LEN)])),
+        };
+        let mut seen = SEEN.lock().unwrap();
+        let map = seen.get_or_insert_with(HashMap::new);
+        if map.len() > 4096 {
+            map.clear();
+        }
+        map.insert(key, v);
+        v
     }
 
     /// The real file on disk, when the file is not inside an archive.
@@ -318,13 +361,15 @@ pub fn list(node: &Node, show_all: bool, opts: &DecodeOptions) -> Result<Vec<Ent
 }
 
 fn file_entry(name: String, vpath: PathBuf, size: u64, loc: Location) -> Entry {
-    let (kind, track) = match formats::kind_of(&name) {
+    // A file without an extension is judged by its first bytes.
+    let ext = loc.extension();
+    let (kind, track) = match formats::kind_of_ext(&ext) {
         FileKind::Archive(_) => (EntryKind::Archive, None),
         FileKind::Audio(_) => (EntryKind::Audio, Some(TrackRef::file(loc))),
         FileKind::Image => (EntryKind::Image, None),
         FileKind::Other => (EntryKind::Other, None),
     };
-    let may_hold_tracks = kind == EntryKind::Audio && formats::may_hold_tracks(&name);
+    let may_hold_tracks = kind == EntryKind::Audio && formats::may_hold_tracks_ext(&ext);
     Entry {
         name,
         kind,
@@ -633,6 +678,22 @@ pub fn matches_filter(name: &str, filter: &str) -> bool {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn files_without_extensions_are_judged_by_their_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::write(d.join("f5"), b"fLaC\0\0\0\x22").unwrap();
+        std::fs::write(d.join("tune"), b"NESM\x1a\x01\x05\x01").unwrap();
+        std::fs::write(d.join("notes"), b"just some text").unwrap();
+        let opts = DecodeOptions::default();
+        let top = list(&Node::Dir(d.into()), false, &opts).unwrap();
+        let names: Vec<_> = top.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["f5", "tune"]);
+        assert!(top.iter().all(|e| e.kind == EntryKind::Audio));
+        assert!(!top[0].may_hold_tracks && top[1].may_hold_tracks);
+        assert_eq!(Location::Fs(d.join("f5")).extension(), "flac");
+    }
 
     #[test]
     fn searches_below() {

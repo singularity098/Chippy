@@ -537,7 +537,7 @@ impl Core {
                 Repeat::One => RepeatMode::One,
             },
             up_next,
-            midi: item.is_some_and(|i| formats::plays_through_soundfont(&i.track.loc.name())),
+            midi: item.is_some_and(|i| formats::kind_plays_through_soundfont(i.track.loc.kind())),
             soundfont: self
                 .settings
                 .soundfont

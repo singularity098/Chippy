@@ -35,7 +35,7 @@ pub struct Art {
 pub fn find(loc: &Location, prefer_embedded: bool) -> Option<Art> {
     let embedded = || {
         matches!(
-            formats::kind_of(&loc.name()),
+            loc.kind(),
             FileKind::Audio(Codec::Common)
         )
         .then(|| crate::decode::sym::embedded_picture(loc))

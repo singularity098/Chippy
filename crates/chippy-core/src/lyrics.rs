@@ -246,12 +246,12 @@ pub fn find(track: &TrackRef) -> Option<Lyrics> {
             break;
         }
     }
-    if matches!(formats::kind_of(&name), FileKind::Audio(Codec::Common)) {
+    if matches!(loc.kind(), FileKind::Audio(Codec::Common)) {
         if let Some(t) = crate::decode::sym::lyrics(loc) {
             found.push(parse(&t, "the file's tags"));
         }
     }
-    if matches!(formats::kind_of(&name), FileKind::Audio(Codec::Midi)) {
+    if matches!(loc.kind(), FileKind::Audio(Codec::Midi)) {
         if let Ok(ev) = loc
             .read()
             .map_err(|_| ())

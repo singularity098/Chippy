@@ -141,8 +141,8 @@ fn workers(tracks: usize) -> usize {
 /// Decoders with a single emulator for the whole program: their tracks are
 /// exported one at a time.
 fn one_at_a_time(track: &TrackRef) -> bool {
-    use chippy_core::formats::{kind_of, Codec, FileKind};
-    matches!(kind_of(&track.loc.name()), FileKind::Audio(Codec::Wsr))
+    use chippy_core::formats::{Codec, FileKind};
+    matches!(track.loc.kind(), FileKind::Audio(Codec::Wsr))
 }
 
 fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {

@@ -28,7 +28,7 @@ pub mod xmp;
 
 use anyhow::Result;
 
-use crate::formats::{kind_of, Codec, FileKind};
+use crate::formats::{Codec, FileKind};
 use crate::meta::TrackMeta;
 use crate::vfs::{Location, TrackRef};
 
@@ -154,7 +154,7 @@ fn ffmpeg_first(loc: &Location) -> bool {
 /// say an extension shared by two formats means the other one (AdLib
 /// MUS and IMF files, and VGMs of the AdLib's chips, go to AdPlug).
 fn codec_of(loc: &Location) -> Option<Codec> {
-    let codec = match kind_of(&loc.name()) {
+    let codec = match loc.kind() {
         FileKind::Audio(c) => c,
         _ => return None,
     };

@@ -111,6 +111,8 @@ pub struct Settings {
     pub export_mp3_kbps: u32,
     pub export_opus_kbps: u32,
     pub export_dir: Option<PathBuf>,
+    /// A folder of ROM files ([`crate::roms`]) for all of the music.
+    pub rom_dir: Option<PathBuf>,
 }
 
 pub fn default_columns() -> Vec<Column> {
@@ -175,6 +177,7 @@ impl Default for Settings {
             export_mp3_kbps: 320,
             export_opus_kbps: 160,
             export_dir: None,
+            rom_dir: None,
             gme_accuracy: true,
             spectrum_bars: 32,
             soundfont_dir: None,

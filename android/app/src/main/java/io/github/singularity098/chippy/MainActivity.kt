@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity(), Host {
                 "music" -> addMusicDir(path)
                 "soundfont" -> setSoundfontDir(path)
                 "export" -> setExportDir(path)
+                "rom" -> setRomDir(path)
             }
         }
     }

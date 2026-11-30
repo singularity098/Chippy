@@ -1165,6 +1165,7 @@ dependencies = [
  "archive-sys",
  "bzip2",
  "chd",
+ "crc32fast",
  "directories",
  "encoding_rs",
  "flate2",

@@ -44,9 +44,16 @@ files as if they were folders.
 Everything plays without ROM files, but a few chips and machines play
 better, or at all, with the real ones, which Chippy can't ship. Put them
 beside the music that needs them, in any folder above it (your music
-folder, say), or in the `roms` folder of Chippy's settings folder (desktop
-only; Settings lists them too). Letter case doesn't matter; the size must
-match.
+folder, say), in the `roms` folder of Chippy's settings folder (desktop
+only), or, on Android, in a ROM folder chosen in Settings. Letter case
+doesn't matter; the size must match.
+
+Settings lists each ROM with whether it was found in those places (the
+music folders and the folders above them, the `roms` folder, the chosen
+ROM folder) and whether its checksum matches a known good dump. A file of
+the right size with another checksum is still used, but flagged, since it
+may not play right. ROMs kept deeper among the music still work for the
+music beside them, but aren't checked there.
 
 | File | Size | For |
 | --- | --- | --- |
@@ -81,8 +88,11 @@ info, PSF tags, vgmstream stream names).
 * **Double-click a track** and the whole folder's music becomes the
   playlist, in order, starting from that track (or, with *Files played
   from the browser bring their folder* off in Settings, the track plays on
-  its own). Right-click for *Add to playlist*. Files opened from outside
-  Chippy have a setting of their own for bringing their folder.
+  its own). Playlists and files holding several tracks (CD images'
+  sheets, multi-song chiptunes) in the folder are left out: they're
+  queued only when opened themselves. Right-click for *Add to playlist*.
+  Files opened from outside Chippy have a setting of their own for
+  bringing their folder.
 * **Archives** (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.rar`, and `.rsn` SNES
   music packs) open like folders.
 * **Multi-track files** (NSF, NSFE, GBS, HES, KSS, AY, SAP, SID, SGC, WSR

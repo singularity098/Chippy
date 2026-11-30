@@ -261,6 +261,14 @@ impl Engine {
     pub fn pick_soundfont(&self, index: u32) {
         self.act(|c| c.pick_soundfont(index as i32));
     }
+    /// Sets the folder of ROM files ("" for none).
+    pub fn set_rom_dir(&self, path: String) {
+        self.act(|c| c.set_rom_dir((!path.is_empty()).then(|| PathBuf::from(path))));
+    }
+    /// Looks for the ROM files again.
+    pub fn recheck_roms(&self) {
+        self.act(|c| c.recheck_roms());
+    }
     /// MIDI mode on or off (the playing track crossfades).
     pub fn toggle_midi_mode(&self) {
         self.act(|c| c.toggle_midi_mode());

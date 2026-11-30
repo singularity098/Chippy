@@ -168,6 +168,8 @@
     <string name="choose">Choose…</string>
     <string name="no_soundfonts">No .sf2 files in this folder: the built-in sound plays.</string>
     <string name="rom_files">ROM files</string>
+    <string name="check_again">Check again</string>
+    <string name="rom_folder">ROM folder</string>
     <string name="display">Display</string>
     <string name="theme">Theme</string>
     <string name="embedded_art">Prefer embedded artwork</string>

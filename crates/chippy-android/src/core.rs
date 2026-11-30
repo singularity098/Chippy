@@ -179,6 +179,7 @@ impl Core {
     pub fn new() -> Core {
         let mut settings = Settings::load();
         settings.apply_start_volume();
+        chippy_core::roms::set_chosen_dir(settings.rom_dir.clone());
         let output = Output::open();
         output.shared.lock().unwrap().volume = settings.volume;
         let player = Player::spawn(
@@ -607,6 +608,20 @@ impl Core {
             device: self.output.device_name.clone(),
             config_path: Settings::path().to_string_lossy().into_owned(),
             rom_files: chippy_core::roms::settings_text(),
+            rom_dir: s.rom_dir.as_deref().map(pretty).unwrap_or_default(),
+            roms: chippy_core::roms::status(&s.music_dirs)
+                .into_iter()
+                .map(|r| RomRow {
+                    name: format!("{} ({})", r.name, r.size),
+                    what: r.what.to_string(),
+                    status: r.state_text(),
+                    state: match r.state {
+                        chippy_core::roms::RomState::Missing => 0,
+                        chippy_core::roms::RomState::Good => 1,
+                        chippy_core::roms::RomState::Unknown => 2,
+                    },
+                })
+                .collect(),
         }
     }
 
@@ -1300,6 +1315,22 @@ impl Core {
         }
     }
 
+    /// Looks for the ROM files again (the settings show what was found).
+    pub fn recheck_roms(&mut self) {
+        self.dirty.settings = true;
+    }
+
+    /// The folder of ROM files for all of the music; `None` for none.
+    pub fn set_rom_dir(&mut self, dir: Option<PathBuf>) {
+        if let Some(d) = dir.as_ref().filter(|d| !d.is_dir()) {
+            self.toast(format!("{} is not a folder", pretty(d)), true);
+            return;
+        }
+        self.settings.rom_dir = dir;
+        chippy_core::roms::set_chosen_dir(self.settings.rom_dir.clone());
+        self.mark_dirty();
+    }
+
     pub fn pick_soundfont(&mut self, i: i32) {
         let Some(p) = self.soundfonts.get(i.max(0) as usize) else {
             return;
@@ -1824,9 +1855,12 @@ impl Core {
                 .and_then(|p| vfs::resolve(p).ok())
                 .and_then(|n| vfs::list(&n, false, &self.decode_options()).ok());
             if let Some(list) = folder {
+                let opts = self.decode_options();
                 let tracks: Vec<TrackRef> = list
                     .iter()
-                    .filter(|x| x.kind.is_playable())
+                    .filter(|x| {
+                        x.kind.is_playable() && (x.track == e.track || x.plays_with_folder(&opts))
+                    })
                     .filter_map(|x| x.track.clone())
                     .collect();
                 if let Some(current) = tracks.iter().position(|t| Some(t) == e.track.as_ref()) {
@@ -1836,10 +1870,16 @@ impl Core {
                 }
             }
         }
+        // In a folder, files holding several tracks stay out of the
+        // playlist unless chosen; a playlist's or a file's tracks all play.
+        let in_folder = !matches!(self.node, Some(Node::Tracks(_)));
+        let opts = self.decode_options();
         let mut tracks = Vec::new();
         let mut current = 0;
         for (j, e) in self.entries.iter().enumerate() {
-            if let (true, Some(t)) = (e.kind.is_playable(), &e.track) {
+            let joins =
+                e.kind.is_playable() && (j == i || !in_folder || e.plays_with_folder(&opts));
+            if let (true, Some(t)) = (joins, &e.track) {
                 if j == i {
                     current = tracks.len();
                 }
@@ -2433,6 +2473,7 @@ impl Core {
         let current = match which {
             "soundfont" => self.settings.soundfont_dir.clone(),
             "export" => self.settings.export_dir.clone(),
+            "rom" => self.settings.rom_dir.clone(),
             _ => None,
         };
         current

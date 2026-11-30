@@ -216,6 +216,21 @@ pub struct SettingsState {
     pub config_path: String,
     /// What ROM files Chippy can use, and where they go.
     pub rom_files: String,
+    /// The folder of ROM files chosen, written for people ("" if none).
+    pub rom_dir: String,
+    /// Each ROM, and whether it was found in the music folders.
+    pub roms: Vec<RomRow>,
+}
+
+/// A ROM file's line in the settings.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct RomRow {
+    /// "coleco.rom (8 KB)", what it is for, and whether it was found.
+    pub name: String,
+    pub what: String,
+    pub status: String,
+    /// 0 not found, 1 found with a good checksum, 2 found, checksum unknown.
+    pub state: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

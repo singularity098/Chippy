@@ -299,6 +299,22 @@ pub struct Entry {
     pub may_hold_tracks: bool,
 }
 
+impl Entry {
+    /// Whether the entry joins the playlist when another file of its
+    /// folder is played with the folder as the playlist: music files and
+    /// tracks do, but files that hold several tracks (a CD image's sheet,
+    /// a game's songs) don't. Like playlists, those are queued only when
+    /// opened themselves.
+    pub fn plays_with_folder(&self, opts: &DecodeOptions) -> bool {
+        self.kind.is_playable()
+            && !(self.may_hold_tracks
+                && self
+                    .track
+                    .as_ref()
+                    .is_some_and(|t| decode::track_list(&t.loc, opts).is_ok_and(|l| l.len() > 1)))
+    }
+}
+
 /// Turns a virtual path into the node it names.
 pub fn resolve(vpath: &Path) -> Result<Node> {
     if vpath.as_os_str().is_empty() {

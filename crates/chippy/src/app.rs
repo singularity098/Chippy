@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use chippy_core::decode::midi;
 use chippy_core::meta::{self, format_ms, TrackMeta};
 use chippy_core::playlist::Playlist as Queue;
+use chippy_core::roms::RomState;
 use chippy_core::settings::{default_columns, Repeat, Session, Settings};
 use chippy_core::vfs::{self, Entry, EntryKind, Node, TrackRef};
 use chippy_core::{decode, formats, DecodeOptions};
@@ -30,7 +31,7 @@ use crate::player::{Cmd, Event, Player};
 use crate::spectrum::{Spectrum, FFT_LEN};
 use crate::{
     Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now, PlRow,
-    Playlist, Prefs, Tabs, Theme,
+    Playlist, Prefs, RomRow, Tabs, Theme,
 };
 
 mod tools;
@@ -175,6 +176,8 @@ macro_rules! on {
 impl App {
     pub fn new(ui: &MainWindow, opts: StartOptions) -> Result<Rc<RefCell<App>>> {
         let mut settings = Settings::load();
+        // (No picker on the desktop, but it can be set in the settings file.)
+        chippy_core::roms::set_chosen_dir(settings.rom_dir.clone());
         if let Some(fs) = opts.fullscreen {
             settings.fullscreen = fs;
         }
@@ -451,6 +454,7 @@ impl App {
             }
         });
         on!(app, s, on_pick_soundfont, |a, i: i32| a.pick_soundfont(i));
+        on!(app, s, on_recheck_roms, |a| a.sync_roms());
         on!(app, s, on_choose_dir, |a, which: SharedString| a
             .choose_dir(&which));
 
@@ -807,7 +811,29 @@ impl App {
         self.update_now();
     }
 
+    /// Looks for the ROM files again and shows what was found.
+    fn sync_roms(&self) {
+        let rows: Vec<RomRow> = chippy_core::roms::status(&self.settings.music_dirs)
+            .into_iter()
+            .map(|r| RomRow {
+                name: ss(format!("{} ({})", r.name, r.size)),
+                what: ss(r.what),
+                status: ss(r.state_text()),
+                state: match r.state {
+                    RomState::Missing => 0,
+                    RomState::Good => 1,
+                    RomState::Unknown => 2,
+                },
+            })
+            .collect();
+        self.ui()
+            .global::<Prefs>()
+            .set_roms(ModelRc::new(VecModel::from(rows)));
+    }
+
     fn sync_prefs(&self) {
+        // Cheap: a few folder listings. Catches music folders changing.
+        self.sync_roms();
         let ui = self.ui();
         let p = ui.global::<Prefs>();
         let s = &self.settings;
@@ -1705,9 +1731,12 @@ impl App {
                 .and_then(|p| vfs::resolve(p).ok())
                 .and_then(|n| vfs::list(&n, false, &self.decode_options()).ok());
             if let Some(list) = folder {
+                let opts = self.decode_options();
                 let tracks: Vec<TrackRef> = list
                     .iter()
-                    .filter(|x| x.kind.is_playable())
+                    .filter(|x| {
+                        x.kind.is_playable() && (x.track == e.track || x.plays_with_folder(&opts))
+                    })
                     .filter_map(|x| x.track.clone())
                     .collect();
                 if let Some(current) = tracks.iter().position(|t| Some(t) == e.track.as_ref()) {
@@ -1717,10 +1746,16 @@ impl App {
                 }
             }
         }
+        // In a folder, files holding several tracks stay out of the
+        // playlist unless chosen; a playlist's or a file's tracks all play.
+        let in_folder = !matches!(self.node, Some(Node::Tracks(_)));
+        let opts = self.decode_options();
         let mut tracks = Vec::new();
         let mut current = 0;
         for (j, e) in self.entries.iter().enumerate() {
-            if let (true, Some(t)) = (e.kind.is_playable(), &e.track) {
+            let joins =
+                e.kind.is_playable() && (j == i || !in_folder || e.plays_with_folder(&opts));
+            if let (true, Some(t)) = (joins, &e.track) {
                 if j == i {
                     current = tracks.len();
                 }

@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
+import io.github.singularity098.chippy.core.RomRow
 import io.github.singularity098.chippy.core.SettingsState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -237,7 +238,32 @@ fun SettingsScreen(
 
             // ----------------------------------------------------- ROM files
             item { SectionTitle(stringResource(R.string.rom_files)) }
+            item {
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = { Text(stringResource(R.string.rom_folder)) },
+                    supportingContent = { Text(s.romDir.ifEmpty { stringResource(R.string.none_chosen) }) },
+                )
+            }
+            item {
+                Row(
+                    Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(onClick = { onPickFolder("rom") }) { Text(stringResource(R.string.choose)) }
+                    if (s.romDir.isNotEmpty()) {
+                        OutlinedButton(onClick = { store.send { setRomDir("") } }) { Text(stringResource(R.string.clear)) }
+                    }
+                }
+            }
+            items(s.roms.size) { i -> RomItem(s.roms[i]) }
             item { Hint(s.romFiles) }
+            item {
+                OutlinedButton(
+                    onClick = { store.send { recheckRoms() } },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                ) { Text(stringResource(R.string.check_again)) }
+            }
 
             // ------------------------------------------------------- display
             item { SectionTitle(stringResource(R.string.display)) }
@@ -298,6 +324,27 @@ private fun SoundFontPicker(fonts: List<String>, picked: Int, onPick: (Int) -> U
             }
         }
     }
+}
+
+/** A ROM file: a dot (green good, amber unknown checksum, red missing), its name, use and state. */
+@Composable
+private fun RomItem(r: RomRow) {
+    val tint = when (r.state.toInt()) {
+        1 -> Color(0xFF4CC97A)
+        2 -> Color(0xFFF0C040)
+        else -> MaterialTheme.colorScheme.error
+    }
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = { Box(Modifier.size(10.dp).background(tint, CircleShape)) },
+        headlineContent = { Text(r.name) },
+        supportingContent = {
+            Column {
+                Text(r.what)
+                Text(r.status, color = if (r.state.toInt() == 0) MaterialTheme.colorScheme.onSurfaceVariant else tint)
+            }
+        },
+    )
 }
 
 @Composable

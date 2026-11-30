@@ -51,6 +51,16 @@ export struct InfoField {
 }
 
 // One of the music folders.
+// A ROM file's line in the settings.
+export struct RomRow {
+    // "coleco.rom (8 KB)", what it is for, and whether it was found.
+    name: string,
+    what: string,
+    status: string,
+    // 0 not found, 1 found with a good checksum, 2 found, checksum unknown.
+    state: int,
+}
+
 export struct MusicDir {
     // The folder's name, and its path with the home folder as "~".
     label: string,

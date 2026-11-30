@@ -113,11 +113,13 @@ def mime_name(e): return mime_of(e)
 def icon_name(m): return m.replace('/', '-').replace('+', 'plus').replace('.', '-')
 def fname(e): return e.replace('+', 'plus')
 
+TABBY_TYPES = {'application/x-guitar-pro', 'application/x-guitar-pro-3', 'application/x-guitar-pro-4', 'application/x-guitar-pro-5', 'application/x-guitar-pro-6', 'application/x-guitar-pro-7', 'application/vnd.recordare.musicxml+xml', 'application/vnd.recordare.musicxml'}
+TABBY = set(TAB)   # Tabby owns these types on Linux; Chippy only lists itself as able to open them
 done_mime = {}; xml = ['<?xml version="1.0" encoding="UTF-8"?>',
  '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">']
 byMime = {}
 for e, key, label, col in rows:
-    byMime.setdefault(mime_of(e), []).append((e, label))
+    if e not in TABBY: byMime.setdefault(mime_of(e), []).append((e, label))
 csvrows = []
 for e, key, label, col in rows:
     svg = icon(e, col)
@@ -125,7 +127,7 @@ for e, key, label, col in rows:
     if PNG: cairosvg.svg2png(bytestring=svg.encode(), write_to=f'{PNG}/{fname(e)}.png', output_width=256, output_height=320)
     open(f'{ICONS}/ico/{fname(e)}.ico', 'wb').write(ico(svg))
     m = mime_of(e)
-    if m not in done_mime:
+    if m not in done_mime and e not in TABBY:
         done_mime[m] = e
         open(f'{MIMEICONS}/{icon_name(m)}.svg', 'w').write(svg)
     csvrows.append((e, label, col, m, icon_name(m), 'no' if e in NO_GLOB else 'yes', f'{fname(e)}.svg'))
@@ -147,7 +149,7 @@ dp = f'{LINUX}/chippy.desktop'   # keep the desktop entry's MimeType in step
 lines = open(dp).read().splitlines()
 for i, l in enumerate(lines):
     if l.startswith('MimeType='):
-        lines[i] = 'MimeType=' + ';'.join(sorted(set(x for x in l[9:].split(';') if x) | set(globbed))) + ';'
+        lines[i] = 'MimeType=' + ';'.join(sorted({'application/zip', 'application/x-7z-compressed'} | set(globbed) | TABBY_TYPES)) + ';'
 open(dp, 'w').write('\n'.join(lines) + '\n')
 print(len(rows), 'icons', len(done_mime), 'mime types')
 

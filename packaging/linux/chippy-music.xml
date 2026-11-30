@@ -622,40 +622,6 @@
     <icon name="audio-x-mids"/>
     <glob pattern="*.mids" weight="60"/>
   </mime-type>
-  <mime-type type="audio/x-gp3">
-    <comment>Tablature: GP3 audio</comment>
-    <icon name="audio-x-gp3"/>
-    <glob pattern="*.gp3" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-gp4">
-    <comment>Tablature: GP4 audio</comment>
-    <icon name="audio-x-gp4"/>
-    <glob pattern="*.gp4" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-gp5">
-    <comment>Tablature: GP5 audio</comment>
-    <icon name="audio-x-gp5"/>
-    <glob pattern="*.gp5" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-gpx">
-    <comment>Tablature: GPX audio</comment>
-    <icon name="audio-x-gpx"/>
-    <glob pattern="*.gpx" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-gp">
-    <comment>Tablature: GP audio</comment>
-    <icon name="audio-x-gp"/>
-  </mime-type>
-  <mime-type type="audio/x-musicxml">
-    <comment>Tablature: MUSICXML audio</comment>
-    <icon name="audio-x-musicxml"/>
-    <glob pattern="*.musicxml" weight="60"/>
-  </mime-type>
-  <mime-type type="audio/x-mxl">
-    <comment>Tablature: MXL audio</comment>
-    <icon name="audio-x-mxl"/>
-    <glob pattern="*.mxl" weight="60"/>
-  </mime-type>
   <mime-type type="audio/x-s98">
     <comment>PC-98 / PC-88 register logs: S98 audio</comment>
     <icon name="audio-x-s98"/>

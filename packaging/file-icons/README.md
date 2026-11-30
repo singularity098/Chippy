@@ -11,3 +11,8 @@ the icons, `packaging/linux/chippy-music.xml` (mime types) and
 `chippy.desktop`, and `packaging/windows/filetypes.iss` (one file type with
 its icon per extension). Run it after adding a format to `formats.rs`
 (extensions from vgmstream are in `vgmstream-extensions.txt`).
+
+On Linux the tab formats (GP3-5, GPX, MusicXML) are left to Tabby's own mime
+types and icons: Chippy's desktop entry lists Tabby's types so it can open
+those files, but defines none of its own for them. Windows has no such
+overlap, so the tab formats get Chippy's icons there.

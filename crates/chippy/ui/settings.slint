@@ -25,6 +25,7 @@ export global Prefs {
     in property <bool> gme-accuracy;
     in property <bool> fullscreen;
     in property <bool> native-wayland;
+    in property <bool> single-instance;
     in property <string> default-length;
     in property <string> fade;
     in property <string> loops;
@@ -45,7 +46,7 @@ export global Prefs {
     callback move-music-dir(int, int);
     // Toggles by id: show-all, single-tap, hover-opens, folder-playlist,
     // browser-playlist, restore-session, reset-volume, embedded-art,
-    // usf-hle, gme-accuracy, fullscreen, native-wayland.
+    // usf-hle, gme-accuracy, fullscreen, native-wayland, single-instance.
     callback set-flag(string, bool);
     // Steppers by id: default-length, fade, loops, bars, zoom,
     // start-volume.
@@ -413,6 +414,11 @@ export component SettingsPanel inherits Rectangle {
                             label: "Fullscreen";
                             detail: Theme.mobile ? "Hides the status and navigation bars." : "F11 switches too.";
                             Toggle { checked: Prefs.fullscreen; toggled(v) => { root.interacted(); Prefs.set-flag("fullscreen", v); } }
+                        }
+                        if !Theme.mobile: SettingRow {
+                            label: "Allow only one instance";
+                            detail: "Starting Chippy again, or opening a file with it, brings this window to the front and plays there instead of opening another.";
+                            Toggle { checked: Prefs.single-instance; toggled(v) => { root.interacted(); Prefs.set-flag("single-instance", v); } }
                         }
                         if !Theme.mobile: SettingRow {
                             label: "Native Wayland window (Linux)";

@@ -102,6 +102,10 @@ pub struct Settings {
     /// Chippy through XWayland, where dropping files on the window and the
     /// window's icon work (the toolkit supports neither on Wayland yet).
     pub native_wayland: bool,
+    /// Desktop: starting Chippy again (or opening a file with it) brings the
+    /// window already open to the front, and plays there, rather than
+    /// opening a second window.
+    pub single_instance: bool,
     /// Export: 0 WAV, 1 FLAC, 2 MP3, 3 Opus; bitrates in kbps; the folder.
     pub export_format: u32,
     pub export_mp3_kbps: u32,
@@ -166,6 +170,7 @@ impl Default for Settings {
             loops: 2.0,
             usf_hle: true,
             native_wayland: false,
+            single_instance: true,
             export_format: 1,
             export_mp3_kbps: 320,
             export_opus_kbps: 160,

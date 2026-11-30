@@ -842,6 +842,7 @@ impl App {
         p.set_gme_accuracy(s.gme_accuracy);
         p.set_fullscreen(s.fullscreen);
         p.set_native_wayland(s.native_wayland);
+        p.set_single_instance(s.single_instance);
         p.set_default_length(ss(format_ms(s.default_length_s as u64 * 1000)));
         p.set_fade(ss(format!("{} s", s.fade_s)));
         p.set_loops(ss(format!("{}", s.loops)));
@@ -967,6 +968,12 @@ impl App {
             }
             "usf-hle" => s.usf_hle = v,
             "gme-accuracy" => s.gme_accuracy = v,
+            "single-instance" => {
+                s.single_instance = v;
+                self.sync_prefs();
+                self.mark_dirty();
+                return;
+            }
             "native-wayland" => {
                 s.native_wayland = v;
                 self.sync_prefs();

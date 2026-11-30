@@ -313,7 +313,9 @@ chippy [--fullscreen|--windowed] [FILE or FOLDER]
 ```
 
 A file plays at once with the rest of its folder (unless turned off in
-Settings); dropping a file on the window does the same.
+Settings); dropping a file on the window does the same. With Chippy already
+open, the file plays in that window, which comes to the front (turn off
+*Allow only one instance* in Settings for a window each time).
 
 ## Downloads
 

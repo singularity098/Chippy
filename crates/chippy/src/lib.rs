@@ -7,6 +7,8 @@ mod app;
 mod desktop;
 mod icons;
 mod media;
+#[cfg(not(target_os = "android"))]
+mod single;
 
 // The playback engine, shared with the Android app.
 pub(crate) use chippy_engine::{
@@ -20,7 +22,14 @@ pub use app::StartOptions;
 /// Opens the window and runs until it is closed.
 pub fn run(opts: StartOptions) -> anyhow::Result<()> {
     #[cfg(not(target_os = "android"))]
-    desktop::select_backend(chippy_core::settings::Settings::load().native_wayland);
+    {
+        let settings = chippy_core::settings::Settings::load();
+        let dir = chippy_core::settings::config_dir();
+        if settings.single_instance && single::hand_over(&dir, opts.open.as_slice()) {
+            return Ok(());
+        }
+        desktop::select_backend(settings.native_wayland);
+    }
     let ui = MainWindow::new()?;
     icons::install(&ui);
     // CHIPPY_MOBILE=1 tries the phone's layout on the desktop.
@@ -32,6 +41,26 @@ pub fn run(opts: StartOptions) -> anyhow::Result<()> {
         redraw_every_frame(&ui);
     }
     let app = app::App::new(&ui, opts)?;
+    // Later starts hand their file to this window.
+    #[cfg(not(target_os = "android"))]
+    let _listening = {
+        use slint::ComponentHandle;
+        let weak = std::rc::Rc::downgrade(&app);
+        let window = ui.as_weak();
+        single::on_open(move |paths| {
+            let (Some(app), Some(ui)) = (weak.upgrade(), window.upgrade()) else {
+                return;
+            };
+            single::raise(ui.window());
+            let Ok(mut a) = app.try_borrow_mut() else {
+                return;
+            };
+            for p in paths {
+                a.open_external(&p);
+            }
+        });
+        single::listen(&chippy_core::settings::config_dir())
+    };
     ui.run()?;
     app.borrow_mut().shutdown();
     Ok(())

@@ -24,6 +24,7 @@ fn main() {
         panic!("third_party/vgmstream is missing: run `git submodule update --init --recursive`");
     }
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=ffshim.c");
     println!("cargo:rerun-if-env-changed=CHIPPY_CODECS");
 
     if let Some(deps) = std::env::var_os("CHIPPY_CODECS").map(PathBuf::from) {
@@ -57,6 +58,8 @@ fn main() {
         dst.join("build/src").display()
     );
     println!("cargo:rustc-link-lib=static=vgmstream");
+    let includes: Vec<PathBuf> = libs.iter().flat_map(|l| l.include_paths.clone()).collect();
+    ffshim(&includes);
     // Its dependencies come after it on the link line.
     for lib in &libs {
         for p in &lib.link_paths {
@@ -70,6 +73,17 @@ fn main() {
     if !target.contains("msvc") {
         println!("cargo:rustc-link-lib=m");
     }
+}
+
+/// Chippy's own FFmpeg decoder (ffshim.c), for files vgmstream won't
+/// open; linked before FFmpeg.
+fn ffshim(includes: &[PathBuf]) {
+    let mut b = cc::Build::new();
+    b.file("ffshim.c").warnings(false).opt_level(2);
+    for i in includes {
+        b.include(i);
+    }
+    b.compile("chippy_ffshim");
 }
 
 /// Configures and builds the library target with every codec on.
@@ -115,6 +129,7 @@ fn build_static(root: &Path, deps: &Path) {
         "cargo:rustc-link-search=native={}",
         deps.join("lib").display()
     );
+    ffshim(&[deps.join("include")]);
     for l in [
         "vgmstream",
         "avformat",

@@ -8,6 +8,8 @@ pub mod gbarom;
 pub mod gme;
 pub mod gsf;
 pub mod midi;
+pub mod reglog;
+pub mod s98;
 pub mod sdat;
 pub mod sgc;
 pub mod sid;
@@ -23,8 +25,10 @@ pub mod vgm;
 #[cfg(not(feature = "vgmstream"))]
 #[path = "vgm_off.rs"]
 pub mod vgm;
+pub mod vgmchips;
 pub mod wsr;
 pub mod xmp;
+pub mod ymchips;
 
 use anyhow::Result;
 
@@ -159,7 +163,8 @@ fn codec_of(loc: &Location) -> Option<Codec> {
         _ => return None,
     };
     let ext = loc.extension();
-    let data = || loc.read().ok();
+    let read = std::cell::OnceCell::new();
+    let data = || read.get_or_init(|| loc.read().ok()).clone();
     let adlib = match (codec, ext.as_str()) {
         (Codec::Gme, "vgm" | "vgz") => data().is_some_and(|d| adlib::is_opl_vgm(&d)),
         // DMX MUS starts "MUS\x1a"; AdLib's MUS doesn't.
@@ -169,7 +174,17 @@ fn codec_of(loc: &Location) -> Option<Codec> {
         (Codec::Module, "s3m") => data().is_some_and(|d| adlib::is_adlib_s3m(&d)),
         _ => false,
     };
-    Some(if adlib { Codec::Adlib } else { codec })
+    if adlib {
+        return Some(Codec::Adlib);
+    }
+    // VGMs of the PC-98's, Neo Geo's... chips, which GME doesn't have.
+    if codec == Codec::Gme
+        && matches!(ext.as_str(), "vgm" | "vgz")
+        && data().is_some_and(|d| vgmchips::is_ours(&d))
+    {
+        return Some(Codec::YmVgm);
+    }
+    Some(codec)
 }
 
 /// Opens a track with the decoder its extension calls for; common formats
@@ -192,7 +207,18 @@ fn adlib_too(loc: &Location) -> bool {
 }
 
 fn open_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> {
-    match codec_of(&t.loc) {
+    let codec = codec_of(&t.loc);
+    match open_by(codec, t, opts) {
+        // Common audio no one else opened: FFmpeg itself.
+        Err(e) if matches!(codec, Some(Codec::Common) | None) => vgm::FfDecoder::open(&t.loc)
+            .map(|d| Box::new(d) as Box<dyn Decoder>)
+            .map_err(|_| e),
+        other => other,
+    }
+}
+
+fn open_by(codec: Option<Codec>, t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> {
+    match codec {
         Some(Codec::Gme) => Ok(Box::new(gme::GmeDecoder::open(
             &t.loc,
             t.sub.unwrap_or(0),
@@ -211,6 +237,8 @@ fn open_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> 
         Some(Codec::Disc) => Ok(Box::new(disc::open(&t.loc, t.sub)?)),
         Some(Codec::GbaRom) => Ok(Box::new(gbarom::open(&t.loc, t.sub, opts)?)),
         Some(Codec::Sdat) => Ok(Box::new(sdat::open(&t.loc, t.sub, opts)?)),
+        Some(Codec::S98) => Ok(Box::new(s98::open(&t.loc, opts)?)),
+        Some(Codec::YmVgm) => Ok(Box::new(vgmchips::open(&t.loc, opts)?)),
         // Extensions AdPlug shares (RAW, SNG...) get a second try.
         Some(Codec::Adlib) => match adlib::open(&t.loc, t.sub, opts) {
             Ok(d) => Ok(Box::new(d)),
@@ -288,10 +316,15 @@ fn meta_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
         Some(Codec::Disc) => disc::meta(&t.loc, t.sub),
         Some(Codec::GbaRom) => gbarom::meta(&t.loc, t.sub, opts),
         Some(Codec::Sdat) => sdat::meta(&t.loc, t.sub, opts),
+        Some(Codec::S98) => s98::meta(&t.loc, opts),
+        Some(Codec::YmVgm) => vgmchips::meta(&t.loc, opts),
         Some(Codec::Adlib) => adlib::meta(&t.loc, t.sub, opts)
             .or_else(|e| vgm::meta(&t.loc, t.sub, opts).map_err(|_| e)),
-        Some(Codec::Common) => sym::meta(&t.loc).or_else(|_| vgm::meta(&t.loc, t.sub, opts)),
-        Some(Codec::Vgmstream) | None => vgm::meta(&t.loc, t.sub, opts),
+        Some(Codec::Common) => sym::meta(&t.loc)
+            .or_else(|_| vgm::meta(&t.loc, t.sub, opts))
+            .or_else(|e| vgm::ff_meta(&t.loc).map_err(|_| e)),
+        Some(Codec::Vgmstream) => vgm::meta(&t.loc, t.sub, opts),
+        None => vgm::meta(&t.loc, t.sub, opts).or_else(|e| vgm::ff_meta(&t.loc).map_err(|_| e)),
     }
 }
 

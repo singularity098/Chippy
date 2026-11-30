@@ -1166,6 +1166,7 @@ dependencies = [
  "bzip2",
  "chd",
  "directories",
+ "encoding_rs",
  "flate2",
  "gme-sys",
  "gsf-sys",
@@ -1190,6 +1191,7 @@ dependencies = [
  "vgmstream-sys",
  "wsr-sys",
  "xmp-sys",
+ "ymfm-sys",
  "zip",
 ]
 
@@ -6819,6 +6821,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 name = "vgmstream-sys"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "cmake",
  "pkg-config",
 ]
@@ -7955,6 +7958,13 @@ dependencies = [
  "dlib",
  "once_cell",
  "pkg-config",
+]
+
+[[package]]
+name = "ymfm-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
 ]
 
 [[package]]

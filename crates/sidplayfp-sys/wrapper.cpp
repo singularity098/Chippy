@@ -62,6 +62,12 @@ unsigned csid_sid_chips(csid *s) { return s->tune.getInfo()->sidChips(); }
 // The MD5 used by the HVSC song length database (33 bytes with the NUL).
 void csid_md5(csid *s, char *out) { s->tune.createMD5New(out); }
 
+// The C64's KERNAL, BASIC and character ROMs (each may be NULL: the
+// built-in stand-ins are used). Copied; call before csid_start.
+void csid_set_roms(csid *s, const uint8_t *kernal, const uint8_t *basic, const uint8_t *chargen) {
+    s->player.setRoms(kernal, basic, chargen);
+}
+
 // Starts song `song` (1-based) at `rate` Hz; returns 0 on success.
 int csid_start(csid *s, unsigned song, uint32_t rate, char *err, size_t errlen) {
     s->tune.selectSong(song);

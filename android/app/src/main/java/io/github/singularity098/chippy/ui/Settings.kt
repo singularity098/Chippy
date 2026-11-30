@@ -225,6 +225,10 @@ fun SettingsScreen(
                 item { Hint(s.soundfontStatus) }
             }
 
+            // ----------------------------------------------------- ROM files
+            item { SectionTitle(stringResource(R.string.rom_files)) }
+            item { Hint(s.romFiles) }
+
             // ------------------------------------------------------- display
             item { SectionTitle(stringResource(R.string.display)) }
             item { ThemePicker(s.theme) { name -> store.send { setTheme(name) } } }

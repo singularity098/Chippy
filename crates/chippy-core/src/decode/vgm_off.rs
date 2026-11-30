@@ -42,3 +42,30 @@ pub fn track_list(_loc: &Location, _opts: &DecodeOptions) -> Result<Vec<SubTrack
 pub fn meta(_loc: &Location, _sub: Option<u32>, _opts: &DecodeOptions) -> Result<TrackMeta> {
     bail!("built without vgmstream")
 }
+
+pub enum FfDecoder {}
+
+impl FfDecoder {
+    pub fn open(_loc: &Location) -> Result<Self> {
+        bail!("built without vgmstream")
+    }
+}
+
+impl Decoder for FfDecoder {
+    fn sample_rate(&self) -> u32 {
+        match *self {}
+    }
+    fn duration_ms(&self) -> Option<u64> {
+        match *self {}
+    }
+    fn read(&mut self, _out: &mut [f32]) -> Result<usize> {
+        match *self {}
+    }
+    fn seek(&mut self, _ms: u64) -> Result<()> {
+        match *self {}
+    }
+}
+
+pub fn ff_meta(_loc: &Location) -> Result<TrackMeta> {
+    bail!("built without vgmstream")
+}

@@ -8,5 +8,6 @@ links = "vgmstream"
 build = "build.rs"
 
 [build-dependencies]
+cc = "1"
 cmake = "0.1"
 pkg-config = "0.3"

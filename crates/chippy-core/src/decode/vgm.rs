@@ -431,3 +431,93 @@ mod tests {
         assert_eq!(frames, rate as usize);
     }
 }
+
+// ------------------------------------------------------- FFmpeg directly
+
+/// FFmpeg itself, for files it plays that vgmstream won't open: vgmstream
+/// hands it no file of 4 KB or less, and short AMR voice memos are that
+/// small.
+pub struct FfDecoder {
+    ff: *mut ffi::chippy_ff,
+    /// The bytes FFmpeg reads, kept for as long as it may.
+    _data: std::sync::Arc<Vec<u8>>,
+    rate: u32,
+    duration: Option<u64>,
+}
+
+// The decoder is only used by its owner.
+unsafe impl Send for FfDecoder {}
+
+impl Drop for FfDecoder {
+    fn drop(&mut self) {
+        unsafe { ffi::chippy_ff_close(self.ff) }
+    }
+}
+
+impl FfDecoder {
+    pub fn open(loc: &Location) -> Result<Self> {
+        let data = loc.read()?;
+        let ff = unsafe { ffi::chippy_ff_open(data.as_ptr(), data.len()) };
+        if ff.is_null() {
+            bail!("FFmpeg cannot open {}", loc.name());
+        }
+        let ms = unsafe { ffi::chippy_ff_duration_ms(ff) };
+        Ok(FfDecoder {
+            ff,
+            _data: data,
+            rate: unsafe { ffi::chippy_ff_rate(ff) }.max(1) as u32,
+            duration: (ms > 0).then_some(ms as u64),
+        })
+    }
+
+    fn tag(&self, key: &str) -> String {
+        let k = CString::new(key).unwrap_or_default();
+        let p = unsafe { ffi::chippy_ff_tag(self.ff, k.as_ptr()) };
+        if p.is_null() {
+            return String::new();
+        }
+        unsafe { CStr::from_ptr(p) }
+            .to_string_lossy()
+            .trim()
+            .to_string()
+    }
+}
+
+impl Decoder for FfDecoder {
+    fn sample_rate(&self) -> u32 {
+        self.rate
+    }
+    fn duration_ms(&self) -> Option<u64> {
+        self.duration
+    }
+    fn read(&mut self, out: &mut [f32]) -> Result<usize> {
+        let frames = (out.len() / 2).min(c_int::MAX as usize) as c_int;
+        let n = unsafe { ffi::chippy_ff_read(self.ff, out.as_mut_ptr(), frames) };
+        Ok(n.max(0) as usize)
+    }
+    fn seek(&mut self, ms: u64) -> Result<()> {
+        if unsafe { ffi::chippy_ff_seek(self.ff, ms as i64) } < 0 {
+            bail!("FFmpeg cannot seek");
+        }
+        Ok(())
+    }
+}
+
+pub fn ff_meta(loc: &Location) -> Result<TrackMeta> {
+    let d = FfDecoder::open(loc)?;
+    let codec = unsafe { CStr::from_ptr(ffi::chippy_ff_codec(d.ff)) }
+        .to_string_lossy()
+        .to_uppercase();
+    Ok(TrackMeta {
+        title: d.tag("title"),
+        artist: d.tag("artist"),
+        album: d.tag("album"),
+        year: d.tag("date"),
+        genre: d.tag("genre"),
+        comment: d.tag("comment"),
+        format: format!("{} ({codec})", loc.extension().to_uppercase()),
+        sample_rate: Some(d.rate),
+        length_ms: d.duration,
+        ..Default::default()
+    })
+}

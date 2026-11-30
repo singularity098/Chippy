@@ -116,3 +116,23 @@ extern "C" {
     pub fn libstreamfile_open_from_stdio(filename: *const c_char) -> *mut libstreamfile_t;
     pub fn libstreamfile_open_buffered(ext: *mut libstreamfile_t) -> *mut libstreamfile_t;
 }
+
+/// Chippy's own FFmpeg decoder (`ffshim.c`), for files vgmstream won't open.
+#[repr(C)]
+pub struct chippy_ff {
+    _p: [u8; 0],
+}
+
+extern "C" {
+    /// Opens `len` bytes at `data`, which must outlive the decoder.
+    pub fn chippy_ff_open(data: *const u8, len: usize) -> *mut chippy_ff;
+    pub fn chippy_ff_close(f: *mut chippy_ff);
+    pub fn chippy_ff_rate(f: *mut chippy_ff) -> c_int;
+    /// -1 when not known.
+    pub fn chippy_ff_duration_ms(f: *mut chippy_ff) -> i64;
+    pub fn chippy_ff_codec(f: *mut chippy_ff) -> *const c_char;
+    pub fn chippy_ff_tag(f: *mut chippy_ff, key: *const c_char) -> *const c_char;
+    /// Interleaved stereo; returns the frames made (0 at the end).
+    pub fn chippy_ff_read(f: *mut chippy_ff, out: *mut f32, frames: c_int) -> c_int;
+    pub fn chippy_ff_seek(f: *mut chippy_ff, ms: i64) -> c_int;
+}

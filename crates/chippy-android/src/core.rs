@@ -597,6 +597,7 @@ impl Core {
             version: env!("CARGO_PKG_VERSION").into(),
             device: self.output.device_name.clone(),
             config_path: Settings::path().to_string_lossy().into_owned(),
+            rom_files: chippy_core::roms::settings_text(),
         }
     }
 

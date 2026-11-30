@@ -1,0 +1,11 @@
+[package]
+name = "ymfm-sys"
+description = "Yamaha FM chips (OPN, OPNA, OPN2, OPM, OPLL, OPL, OPL2, OPL3, SSG) through ymfm, built from third_party/ymfm"
+version.workspace = true
+edition.workspace = true
+license = "BSD-3-Clause"
+links = "ymfm"
+build = "build.rs"
+
+[build-dependencies]
+cc = "1"

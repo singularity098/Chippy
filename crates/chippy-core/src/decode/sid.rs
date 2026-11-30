@@ -64,6 +64,19 @@ impl Tune {
         if p.is_null() {
             bail!("not a SID tune: {}", cstr(err.as_ptr()));
         }
+        // The real ROMs, when the person has them.
+        let rom = |r| crate::roms::find(r, loc);
+        let roms = [
+            rom(&crate::roms::C64_KERNAL),
+            rom(&crate::roms::C64_BASIC),
+            rom(&crate::roms::C64_CHARGEN),
+        ];
+        if roms.iter().any(Option::is_some) {
+            let ptr = |r: &Option<std::sync::Arc<Vec<u8>>>| {
+                r.as_ref().map_or(std::ptr::null(), |d| d.as_ptr())
+            };
+            unsafe { ffi::csid_set_roms(p, ptr(&roms[0]), ptr(&roms[1]), ptr(&roms[2])) };
+        }
         Ok(Tune { p, _data: data })
     }
 

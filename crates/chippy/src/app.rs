@@ -793,6 +793,8 @@ impl App {
             .set_device(ss(&self.output.device_name));
         ui.global::<Prefs>()
             .set_config_path(ss(chippy_core::settings::Settings::path().to_string_lossy()));
+        ui.global::<Prefs>()
+            .set_rom_files(ss(chippy_core::roms::settings_text()));
         self.columns_changed();
         self.sync_prefs();
         self.update_now();

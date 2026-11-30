@@ -27,7 +27,8 @@ files as if they were folders.
 | Chippy's own DS sound player (after [SSEQ Player](https://github.com/CyberBotX/in_xsf) and FeOS Sound System) | DS sound archives (SDAT) and DS ROMs (`.nds`): their sequences, named as the game names them |
 | [Mednafen](https://mednafen.github.io)'s WonderSwan core | WSR (Bandai WonderSwan); NEZplug-style M3Us beside it list its songs: one for them all, or one per song (shown in the browser as the songs themselves, also inside archives) |
 | [libsidplayfp](https://github.com/libsidplayfp/libsidplayfp) with reSIDfp | SID (PSID/RSID, Commodore 64), all subtunes; HVSC's `Songlengths.md5` gives lengths when found above the tune |
-| Chippy's own Z80 + SN76489 | SGC (Sega Master System / Game Gear; not the FM unit or ColecoVision) |
+| Chippy's own Z80 + SN76489 | SGC (Sega Master System / Game Gear, not the FM unit; ColecoVision with its BIOS, see [ROM files](#rom-files)) |
+| [ymfm](https://github.com/aaronsgiles/ymfm) (Yamaha's FM chips) | S98 (PC-98, PC-88, X1, MSX... register logs, versions 1 to 3: YM2608 OPNA, YM2203 OPN, YM2612, YM2151, YM2413, OPL/OPL2/OPL3, SSG/AY, SN76489), with their Shift-JIS or UTF-8 tags and loops; and VGMs of the chips Game Music Emu lacks (YM2203, YM2608, YM2610/B, AY-3-8910: PC-88/98, Neo Geo, MSX, arcade boards), with their ADPCM data |
 | [libxmp](https://github.com/libxmp/libxmp) | Tracker modules: MOD, XM, S3M, IT, MED, MTM, 669, OKT, STM, FAR, ULT, PTM, DBM, AMF, MDL, PSM, GDM, IMF, UMX... |
 | [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts; and the DOS and Windows formats that are MIDI underneath, turned into MIDI by Chippy: DMX MUS (Doom, Heretic, Hexen, Raptor...), Miles XMIDI (XMI, every song in the file), HMI's HMP and HMI (Descent...), Windows MIDS streams |
 | [AdPlug](https://github.com/adplug/adplug) with [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) | AdLib and Sound Blaster FM music (OPL2/OPL3): DOSBox captures (DRO), id Software's IMF and WLF, RAD, HSC, A2M, D00, AMD, SA2, DTM, CFF and the other AdLib trackers, Creative's CMF, AdLib Visual Composer (ROL, MUS, IMS, with their banks), Sierra (SCI), LucasArts (LAA), Westwood (ADL), Raw captures (RAW), KSM, LDS, BAM, XSM, GOT, HERAD, VGMs of the AdLib's chips, S3Ms of AdLib instruments... Songs that loop play *Loops* times and fade; files of several songs (Westwood's) list them, leaving out the empty ones |
@@ -35,7 +36,22 @@ files as if they were folders.
 | Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube and Wii ISO, GCM, GCZ, CISO and Dolphin's RVZ and WIA, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
-| vgmstream's FFmpeg | Opus, WMA (and ASF), AC-3, DTS, Monkey's Audio (APE), WavPack (WV), TTA, TAK, Musepack (MPC), Shorten (SHN), RealAudio (RA, RM), Sun/NeXT AU, Wave64, DSDIFF, Creative Voice (VOC) |
+| vgmstream's FFmpeg (or FFmpeg directly, for files vgmstream won't take, such as those under 4 KB) | Opus, WMA (and ASF), AC-3, DTS, Monkey's Audio (APE), WavPack (WV), TTA, TAK, Musepack (MPC), Shorten (SHN), RealAudio (RA, RM), Sun/NeXT AU, Wave64, DSDIFF, Creative Voice (VOC), AMR (AMR-NB and AMR-WB voice recordings) |
+
+### ROM files
+
+Everything plays without ROM files, but a few chips and machines play
+better, or at all, with the real ones, which Chippy can't ship. Put them
+beside the music that needs them, in any folder above it (your music
+folder, say), or in the `roms` folder of Chippy's settings folder (desktop
+only; Settings lists them too). Letter case doesn't matter; the size must
+match.
+
+| File | Size | For |
+| --- | --- | --- |
+| `ym2608_adpcm_rom.bin` (or `2608_rom.bin`, `ym2608.rom`) | 8 KB | The YM2608's rhythm drums in PC-98 / PC-88 S98 and VGM files; without it they're silent |
+| `coleco.rom` (or `colecovision.rom`) | 8 KB | ColecoVision SGC files, which don't open without it |
+| `kernal`, `basic`, `chargen` (or VICE's `kernal-901227-03.bin`...) | 8, 8, 4 KB | Commodore 64 SID tunes the built-in stand-ins can't play (BASIC tunes, odd KERNAL calls) |
 
 All the PSF-family formats follow `_lib` chains to their libraries, beside
 the file or inside the same archive.
@@ -448,6 +464,7 @@ crates/
   twosf-sys/       third_party/vio2sf (2SF)
   wsr-sys/         third_party/wsr (WSR)
   sidplayfp-sys/   third_party/libsidplayfp (SID)
+  ymfm-sys/        third_party/ymfm (Yamaha FM chips: S98, VGMs GME can't play)
   xmp-sys/         third_party/libxmp (tracker modules)
   archive-sys/     third_party/libarchive (RAR, RSN)
 (The tablature crate, notes, beats and bars, guitar tab fingering, Guitar
@@ -474,7 +491,7 @@ follows [Carlita](https://github.com/singularity098/Carlita).
 GPL-3.0-or-later. The vendored libraries keep their own licences: Game Music
 Emu is LGPL-2.1, lazyusf2, vio2sf, Mednafen and libsidplayfp are GPL-2.0+,
 the Audio Overload SDK is BSD with MAME-licensed parts, mGBA is MPL-2.0,
-libxmp is MIT, libarchive is BSD, vgmstream is ISC-style. The DS sound
+libxmp is MIT, libarchive is BSD, vgmstream is ISC-style, ymfm is BSD-3-Clause. The DS sound
 player is a port of Naram Qashat's SSEQ Player (BSD), after fincs' FeOS
 Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg

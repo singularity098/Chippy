@@ -34,16 +34,13 @@ pub struct Art {
 
 pub fn find(loc: &Location, prefer_embedded: bool) -> Option<Art> {
     let embedded = || {
-        matches!(
-            loc.kind(),
-            FileKind::Audio(Codec::Common)
-        )
-        .then(|| crate::decode::sym::embedded_picture(loc))
-        .flatten()
-        .map(|data| Art {
-            data,
-            source: "embedded".into(),
-        })
+        matches!(loc.kind(), FileKind::Audio(Codec::Common))
+            .then(|| crate::decode::sym::embedded_picture(loc))
+            .flatten()
+            .map(|data| Art {
+                data,
+                source: "embedded".into(),
+            })
     };
     if prefer_embedded {
         embedded().or_else(|| sidecar(loc))

@@ -30,6 +30,8 @@ export global Prefs {
     in property <int> theme;
     in property <string> device;
     in property <string> config-path;
+    // What ROM files Chippy can use, and where they go.
+    in property <string> rom-files;
     in property <string> version;
     // Adds a music folder (typed, or the browser's).
     callback add-music-dir(string);
@@ -357,6 +359,18 @@ export component SettingsPanel inherits Rectangle {
                         Rectangle { height: 6px; }
                     }
 
+                    SectionTitle { text: "ROM FILES"; }
+                    Card {
+                        Rectangle { height: 6px; }
+                        Text {
+                            text: Prefs.rom-files;
+                            color: Theme.text-dim;
+                            font-size: Theme.font-small;
+                            wrap: word-wrap;
+                        }
+                        Rectangle { height: 6px; }
+                    }
+
                     SectionTitle { text: "DISPLAY"; }
                     Card {
                         Rectangle { height: 6px; }
@@ -417,7 +431,7 @@ export component SettingsPanel inherits Rectangle {
                             font-size: Theme.font-large;
                         }
                         Text {
-                            text: "Game Music Emu (NSF, NSFE, SPC, VGM, GBS, HES, KSS, AY, SAP, GYM), Audio Overload SDK (PSF, PSF2, SSF, DSF, QSF), lazyusf2 (USF), mGBA (GSF), vio2sf (2SF), Mednafen (WSR), libsidplayfp (SID), Chippy (SGC), libxmp (MOD, XM, S3M, IT...), RustySynth (MIDI), vgmstream (hundreds of game formats), Symphonia (MP3, FLAC, WAV, OGG, M4A, AIFF...). Archives: ZIP, 7z, TAR, TAR.GZ, RAR, RSN.";
+                            text: "Game Music Emu (NSF, NSFE, SPC, VGM, GBS, HES, KSS, AY, SAP, GYM), Audio Overload SDK (PSF, PSF2, SSF, DSF, QSF), lazyusf2 (USF), mGBA (GSF), vio2sf (2SF), Mednafen (WSR), libsidplayfp (SID), Chippy (SGC), ymfm (S98; VGMs of the PC-98, PC-88, Neo Geo and MSX chips), AdPlug (AdLib), libxmp (MOD, XM, S3M, IT...), RustySynth (MIDI), vgmstream (hundreds of game formats), FFmpeg (AMR, APE, WMA...), Symphonia (MP3, FLAC, WAV, OGG, M4A, AIFF...). Archives: ZIP, 7z, TAR, TAR.GZ, RAR, RSN.";
                             color: Theme.text-dim;
                             font-size: Theme.font-small;
                             wrap: word-wrap;

@@ -14,6 +14,7 @@ pub mod meta;
 pub mod notes;
 pub mod playlist;
 pub mod psf;
+pub mod roms;
 pub mod settings;
 pub mod vfs;
 

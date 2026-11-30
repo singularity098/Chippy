@@ -121,8 +121,8 @@ mkdir -p "$BUILD/ffmpeg"
     --disable-zlib --disable-vulkan \
     --disable-debug \
     --enable-parser=ac3,mpegaudio,xma,vorbis,opus,dca \
-    --enable-demuxer=ac3,eac3,spdif,asf,xwma,mov,oma,xmv,ogg,flac,wav,aac,mp3,smacker,bink,caf,mpc,mpc8,tak,ape,flv,voc,wv,tta,shorten,rm,au,w64,iff,dts \
-    --enable-decoder=ac3,eac3,wmapro,wmav1,wmav2,xma1,xma2,aac,atrac3,atrac3p,mp2float,mp3float,smackaud,binkaudio_dct,binkaudio_rdft,pcm_s16be,pcm_s16be_planar,pcm_s16le,pcm_s16le_planar,pcm_s8,pcm_s8_planar,pcm_u8,flac,vorbis,mpc7,mpc8,alac,adpcm_ima_qt,adpcm_ima_dk3,adpcm_ima_dk4,tak,ape,adpcm_swf,opus,wavpack,tta,shorten,cook,ra_144,ra_288,sipr,wmalossless,wmavoice,dca,mp1float,pcm_mulaw,pcm_alaw,pcm_s24le,pcm_s24be,pcm_s32le,pcm_f32le,pcm_f32be,pcm_f64le,adpcm_ms,adpcm_ima_wav,adpcm_sbpro_2,adpcm_sbpro_3,adpcm_sbpro_4,dsd_lsbf,dsd_msbf,dsd_lsbf_planar,dsd_msbf_planar \
+    --enable-demuxer=amr,ac3,eac3,spdif,asf,xwma,mov,oma,xmv,ogg,flac,wav,aac,mp3,smacker,bink,caf,mpc,mpc8,tak,ape,flv,voc,wv,tta,shorten,rm,au,w64,iff,dts \
+    --enable-decoder=amrnb,amrwb,ac3,eac3,wmapro,wmav1,wmav2,xma1,xma2,aac,atrac3,atrac3p,mp2float,mp3float,smackaud,binkaudio_dct,binkaudio_rdft,pcm_s16be,pcm_s16be_planar,pcm_s16le,pcm_s16le_planar,pcm_s8,pcm_s8_planar,pcm_u8,flac,vorbis,mpc7,mpc8,alac,adpcm_ima_qt,adpcm_ima_dk3,adpcm_ima_dk4,tak,ape,adpcm_swf,opus,wavpack,tta,shorten,cook,ra_144,ra_288,sipr,wmalossless,wmavoice,dca,mp1float,pcm_mulaw,pcm_alaw,pcm_s24le,pcm_s24be,pcm_s32le,pcm_f32le,pcm_f32be,pcm_f64le,adpcm_ms,adpcm_ima_wav,adpcm_sbpro_2,adpcm_sbpro_3,adpcm_sbpro_4,dsd_lsbf,dsd_msbf,dsd_lsbf_planar,dsd_msbf_planar \
     --enable-swresample \
     --pkg-config-flags=--static
   make -j "$JOBS"

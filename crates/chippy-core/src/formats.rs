@@ -44,6 +44,11 @@ pub enum Codec {
     Sdat,
     /// AdLib (OPL2/OPL3) music through AdPlug.
     Adlib,
+    /// S98 register logs (PC-98, PC-88...) through ymfm.
+    S98,
+    /// VGMs of chips GME lacks (YM2203, YM2608, YM2610, AY-3-8910),
+    /// through ymfm: chosen by the file's header, never by its extension.
+    YmVgm,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,15 +84,16 @@ pub const COMMON: &[&str] = &[
     "m4r", "f4a", "3gp", "3g2", "ogx", "weba", "mpga",
     // Through vgmstream's FFmpeg: Monkey's Audio, WavPack, TTA, TAK,
     // Musepack, Shorten, RealAudio, Sun/NeXT audio, Wave64, DSDIFF, DTS,
-    // Windows Media (ASF), Creative Voice (VOC, DOS Sound Blaster).
+    // Windows Media (ASF), Creative Voice (VOC, DOS Sound Blaster), AMR
+    // (phones' voice recordings).
     "ape", "wv", "tta", "tak", "mpc", "mp+", "mpp", "shn", "ra", "rm", "au", "w64", "dff", "dts",
-    "asf", "voc",
+    "asf", "voc", "amr",
 ];
 /// Common formats Symphonia cannot decode: straight to vgmstream's FFmpeg
 /// (Symphonia's probe can take some of them for MP3).
 pub const FFMPEG_FIRST: &[&str] = &[
     "wma", "ac3", "ape", "wv", "tta", "tak", "mpc", "mp+", "mpp", "shn", "ra", "rm", "au", "w64",
-    "dff", "dts", "asf", "voc",
+    "dff", "dts", "asf", "voc", "amr",
 ];
 pub const AO: &[&str] = &[
     "psf", "minipsf", "psf1", "minipsf1", "psf2", "minipsf2", "ssf", "minissf", "dsf", "minidsf",
@@ -129,6 +135,9 @@ pub const ADLIB: &[&str] = &[
 /// gets them when that one can't read the file (AdLib IMS songs, S3Ms of
 /// AdLib instruments).
 pub const ADLIB_TOO: &[&str] = &["ims", "s3m", "imf", "mus"];
+/// Register logs of Japanese computers' sound chips (PC-98, PC-88, X1,
+/// MSX...).
+pub const S98: &[&str] = &["s98"];
 pub const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "bmp", "webp"];
 
 /// Extensions vgmstream accepts that are better shown as something else, or
@@ -222,6 +231,9 @@ pub fn kind_of_ext(e: &str) -> FileKind {
     if ADLIB.contains(&e) {
         return FileKind::Audio(Codec::Adlib);
     }
+    if S98.contains(&e) {
+        return FileKind::Audio(Codec::S98);
+    }
     if DISC.contains(&e) {
         return FileKind::Audio(Codec::Disc);
     }
@@ -307,6 +319,8 @@ pub fn sniff(d: &[u8]) -> Option<&'static str> {
         "caf"
     } else if at(0, &[0x1a, 0x45, 0xdf, 0xa3]) {
         "mka"
+    } else if at(0, b"#!AMR") {
+        "amr"
     } else if at(0, b"MAC ") {
         "ape"
     } else if at(0, b"wvpk") {
@@ -403,12 +417,20 @@ fn is_mpeg_audio(d: &[u8]) -> bool {
         }
         let padding = ((h[2] >> 1) & 1) as usize;
         const V1: [[u32; 15]; 3] = [
-            [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-            [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-            [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+            [
+                0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448,
+            ],
+            [
+                0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384,
+            ],
+            [
+                0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320,
+            ],
         ];
         const V2: [[u32; 15]; 2] = [
-            [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+            [
+                0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256,
+            ],
             [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
         ];
         let rates = match version {
@@ -479,6 +501,8 @@ mod tests {
     fn sniffing() {
         assert_eq!(sniff(b"fLaC\0\0\0\x22"), Some("flac"));
         assert_eq!(sniff(b"MAC \x96\x0f"), Some("ape"));
+        assert_eq!(sniff(b"#!AMR\n<"), Some("amr"));
+        assert_eq!(sniff(b"#!AMR-WB\n"), Some("amr"));
         assert_eq!(sniff(b"NESM\x1a\x01"), Some("nsf"));
         assert_eq!(sniff(b"PSF\x22rest"), Some("gsf"));
         assert_eq!(sniff(b"S981\0\0\0\0"), Some("s98"));

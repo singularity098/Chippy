@@ -206,6 +206,8 @@ pub struct SettingsState {
     pub version: String,
     pub device: String,
     pub config_path: String,
+    /// What ROM files Chippy can use, and where they go.
+    pub rom_files: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

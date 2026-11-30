@@ -18,6 +18,8 @@ extern "C" {
     pub fn csid_md5(s: *mut csid, out: *mut c_char);
     pub fn csid_start(s: *mut csid, song: u32, rate: u32, err: *mut c_char, errlen: usize)
         -> c_int;
+    /// The C64's ROMs (8 KB, 8 KB, 4 KB; each may be null), copied.
+    pub fn csid_set_roms(s: *mut csid, kernal: *const u8, basic: *const u8, chargen: *const u8);
     pub fn csid_play(s: *mut csid, buf: *mut i16, frames: u32) -> u32;
     /// The registers last written to SID chip `sid`: fills 32 bytes;
     /// returns 0 if there is no such chip.

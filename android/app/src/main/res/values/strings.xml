@@ -161,12 +161,13 @@
     <string name="none_chosen">None chosen</string>
     <string name="choose">Choose…</string>
     <string name="no_soundfonts">No .sf2 files in this folder: the built-in sound plays.</string>
+    <string name="rom_files">ROM files</string>
     <string name="display">Display</string>
     <string name="theme">Theme</string>
     <string name="embedded_art">Prefer embedded artwork</string>
     <string name="spectrum_bars">Spectrum bars</string>
     <string name="about">About</string>
-    <string name="formats">Game Music Emu (NSF, NSFE, SPC, VGM, GBS, HES, KSS, AY, SAP, GYM), Audio Overload SDK (PSF, PSF2, SSF, DSF, QSF), lazyusf2 (USF), mGBA (GSF), vio2sf (2SF), Mednafen (WSR), libsidplayfp (SID), Chippy (SGC), libxmp (MOD, XM, S3M, IT…), RustySynth (MIDI), vgmstream (hundreds of game formats), Symphonia (MP3, FLAC, WAV, OGG, M4A, AIFF…). Archives: ZIP, 7z, TAR, TAR.GZ, RAR, RSN.</string>
+    <string name="formats">Game Music Emu (NSF, NSFE, SPC, VGM, GBS, HES, KSS, AY, SAP, GYM), Audio Overload SDK (PSF, PSF2, SSF, DSF, QSF), lazyusf2 (USF), mGBA (GSF), vio2sf (2SF), Mednafen (WSR), libsidplayfp (SID), Chippy (SGC), ymfm (S98; VGMs of the PC-98, PC-88, Neo Geo and MSX chips), AdPlug (AdLib), libxmp (MOD, XM, S3M, IT…), RustySynth (MIDI), vgmstream (hundreds of game formats), FFmpeg (AMR, APE, WMA…), Symphonia (MP3, FLAC, WAV, OGG, M4A, AIFF…). Archives: ZIP, 7z, TAR, TAR.GZ, RAR, RSN.</string>
     <string name="sound_output">Sound output: %1$s</string>
     <string name="settings_file">Settings: %1$s</string>
 

@@ -3,7 +3,9 @@
 //! mapper, its init routine once and its play routine every frame, and the
 //! SN76489 PSG it writes to makes the sound (with the Game Gear's stereo).
 //! The Master System's FM unit (YM2413) is not emulated, so music written
-//! only for FM plays silent; ColecoVision SGCs need a BIOS and are refused.
+//! only for FM plays silent. ColecoVision SGCs run on the ColecoVision's
+//! memory map with its BIOS, when the person has it ([`roms::COLECO_BIOS`]),
+//! and are refused without.
 
 use anyhow::{bail, Result};
 use iz80::{Cpu, Machine, Reg16};
@@ -11,6 +13,7 @@ use iz80::{Cpu, Machine, Reg16};
 use super::timed::{Engine, Timed};
 use super::{DecodeOptions, SubTrack};
 use crate::meta::TrackMeta;
+use crate::roms;
 use crate::vfs::Location;
 
 const HEADER: usize = 0xa0;
@@ -74,7 +77,7 @@ fn parse(d: &[u8]) -> Result<Header> {
 // ------------------------------------------------------------------- PSG
 
 /// Texas Instruments SN76489 as in the Master System and Game Gear.
-struct Psg {
+pub(crate) struct Psg {
     tone: [u16; 3],
     counter: [u16; 4],
     out: [bool; 4],
@@ -93,7 +96,7 @@ const VOLUME: [f32; 16] = [
 ];
 
 impl Psg {
-    fn new() -> Psg {
+    pub(crate) fn new() -> Psg {
         Psg {
             tone: [0; 3],
             counter: [1; 4],
@@ -106,7 +109,7 @@ impl Psg {
         }
     }
 
-    fn write(&mut self, v: u8) {
+    pub(crate) fn write(&mut self, v: u8) {
         if v & 0x80 != 0 {
             self.latch = ((v >> 4) & 7) as usize;
             self.set(v & 0x0f, false);
@@ -132,7 +135,7 @@ impl Psg {
     }
 
     /// One step at clock/16; returns (left, right).
-    fn step(&mut self) -> (f32, f32) {
+    pub(crate) fn step(&mut self) -> (f32, f32) {
         for ch in 0..3 {
             self.counter[ch] = self.counter[ch].saturating_sub(1);
             if self.counter[ch] == 0 {
@@ -199,6 +202,9 @@ struct Bus {
     /// PSG writes during the frame: (cycle, port, value).
     writes: Vec<(u64, u8, u8)>,
     now: u64,
+    /// A ColecoVision: its BIOS at 0, 1 KB of RAM at $6000 (seen eight
+    /// times), the song's code and data over the rest (`rom`, unpaged).
+    coleco: Option<std::sync::Arc<Vec<u8>>>,
 }
 
 impl Bus {
@@ -211,6 +217,13 @@ impl Bus {
 
 impl Machine for Bus {
     fn peek(&mut self, a: u16) -> u8 {
+        if let Some(bios) = &self.coleco {
+            return match a {
+                0x0000..=0x1fff => bios.get(a as usize).copied().unwrap_or(0xff),
+                0x6000..=0x7fff => self.ram[(a & 0x3ff) as usize],
+                _ => self.rom.get(a as usize).copied().unwrap_or(0xff),
+            };
+        }
         match a {
             0x0000..=0x003f => self.vectors[a as usize],
             // The first 1 KB is always page 0.
@@ -230,6 +243,12 @@ impl Machine for Bus {
     }
 
     fn poke(&mut self, a: u16, v: u8) {
+        if self.coleco.is_some() {
+            if (0x6000..=0x7fff).contains(&a) {
+                self.ram[(a & 0x3ff) as usize] = v;
+            }
+            return;
+        }
         match a {
             0x8000..=0xbfff if self.mapper[0] & 0x08 != 0 => {
                 let bank = ((self.mapper[0] >> 2) & 1) as usize * 0x4000;
@@ -246,6 +265,14 @@ impl Machine for Bus {
     }
 
     fn port_in(&mut self, a: u16) -> u8 {
+        if self.coleco.is_some() {
+            // The VDP's status ($A0-$BF): a frame has just ended.
+            return if (0xa0..=0xbf).contains(&(a as u8)) {
+                0x80
+            } else {
+                0xff
+            };
+        }
         match a as u8 {
             // VDP status: say a frame has just ended, so waiting loops end.
             0xbd | 0xbf => 0x80,
@@ -258,6 +285,13 @@ impl Machine for Bus {
 
     fn port_out(&mut self, a: u16, v: u8) {
         let port = a as u8;
+        if self.coleco.is_some() {
+            // The PSG answers at $E0-$FF.
+            if port >= 0xe0 {
+                self.writes.push((self.now, 0x7f, v));
+            }
+            return;
+        }
         // The PSG, the Game Gear's stereo, and the FM unit's address and
         // data (not played, but its notes can be found).
         if (0x40..=0x7f).contains(&port) || port == 0x06 || port == 0xf0 || port == 0xf1 {
@@ -291,11 +325,22 @@ pub struct SgcEngine {
 unsafe impl Send for SgcEngine {}
 
 impl SgcEngine {
-    fn new(data: Vec<u8>, song: u8, rate: u32) -> Result<SgcEngine> {
+    /// `bios`: the ColecoVision's, for its songs.
+    fn new(
+        data: Vec<u8>,
+        song: u8,
+        rate: u32,
+        bios: Option<std::sync::Arc<Vec<u8>>>,
+    ) -> Result<SgcEngine> {
         let h = parse(&data)?;
-        if h.system == 2 {
-            bail!("ColecoVision SGC files need the ColecoVision BIOS, which Chippy does not have");
-        }
+        let coleco = match (h.system, bios) {
+            (2, Some(b)) => Some(b),
+            (2, None) => bail!(
+                "ColecoVision SGC files need the ColecoVision BIOS ({}): see Settings, ROM files",
+                roms::COLECO_BIOS.names[0]
+            ),
+            _ => None,
+        };
         let clock = if h.pal { PAL_CLOCK } else { NTSC_CLOCK };
         let mut e = SgcEngine {
             frame_cycles: clock as u64 / if h.pal { 50 } else { 60 },
@@ -312,6 +357,7 @@ impl SgcEngine {
                 vectors: [0xff; 0x40],
                 writes: Vec::new(),
                 now: 0,
+                coleco,
             },
             psg: Psg::new(),
             rate,
@@ -330,6 +376,9 @@ impl SgcEngine {
         let h = &self.h;
         let mut rom = vec![0xffu8; h.load as usize];
         rom.extend_from_slice(&self.data[HEADER..]);
+        if self.bus.coleco.is_some() {
+            rom.truncate(0x10000);
+        }
         rom.resize(rom.len().div_ceil(0x4000) * 0x4000, 0xff);
         self.bus.rom = rom;
         self.bus.ram.fill(0);
@@ -341,8 +390,10 @@ impl SgcEngine {
             self.bus.vectors[o] = 0xc3; // JP addr
             self.bus.vectors[o + 1..o + 3].copy_from_slice(&addr.to_le_bytes());
         }
-        for (i, &m) in h.mapping.iter().enumerate() {
-            self.bus.poke(0xfffc + i as u16, m);
+        if self.bus.coleco.is_none() {
+            for (i, &m) in h.mapping.iter().enumerate() {
+                self.bus.poke(0xfffc + i as u16, m);
+            }
         }
         self.psg = Psg::new();
         self.cpu = Cpu::new_z80();
@@ -449,11 +500,15 @@ impl Engine for SgcEngine {
     }
 }
 
+fn coleco_bios(loc: &Location) -> Option<std::sync::Arc<Vec<u8>>> {
+    roms::find(&roms::COLECO_BIOS, loc)
+}
+
 pub fn open(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<Timed<SgcEngine>> {
     let data = loc.read()?.to_vec();
     let h = parse(&data)?;
     let song = sub.map(|s| s as u8).unwrap_or(h.first_song);
-    let engine = SgcEngine::new(data, song, opts.sample_rate)?;
+    let engine = SgcEngine::new(data, song, opts.sample_rate, coleco_bios(loc))?;
     Ok(Timed::new(engine, opts.default_length_ms, opts.fade_ms))
 }
 
@@ -469,7 +524,7 @@ pub(crate) fn capture(
     let data = loc.read()?.to_vec();
     let h = parse(&data)?;
     let song = sub.map(|s| s as u8).unwrap_or(h.first_song);
-    let mut e = SgcEngine::new(data, song, 44_100)?;
+    let mut e = SgcEngine::new(data, song, 44_100, coleco_bios(loc))?;
     let system = if e.h.system == 1 {
         "Sega Game Gear"
     } else {
@@ -580,8 +635,13 @@ mod tests {
             (m.album.as_str(), m.system.as_str()),
             ("Game", "Sega Game Gear")
         );
-        let mut e =
-            SgcEngine::new(std::fs::read(dir.path().join("t.sgc")).unwrap(), 0, 48_000).unwrap();
+        let mut e = SgcEngine::new(
+            std::fs::read(dir.path().join("t.sgc")).unwrap(),
+            0,
+            48_000,
+            None,
+        )
+        .unwrap();
         let mut buf = vec![0i16; 48_000 * 2 / 4];
         e.render(&mut buf).unwrap();
         // A square wave of clock / (32 × 0xfe) ≈ 440 Hz: count its cycles.
@@ -598,6 +658,40 @@ mod tests {
         let hz = crossings as f64 / (tail.len() / 2) as f64 * 48_000.0;
         assert!((hz - 440.0).abs() < 25.0, "{hz} Hz");
         let peak = tail.iter().map(|s| s.unsigned_abs()).max().unwrap();
+        assert!(peak > 4000, "too quiet: {peak}");
+    }
+
+    #[test]
+    fn colecovision_songs_need_the_bios() {
+        // The same song on a ColecoVision: loaded at $8000, its stack in
+        // the 1 KB of RAM, the PSG at port $FF.
+        let mut d = tone_sgc();
+        d[0x08..0x0a].copy_from_slice(&0x8000u16.to_le_bytes());
+        d[0x0a..0x0c].copy_from_slice(&0x8000u16.to_le_bytes());
+        d[0x0c..0x0e].copy_from_slice(&0x8010u16.to_le_bytes());
+        d[0x0e..0x10].copy_from_slice(&0x7400u16.to_le_bytes());
+        d[0x26] = 2;
+        for i in HEADER..d.len() - 1 {
+            if d[i] == 0xd3 && d[i + 1] == 0x7f {
+                d[i + 1] = 0xff;
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("t.sgc");
+        std::fs::write(&p, &d).unwrap();
+        let loc = Location::Fs(p);
+        let opts = DecodeOptions::default();
+        let err = open(&loc, None, &opts).err().unwrap().to_string();
+        assert!(err.contains("coleco.rom"), "{err}");
+        let bios = std::sync::Arc::new(vec![0xc9u8; 0x2000]);
+        let mut e = SgcEngine::new(d, 0, 48_000, Some(bios)).unwrap();
+        let mut buf = vec![0i16; 48_000 * 2 / 4];
+        e.render(&mut buf).unwrap();
+        let peak = buf[buf.len() / 2..]
+            .iter()
+            .map(|s| s.unsigned_abs())
+            .max()
+            .unwrap();
         assert!(peak > 4000, "too quiet: {peak}");
     }
 }

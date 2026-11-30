@@ -75,7 +75,8 @@ jobs:
           mkdir -p "dist/$name"
           cp target/release/chippy "dist/$name/"
           strip "dist/$name/chippy"
-          cp README.md LICENSE assets/chippy-icon.svg packaging/linux/chippy.desktop "dist/$name/"
+          cp README.md LICENSE assets/chippy-icon.svg packaging/linux/chippy.desktop packaging/linux/chippy-music.xml packaging/linux/install.sh "dist/$name/"
+          cp -r packaging/linux/icons "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

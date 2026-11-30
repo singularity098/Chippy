@@ -1,0 +1,886 @@
+extension,group,colour,mime,linux_icon_name,mime_glob,file
+nsf,Game Music Emu,#ff5a5f,audio/x-nsf,audio-x-nsf,yes,nsf.svg
+nsfe,Game Music Emu,#ff5a5f,audio/x-nsfe,audio-x-nsfe,yes,nsfe.svg
+gbs,Game Music Emu,#ff5a5f,audio/x-gbs,audio-x-gbs,yes,gbs.svg
+hes,Game Music Emu,#ff5a5f,audio/x-hes,audio-x-hes,yes,hes.svg
+kss,Game Music Emu,#ff5a5f,audio/x-kss,audio-x-kss,yes,kss.svg
+ay,Game Music Emu,#ff5a5f,audio/x-ay,audio-x-ay,yes,ay.svg
+sap,Game Music Emu,#ff5a5f,audio/x-sap,audio-x-sap,yes,sap.svg
+spc,Game Music Emu,#ff5a5f,audio/x-spc,audio-x-spc,yes,spc.svg
+vgm,Game Music Emu,#ff5a5f,audio/x-vgm,audio-x-vgm,yes,vgm.svg
+vgz,Game Music Emu,#ff5a5f,audio/x-vgz,audio-x-vgz,yes,vgz.svg
+gym,Game Music Emu,#ff5a5f,audio/x-gym,audio-x-gym,yes,gym.svg
+mp3,Common audio,#ff7ac8,audio/mpeg,audio-mpeg,yes,mp3.svg
+mp2,Common audio,#ff7ac8,audio/mpeg,audio-mpeg,yes,mp2.svg
+mp1,Common audio,#ff7ac8,audio/x-mp1,audio-x-mp1,yes,mp1.svg
+flac,Common audio,#ff7ac8,audio/flac,audio-flac,yes,flac.svg
+wav,Common audio,#ff7ac8,audio/x-wav,audio-x-wav,yes,wav.svg
+wave,Common audio,#ff7ac8,audio/x-wav,audio-x-wav,yes,wave.svg
+ogg,Common audio,#ff7ac8,audio/ogg,audio-ogg,yes,ogg.svg
+oga,Common audio,#ff7ac8,audio/ogg,audio-ogg,yes,oga.svg
+m4a,Common audio,#ff7ac8,audio/mp4,audio-mp4,yes,m4a.svg
+m4b,Common audio,#ff7ac8,audio/x-m4b,audio-x-m4b,yes,m4b.svg
+mp4,Common audio,#ff7ac8,audio/x-mp4,audio-x-mp4,no,mp4.svg
+aac,Common audio,#ff7ac8,audio/aac,audio-aac,yes,aac.svg
+alac,Common audio,#ff7ac8,audio/x-alac,audio-x-alac,yes,alac.svg
+aif,Common audio,#ff7ac8,audio/x-aiff,audio-x-aiff,yes,aif.svg
+aiff,Common audio,#ff7ac8,audio/x-aiff,audio-x-aiff,yes,aiff.svg
+aifc,Common audio,#ff7ac8,audio/x-aifc,audio-x-aifc,yes,aifc.svg
+caf,Common audio,#ff7ac8,audio/x-caf,audio-x-caf,yes,caf.svg
+mka,Common audio,#ff7ac8,audio/x-matroska,audio-x-matroska,yes,mka.svg
+webm,Common audio,#ff7ac8,audio/webm,audio-webm,no,webm.svg
+opus,Common audio,#ff7ac8,audio/x-opus+ogg,audio-x-opusplusogg,yes,opus.svg
+wma,Common audio,#ff7ac8,audio/x-ms-wma,audio-x-ms-wma,yes,wma.svg
+ac3,Common audio,#ff7ac8,audio/ac3,audio-ac3,yes,ac3.svg
+m4r,Common audio,#ff7ac8,audio/x-m4r,audio-x-m4r,yes,m4r.svg
+f4a,Common audio,#ff7ac8,audio/x-f4a,audio-x-f4a,yes,f4a.svg
+3gp,Common audio,#ff7ac8,audio/x-3gp,audio-x-3gp,no,3gp.svg
+3g2,Common audio,#ff7ac8,audio/x-3g2,audio-x-3g2,no,3g2.svg
+ogx,Common audio,#ff7ac8,audio/x-ogx,audio-x-ogx,yes,ogx.svg
+weba,Common audio,#ff7ac8,audio/x-weba,audio-x-weba,yes,weba.svg
+mpga,Common audio,#ff7ac8,audio/mpeg,audio-mpeg,yes,mpga.svg
+ape,Common audio,#ff7ac8,audio/x-ape,audio-x-ape,yes,ape.svg
+wv,Common audio,#ff7ac8,audio/x-wavpack,audio-x-wavpack,yes,wv.svg
+tta,Common audio,#ff7ac8,audio/x-tta,audio-x-tta,yes,tta.svg
+tak,Common audio,#ff7ac8,audio/x-tak,audio-x-tak,yes,tak.svg
+mpc,Common audio,#ff7ac8,audio/x-musepack,audio-x-musepack,yes,mpc.svg
+mp+,Common audio,#ff7ac8,audio/x-musepack,audio-x-musepack,yes,mpplus.svg
+mpp,Common audio,#ff7ac8,audio/x-musepack,audio-x-musepack,yes,mpp.svg
+shn,Common audio,#ff7ac8,audio/x-shn,audio-x-shn,yes,shn.svg
+ra,Common audio,#ff7ac8,audio/vnd.rn-realaudio,audio-vnd-rn-realaudio,no,ra.svg
+rm,Common audio,#ff7ac8,audio/x-pn-realaudio,audio-x-pn-realaudio,no,rm.svg
+au,Common audio,#ff7ac8,audio/basic,audio-basic,no,au.svg
+w64,Common audio,#ff7ac8,audio/x-w64,audio-x-w64,yes,w64.svg
+dff,Common audio,#ff7ac8,audio/x-dff,audio-x-dff,yes,dff.svg
+dts,Common audio,#ff7ac8,audio/x-dts,audio-x-dts,yes,dts.svg
+asf,Common audio,#ff7ac8,audio/x-asf,audio-x-asf,no,asf.svg
+voc,Common audio,#ff7ac8,audio/x-voc,audio-x-voc,yes,voc.svg
+psf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf,audio-x-psf,yes,psf.svg
+minipsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf,audio-x-minipsf,yes,minipsf.svg
+psf1,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf1,audio-x-psf1,yes,psf1.svg
+minipsf1,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf1,audio-x-minipsf1,yes,minipsf1.svg
+psf2,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf2,audio-x-psf2,yes,psf2.svg
+minipsf2,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf2,audio-x-minipsf2,yes,minipsf2.svg
+ssf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-ssf,audio-x-ssf,yes,ssf.svg
+minissf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minissf,audio-x-minissf,yes,minissf.svg
+dsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-dsf,audio-x-dsf,yes,dsf.svg
+minidsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minidsf,audio-x-minidsf,yes,minidsf.svg
+qsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-qsf,audio-x-qsf,yes,qsf.svg
+miniqsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-miniqsf,audio-x-miniqsf,yes,miniqsf.svg
+spu,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-spu,audio-x-spu,yes,spu.svg
+sid,Commodore 64,#6c7bff,audio/prs.sid,audio-prs-sid,yes,sid.svg
+psid,Commodore 64,#6c7bff,audio/x-psid,audio-x-psid,yes,psid.svg
+rsid,Commodore 64,#6c7bff,audio/x-rsid,audio-x-rsid,yes,rsid.svg
+usf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-usf,audio-x-usf,yes,usf.svg
+miniusf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-miniusf,audio-x-miniusf,yes,miniusf.svg
+gsf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-gsf,audio-x-gsf,yes,gsf.svg
+minigsf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-minigsf,audio-x-minigsf,yes,minigsf.svg
+2sf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-2sf,audio-x-2sf,yes,2sf.svg
+mini2sf,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-mini2sf,audio-x-mini2sf,yes,mini2sf.svg
+sgc,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-sgc,audio-x-sgc,yes,sgc.svg
+wsr,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-wsr,audio-x-wsr,yes,wsr.svg
+gba,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-gba,audio-x-gba,yes,gba.svg
+agb,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-agb,audio-x-agb,yes,agb.svg
+sdat,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-sdat,audio-x-sdat,yes,sdat.svg
+nds,"Console rips (N64, GBA, DS, SMS/GG, WonderSwan)",#ff8a4c,audio/x-nds,audio-x-nds,yes,nds.svg
+mod,Tracker modules,#4ade80,audio/x-mod,audio-x-mod,yes,mod.svg
+xm,Tracker modules,#4ade80,audio/x-xm,audio-x-xm,yes,xm.svg
+s3m,Tracker modules,#4ade80,audio/x-s3m,audio-x-s3m,yes,s3m.svg
+it,Tracker modules,#4ade80,audio/x-it,audio-x-it,no,it.svg
+mtm,Tracker modules,#4ade80,audio/x-mtm,audio-x-mtm,yes,mtm.svg
+669,Tracker modules,#4ade80,audio/x-669,audio-x-669,yes,669.svg
+med,Tracker modules,#4ade80,audio/x-med,audio-x-med,yes,med.svg
+mmd0,Tracker modules,#4ade80,audio/x-mmd0,audio-x-mmd0,yes,mmd0.svg
+mmd1,Tracker modules,#4ade80,audio/x-mmd1,audio-x-mmd1,yes,mmd1.svg
+mmd2,Tracker modules,#4ade80,audio/x-mmd2,audio-x-mmd2,yes,mmd2.svg
+mmd3,Tracker modules,#4ade80,audio/x-mmd3,audio-x-mmd3,yes,mmd3.svg
+okt,Tracker modules,#4ade80,audio/x-okt,audio-x-okt,yes,okt.svg
+stm,Tracker modules,#4ade80,audio/x-stm,audio-x-stm,yes,stm.svg
+far,Tracker modules,#4ade80,audio/x-far,audio-x-far,yes,far.svg
+ult,Tracker modules,#4ade80,audio/x-ult,audio-x-ult,yes,ult.svg
+ptm,Tracker modules,#4ade80,audio/x-ptm,audio-x-ptm,yes,ptm.svg
+dbm,Tracker modules,#4ade80,audio/x-dbm,audio-x-dbm,yes,dbm.svg
+amf,Tracker modules,#4ade80,audio/x-amf,audio-x-amf,yes,amf.svg
+mdl,Tracker modules,#4ade80,audio/x-mdl,audio-x-mdl,yes,mdl.svg
+digi,Tracker modules,#4ade80,audio/x-digi,audio-x-digi,yes,digi.svg
+psm,Tracker modules,#4ade80,audio/x-psm,audio-x-psm,yes,psm.svg
+j2b,Tracker modules,#4ade80,audio/x-j2b,audio-x-j2b,yes,j2b.svg
+gdm,Tracker modules,#4ade80,audio/x-gdm,audio-x-gdm,yes,gdm.svg
+imf,Tracker modules,#4ade80,audio/x-imf,audio-x-imf,yes,imf.svg
+dsm,Tracker modules,#4ade80,audio/x-dsm,audio-x-dsm,yes,dsm.svg
+stx,Tracker modules,#4ade80,audio/x-stx,audio-x-stx,yes,stx.svg
+liq,Tracker modules,#4ade80,audio/x-liq,audio-x-liq,yes,liq.svg
+masi,Tracker modules,#4ade80,audio/x-masi,audio-x-masi,yes,masi.svg
+mgt,Tracker modules,#4ade80,audio/x-mgt,audio-x-mgt,yes,mgt.svg
+rtm,Tracker modules,#4ade80,audio/x-rtm,audio-x-rtm,yes,rtm.svg
+emod,Tracker modules,#4ade80,audio/x-emod,audio-x-emod,yes,emod.svg
+fnk,Tracker modules,#4ade80,audio/x-fnk,audio-x-fnk,yes,fnk.svg
+ims,Tracker modules,#4ade80,audio/x-ims,audio-x-ims,no,ims.svg
+xmf,Tracker modules,#4ade80,audio/x-xmf,audio-x-xmf,yes,xmf.svg
+umx,Tracker modules,#4ade80,audio/x-umx,audio-x-umx,yes,umx.svg
+abk,Tracker modules,#4ade80,audio/x-abk,audio-x-abk,yes,abk.svg
+coco,Tracker modules,#4ade80,audio/x-coco,audio-x-coco,yes,coco.svg
+mid,MIDI and MIDI-based,#ffb454,audio/midi,audio-midi,yes,mid.svg
+midi,MIDI and MIDI-based,#ffb454,audio/midi,audio-midi,yes,midi.svg
+kar,MIDI and MIDI-based,#ffb454,audio/x-kar,audio-x-kar,yes,kar.svg
+rmi,MIDI and MIDI-based,#ffb454,audio/x-rmi,audio-x-rmi,yes,rmi.svg
+smf,MIDI and MIDI-based,#ffb454,audio/x-smf,audio-x-smf,yes,smf.svg
+mus,MIDI and MIDI-based,#ffb454,audio/x-mus,audio-x-mus,no,mus.svg
+xmi,MIDI and MIDI-based,#ffb454,audio/x-xmi,audio-x-xmi,yes,xmi.svg
+xmid,MIDI and MIDI-based,#ffb454,audio/x-xmid,audio-x-xmid,yes,xmid.svg
+hmp,MIDI and MIDI-based,#ffb454,audio/x-hmp,audio-x-hmp,yes,hmp.svg
+hmi,MIDI and MIDI-based,#ffb454,audio/x-hmi,audio-x-hmi,yes,hmi.svg
+mids,MIDI and MIDI-based,#ffb454,audio/x-mids,audio-x-mids,yes,mids.svg
+gp3,Tablature,#e6d84e,audio/x-gp3,audio-x-gp3,yes,gp3.svg
+gp4,Tablature,#e6d84e,audio/x-gp4,audio-x-gp4,yes,gp4.svg
+gp5,Tablature,#e6d84e,audio/x-gp5,audio-x-gp5,yes,gp5.svg
+gpx,Tablature,#e6d84e,audio/x-gpx,audio-x-gpx,yes,gpx.svg
+gp,Tablature,#e6d84e,audio/x-gp,audio-x-gp,no,gp.svg
+musicxml,Tablature,#e6d84e,audio/x-musicxml,audio-x-musicxml,yes,musicxml.svg
+mxl,Tablature,#e6d84e,audio/x-mxl,audio-x-mxl,yes,mxl.svg
+dro,AdLib / OPL,#2dd4bf,audio/x-dro,audio-x-dro,yes,dro.svg
+wlf,AdLib / OPL,#2dd4bf,audio/x-wlf,audio-x-wlf,yes,wlf.svg
+adlib,AdLib / OPL,#2dd4bf,audio/x-adlib,audio-x-adlib,yes,adlib.svg
+rad,AdLib / OPL,#2dd4bf,audio/x-rad,audio-x-rad,yes,rad.svg
+hsc,AdLib / OPL,#2dd4bf,audio/x-hsc,audio-x-hsc,yes,hsc.svg
+hsp,AdLib / OPL,#2dd4bf,audio/x-hsp,audio-x-hsp,yes,hsp.svg
+a2m,AdLib / OPL,#2dd4bf,audio/x-a2m,audio-x-a2m,yes,a2m.svg
+a2t,AdLib / OPL,#2dd4bf,audio/x-a2t,audio-x-a2t,yes,a2t.svg
+amd,AdLib / OPL,#2dd4bf,audio/x-amd,audio-x-amd,yes,amd.svg
+xms,AdLib / OPL,#2dd4bf,audio/x-xms,audio-x-xms,yes,xms.svg
+bam,AdLib / OPL,#2dd4bf,audio/x-bam,audio-x-bam,yes,bam.svg
+cmf,AdLib / OPL,#2dd4bf,audio/x-cmf,audio-x-cmf,yes,cmf.svg
+adl,AdLib / OPL,#2dd4bf,audio/x-adl,audio-x-adl,yes,adl.svg
+d00,AdLib / OPL,#2dd4bf,audio/x-d00,audio-x-d00,yes,d00.svg
+dfm,AdLib / OPL,#2dd4bf,audio/x-dfm,audio-x-dfm,yes,dfm.svg
+ksm,AdLib / OPL,#2dd4bf,audio/x-ksm,audio-x-ksm,yes,ksm.svg
+mad,AdLib / OPL,#2dd4bf,audio/x-mad,audio-x-mad,no,mad.svg
+mdy,AdLib / OPL,#2dd4bf,audio/x-mdy,audio-x-mdy,yes,mdy.svg
+mdi,AdLib / OPL,#2dd4bf,audio/x-mdi,audio-x-mdi,yes,mdi.svg
+sci,AdLib / OPL,#2dd4bf,audio/x-sci,audio-x-sci,yes,sci.svg
+laa,AdLib / OPL,#2dd4bf,audio/x-laa,audio-x-laa,yes,laa.svg
+mkj,AdLib / OPL,#2dd4bf,audio/x-mkj,audio-x-mkj,yes,mkj.svg
+cff,AdLib / OPL,#2dd4bf,audio/x-cff,audio-x-cff,yes,cff.svg
+dmo,AdLib / OPL,#2dd4bf,audio/x-dmo,audio-x-dmo,yes,dmo.svg
+dtm,AdLib / OPL,#2dd4bf,audio/x-dtm,audio-x-dtm,yes,dtm.svg
+mtk,AdLib / OPL,#2dd4bf,audio/x-mtk,audio-x-mtk,yes,mtk.svg
+mtr,AdLib / OPL,#2dd4bf,audio/x-mtr,audio-x-mtr,yes,mtr.svg
+rac,AdLib / OPL,#2dd4bf,audio/x-rac,audio-x-rac,yes,rac.svg
+raw,AdLib / OPL,#2dd4bf,audio/x-raw,audio-x-raw,no,raw.svg
+sat,AdLib / OPL,#2dd4bf,audio/x-sat,audio-x-sat,yes,sat.svg
+sa2,AdLib / OPL,#2dd4bf,audio/x-sa2,audio-x-sa2,yes,sa2.svg
+xad,AdLib / OPL,#2dd4bf,audio/x-xad,audio-x-xad,yes,xad.svg
+bmf,AdLib / OPL,#2dd4bf,audio/x-bmf,audio-x-bmf,yes,bmf.svg
+lds,AdLib / OPL,#2dd4bf,audio/x-lds,audio-x-lds,yes,lds.svg
+plx,AdLib / OPL,#2dd4bf,audio/x-plx,audio-x-plx,yes,plx.svg
+rol,AdLib / OPL,#2dd4bf,audio/x-rol,audio-x-rol,yes,rol.svg
+xsm,AdLib / OPL,#2dd4bf,audio/x-xsm,audio-x-xsm,yes,xsm.svg
+pis,AdLib / OPL,#2dd4bf,audio/x-pis,audio-x-pis,yes,pis.svg
+msc,AdLib / OPL,#2dd4bf,audio/x-msc,audio-x-msc,yes,msc.svg
+rix,AdLib / OPL,#2dd4bf,audio/x-rix,audio-x-rix,yes,rix.svg
+mkf,AdLib / OPL,#2dd4bf,audio/x-mkf,audio-x-mkf,yes,mkf.svg
+jbm,AdLib / OPL,#2dd4bf,audio/x-jbm,audio-x-jbm,yes,jbm.svg
+got,AdLib / OPL,#2dd4bf,audio/x-got,audio-x-got,yes,got.svg
+sop,AdLib / OPL,#2dd4bf,audio/x-sop,audio-x-sop,yes,sop.svg
+hsq,AdLib / OPL,#2dd4bf,audio/x-hsq,audio-x-hsq,yes,hsq.svg
+sqx,AdLib / OPL,#2dd4bf,audio/x-sqx,audio-x-sqx,yes,sqx.svg
+sdb,AdLib / OPL,#2dd4bf,audio/x-sdb,audio-x-sdb,yes,sdb.svg
+agd,AdLib / OPL,#2dd4bf,audio/x-agd,audio-x-agd,yes,agd.svg
+ha2,AdLib / OPL,#2dd4bf,audio/x-ha2,audio-x-ha2,yes,ha2.svg
+fmk,AdLib / OPL,#2dd4bf,audio/x-fmk,audio-x-fmk,yes,fmk.svg
+sng,AdLib / OPL,#2dd4bf,audio/x-sng,audio-x-sng,no,sng.svg
+wm,AdLib / OPL,#2dd4bf,audio/x-wm,audio-x-wm,no,wm.svg
+cue,CD image sheets,#98a0c8,audio/x-cue,audio-x-cue,no,cue.svg
+chd,CD image sheets,#98a0c8,audio/x-chd,audio-x-chd,yes,chd.svg
+gdi,CD image sheets,#98a0c8,audio/x-gdi,audio-x-gdi,yes,gdi.svg
+ccd,CD image sheets,#98a0c8,audio/x-ccd,audio-x-ccd,yes,ccd.svg
+11k,Game audio (vgmstream),#38c8f0,audio/x-11k,audio-x-11k,yes,11k.svg
+208,Game audio (vgmstream),#38c8f0,audio/x-208,audio-x-208,yes,208.svg
+2dx,Game audio (vgmstream),#38c8f0,audio/x-2dx,audio-x-2dx,yes,2dx.svg
+2dx9,Game audio (vgmstream),#38c8f0,audio/x-2dx9,audio-x-2dx9,yes,2dx9.svg
+3do,Game audio (vgmstream),#38c8f0,audio/x-3do,audio-x-3do,yes,3do.svg
+3ds,Game audio (vgmstream),#38c8f0,audio/x-3ds,audio-x-3ds,yes,3ds.svg
+4,Game audio (vgmstream),#38c8f0,audio/x-4,audio-x-4,yes,4.svg
+8,Game audio (vgmstream),#38c8f0,audio/x-8,audio-x-8,yes,8.svg
+800,Game audio (vgmstream),#38c8f0,audio/x-800,audio-x-800,yes,800.svg
+9tav,Game audio (vgmstream),#38c8f0,audio/x-9tav,audio-x-9tav,yes,9tav.svg
+a3c,Game audio (vgmstream),#38c8f0,audio/x-a3c,audio-x-a3c,yes,a3c.svg
+aa3,Game audio (vgmstream),#38c8f0,audio/x-aa3,audio-x-aa3,yes,aa3.svg
+aaf,Game audio (vgmstream),#38c8f0,audio/x-aaf,audio-x-aaf,yes,aaf.svg
+aax,Game audio (vgmstream),#38c8f0,audio/x-aax,audio-x-aax,yes,aax.svg
+abc,Game audio (vgmstream),#38c8f0,audio/x-abc,audio-x-abc,yes,abc.svg
+acb,Game audio (vgmstream),#38c8f0,audio/x-acb,audio-x-acb,yes,acb.svg
+acm,Game audio (vgmstream),#38c8f0,audio/x-acm,audio-x-acm,yes,acm.svg
+acx,Game audio (vgmstream),#38c8f0,audio/x-acx,audio-x-acx,yes,acx.svg
+ad,Game audio (vgmstream),#38c8f0,audio/x-ad,audio-x-ad,yes,ad.svg
+adc,Game audio (vgmstream),#38c8f0,audio/x-adc,audio-x-adc,yes,adc.svg
+adm,Game audio (vgmstream),#38c8f0,audio/x-adm,audio-x-adm,yes,adm.svg
+adm2,Game audio (vgmstream),#38c8f0,audio/x-adm2,audio-x-adm2,yes,adm2.svg
+adp,Game audio (vgmstream),#38c8f0,audio/x-adp,audio-x-adp,yes,adp.svg
+adpcm,Game audio (vgmstream),#38c8f0,audio/x-adpcm,audio-x-adpcm,yes,adpcm.svg
+adpcmx,Game audio (vgmstream),#38c8f0,audio/x-adpcmx,audio-x-adpcmx,yes,adpcmx.svg
+ads,Game audio (vgmstream),#38c8f0,audio/x-ads,audio-x-ads,yes,ads.svg
+adw,Game audio (vgmstream),#38c8f0,audio/x-adw,audio-x-adw,yes,adw.svg
+adx,Game audio (vgmstream),#38c8f0,audio/x-adx,audio-x-adx,yes,adx.svg
+afc,Game audio (vgmstream),#38c8f0,audio/x-afc,audio-x-afc,yes,afc.svg
+afs2,Game audio (vgmstream),#38c8f0,audio/x-afs2,audio-x-afs2,yes,afs2.svg
+agsc,Game audio (vgmstream),#38c8f0,audio/x-agsc,audio-x-agsc,yes,agsc.svg
+ahv,Game audio (vgmstream),#38c8f0,audio/x-ahv,audio-x-ahv,yes,ahv.svg
+ahx,Game audio (vgmstream),#38c8f0,audio/x-ahx,audio-x-ahx,yes,ahx.svg
+ai,Game audio (vgmstream),#38c8f0,audio/x-ai,audio-x-ai,yes,ai.svg
+aix,Game audio (vgmstream),#38c8f0,audio/x-aix,audio-x-aix,yes,aix.svg
+akb,Game audio (vgmstream),#38c8f0,audio/x-akb,audio-x-akb,yes,akb.svg
+al,Game audio (vgmstream),#38c8f0,audio/x-al,audio-x-al,yes,al.svg
+al2,Game audio (vgmstream),#38c8f0,audio/x-al2,audio-x-al2,yes,al2.svg
+amb,Game audio (vgmstream),#38c8f0,audio/x-amb,audio-x-amb,yes,amb.svg
+ams,Game audio (vgmstream),#38c8f0,audio/x-ams,audio-x-ams,yes,ams.svg
+amx,Game audio (vgmstream),#38c8f0,audio/x-amx,audio-x-amx,yes,amx.svg
+an2,Game audio (vgmstream),#38c8f0,audio/x-an2,audio-x-an2,yes,an2.svg
+ao,Game audio (vgmstream),#38c8f0,audio/x-ao,audio-x-ao,yes,ao.svg
+ap,Game audio (vgmstream),#38c8f0,audio/x-ap,audio-x-ap,yes,ap.svg
+apc,Game audio (vgmstream),#38c8f0,audio/x-apc,audio-x-apc,yes,apc.svg
+apm,Game audio (vgmstream),#38c8f0,audio/x-apm,audio-x-apm,yes,apm.svg
+as4,Game audio (vgmstream),#38c8f0,audio/x-as4,audio-x-as4,yes,as4.svg
+asbin,Game audio (vgmstream),#38c8f0,audio/x-asbin,audio-x-asbin,yes,asbin.svg
+asd,Game audio (vgmstream),#38c8f0,audio/x-asd,audio-x-asd,yes,asd.svg
+asr,Game audio (vgmstream),#38c8f0,audio/x-asr,audio-x-asr,yes,asr.svg
+ast,Game audio (vgmstream),#38c8f0,audio/x-ast,audio-x-ast,yes,ast.svg
+at3,Game audio (vgmstream),#38c8f0,audio/x-at3,audio-x-at3,yes,at3.svg
+at9,Game audio (vgmstream),#38c8f0,audio/x-at9,audio-x-at9,yes,at9.svg
+at9psv,Game audio (vgmstream),#38c8f0,audio/x-at9psv,audio-x-at9psv,yes,at9psv.svg
+atsl,Game audio (vgmstream),#38c8f0,audio/x-atsl,audio-x-atsl,yes,atsl.svg
+atsl3,Game audio (vgmstream),#38c8f0,audio/x-atsl3,audio-x-atsl3,yes,atsl3.svg
+atsl4,Game audio (vgmstream),#38c8f0,audio/x-atsl4,audio-x-atsl4,yes,atsl4.svg
+atslx,Game audio (vgmstream),#38c8f0,audio/x-atslx,audio-x-atslx,yes,atslx.svg
+atx,Game audio (vgmstream),#38c8f0,audio/x-atx,audio-x-atx,yes,atx.svg
+aud,Game audio (vgmstream),#38c8f0,audio/x-aud,audio-x-aud,yes,aud.svg
+audio,Game audio (vgmstream),#38c8f0,audio/x-audio,audio-x-audio,yes,audio.svg
+audio_data,Game audio (vgmstream),#38c8f0,audio/x-audiodata,audio-x-audiodata,yes,audio_data.svg
+audiopkg,Game audio (vgmstream),#38c8f0,audio/x-audiopkg,audio-x-audiopkg,yes,audiopkg.svg
+aus,Game audio (vgmstream),#38c8f0,audio/x-aus,audio-x-aus,yes,aus.svg
+awa,Game audio (vgmstream),#38c8f0,audio/x-awa,audio-x-awa,yes,awa.svg
+awb,Game audio (vgmstream),#38c8f0,audio/x-awb,audio-x-awb,yes,awb.svg
+awc,Game audio (vgmstream),#38c8f0,audio/x-awc,audio-x-awc,yes,awc.svg
+awd,Game audio (vgmstream),#38c8f0,audio/x-awd,audio-x-awd,yes,awd.svg
+awx,Game audio (vgmstream),#38c8f0,audio/x-awx,audio-x-awx,yes,awx.svg
+b1s,Game audio (vgmstream),#38c8f0,audio/x-b1s,audio-x-b1s,yes,b1s.svg
+baa,Game audio (vgmstream),#38c8f0,audio/x-baa,audio-x-baa,yes,baa.svg
+baf,Game audio (vgmstream),#38c8f0,audio/x-baf,audio-x-baf,yes,baf.svg
+baka,Game audio (vgmstream),#38c8f0,audio/x-baka,audio-x-baka,yes,baka.svg
+bank,Game audio (vgmstream),#38c8f0,audio/x-bank,audio-x-bank,yes,bank.svg
+bao,Game audio (vgmstream),#38c8f0,audio/x-bao,audio-x-bao,yes,bao.svg
+bar,Game audio (vgmstream),#38c8f0,audio/x-bar,audio-x-bar,yes,bar.svg
+bcstm,Game audio (vgmstream),#38c8f0,audio/x-bcstm,audio-x-bcstm,yes,bcstm.svg
+bcv,Game audio (vgmstream),#38c8f0,audio/x-bcv,audio-x-bcv,yes,bcv.svg
+bcwav,Game audio (vgmstream),#38c8f0,audio/x-bcwav,audio-x-bcwav,yes,bcwav.svg
+bdm,Game audio (vgmstream),#38c8f0,audio/x-bdm,audio-x-bdm,yes,bdm.svg
+bfstm,Game audio (vgmstream),#38c8f0,audio/x-bfstm,audio-x-bfstm,yes,bfstm.svg
+bfwav,Game audio (vgmstream),#38c8f0,audio/x-bfwav,audio-x-bfwav,yes,bfwav.svg
+bg00,Game audio (vgmstream),#38c8f0,audio/x-bg00,audio-x-bg00,yes,bg00.svg
+bgm,Game audio (vgmstream),#38c8f0,audio/x-bgm,audio-x-bgm,yes,bgm.svg
+bgw,Game audio (vgmstream),#38c8f0,audio/x-bgw,audio-x-bgw,yes,bgw.svg
+bigrp,Game audio (vgmstream),#38c8f0,audio/x-bigrp,audio-x-bigrp,yes,bigrp.svg
+bik,Game audio (vgmstream),#38c8f0,audio/x-bik,audio-x-bik,yes,bik.svg
+bika,Game audio (vgmstream),#38c8f0,audio/x-bika,audio-x-bika,yes,bika.svg
+binka,Game audio (vgmstream),#38c8f0,audio/x-binka,audio-x-binka,yes,binka.svg
+bk2,Game audio (vgmstream),#38c8f0,audio/x-bk2,audio-x-bk2,yes,bk2.svg
+bkh,Game audio (vgmstream),#38c8f0,audio/x-bkh,audio-x-bkh,yes,bkh.svg
+bkr,Game audio (vgmstream),#38c8f0,audio/x-bkr,audio-x-bkr,yes,bkr.svg
+blk,Game audio (vgmstream),#38c8f0,audio/x-blk,audio-x-blk,yes,blk.svg
+bms,Game audio (vgmstream),#38c8f0,audio/x-bms,audio-x-bms,yes,bms.svg
+bnk,Game audio (vgmstream),#38c8f0,audio/x-bnk,audio-x-bnk,yes,bnk.svg
+bnm,Game audio (vgmstream),#38c8f0,audio/x-bnm,audio-x-bnm,yes,bnm.svg
+bns,Game audio (vgmstream),#38c8f0,audio/x-bns,audio-x-bns,yes,bns.svg
+bnsf,Game audio (vgmstream),#38c8f0,audio/x-bnsf,audio-x-bnsf,yes,bnsf.svg
+bo2,Game audio (vgmstream),#38c8f0,audio/x-bo2,audio-x-bo2,yes,bo2.svg
+brstm,Game audio (vgmstream),#38c8f0,audio/x-brstm,audio-x-brstm,yes,brstm.svg
+brstmspm,Game audio (vgmstream),#38c8f0,audio/x-brstmspm,audio-x-brstmspm,yes,brstmspm.svg
+brwav,Game audio (vgmstream),#38c8f0,audio/x-brwav,audio-x-brwav,yes,brwav.svg
+brwsd,Game audio (vgmstream),#38c8f0,audio/x-brwsd,audio-x-brwsd,yes,brwsd.svg
+bsnd,Game audio (vgmstream),#38c8f0,audio/x-bsnd,audio-x-bsnd,yes,bsnd.svg
+btsnd,Game audio (vgmstream),#38c8f0,audio/x-btsnd,audio-x-btsnd,yes,btsnd.svg
+bvg,Game audio (vgmstream),#38c8f0,audio/x-bvg,audio-x-bvg,yes,bvg.svg
+bwav,Game audio (vgmstream),#38c8f0,audio/x-bwav,audio-x-bwav,yes,bwav.svg
+bx,Game audio (vgmstream),#38c8f0,audio/x-bx,audio-x-bx,yes,bx.svg
+cads,Game audio (vgmstream),#38c8f0,audio/x-cads,audio-x-cads,yes,cads.svg
+cat,Game audio (vgmstream),#38c8f0,audio/x-cat,audio-x-cat,yes,cat.svg
+cbd2,Game audio (vgmstream),#38c8f0,audio/x-cbd2,audio-x-cbd2,yes,cbd2.svg
+cbx,Game audio (vgmstream),#38c8f0,audio/x-cbx,audio-x-cbx,yes,cbx.svg
+cd,Game audio (vgmstream),#38c8f0,audio/x-cd,audio-x-cd,yes,cd.svg
+cfn,Game audio (vgmstream),#38c8f0,audio/x-cfn,audio-x-cfn,yes,cfn.svg
+chk,Game audio (vgmstream),#38c8f0,audio/x-chk,audio-x-chk,yes,chk.svg
+ckb,Game audio (vgmstream),#38c8f0,audio/x-ckb,audio-x-ckb,yes,ckb.svg
+ckd,Game audio (vgmstream),#38c8f0,audio/x-ckd,audio-x-ckd,yes,ckd.svg
+cks,Game audio (vgmstream),#38c8f0,audio/x-cks,audio-x-cks,yes,cks.svg
+cnk,Game audio (vgmstream),#38c8f0,audio/x-cnk,audio-x-cnk,yes,cnk.svg
+cpk,Game audio (vgmstream),#38c8f0,audio/x-cpk,audio-x-cpk,yes,cpk.svg
+cps,Game audio (vgmstream),#38c8f0,audio/x-cps,audio-x-cps,yes,cps.svg
+crd,Game audio (vgmstream),#38c8f0,audio/x-crd,audio-x-crd,yes,crd.svg
+csa,Game audio (vgmstream),#38c8f0,audio/x-csa,audio-x-csa,yes,csa.svg
+csb,Game audio (vgmstream),#38c8f0,audio/x-csb,audio-x-csb,yes,csb.svg
+csmp,Game audio (vgmstream),#38c8f0,audio/x-csmp,audio-x-csmp,yes,csmp.svg
+cvs,Game audio (vgmstream),#38c8f0,audio/x-cvs,audio-x-cvs,yes,cvs.svg
+cwav,Game audio (vgmstream),#38c8f0,audio/x-cwav,audio-x-cwav,yes,cwav.svg
+cwv,Game audio (vgmstream),#38c8f0,audio/x-cwv,audio-x-cwv,yes,cwv.svg
+cxb,Game audio (vgmstream),#38c8f0,audio/x-cxb,audio-x-cxb,yes,cxb.svg
+cxk,Game audio (vgmstream),#38c8f0,audio/x-cxk,audio-x-cxk,yes,cxk.svg
+cxs,Game audio (vgmstream),#38c8f0,audio/x-cxs,audio-x-cxs,yes,cxs.svg
+d2,Game audio (vgmstream),#38c8f0,audio/x-d2,audio-x-d2,yes,d2.svg
+da,Game audio (vgmstream),#38c8f0,audio/x-da,audio-x-da,yes,da.svg
+data,Game audio (vgmstream),#38c8f0,audio/x-data,audio-x-data,yes,data.svg
+dax,Game audio (vgmstream),#38c8f0,audio/x-dax,audio-x-dax,yes,dax.svg
+dcs,Game audio (vgmstream),#38c8f0,audio/x-dcs,audio-x-dcs,yes,dcs.svg
+dct,Game audio (vgmstream),#38c8f0,audio/x-dct,audio-x-dct,yes,dct.svg
+ddsp,Game audio (vgmstream),#38c8f0,audio/x-ddsp,audio-x-ddsp,yes,ddsp.svg
+de2,Game audio (vgmstream),#38c8f0,audio/x-de2,audio-x-de2,yes,de2.svg
+dec,Game audio (vgmstream),#38c8f0,audio/x-dec,audio-x-dec,yes,dec.svg
+dic,Game audio (vgmstream),#38c8f0,audio/x-dic,audio-x-dic,yes,dic.svg
+diva,Game audio (vgmstream),#38c8f0,audio/x-diva,audio-x-diva,yes,diva.svg
+dmsg,Game audio (vgmstream),#38c8f0,audio/x-dmsg,audio-x-dmsg,yes,dmsg.svg
+drm,Game audio (vgmstream),#38c8f0,audio/x-drm,audio-x-drm,yes,drm.svg
+ds2,Game audio (vgmstream),#38c8f0,audio/x-ds2,audio-x-ds2,yes,ds2.svg
+dsb,Game audio (vgmstream),#38c8f0,audio/x-dsb,audio-x-dsb,yes,dsb.svg
+dsp,Game audio (vgmstream),#38c8f0,audio/x-dsp,audio-x-dsp,yes,dsp.svg
+dspw,Game audio (vgmstream),#38c8f0,audio/x-dspw,audio-x-dspw,yes,dspw.svg
+dtk,Game audio (vgmstream),#38c8f0,audio/x-dtk,audio-x-dtk,yes,dtk.svg
+dty,Game audio (vgmstream),#38c8f0,audio/x-dty,audio-x-dty,yes,dty.svg
+dvi,Game audio (vgmstream),#38c8f0,audio/x-dvi,audio-x-dvi,yes,dvi.svg
+dyx,Game audio (vgmstream),#38c8f0,audio/x-dyx,audio-x-dyx,yes,dyx.svg
+e4x,Game audio (vgmstream),#38c8f0,audio/x-e4x,audio-x-e4x,yes,e4x.svg
+eas,Game audio (vgmstream),#38c8f0,audio/x-eas,audio-x-eas,yes,eas.svg
+eda,Game audio (vgmstream),#38c8f0,audio/x-eda,audio-x-eda,yes,eda.svg
+emff,Game audio (vgmstream),#38c8f0,audio/x-emff,audio-x-emff,yes,emff.svg
+enm,Game audio (vgmstream),#38c8f0,audio/x-enm,audio-x-enm,yes,enm.svg
+eno,Game audio (vgmstream),#38c8f0,audio/x-eno,audio-x-eno,yes,eno.svg
+ens,Game audio (vgmstream),#38c8f0,audio/x-ens,audio-x-ens,yes,ens.svg
+esf,Game audio (vgmstream),#38c8f0,audio/x-esf,audio-x-esf,yes,esf.svg
+exa,Game audio (vgmstream),#38c8f0,audio/x-exa,audio-x-exa,yes,exa.svg
+ezw,Game audio (vgmstream),#38c8f0,audio/x-ezw,audio-x-ezw,yes,ezw.svg
+fag,Game audio (vgmstream),#38c8f0,audio/x-fag,audio-x-fag,yes,fag.svg
+fda,Game audio (vgmstream),#38c8f0,audio/x-fda,audio-x-fda,yes,fda.svg
+fil,Game audio (vgmstream),#38c8f0,audio/x-fil,audio-x-fil,yes,fil.svg
+fish,Game audio (vgmstream),#38c8f0,audio/x-fish,audio-x-fish,yes,fish.svg
+flx,Game audio (vgmstream),#38c8f0,audio/x-flx,audio-x-flx,yes,flx.svg
+fsb,Game audio (vgmstream),#38c8f0,audio/x-fsb,audio-x-fsb,yes,fsb.svg
+fsv,Game audio (vgmstream),#38c8f0,audio/x-fsv,audio-x-fsv,yes,fsv.svg
+fwav,Game audio (vgmstream),#38c8f0,audio/x-fwav,audio-x-fwav,yes,fwav.svg
+fwse,Game audio (vgmstream),#38c8f0,audio/x-fwse,audio-x-fwse,yes,fwse.svg
+g1l,Game audio (vgmstream),#38c8f0,audio/x-g1l,audio-x-g1l,yes,g1l.svg
+gbts,Game audio (vgmstream),#38c8f0,audio/x-gbts,audio-x-gbts,yes,gbts.svg
+gca,Game audio (vgmstream),#38c8f0,audio/x-gca,audio-x-gca,yes,gca.svg
+gcm,Game audio (vgmstream),#38c8f0,audio/x-gcm,audio-x-gcm,yes,gcm.svg
+gcub,Game audio (vgmstream),#38c8f0,audio/x-gcub,audio-x-gcub,yes,gcub.svg
+gcw,Game audio (vgmstream),#38c8f0,audio/x-gcw,audio-x-gcw,yes,gcw.svg
+ged,Game audio (vgmstream),#38c8f0,audio/x-ged,audio-x-ged,yes,ged.svg
+gen,Game audio (vgmstream),#38c8f0,audio/x-gen,audio-x-gen,yes,gen.svg
+genh,Game audio (vgmstream),#38c8f0,audio/x-genh,audio-x-genh,yes,genh.svg
+gin,Game audio (vgmstream),#38c8f0,audio/x-gin,audio-x-gin,yes,gin.svg
+gmd,Game audio (vgmstream),#38c8f0,audio/x-gmd,audio-x-gmd,yes,gmd.svg
+gms,Game audio (vgmstream),#38c8f0,audio/x-gms,audio-x-gms,yes,gms.svg
+grn,Game audio (vgmstream),#38c8f0,audio/x-grn,audio-x-grn,yes,grn.svg
+gsp,Game audio (vgmstream),#38c8f0,audio/x-gsp,audio-x-gsp,yes,gsp.svg
+gtd,Game audio (vgmstream),#38c8f0,audio/x-gtd,audio-x-gtd,yes,gtd.svg
+gwb,Game audio (vgmstream),#38c8f0,audio/x-gwb,audio-x-gwb,yes,gwb.svg
+gwm,Game audio (vgmstream),#38c8f0,audio/x-gwm,audio-x-gwm,yes,gwm.svg
+h4m,Game audio (vgmstream),#38c8f0,audio/x-h4m,audio-x-h4m,yes,h4m.svg
+hab,Game audio (vgmstream),#38c8f0,audio/x-hab,audio-x-hab,yes,hab.svg
+hbd,Game audio (vgmstream),#38c8f0,audio/x-hbd,audio-x-hbd,yes,hbd.svg
+hca,Game audio (vgmstream),#38c8f0,audio/x-hca,audio-x-hca,yes,hca.svg
+hd,Game audio (vgmstream),#38c8f0,audio/x-hd,audio-x-hd,yes,hd.svg
+hd2,Game audio (vgmstream),#38c8f0,audio/x-hd2,audio-x-hd2,yes,hd2.svg
+hd3,Game audio (vgmstream),#38c8f0,audio/x-hd3,audio-x-hd3,yes,hd3.svg
+hdr,Game audio (vgmstream),#38c8f0,audio/x-hdr,audio-x-hdr,yes,hdr.svg
+hdt,Game audio (vgmstream),#38c8f0,audio/x-hdt,audio-x-hdt,yes,hdt.svg
+his,Game audio (vgmstream),#38c8f0,audio/x-his,audio-x-his,yes,his.svg
+hps,Game audio (vgmstream),#38c8f0,audio/x-hps,audio-x-hps,yes,hps.svg
+hsf,Game audio (vgmstream),#38c8f0,audio/x-hsf,audio-x-hsf,yes,hsf.svg
+hvg,Game audio (vgmstream),#38c8f0,audio/x-hvg,audio-x-hvg,yes,hvg.svg
+hvqm,Game audio (vgmstream),#38c8f0,audio/x-hvqm,audio-x-hvqm,yes,hvqm.svg
+hwas,Game audio (vgmstream),#38c8f0,audio/x-hwas,audio-x-hwas,yes,hwas.svg
+hwb,Game audio (vgmstream),#38c8f0,audio/x-hwb,audio-x-hwb,yes,hwb.svg
+hwd,Game audio (vgmstream),#38c8f0,audio/x-hwd,audio-x-hwd,yes,hwd.svg
+hwx,Game audio (vgmstream),#38c8f0,audio/x-hwx,audio-x-hwx,yes,hwx.svg
+hx2,Game audio (vgmstream),#38c8f0,audio/x-hx2,audio-x-hx2,yes,hx2.svg
+hx3,Game audio (vgmstream),#38c8f0,audio/x-hx3,audio-x-hx3,yes,hx3.svg
+hxc,Game audio (vgmstream),#38c8f0,audio/x-hxc,audio-x-hxc,yes,hxc.svg
+hxd,Game audio (vgmstream),#38c8f0,audio/x-hxd,audio-x-hxd,yes,hxd.svg
+hxg,Game audio (vgmstream),#38c8f0,audio/x-hxg,audio-x-hxg,yes,hxg.svg
+hxx,Game audio (vgmstream),#38c8f0,audio/x-hxx,audio-x-hxx,yes,hxx.svg
+iab,Game audio (vgmstream),#38c8f0,audio/x-iab,audio-x-iab,yes,iab.svg
+iadp,Game audio (vgmstream),#38c8f0,audio/x-iadp,audio-x-iadp,yes,iadp.svg
+iap,Game audio (vgmstream),#38c8f0,audio/x-iap,audio-x-iap,yes,iap.svg
+idmsf,Game audio (vgmstream),#38c8f0,audio/x-idmsf,audio-x-idmsf,yes,idmsf.svg
+idsp,Game audio (vgmstream),#38c8f0,audio/x-idsp,audio-x-idsp,yes,idsp.svg
+idvi,Game audio (vgmstream),#38c8f0,audio/x-idvi,audio-x-idvi,yes,idvi.svg
+idwav,Game audio (vgmstream),#38c8f0,audio/x-idwav,audio-x-idwav,yes,idwav.svg
+idx,Game audio (vgmstream),#38c8f0,audio/x-idx,audio-x-idx,yes,idx.svg
+idxma,Game audio (vgmstream),#38c8f0,audio/x-idxma,audio-x-idxma,yes,idxma.svg
+ifs,Game audio (vgmstream),#38c8f0,audio/x-ifs,audio-x-ifs,yes,ifs.svg
+ikm,Game audio (vgmstream),#38c8f0,audio/x-ikm,audio-x-ikm,yes,ikm.svg
+ild,Game audio (vgmstream),#38c8f0,audio/x-ild,audio-x-ild,yes,ild.svg
+ilf,Game audio (vgmstream),#38c8f0,audio/x-ilf,audio-x-ilf,yes,ilf.svg
+ilv,Game audio (vgmstream),#38c8f0,audio/x-ilv,audio-x-ilv,yes,ilv.svg
+ima,Game audio (vgmstream),#38c8f0,audio/x-ima,audio-x-ima,yes,ima.svg
+imc,Game audio (vgmstream),#38c8f0,audio/x-imc,audio-x-imc,yes,imc.svg
+imx,Game audio (vgmstream),#38c8f0,audio/x-imx,audio-x-imx,yes,imx.svg
+int,Game audio (vgmstream),#38c8f0,audio/x-int,audio-x-int,yes,int.svg
+is14,Game audio (vgmstream),#38c8f0,audio/x-is14,audio-x-is14,yes,is14.svg
+isb,Game audio (vgmstream),#38c8f0,audio/x-isb,audio-x-isb,yes,isb.svg
+isd,Game audio (vgmstream),#38c8f0,audio/x-isd,audio-x-isd,yes,isd.svg
+ish,Game audio (vgmstream),#38c8f0,audio/x-ish,audio-x-ish,yes,ish.svg
+isws,Game audio (vgmstream),#38c8f0,audio/x-isws,audio-x-isws,yes,isws.svg
+itl,Game audio (vgmstream),#38c8f0,audio/x-itl,audio-x-itl,yes,itl.svg
+ivag,Game audio (vgmstream),#38c8f0,audio/x-ivag,audio-x-ivag,yes,ivag.svg
+ivaud,Game audio (vgmstream),#38c8f0,audio/x-ivaud,audio-x-ivaud,yes,ivaud.svg
+ivb,Game audio (vgmstream),#38c8f0,audio/x-ivb,audio-x-ivb,yes,ivb.svg
+ivs,Game audio (vgmstream),#38c8f0,audio/x-ivs,audio-x-ivs,yes,ivs.svg
+ixa,Game audio (vgmstream),#38c8f0,audio/x-ixa,audio-x-ixa,yes,ixa.svg
+joe,Game audio (vgmstream),#38c8f0,audio/x-joe,audio-x-joe,yes,joe.svg
+jstm,Game audio (vgmstream),#38c8f0,audio/x-jstm,audio-x-jstm,yes,jstm.svg
+k2sb,Game audio (vgmstream),#38c8f0,audio/x-k2sb,audio-x-k2sb,yes,k2sb.svg
+ka1a,Game audio (vgmstream),#38c8f0,audio/x-ka1a,audio-x-ka1a,yes,ka1a.svg
+kat,Game audio (vgmstream),#38c8f0,audio/x-kat,audio-x-kat,yes,kat.svg
+kces,Game audio (vgmstream),#38c8f0,audio/x-kces,audio-x-kces,yes,kces.svg
+kcey,Game audio (vgmstream),#38c8f0,audio/x-kcey,audio-x-kcey,yes,kcey.svg
+km9,Game audio (vgmstream),#38c8f0,audio/x-km9,audio-x-km9,yes,km9.svg
+kma,Game audio (vgmstream),#38c8f0,audio/x-kma,audio-x-kma,yes,kma.svg
+kmx,Game audio (vgmstream),#38c8f0,audio/x-kmx,audio-x-kmx,yes,kmx.svg
+kno,Game audio (vgmstream),#38c8f0,audio/x-kno,audio-x-kno,yes,kno.svg
+kns,Game audio (vgmstream),#38c8f0,audio/x-kns,audio-x-kns,yes,kns.svg
+koe,Game audio (vgmstream),#38c8f0,audio/x-koe,audio-x-koe,yes,koe.svg
+kovs,Game audio (vgmstream),#38c8f0,audio/x-kovs,audio-x-kovs,yes,kovs.svg
+kraw,Game audio (vgmstream),#38c8f0,audio/x-kraw,audio-x-kraw,yes,kraw.svg
+ktac,Game audio (vgmstream),#38c8f0,audio/x-ktac,audio-x-ktac,yes,ktac.svg
+ktsl2asbin,Game audio (vgmstream),#38c8f0,audio/x-ktsl2asbin,audio-x-ktsl2asbin,yes,ktsl2asbin.svg
+ktss,Game audio (vgmstream),#38c8f0,audio/x-ktss,audio-x-ktss,yes,ktss.svg
+kvs,Game audio (vgmstream),#38c8f0,audio/x-kvs,audio-x-kvs,yes,kvs.svg
+kwa,Game audio (vgmstream),#38c8f0,audio/x-kwa,audio-x-kwa,yes,kwa.svg
+l,Game audio (vgmstream),#38c8f0,audio/x-l,audio-x-l,yes,l.svg
+l00,Game audio (vgmstream),#38c8f0,audio/x-l00,audio-x-l00,yes,l00.svg
+laac,Game audio (vgmstream),#38c8f0,audio/x-laac,audio-x-laac,yes,laac.svg
+lac3,Game audio (vgmstream),#38c8f0,audio/x-lac3,audio-x-lac3,yes,lac3.svg
+ladpcm,Game audio (vgmstream),#38c8f0,audio/x-ladpcm,audio-x-ladpcm,yes,ladpcm.svg
+laif,Game audio (vgmstream),#38c8f0,audio/x-laif,audio-x-laif,yes,laif.svg
+laifc,Game audio (vgmstream),#38c8f0,audio/x-laifc,audio-x-laifc,yes,laifc.svg
+laiff,Game audio (vgmstream),#38c8f0,audio/x-laiff,audio-x-laiff,yes,laiff.svg
+lasf,Game audio (vgmstream),#38c8f0,audio/x-lasf,audio-x-lasf,yes,lasf.svg
+lbin,Game audio (vgmstream),#38c8f0,audio/x-lbin,audio-x-lbin,yes,lbin.svg
+ldat,Game audio (vgmstream),#38c8f0,audio/x-ldat,audio-x-ldat,yes,ldat.svg
+ldt,Game audio (vgmstream),#38c8f0,audio/x-ldt,audio-x-ldt,yes,ldt.svg
+lep,Game audio (vgmstream),#38c8f0,audio/x-lep,audio-x-lep,yes,lep.svg
+lflac,Game audio (vgmstream),#38c8f0,audio/x-lflac,audio-x-lflac,yes,lflac.svg
+lin,Game audio (vgmstream),#38c8f0,audio/x-lin,audio-x-lin,yes,lin.svg
+lm0,Game audio (vgmstream),#38c8f0,audio/x-lm0,audio-x-lm0,yes,lm0.svg
+lm1,Game audio (vgmstream),#38c8f0,audio/x-lm1,audio-x-lm1,yes,lm1.svg
+lm2,Game audio (vgmstream),#38c8f0,audio/x-lm2,audio-x-lm2,yes,lm2.svg
+lm3,Game audio (vgmstream),#38c8f0,audio/x-lm3,audio-x-lm3,yes,lm3.svg
+lm4,Game audio (vgmstream),#38c8f0,audio/x-lm4,audio-x-lm4,yes,lm4.svg
+lm5,Game audio (vgmstream),#38c8f0,audio/x-lm5,audio-x-lm5,yes,lm5.svg
+lm6,Game audio (vgmstream),#38c8f0,audio/x-lm6,audio-x-lm6,yes,lm6.svg
+lm7,Game audio (vgmstream),#38c8f0,audio/x-lm7,audio-x-lm7,yes,lm7.svg
+lmp2,Game audio (vgmstream),#38c8f0,audio/x-lmp2,audio-x-lmp2,yes,lmp2.svg
+lmp3,Game audio (vgmstream),#38c8f0,audio/x-lmp3,audio-x-lmp3,yes,lmp3.svg
+lmp4,Game audio (vgmstream),#38c8f0,audio/x-lmp4,audio-x-lmp4,yes,lmp4.svg
+lmpc,Game audio (vgmstream),#38c8f0,audio/x-lmpc,audio-x-lmpc,yes,lmpc.svg
+logg,Game audio (vgmstream),#38c8f0,audio/x-logg,audio-x-logg,yes,logg.svg
+lopus,Game audio (vgmstream),#38c8f0,audio/x-lopus,audio-x-lopus,yes,lopus.svg
+lp,Game audio (vgmstream),#38c8f0,audio/x-lp,audio-x-lp,yes,lp.svg
+lpcm,Game audio (vgmstream),#38c8f0,audio/x-lpcm,audio-x-lpcm,yes,lpcm.svg
+lpk,Game audio (vgmstream),#38c8f0,audio/x-lpk,audio-x-lpk,yes,lpk.svg
+lps,Game audio (vgmstream),#38c8f0,audio/x-lps,audio-x-lps,yes,lps.svg
+lrmh,Game audio (vgmstream),#38c8f0,audio/x-lrmh,audio-x-lrmh,yes,lrmh.svg
+lse,Game audio (vgmstream),#38c8f0,audio/x-lse,audio-x-lse,yes,lse.svg
+lsf,Game audio (vgmstream),#38c8f0,audio/x-lsf,audio-x-lsf,yes,lsf.svg
+lstm,Game audio (vgmstream),#38c8f0,audio/x-lstm,audio-x-lstm,yes,lstm.svg
+lwav,Game audio (vgmstream),#38c8f0,audio/x-lwav,audio-x-lwav,yes,lwav.svg
+lwd,Game audio (vgmstream),#38c8f0,audio/x-lwd,audio-x-lwd,yes,lwd.svg
+lwma,Game audio (vgmstream),#38c8f0,audio/x-lwma,audio-x-lwma,yes,lwma.svg
+mab,Game audio (vgmstream),#38c8f0,audio/x-mab,audio-x-mab,yes,mab.svg
+map,Game audio (vgmstream),#38c8f0,audio/x-map,audio-x-map,yes,map.svg
+mc3,Game audio (vgmstream),#38c8f0,audio/x-mc3,audio-x-mc3,yes,mc3.svg
+mca,Game audio (vgmstream),#38c8f0,audio/x-mca,audio-x-mca,yes,mca.svg
+mcadpcm,Game audio (vgmstream),#38c8f0,audio/x-mcadpcm,audio-x-mcadpcm,yes,mcadpcm.svg
+mcg,Game audio (vgmstream),#38c8f0,audio/x-mcg,audio-x-mcg,yes,mcg.svg
+mds,Game audio (vgmstream),#38c8f0,audio/x-mds,audio-x-mds,yes,mds.svg
+mdsp,Game audio (vgmstream),#38c8f0,audio/x-mdsp,audio-x-mdsp,yes,mdsp.svg
+mhk,Game audio (vgmstream),#38c8f0,audio/x-mhk,audio-x-mhk,yes,mhk.svg
+mi4,Game audio (vgmstream),#38c8f0,audio/x-mi4,audio-x-mi4,yes,mi4.svg
+mib,Game audio (vgmstream),#38c8f0,audio/x-mib,audio-x-mib,yes,mib.svg
+mic,Game audio (vgmstream),#38c8f0,audio/x-mic,audio-x-mic,yes,mic.svg
+mio,Game audio (vgmstream),#38c8f0,audio/x-mio,audio-x-mio,yes,mio.svg
+mjh,Game audio (vgmstream),#38c8f0,audio/x-mjh,audio-x-mjh,yes,mjh.svg
+mogg,Game audio (vgmstream),#38c8f0,audio/x-mogg,audio-x-mogg,yes,mogg.svg
+mon,Game audio (vgmstream),#38c8f0,audio/x-mon,audio-x-mon,yes,mon.svg
+move,Game audio (vgmstream),#38c8f0,audio/x-move,audio-x-move,yes,move.svg
+mpds,Game audio (vgmstream),#38c8f0,audio/x-mpds,audio-x-mpds,yes,mpds.svg
+mpdsp,Game audio (vgmstream),#38c8f0,audio/x-mpdsp,audio-x-mpdsp,yes,mpdsp.svg
+mpf,Game audio (vgmstream),#38c8f0,audio/x-mpf,audio-x-mpf,yes,mpf.svg
+mps,Game audio (vgmstream),#38c8f0,audio/x-mps,audio-x-mps,yes,mps.svg
+ms,Game audio (vgmstream),#38c8f0,audio/x-ms,audio-x-ms,yes,ms.svg
+msa,Game audio (vgmstream),#38c8f0,audio/x-msa,audio-x-msa,yes,msa.svg
+msb,Game audio (vgmstream),#38c8f0,audio/x-msb,audio-x-msb,yes,msb.svg
+msd,Game audio (vgmstream),#38c8f0,audio/x-msd,audio-x-msd,yes,msd.svg
+mse,Game audio (vgmstream),#38c8f0,audio/x-mse,audio-x-mse,yes,mse.svg
+msenc,Game audio (vgmstream),#38c8f0,audio/x-msenc,audio-x-msenc,yes,msenc.svg
+msf,Game audio (vgmstream),#38c8f0,audio/x-msf,audio-x-msf,yes,msf.svg
+msh,Game audio (vgmstream),#38c8f0,audio/x-msh,audio-x-msh,yes,msh.svg
+mss,Game audio (vgmstream),#38c8f0,audio/x-mss,audio-x-mss,yes,mss.svg
+msv,Game audio (vgmstream),#38c8f0,audio/x-msv,audio-x-msv,yes,msv.svg
+msvp,Game audio (vgmstream),#38c8f0,audio/x-msvp,audio-x-msvp,yes,msvp.svg
+msx,Game audio (vgmstream),#38c8f0,audio/x-msx,audio-x-msx,yes,msx.svg
+mta,Game audio (vgmstream),#38c8f0,audio/x-mta,audio-x-mta,yes,mta.svg
+mta2,Game audio (vgmstream),#38c8f0,audio/x-mta2,audio-x-mta2,yes,mta2.svg
+mtaf,Game audio (vgmstream),#38c8f0,audio/x-mtaf,audio-x-mtaf,yes,mtaf.svg
+mtt,Game audio (vgmstream),#38c8f0,audio/x-mtt,audio-x-mtt,yes,mtt.svg
+mul,Game audio (vgmstream),#38c8f0,audio/x-mul,audio-x-mul,yes,mul.svg
+mups,Game audio (vgmstream),#38c8f0,audio/x-mups,audio-x-mups,yes,mups.svg
+musc,Game audio (vgmstream),#38c8f0,audio/x-musc,audio-x-musc,yes,musc.svg
+musx,Game audio (vgmstream),#38c8f0,audio/x-musx,audio-x-musx,yes,musx.svg
+mvb,Game audio (vgmstream),#38c8f0,audio/x-mvb,audio-x-mvb,yes,mvb.svg
+mwa,Game audio (vgmstream),#38c8f0,audio/x-mwa,audio-x-mwa,yes,mwa.svg
+mwv,Game audio (vgmstream),#38c8f0,audio/x-mwv,audio-x-mwv,yes,mwv.svg
+myspd,Game audio (vgmstream),#38c8f0,audio/x-myspd,audio-x-myspd,yes,myspd.svg
+n64,Game audio (vgmstream),#38c8f0,audio/x-n64,audio-x-n64,yes,n64.svg
+naac,Game audio (vgmstream),#38c8f0,audio/x-naac,audio-x-naac,yes,naac.svg
+ndp,Game audio (vgmstream),#38c8f0,audio/x-ndp,audio-x-ndp,yes,ndp.svg
+new,Game audio (vgmstream),#38c8f0,audio/x-new,audio-x-new,yes,new.svg
+nfx,Game audio (vgmstream),#38c8f0,audio/x-nfx,audio-x-nfx,yes,nfx.svg
+nlsd,Game audio (vgmstream),#38c8f0,audio/x-nlsd,audio-x-nlsd,yes,nlsd.svg
+no,Game audio (vgmstream),#38c8f0,audio/x-no,audio-x-no,yes,no.svg
+nop,Game audio (vgmstream),#38c8f0,audio/x-nop,audio-x-nop,yes,nop.svg
+nps,Game audio (vgmstream),#38c8f0,audio/x-nps,audio-x-nps,yes,nps.svg
+npsf,Game audio (vgmstream),#38c8f0,audio/x-npsf,audio-x-npsf,yes,npsf.svg
+nsa,Game audio (vgmstream),#38c8f0,audio/x-nsa,audio-x-nsa,yes,nsa.svg
+nsopus,Game audio (vgmstream),#38c8f0,audio/x-nsopus,audio-x-nsopus,yes,nsopus.svg
+nst,Game audio (vgmstream),#38c8f0,audio/x-nst,audio-x-nst,yes,nst.svg
+nub,Game audio (vgmstream),#38c8f0,audio/x-nub,audio-x-nub,yes,nub.svg
+nub2,Game audio (vgmstream),#38c8f0,audio/x-nub2,audio-x-nub2,yes,nub2.svg
+nus3audio,Game audio (vgmstream),#38c8f0,audio/x-nus3audio,audio-x-nus3audio,yes,nus3audio.svg
+nus3bank,Game audio (vgmstream),#38c8f0,audio/x-nus3bank,audio-x-nus3bank,yes,nus3bank.svg
+nusnub,Game audio (vgmstream),#38c8f0,audio/x-nusnub,audio-x-nusnub,yes,nusnub.svg
+nwa,Game audio (vgmstream),#38c8f0,audio/x-nwa,audio-x-nwa,yes,nwa.svg
+nwav,Game audio (vgmstream),#38c8f0,audio/x-nwav,audio-x-nwav,yes,nwav.svg
+nxa,Game audio (vgmstream),#38c8f0,audio/x-nxa,audio-x-nxa,yes,nxa.svg
+nxms,Game audio (vgmstream),#38c8f0,audio/x-nxms,audio-x-nxms,yes,nxms.svg
+nxopus,Game audio (vgmstream),#38c8f0,audio/x-nxopus,audio-x-nxopus,yes,nxopus.svg
+nxse,Game audio (vgmstream),#38c8f0,audio/x-nxse,audio-x-nxse,yes,nxse.svg
+ogg_,Game audio (vgmstream),#38c8f0,audio/x-ogg,audio-x-ogg,yes,ogg_.svg
+ogl,Game audio (vgmstream),#38c8f0,audio/x-ogl,audio-x-ogl,yes,ogl.svg
+ogs,Game audio (vgmstream),#38c8f0,audio/x-ogs,audio-x-ogs,yes,ogs.svg
+ogv,Game audio (vgmstream),#38c8f0,audio/x-ogv,audio-x-ogv,yes,ogv.svg
+oma,Game audio (vgmstream),#38c8f0,audio/x-oma,audio-x-oma,yes,oma.svg
+omu,Game audio (vgmstream),#38c8f0,audio/x-omu,audio-x-omu,yes,omu.svg
+oor,Game audio (vgmstream),#38c8f0,audio/x-oor,audio-x-oor,yes,oor.svg
+opu,Game audio (vgmstream),#38c8f0,audio/x-opu,audio-x-opu,yes,opu.svg
+opusnsw,Game audio (vgmstream),#38c8f0,audio/x-opusnsw,audio-x-opusnsw,yes,opusnsw.svg
+opusnx,Game audio (vgmstream),#38c8f0,audio/x-opusnx,audio-x-opusnx,yes,opusnx.svg
+opusx,Game audio (vgmstream),#38c8f0,audio/x-opusx,audio-x-opusx,yes,opusx.svg
+oto,Game audio (vgmstream),#38c8f0,audio/x-oto,audio-x-oto,yes,oto.svg
+ovb,Game audio (vgmstream),#38c8f0,audio/x-ovb,audio-x-ovb,yes,ovb.svg
+owp,Game audio (vgmstream),#38c8f0,audio/x-owp,audio-x-owp,yes,owp.svg
+p04,Game audio (vgmstream),#38c8f0,audio/x-p04,audio-x-p04,yes,p04.svg
+p08,Game audio (vgmstream),#38c8f0,audio/x-p08,audio-x-p08,yes,p08.svg
+p16,Game audio (vgmstream),#38c8f0,audio/x-p16,audio-x-p16,yes,p16.svg
+p1d,Game audio (vgmstream),#38c8f0,audio/x-p1d,audio-x-p1d,yes,p1d.svg
+p2a,Game audio (vgmstream),#38c8f0,audio/x-p2a,audio-x-p2a,yes,p2a.svg
+p2bt,Game audio (vgmstream),#38c8f0,audio/x-p2bt,audio-x-p2bt,yes,p2bt.svg
+p3d,Game audio (vgmstream),#38c8f0,audio/x-p3d,audio-x-p3d,yes,p3d.svg
+paf,Game audio (vgmstream),#38c8f0,audio/x-paf,audio-x-paf,yes,paf.svg
+past,Game audio (vgmstream),#38c8f0,audio/x-past,audio-x-past,yes,past.svg
+patch3audio,Game audio (vgmstream),#38c8f0,audio/x-patch3audio,audio-x-patch3audio,yes,patch3audio.svg
+pcm,Game audio (vgmstream),#38c8f0,audio/x-pcm,audio-x-pcm,yes,pcm.svg
+pdt,Game audio (vgmstream),#38c8f0,audio/x-pdt,audio-x-pdt,yes,pdt.svg
+phd,Game audio (vgmstream),#38c8f0,audio/x-phd,audio-x-phd,yes,phd.svg
+pk,Game audio (vgmstream),#38c8f0,audio/x-pk,audio-x-pk,yes,pk.svg
+pona,Game audio (vgmstream),#38c8f0,audio/x-pona,audio-x-pona,yes,pona.svg
+pos,Game audio (vgmstream),#38c8f0,audio/x-pos,audio-x-pos,yes,pos.svg
+ps3,Game audio (vgmstream),#38c8f0,audio/x-ps3,audio-x-ps3,yes,ps3.svg
+ps3audio,Game audio (vgmstream),#38c8f0,audio/x-ps3audio,audio-x-ps3audio,yes,ps3audio.svg
+psb,Game audio (vgmstream),#38c8f0,audio/x-psb,audio-x-psb,yes,psb.svg
+psh,Game audio (vgmstream),#38c8f0,audio/x-psh,audio-x-psh,yes,psh.svg
+psn,Game audio (vgmstream),#38c8f0,audio/x-psn,audio-x-psn,yes,psn.svg
+pth,Game audio (vgmstream),#38c8f0,audio/x-pth,audio-x-pth,yes,pth.svg
+pwb,Game audio (vgmstream),#38c8f0,audio/x-pwb,audio-x-pwb,yes,pwb.svg
+qwv,Game audio (vgmstream),#38c8f0,audio/x-qwv,audio-x-qwv,yes,qwv.svg
+r,Game audio (vgmstream),#38c8f0,audio/x-r,audio-x-r,yes,r.svg
+rak,Game audio (vgmstream),#38c8f0,audio/x-rak,audio-x-rak,yes,rak.svg
+ras,Game audio (vgmstream),#38c8f0,audio/x-ras,audio-x-ras,yes,ras.svg
+rda,Game audio (vgmstream),#38c8f0,audio/x-rda,audio-x-rda,yes,rda.svg
+res,Game audio (vgmstream),#38c8f0,audio/x-res,audio-x-res,yes,res.svg
+rkv,Game audio (vgmstream),#38c8f0,audio/x-rkv,audio-x-rkv,yes,rkv.svg
+rof,Game audio (vgmstream),#38c8f0,audio/x-rof,audio-x-rof,yes,rof.svg
+rpgmvo,Game audio (vgmstream),#38c8f0,audio/x-rpgmvo,audio-x-rpgmvo,yes,rpgmvo.svg
+rrds,Game audio (vgmstream),#38c8f0,audio/x-rrds,audio-x-rrds,yes,rrds.svg
+rsd,Game audio (vgmstream),#38c8f0,audio/x-rsd,audio-x-rsd,yes,rsd.svg
+rsf,Game audio (vgmstream),#38c8f0,audio/x-rsf,audio-x-rsf,yes,rsf.svg
+rsm,Game audio (vgmstream),#38c8f0,audio/x-rsm,audio-x-rsm,yes,rsm.svg
+rsnd,Game audio (vgmstream),#38c8f0,audio/x-rsnd,audio-x-rsnd,yes,rsnd.svg
+rsoundast,Game audio (vgmstream),#38c8f0,audio/x-rsoundast,audio-x-rsoundast,yes,rsoundast.svg
+rsoundsnd,Game audio (vgmstream),#38c8f0,audio/x-rsoundsnd,audio-x-rsoundsnd,yes,rsoundsnd.svg
+rsp,Game audio (vgmstream),#38c8f0,audio/x-rsp,audio-x-rsp,yes,rsp.svg
+rstm,Game audio (vgmstream),#38c8f0,audio/x-rstm,audio-x-rstm,yes,rstm.svg
+rvw,Game audio (vgmstream),#38c8f0,audio/x-rvw,audio-x-rvw,yes,rvw.svg
+rvws,Game audio (vgmstream),#38c8f0,audio/x-rvws,audio-x-rvws,yes,rvws.svg
+rwar,Game audio (vgmstream),#38c8f0,audio/x-rwar,audio-x-rwar,yes,rwar.svg
+rwav,Game audio (vgmstream),#38c8f0,audio/x-rwav,audio-x-rwav,yes,rwav.svg
+rws,Game audio (vgmstream),#38c8f0,audio/x-rws,audio-x-rws,yes,rws.svg
+rwsd,Game audio (vgmstream),#38c8f0,audio/x-rwsd,audio-x-rwsd,yes,rwsd.svg
+rwx,Game audio (vgmstream),#38c8f0,audio/x-rwx,audio-x-rwx,yes,rwx.svg
+rxx,Game audio (vgmstream),#38c8f0,audio/x-rxx,audio-x-rxx,yes,rxx.svg
+s14,Game audio (vgmstream),#38c8f0,audio/x-s14,audio-x-s14,yes,s14.svg
+s3s,Game audio (vgmstream),#38c8f0,audio/x-s3s,audio-x-s3s,yes,s3s.svg
+s3v,Game audio (vgmstream),#38c8f0,audio/x-s3v,audio-x-s3v,yes,s3v.svg
+sab,Game audio (vgmstream),#38c8f0,audio/x-sab,audio-x-sab,yes,sab.svg
+sad,Game audio (vgmstream),#38c8f0,audio/x-sad,audio-x-sad,yes,sad.svg
+saf,Game audio (vgmstream),#38c8f0,audio/x-saf,audio-x-saf,yes,saf.svg
+sag,Game audio (vgmstream),#38c8f0,audio/x-sag,audio-x-sag,yes,sag.svg
+sam,Game audio (vgmstream),#38c8f0,audio/x-sam,audio-x-sam,yes,sam.svg
+sb0,Game audio (vgmstream),#38c8f0,audio/x-sb0,audio-x-sb0,yes,sb0.svg
+sb1,Game audio (vgmstream),#38c8f0,audio/x-sb1,audio-x-sb1,yes,sb1.svg
+sb2,Game audio (vgmstream),#38c8f0,audio/x-sb2,audio-x-sb2,yes,sb2.svg
+sb3,Game audio (vgmstream),#38c8f0,audio/x-sb3,audio-x-sb3,yes,sb3.svg
+sb4,Game audio (vgmstream),#38c8f0,audio/x-sb4,audio-x-sb4,yes,sb4.svg
+sb5,Game audio (vgmstream),#38c8f0,audio/x-sb5,audio-x-sb5,yes,sb5.svg
+sb6,Game audio (vgmstream),#38c8f0,audio/x-sb6,audio-x-sb6,yes,sb6.svg
+sb7,Game audio (vgmstream),#38c8f0,audio/x-sb7,audio-x-sb7,yes,sb7.svg
+sbin,Game audio (vgmstream),#38c8f0,audio/x-sbin,audio-x-sbin,yes,sbin.svg
+sbk,Game audio (vgmstream),#38c8f0,audio/x-sbk,audio-x-sbk,yes,sbk.svg
+sbr,Game audio (vgmstream),#38c8f0,audio/x-sbr,audio-x-sbr,yes,sbr.svg
+sbv,Game audio (vgmstream),#38c8f0,audio/x-sbv,audio-x-sbv,yes,sbv.svg
+sc,Game audio (vgmstream),#38c8f0,audio/x-sc,audio-x-sc,yes,sc.svg
+scd,Game audio (vgmstream),#38c8f0,audio/x-scd,audio-x-scd,yes,scd.svg
+sch,Game audio (vgmstream),#38c8f0,audio/x-sch,audio-x-sch,yes,sch.svg
+sd9,Game audio (vgmstream),#38c8f0,audio/x-sd9,audio-x-sd9,yes,sd9.svg
+sdd,Game audio (vgmstream),#38c8f0,audio/x-sdd,audio-x-sdd,yes,sdd.svg
+sdf,Game audio (vgmstream),#38c8f0,audio/x-sdf,audio-x-sdf,yes,sdf.svg
+sdl,Game audio (vgmstream),#38c8f0,audio/x-sdl,audio-x-sdl,yes,sdl.svg
+sdp,Game audio (vgmstream),#38c8f0,audio/x-sdp,audio-x-sdp,yes,sdp.svg
+sdt,Game audio (vgmstream),#38c8f0,audio/x-sdt,audio-x-sdt,yes,sdt.svg
+sdx,Game audio (vgmstream),#38c8f0,audio/x-sdx,audio-x-sdx,yes,sdx.svg
+se,Game audio (vgmstream),#38c8f0,audio/x-se,audio-x-se,yes,se.svg
+se3,Game audio (vgmstream),#38c8f0,audio/x-se3,audio-x-se3,yes,se3.svg
+seb,Game audio (vgmstream),#38c8f0,audio/x-seb,audio-x-seb,yes,seb.svg
+sed,Game audio (vgmstream),#38c8f0,audio/x-sed,audio-x-sed,yes,sed.svg
+seg,Game audio (vgmstream),#38c8f0,audio/x-seg,audio-x-seg,yes,seg.svg
+sem,Game audio (vgmstream),#38c8f0,audio/x-sem,audio-x-sem,yes,sem.svg
+sf0,Game audio (vgmstream),#38c8f0,audio/x-sf0,audio-x-sf0,yes,sf0.svg
+sfa,Game audio (vgmstream),#38c8f0,audio/x-sfa,audio-x-sfa,yes,sfa.svg
+sfl,Game audio (vgmstream),#38c8f0,audio/x-sfl,audio-x-sfl,yes,sfl.svg
+sfs,Game audio (vgmstream),#38c8f0,audio/x-sfs,audio-x-sfs,yes,sfs.svg
+sfx,Game audio (vgmstream),#38c8f0,audio/x-sfx,audio-x-sfx,yes,sfx.svg
+sgb,Game audio (vgmstream),#38c8f0,audio/x-sgb,audio-x-sgb,yes,sgb.svg
+sgd,Game audio (vgmstream),#38c8f0,audio/x-sgd,audio-x-sgd,yes,sgd.svg
+sgt,Game audio (vgmstream),#38c8f0,audio/x-sgt,audio-x-sgt,yes,sgt.svg
+shaa,Game audio (vgmstream),#38c8f0,audio/x-shaa,audio-x-shaa,yes,shaa.svg
+shsa,Game audio (vgmstream),#38c8f0,audio/x-shsa,audio-x-shsa,yes,shsa.svg
+sig,Game audio (vgmstream),#38c8f0,audio/x-sig,audio-x-sig,yes,sig.svg
+skx,Game audio (vgmstream),#38c8f0,audio/x-skx,audio-x-skx,yes,skx.svg
+slb,Game audio (vgmstream),#38c8f0,audio/x-slb,audio-x-slb,yes,slb.svg
+sli,Game audio (vgmstream),#38c8f0,audio/x-sli,audio-x-sli,yes,sli.svg
+sm0,Game audio (vgmstream),#38c8f0,audio/x-sm0,audio-x-sm0,yes,sm0.svg
+sm1,Game audio (vgmstream),#38c8f0,audio/x-sm1,audio-x-sm1,yes,sm1.svg
+sm2,Game audio (vgmstream),#38c8f0,audio/x-sm2,audio-x-sm2,yes,sm2.svg
+sm3,Game audio (vgmstream),#38c8f0,audio/x-sm3,audio-x-sm3,yes,sm3.svg
+sm4,Game audio (vgmstream),#38c8f0,audio/x-sm4,audio-x-sm4,yes,sm4.svg
+sm5,Game audio (vgmstream),#38c8f0,audio/x-sm5,audio-x-sm5,yes,sm5.svg
+sm6,Game audio (vgmstream),#38c8f0,audio/x-sm6,audio-x-sm6,yes,sm6.svg
+sm7,Game audio (vgmstream),#38c8f0,audio/x-sm7,audio-x-sm7,yes,sm7.svg
+smh,Game audio (vgmstream),#38c8f0,audio/x-smh,audio-x-smh,yes,smh.svg
+smk,Game audio (vgmstream),#38c8f0,audio/x-smk,audio-x-smk,yes,smk.svg
+smp,Game audio (vgmstream),#38c8f0,audio/x-smp,audio-x-smp,yes,smp.svg
+smv,Game audio (vgmstream),#38c8f0,audio/x-smv,audio-x-smv,yes,smv.svg
+sn0,Game audio (vgmstream),#38c8f0,audio/x-sn0,audio-x-sn0,yes,sn0.svg
+snb,Game audio (vgmstream),#38c8f0,audio/x-snb,audio-x-snb,yes,snb.svg
+snd,Game audio (vgmstream),#38c8f0,audio/x-snd,audio-x-snd,yes,snd.svg
+snds,Game audio (vgmstream),#38c8f0,audio/x-snds,audio-x-snds,yes,snds.svg
+sngw,Game audio (vgmstream),#38c8f0,audio/x-sngw,audio-x-sngw,yes,sngw.svg
+snr,Game audio (vgmstream),#38c8f0,audio/x-snr,audio-x-snr,yes,snr.svg
+sns,Game audio (vgmstream),#38c8f0,audio/x-sns,audio-x-sns,yes,sns.svg
+snu,Game audio (vgmstream),#38c8f0,audio/x-snu,audio-x-snu,yes,snu.svg
+snz,Game audio (vgmstream),#38c8f0,audio/x-snz,audio-x-snz,yes,snz.svg
+sod,Game audio (vgmstream),#38c8f0,audio/x-sod,audio-x-sod,yes,sod.svg
+son,Game audio (vgmstream),#38c8f0,audio/x-son,audio-x-son,yes,son.svg
+sounds,Game audio (vgmstream),#38c8f0,audio/x-sounds,audio-x-sounds,yes,sounds.svg
+soundstream,Game audio (vgmstream),#38c8f0,audio/x-soundstream,audio-x-soundstream,yes,soundstream.svg
+sph,Game audio (vgmstream),#38c8f0,audio/x-sph,audio-x-sph,yes,sph.svg
+spk,Game audio (vgmstream),#38c8f0,audio/x-spk,audio-x-spk,yes,spk.svg
+spm,Game audio (vgmstream),#38c8f0,audio/x-spm,audio-x-spm,yes,spm.svg
+sps,Game audio (vgmstream),#38c8f0,audio/x-sps,audio-x-sps,yes,sps.svg
+spsd,Game audio (vgmstream),#38c8f0,audio/x-spsd,audio-x-spsd,yes,spsd.svg
+spsis14,Game audio (vgmstream),#38c8f0,audio/x-spsis14,audio-x-spsis14,yes,spsis14.svg
+spsis22,Game audio (vgmstream),#38c8f0,audio/x-spsis22,audio-x-spsis22,yes,spsis22.svg
+spt,Game audio (vgmstream),#38c8f0,audio/x-spt,audio-x-spt,yes,spt.svg
+spw,Game audio (vgmstream),#38c8f0,audio/x-spw,audio-x-spw,yes,spw.svg
+srcd,Game audio (vgmstream),#38c8f0,audio/x-srcd,audio-x-srcd,yes,srcd.svg
+sre,Game audio (vgmstream),#38c8f0,audio/x-sre,audio-x-sre,yes,sre.svg
+srsa,Game audio (vgmstream),#38c8f0,audio/x-srsa,audio-x-srsa,yes,srsa.svg
+ss2,Game audio (vgmstream),#38c8f0,audio/x-ss2,audio-x-ss2,yes,ss2.svg
+ssd,Game audio (vgmstream),#38c8f0,audio/x-ssd,audio-x-ssd,yes,ssd.svg
+ssm,Game audio (vgmstream),#38c8f0,audio/x-ssm,audio-x-ssm,yes,ssm.svg
+ssp,Game audio (vgmstream),#38c8f0,audio/x-ssp,audio-x-ssp,yes,ssp.svg
+sspr,Game audio (vgmstream),#38c8f0,audio/x-sspr,audio-x-sspr,yes,sspr.svg
+sss,Game audio (vgmstream),#38c8f0,audio/x-sss,audio-x-sss,yes,sss.svg
+ste,Game audio (vgmstream),#38c8f0,audio/x-ste,audio-x-ste,yes,ste.svg
+ster,Game audio (vgmstream),#38c8f0,audio/x-ster,audio-x-ster,yes,ster.svg
+sth,Game audio (vgmstream),#38c8f0,audio/x-sth,audio-x-sth,yes,sth.svg
+str,Game audio (vgmstream),#38c8f0,audio/x-str,audio-x-str,yes,str.svg
+stream,Game audio (vgmstream),#38c8f0,audio/x-stream,audio-x-stream,yes,stream.svg
+strm,Game audio (vgmstream),#38c8f0,audio/x-strm,audio-x-strm,yes,strm.svg
+sts,Game audio (vgmstream),#38c8f0,audio/x-sts,audio-x-sts,yes,sts.svg
+sts_cp3,Game audio (vgmstream),#38c8f0,audio/x-stscp3,audio-x-stscp3,yes,sts_cp3.svg
+stv,Game audio (vgmstream),#38c8f0,audio/x-stv,audio-x-stv,yes,stv.svg
+svag,Game audio (vgmstream),#38c8f0,audio/x-svag,audio-x-svag,yes,svag.svg
+svg,Game audio (vgmstream),#38c8f0,audio/x-svg,audio-x-svg,yes,svg.svg
+svs,Game audio (vgmstream),#38c8f0,audio/x-svs,audio-x-svs,yes,svs.svg
+sw,Game audio (vgmstream),#38c8f0,audio/x-sw,audio-x-sw,yes,sw.svg
+sw2,Game audio (vgmstream),#38c8f0,audio/x-sw2,audio-x-sw2,yes,sw2.svg
+swag,Game audio (vgmstream),#38c8f0,audio/x-swag,audio-x-swag,yes,swag.svg
+swar,Game audio (vgmstream),#38c8f0,audio/x-swar,audio-x-swar,yes,swar.svg
+swav,Game audio (vgmstream),#38c8f0,audio/x-swav,audio-x-swav,yes,swav.svg
+swd,Game audio (vgmstream),#38c8f0,audio/x-swd,audio-x-swd,yes,swd.svg
+switch,Game audio (vgmstream),#38c8f0,audio/x-switch,audio-x-switch,yes,switch.svg
+switch_audio,Game audio (vgmstream),#38c8f0,audio/x-switchaudio,audio-x-switchaudio,yes,switch_audio.svg
+sx,Game audio (vgmstream),#38c8f0,audio/x-sx,audio-x-sx,yes,sx.svg
+sxd,Game audio (vgmstream),#38c8f0,audio/x-sxd,audio-x-sxd,yes,sxd.svg
+sxd2,Game audio (vgmstream),#38c8f0,audio/x-sxd2,audio-x-sxd2,yes,sxd2.svg
+sxd3,Game audio (vgmstream),#38c8f0,audio/x-sxd3,audio-x-sxd3,yes,sxd3.svg
+szd,Game audio (vgmstream),#38c8f0,audio/x-szd,audio-x-szd,yes,szd.svg
+szd1,Game audio (vgmstream),#38c8f0,audio/x-szd1,audio-x-szd1,yes,szd1.svg
+szd3,Game audio (vgmstream),#38c8f0,audio/x-szd3,audio-x-szd3,yes,szd3.svg
+tad,Game audio (vgmstream),#38c8f0,audio/x-tad,audio-x-tad,yes,tad.svg
+tgq,Game audio (vgmstream),#38c8f0,audio/x-tgq,audio-x-tgq,yes,tgq.svg
+tgv,Game audio (vgmstream),#38c8f0,audio/x-tgv,audio-x-tgv,yes,tgv.svg
+thp,Game audio (vgmstream),#38c8f0,audio/x-thp,audio-x-thp,yes,thp.svg
+tmx,Game audio (vgmstream),#38c8f0,audio/x-tmx,audio-x-tmx,yes,tmx.svg
+tra,Game audio (vgmstream),#38c8f0,audio/x-tra,audio-x-tra,yes,tra.svg
+trk,Game audio (vgmstream),#38c8f0,audio/x-trk,audio-x-trk,yes,trk.svg
+trs,Game audio (vgmstream),#38c8f0,audio/x-trs,audio-x-trs,yes,trs.svg
+tsdse3,Game audio (vgmstream),#38c8f0,audio/x-tsdse3,audio-x-tsdse3,yes,tsdse3.svg
+tsdse4,Game audio (vgmstream),#38c8f0,audio/x-tsdse4,audio-x-tsdse4,yes,tsdse4.svg
+tun,Game audio (vgmstream),#38c8f0,audio/x-tun,audio-x-tun,yes,tun.svg
+txth,Game audio (vgmstream),#38c8f0,audio/x-txth,audio-x-txth,yes,txth.svg
+txtp,Game audio (vgmstream),#38c8f0,audio/x-txtp,audio-x-txtp,yes,txtp.svg
+u0,Game audio (vgmstream),#38c8f0,audio/x-u0,audio-x-u0,yes,u0.svg
+ue4opus,Game audio (vgmstream),#38c8f0,audio/x-ue4opus,audio-x-ue4opus,yes,ue4opus.svg
+ueba,Game audio (vgmstream),#38c8f0,audio/x-ueba,audio-x-ueba,yes,ueba.svg
+ueopus,Game audio (vgmstream),#38c8f0,audio/x-ueopus,audio-x-ueopus,yes,ueopus.svg
+ulw,Game audio (vgmstream),#38c8f0,audio/x-ulw,audio-x-ulw,yes,ulw.svg
+um3,Game audio (vgmstream),#38c8f0,audio/x-um3,audio-x-um3,yes,um3.svg
+usm,Game audio (vgmstream),#38c8f0,audio/x-usm,audio-x-usm,yes,usm.svg
+utk,Game audio (vgmstream),#38c8f0,audio/x-utk,audio-x-utk,yes,utk.svg
+uv,Game audio (vgmstream),#38c8f0,audio/x-uv,audio-x-uv,yes,uv.svg
+v,Game audio (vgmstream),#38c8f0,audio/x-v,audio-x-v,yes,v.svg
+v0,Game audio (vgmstream),#38c8f0,audio/x-v0,audio-x-v0,yes,v0.svg
+va3,Game audio (vgmstream),#38c8f0,audio/x-va3,audio-x-va3,yes,va3.svg
+vab,Game audio (vgmstream),#38c8f0,audio/x-vab,audio-x-vab,yes,vab.svg
+vag,Game audio (vgmstream),#38c8f0,audio/x-vag,audio-x-vag,yes,vag.svg
+vai,Game audio (vgmstream),#38c8f0,audio/x-vai,audio-x-vai,yes,vai.svg
+vam,Game audio (vgmstream),#38c8f0,audio/x-vam,audio-x-vam,yes,vam.svg
+vas,Game audio (vgmstream),#38c8f0,audio/x-vas,audio-x-vas,yes,vas.svg
+vb,Game audio (vgmstream),#38c8f0,audio/x-vb,audio-x-vb,yes,vb.svg
+vbk,Game audio (vgmstream),#38c8f0,audio/x-vbk,audio-x-vbk,yes,vbk.svg
+vbx,Game audio (vgmstream),#38c8f0,audio/x-vbx,audio-x-vbx,yes,vbx.svg
+vca,Game audio (vgmstream),#38c8f0,audio/x-vca,audio-x-vca,yes,vca.svg
+vcb,Game audio (vgmstream),#38c8f0,audio/x-vcb,audio-x-vcb,yes,vcb.svg
+vdm,Game audio (vgmstream),#38c8f0,audio/x-vdm,audio-x-vdm,yes,vdm.svg
+vds,Game audio (vgmstream),#38c8f0,audio/x-vds,audio-x-vds,yes,vds.svg
+vgi,Game audio (vgmstream),#38c8f0,audio/x-vgi,audio-x-vgi,yes,vgi.svg
+vgmstream,Game audio (vgmstream),#38c8f0,audio/x-vgmstream,audio-x-vgmstream,yes,vgmstream.svg
+vgs,Game audio (vgmstream),#38c8f0,audio/x-vgs,audio-x-vgs,yes,vgs.svg
+vgv,Game audio (vgmstream),#38c8f0,audio/x-vgv,audio-x-vgv,yes,vgv.svg
+vh,Game audio (vgmstream),#38c8f0,audio/x-vh,audio-x-vh,yes,vh.svg
+vid,Game audio (vgmstream),#38c8f0,audio/x-vid,audio-x-vid,yes,vid.svg
+vig,Game audio (vgmstream),#38c8f0,audio/x-vig,audio-x-vig,yes,vig.svg
+vis,Game audio (vgmstream),#38c8f0,audio/x-vis,audio-x-vis,yes,vis.svg
+vm4,Game audio (vgmstream),#38c8f0,audio/x-vm4,audio-x-vm4,yes,vm4.svg
+vms,Game audio (vgmstream),#38c8f0,audio/x-vms,audio-x-vms,yes,vms.svg
+vmu,Game audio (vgmstream),#38c8f0,audio/x-vmu,audio-x-vmu,yes,vmu.svg
+voi,Game audio (vgmstream),#38c8f0,audio/x-voi,audio-x-voi,yes,voi.svg
+vp6,Game audio (vgmstream),#38c8f0,audio/x-vp6,audio-x-vp6,yes,vp6.svg
+vpk,Game audio (vgmstream),#38c8f0,audio/x-vpk,audio-x-vpk,yes,vpk.svg
+vs,Game audio (vgmstream),#38c8f0,audio/x-vs,audio-x-vs,yes,vs.svg
+vsf,Game audio (vgmstream),#38c8f0,audio/x-vsf,audio-x-vsf,yes,vsf.svg
+vsv,Game audio (vgmstream),#38c8f0,audio/x-vsv,audio-x-vsv,yes,vsv.svg
+vxn,Game audio (vgmstream),#38c8f0,audio/x-vxn,audio-x-vxn,yes,vxn.svg
+w,Game audio (vgmstream),#38c8f0,audio/x-w,audio-x-w,yes,w.svg
+waa,Game audio (vgmstream),#38c8f0,audio/x-waa,audio-x-waa,yes,waa.svg
+wac,Game audio (vgmstream),#38c8f0,audio/x-wac,audio-x-wac,yes,wac.svg
+wad,Game audio (vgmstream),#38c8f0,audio/x-wad,audio-x-wad,yes,wad.svg
+waf,Game audio (vgmstream),#38c8f0,audio/x-waf,audio-x-waf,yes,waf.svg
+wam,Game audio (vgmstream),#38c8f0,audio/x-wam,audio-x-wam,yes,wam.svg
+was,Game audio (vgmstream),#38c8f0,audio/x-was,audio-x-was,yes,was.svg
+wavc,Game audio (vgmstream),#38c8f0,audio/x-wavc,audio-x-wavc,yes,wavc.svg
+wavebatch,Game audio (vgmstream),#38c8f0,audio/x-wavebatch,audio-x-wavebatch,yes,wavebatch.svg
+wavm,Game audio (vgmstream),#38c8f0,audio/x-wavm,audio-x-wavm,yes,wavm.svg
+wavx,Game audio (vgmstream),#38c8f0,audio/x-wavx,audio-x-wavx,yes,wavx.svg
+wax,Game audio (vgmstream),#38c8f0,audio/x-wax,audio-x-wax,yes,wax.svg
+way,Game audio (vgmstream),#38c8f0,audio/x-way,audio-x-way,yes,way.svg
+wb,Game audio (vgmstream),#38c8f0,audio/x-wb,audio-x-wb,yes,wb.svg
+wb2,Game audio (vgmstream),#38c8f0,audio/x-wb2,audio-x-wb2,yes,wb2.svg
+wbd,Game audio (vgmstream),#38c8f0,audio/x-wbd,audio-x-wbd,yes,wbd.svg
+wbk,Game audio (vgmstream),#38c8f0,audio/x-wbk,audio-x-wbk,yes,wbk.svg
+wd,Game audio (vgmstream),#38c8f0,audio/x-wd,audio-x-wd,yes,wd.svg
+wem,Game audio (vgmstream),#38c8f0,audio/x-wem,audio-x-wem,yes,wem.svg
+wic,Game audio (vgmstream),#38c8f0,audio/x-wic,audio-x-wic,yes,wic.svg
+wiive,Game audio (vgmstream),#38c8f0,audio/x-wiive,audio-x-wiive,yes,wiive.svg
+wip,Game audio (vgmstream),#38c8f0,audio/x-wip,audio-x-wip,yes,wip.svg
+wlv,Game audio (vgmstream),#38c8f0,audio/x-wlv,audio-x-wlv,yes,wlv.svg
+wmw,Game audio (vgmstream),#38c8f0,audio/x-wmw,audio-x-wmw,yes,wmw.svg
+wp2,Game audio (vgmstream),#38c8f0,audio/x-wp2,audio-x-wp2,yes,wp2.svg
+wpd,Game audio (vgmstream),#38c8f0,audio/x-wpd,audio-x-wpd,yes,wpd.svg
+wsd,Game audio (vgmstream),#38c8f0,audio/x-wsd,audio-x-wsd,yes,wsd.svg
+wsi,Game audio (vgmstream),#38c8f0,audio/x-wsi,audio-x-wsi,yes,wsi.svg
+wst,Game audio (vgmstream),#38c8f0,audio/x-wst,audio-x-wst,yes,wst.svg
+wua,Game audio (vgmstream),#38c8f0,audio/x-wua,audio-x-wua,yes,wua.svg
+wv2,Game audio (vgmstream),#38c8f0,audio/x-wv2,audio-x-wv2,yes,wv2.svg
+wv6,Game audio (vgmstream),#38c8f0,audio/x-wv6,audio-x-wv6,yes,wv6.svg
+wvd,Game audio (vgmstream),#38c8f0,audio/x-wvd,audio-x-wvd,yes,wvd.svg
+wve,Game audio (vgmstream),#38c8f0,audio/x-wve,audio-x-wve,yes,wve.svg
+wvp,Game audio (vgmstream),#38c8f0,audio/x-wvp,audio-x-wvp,yes,wvp.svg
+wvs,Game audio (vgmstream),#38c8f0,audio/x-wvs,audio-x-wvs,yes,wvs.svg
+wvx,Game audio (vgmstream),#38c8f0,audio/x-wvx,audio-x-wvx,yes,wvx.svg
+wxh,Game audio (vgmstream),#38c8f0,audio/x-wxh,audio-x-wxh,yes,wxh.svg
+wxv,Game audio (vgmstream),#38c8f0,audio/x-wxv,audio-x-wxv,yes,wxv.svg
+x,Game audio (vgmstream),#38c8f0,audio/x-x,audio-x-x,yes,x.svg
+x360audio,Game audio (vgmstream),#38c8f0,audio/x-x360audio,audio-x-x360audio,yes,x360audio.svg
+xa,Game audio (vgmstream),#38c8f0,audio/x-xa,audio-x-xa,yes,xa.svg
+xa2,Game audio (vgmstream),#38c8f0,audio/x-xa2,audio-x-xa2,yes,xa2.svg
+xa30,Game audio (vgmstream),#38c8f0,audio/x-xa30,audio-x-xa30,yes,xa30.svg
+xag,Game audio (vgmstream),#38c8f0,audio/x-xag,audio-x-xag,yes,xag.svg
+xai,Game audio (vgmstream),#38c8f0,audio/x-xai,audio-x-xai,yes,xai.svg
+xau,Game audio (vgmstream),#38c8f0,audio/x-xau,audio-x-xau,yes,xau.svg
+xav,Game audio (vgmstream),#38c8f0,audio/x-xav,audio-x-xav,yes,xav.svg
+xb,Game audio (vgmstream),#38c8f0,audio/x-xb,audio-x-xb,yes,xb.svg
+xbw,Game audio (vgmstream),#38c8f0,audio/x-xbw,audio-x-xbw,yes,xbw.svg
+xen,Game audio (vgmstream),#38c8f0,audio/x-xen,audio-x-xen,yes,xen.svg
+xhd,Game audio (vgmstream),#38c8f0,audio/x-xhd,audio-x-xhd,yes,xhd.svg
+xma,Game audio (vgmstream),#38c8f0,audio/x-xma,audio-x-xma,yes,xma.svg
+xma2,Game audio (vgmstream),#38c8f0,audio/x-xma2,audio-x-xma2,yes,xma2.svg
+xmd,Game audio (vgmstream),#38c8f0,audio/x-xmd,audio-x-xmd,yes,xmd.svg
+xmu,Game audio (vgmstream),#38c8f0,audio/x-xmu,audio-x-xmu,yes,xmu.svg
+xmv,Game audio (vgmstream),#38c8f0,audio/x-xmv,audio-x-xmv,yes,xmv.svg
+xnb,Game audio (vgmstream),#38c8f0,audio/x-xnb,audio-x-xnb,yes,xnb.svg
+xopus,Game audio (vgmstream),#38c8f0,audio/x-xopus,audio-x-xopus,yes,xopus.svg
+xps,Game audio (vgmstream),#38c8f0,audio/x-xps,audio-x-xps,yes,xps.svg
+xse,Game audio (vgmstream),#38c8f0,audio/x-xse,audio-x-xse,yes,xse.svg
+xsew,Game audio (vgmstream),#38c8f0,audio/x-xsew,audio-x-xsew,yes,xsew.svg
+xsf,Game audio (vgmstream),#38c8f0,audio/x-xsf,audio-x-xsf,yes,xsf.svg
+xsh,Game audio (vgmstream),#38c8f0,audio/x-xsh,audio-x-xsh,yes,xsh.svg
+xsnd,Game audio (vgmstream),#38c8f0,audio/x-xsnd,audio-x-xsnd,yes,xsnd.svg
+xss,Game audio (vgmstream),#38c8f0,audio/x-xss,audio-x-xss,yes,xss.svg
+xst,Game audio (vgmstream),#38c8f0,audio/x-xst,audio-x-xst,yes,xst.svg
+xvag,Game audio (vgmstream),#38c8f0,audio/x-xvag,audio-x-xvag,yes,xvag.svg
+xwav,Game audio (vgmstream),#38c8f0,audio/x-xwav,audio-x-xwav,yes,xwav.svg
+xwb,Game audio (vgmstream),#38c8f0,audio/x-xwb,audio-x-xwb,yes,xwb.svg
+xwc,Game audio (vgmstream),#38c8f0,audio/x-xwc,audio-x-xwc,yes,xwc.svg
+xwm,Game audio (vgmstream),#38c8f0,audio/x-xwm,audio-x-xwm,yes,xwm.svg
+xwma,Game audio (vgmstream),#38c8f0,audio/x-xwma,audio-x-xwma,yes,xwma.svg
+xws,Game audio (vgmstream),#38c8f0,audio/x-xws,audio-x-xws,yes,xws.svg
+xwv,Game audio (vgmstream),#38c8f0,audio/x-xwv,audio-x-xwv,yes,xwv.svg
+ydsp,Game audio (vgmstream),#38c8f0,audio/x-ydsp,audio-x-ydsp,yes,ydsp.svg
+ymf,Game audio (vgmstream),#38c8f0,audio/x-ymf,audio-x-ymf,yes,ymf.svg
+zic,Game audio (vgmstream),#38c8f0,audio/x-zic,audio-x-zic,yes,zic.svg
+zsd,Game audio (vgmstream),#38c8f0,audio/x-zsd,audio-x-zsd,yes,zsd.svg
+zsm,Game audio (vgmstream),#38c8f0,audio/x-zsm,audio-x-zsm,yes,zsm.svg
+zss,Game audio (vgmstream),#38c8f0,audio/x-zss,audio-x-zss,yes,zss.svg
+zwv,Game audio (vgmstream),#38c8f0,audio/x-zwv,audio-x-zwv,yes,zwv.svg

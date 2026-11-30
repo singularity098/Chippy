@@ -93,20 +93,12 @@ Root: HKA; Subkey: "Software\Classes\{#ProgId}"; ValueType: string; ValueName: "
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
 
-; One OpenWithProgids value per extension (kept in step with
-; crates/chippy-core/src/formats.rs; vgmstream's hundreds are left out bar
-; the common ones). Removed again on uninstall, leaving each extension's
-; other handlers alone.
-#define Exts "nsf nsfe gbs hes kss ay sap spc vgm vgz gym usf miniusf psf minipsf psf2 minipsf2 ssf minissf dsf minidsf qsf miniqsf spu sid psid rsid sgc gsf minigsf 2sf mini2sf wsr mod xm s3m it mtm 669 med okt stm far ult ptm dbm amf mdl psm gdm imf umx mid midi kar rmi adx hca brstm bcstm bfstm bwav xwb fsb at3 dsp mp3 flac ogg opus wav m4a cue chd gdi ccd "
-#define Rest Exts
-#define Ext ""
-#sub AddExt
-  #define public Ext Copy(Rest, 1, Pos(" ", Rest) - 1)
-  #define public Rest Copy(Rest, Pos(" ", Rest) + 1)
-Root: HKA; Subkey: "Software\Classes\.{#Ext}\OpenWithProgids"; ValueType: string; ValueName: "{#ProgId}"; ValueData: ""; Flags: uninsdeletevalue; Tasks: openwith
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".{#Ext}"; ValueData: ""
-#endsub
-#for {0; Len(Rest) > 0; 0} AddExt
+; One file type (ProgId) per music extension, each with its own icon from
+; assets\file-icons, and listed under "Open with" without taking the extension
+; over. Generated from formats.rs and vgmstream's list by
+; packaging\file-icons\make.py (run it again when formats are added).
+; Removed again on uninstall, leaving each extension's other handlers alone.
+#include "filetypes.iss"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

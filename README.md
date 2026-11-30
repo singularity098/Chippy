@@ -304,7 +304,9 @@ Settings); dropping a file on the window does the same.
 GitHub Actions builds the `chippy` binary for Linux (x86_64 and aarch64)
 on every push (as a workflow artifact) and attaches it to a release for
 every `v*` tag. It needs ALSA, fontconfig and xkbcommon at run time, which
-desktop distributions have.
+desktop distributions have. The release's `install.sh` adds Chippy's file-type
+icons and mime types (one icon per format, in `assets/file-icons`) to your
+desktop for you, or for everyone with `PREFIX=/usr`.
 
 For **Windows** (10 or 11, x86_64) every push builds an installer and a
 portable zip (`.github/workflows/windows.yml`), attached to releases too:
@@ -313,7 +315,7 @@ portable zip (`.github/workflows/windows.yml`), attached to releases too:
   with no administrator prompt (into `%LOCALAPPDATA%\Programs\Chippy`), or
   for everyone on the PC. It adds a Start menu entry, optionally a desktop
   one, and lists Chippy under *Open with* for chiptunes, modules and other
-  music without changing your default player. A new version installs over
+  music without changing your default player, each with its own file icon. A new version installs over
   the old one. Uninstall it from *Settings → Apps*: it then asks whether to
   delete your settings too (no, by default; a silent uninstall keeps them).
 * **Portable zip** (`Chippy-<version>-windows-x86_64.zip`): unzip anywhere and run `chippy.exe`. Settings stay in

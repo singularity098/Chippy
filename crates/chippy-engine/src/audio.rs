@@ -261,12 +261,7 @@ impl Feed {
         self.owed -= counted;
         let output = std::mem::take(&mut self.output);
         let (played, rest) = out.split_at_mut(n_out * 2);
-        for (f, x) in played
-            .as_chunks_mut::<2>()
-            .0
-            .iter_mut()
-            .zip(output.as_chunks::<2>().0)
-        {
+        for (f, x) in played.as_chunks_mut::<2>().0.iter_mut().zip(output.as_chunks::<2>().0) {
             self.emit(f, x[0], x[1], s.as_deref_mut());
         }
         rest.fill(0.0);
@@ -543,8 +538,7 @@ mod tests {
             s.reset(0);
             s.volume = 1.0;
             s.speed = 2.0;
-            s.buf
-                .extend(std::iter::repeat_n(0.25f32, TOTAL as usize * 2));
+            s.buf.extend(std::iter::repeat_n(0.25f32, TOTAL as usize * 2));
         }
         let mut out = vec![0f32; 1024];
         let mut played = 0;
@@ -558,10 +552,7 @@ mod tests {
             let s = shared.lock().unwrap();
             let used = TOTAL - s.buffered_frames() as u64;
             assert_eq!(s.frames_played + feed.owed, used);
-            assert!(
-                used.abs_diff(102_400 + feed.stretch.input_latency() as u64) < 4,
-                "{used}"
-            );
+            assert!(used.abs_diff(102_400 + feed.stretch.input_latency() as u64) < 4, "{used}");
             assert!(feed.owed < 9_600, "{}", feed.owed);
             assert!(out.iter().any(|&x| x > 0.1));
         }

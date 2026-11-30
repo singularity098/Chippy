@@ -55,6 +55,7 @@ dff,Common audio,#ff7ac8,audio/x-dff,audio-x-dff,yes,dff.svg
 dts,Common audio,#ff7ac8,audio/x-dts,audio-x-dts,yes,dts.svg
 asf,Common audio,#ff7ac8,audio/x-asf,audio-x-asf,no,asf.svg
 voc,Common audio,#ff7ac8,audio/x-voc,audio-x-voc,yes,voc.svg
+amr,Common audio,#ff7ac8,audio/x-amr,audio-x-amr,yes,amr.svg
 psf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf,audio-x-psf,yes,psf.svg
 minipsf,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-minipsf,audio-x-minipsf,yes,minipsf.svg
 psf1,PlayStation / Saturn / Dreamcast / QSound,#b48aff,audio/x-psf1,audio-x-psf1,yes,psf1.svg
@@ -138,6 +139,7 @@ gpx,Tablature,#e6d84e,audio/x-gpx,audio-x-gpx,yes,gpx.svg
 gp,Tablature,#e6d84e,audio/x-gp,audio-x-gp,no,gp.svg
 musicxml,Tablature,#e6d84e,audio/x-musicxml,audio-x-musicxml,yes,musicxml.svg
 mxl,Tablature,#e6d84e,audio/x-mxl,audio-x-mxl,yes,mxl.svg
+s98,PC-98 / PC-88 register logs,#c9e65a,audio/x-s98,audio-x-s98,yes,s98.svg
 dro,AdLib / OPL,#2dd4bf,audio/x-dro,audio-x-dro,yes,dro.svg
 wlf,AdLib / OPL,#2dd4bf,audio/x-wlf,audio-x-wlf,yes,wlf.svg
 adlib,AdLib / OPL,#2dd4bf,audio/x-adlib,audio-x-adlib,yes,adlib.svg

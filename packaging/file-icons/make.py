@@ -31,7 +31,7 @@ def text_path(txt, size, cx, base):
 # ---- groups: (key, label, colour, extensions) in Chippy's own match order ----
 GME = "nsf nsfe gbs hes kss ay sap spc vgm vgz gym".split()
 COMMON = ("mp3 mp2 mp1 flac wav wave ogg oga m4a m4b mp4 aac alac aif aiff aifc caf mka webm opus wma ac3 "
-          "m4r f4a 3gp 3g2 ogx weba mpga ape wv tta tak mpc mp+ mpp shn ra rm au w64 dff dts asf voc").split()
+          "m4r f4a 3gp 3g2 ogx weba mpga ape wv tta tak mpc mp+ mpp shn ra rm au w64 dff dts asf voc amr").split()
 AO = "psf minipsf psf1 minipsf1 psf2 minipsf2 ssf minissf dsf minidsf qsf miniqsf spu".split()
 SID = "sid psid rsid".split()
 CONSOLE = "usf miniusf gsf minigsf 2sf mini2sf sgc wsr gba agb sdat nds".split()
@@ -41,6 +41,7 @@ MIDI = "mid midi kar rmi smf mus xmi xmid hmp hmi mids".split()
 TAB = "gp3 gp4 gp5 gpx gp musicxml mxl".split()
 ADLIB = ("dro wlf adlib rad hsc hsp a2m a2t amd xms bam cmf adl d00 dfm ksm mad mdy ims mdi sci laa mkj cff dmo dtm "
          "mtk mtr rac raw sat sa2 xad bmf lds plx rol xsm pis msc rix mkf jbm got sop hsq sqx sdb agd ha2 fmk sng wm").split()
+S98 = ['s98']
 DISC = "cue chd gdi ccd".split()
 SKIP = set("txt zip 7z rar rsn jpg png nfo m3u pdf exe dll jpeg gif bmp webp".split())
 VGM = [l.strip() for l in open(HERE + '/vgmstream-extensions.txt') if re.fullmatch(r'[a-z0-9_+-]+', l.strip())]
@@ -54,6 +55,7 @@ GROUPS = [
  ('module', 'Tracker modules', '#4ade80', MOD),
  ('midi', 'MIDI and MIDI-based', '#ffb454', MIDI),
  ('tab', 'Tablature', '#e6d84e', TAB),
+ ('s98', 'PC-98 / PC-88 register logs', '#c9e65a', S98),
  ('adlib', 'AdLib / OPL', '#2dd4bf', ADLIB),
  ('disc', 'CD image sheets', '#98a0c8', DISC),
  ('vgmstream', 'Game audio (vgmstream)', '#38c8f0', VGM),

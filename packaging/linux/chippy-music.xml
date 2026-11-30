@@ -244,6 +244,11 @@
     <icon name="audio-x-voc"/>
     <glob pattern="*.voc" weight="60"/>
   </mime-type>
+  <mime-type type="audio/x-amr">
+    <comment>Common audio: AMR audio</comment>
+    <icon name="audio-x-amr"/>
+    <glob pattern="*.amr" weight="60"/>
+  </mime-type>
   <mime-type type="audio/x-psf">
     <comment>PlayStation / Saturn / Dreamcast / QSound: PSF audio</comment>
     <icon name="audio-x-psf"/>
@@ -650,6 +655,11 @@
     <comment>Tablature: MXL audio</comment>
     <icon name="audio-x-mxl"/>
     <glob pattern="*.mxl" weight="60"/>
+  </mime-type>
+  <mime-type type="audio/x-s98">
+    <comment>PC-98 / PC-88 register logs: S98 audio</comment>
+    <icon name="audio-x-s98"/>
+    <glob pattern="*.s98" weight="60"/>
   </mime-type>
   <mime-type type="audio/x-dro">
     <comment>AdLib / OPL: DRO audio</comment>

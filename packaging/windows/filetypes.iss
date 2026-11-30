@@ -243,6 +243,11 @@ Root: HKA; Subkey: "Software\Classes\Chippy.voc\DefaultIcon"; ValueType: string;
 Root: HKA; Subkey: "Software\Classes\Chippy.voc\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\.voc\OpenWithProgids"; ValueType: string; ValueName: "Chippy.voc"; ValueData: ""; Flags: uninsdeletevalue; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".voc"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Chippy.amr"; ValueType: string; ValueName: ""; ValueData: "AMR music"; Flags: uninsdeletekey; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Chippy.amr\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icons\amr.ico"; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Chippy.amr\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\.amr\OpenWithProgids"; ValueType: string; ValueName: "Chippy.amr"; ValueData: ""; Flags: uninsdeletevalue; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".amr"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Chippy.psf"; ValueType: string; ValueName: ""; ValueData: "PSF music"; Flags: uninsdeletekey; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\Chippy.psf\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icons\psf.ico"; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\Chippy.psf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
@@ -638,6 +643,11 @@ Root: HKA; Subkey: "Software\Classes\Chippy.mxl\DefaultIcon"; ValueType: string;
 Root: HKA; Subkey: "Software\Classes\Chippy.mxl\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\.mxl\OpenWithProgids"; ValueType: string; ValueName: "Chippy.mxl"; ValueData: ""; Flags: uninsdeletevalue; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".mxl"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Chippy.s98"; ValueType: string; ValueName: ""; ValueData: "S98 music"; Flags: uninsdeletekey; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Chippy.s98\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icons\s98.ico"; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Chippy.s98\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\.s98\OpenWithProgids"; ValueType: string; ValueName: "Chippy.s98"; ValueData: ""; Flags: uninsdeletevalue; Tasks: openwith
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".s98"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Chippy.dro"; ValueType: string; ValueName: ""; ValueData: "DRO music"; Flags: uninsdeletekey; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\Chippy.dro\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icons\dro.ico"; Tasks: openwith
 Root: HKA; Subkey: "Software\Classes\Chippy.dro\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: openwith

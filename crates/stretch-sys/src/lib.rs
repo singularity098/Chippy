@@ -127,7 +127,12 @@ mod tests {
             out.extend(o);
         }
         assert_eq!(out.len(), tone.len() * 2);
-        let mono: Vec<f32> = out[rate as usize..].iter().step_by(2).take(8_000).copied().collect();
+        let mono: Vec<f32> = out[rate as usize..]
+            .iter()
+            .step_by(2)
+            .take(8_000)
+            .copied()
+            .collect();
         let hz = pitch(&mono, rate as f32);
         assert!((hz - 440.0).abs() <= 10.0, "{hz} Hz");
         assert!(mono.iter().any(|x| x.abs() > 0.2));

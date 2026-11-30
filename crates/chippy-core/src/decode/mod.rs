@@ -188,6 +188,16 @@ fn codec_of(loc: &Location) -> Option<Codec> {
     Some(codec)
 }
 
+/// Whether the file at `loc` plays through the SoundFont: MIDI files, and
+/// tab files without the original game music in them.
+pub fn plays_through_soundfont(loc: &Location) -> bool {
+    match loc.kind() {
+        FileKind::Audio(Codec::Midi) => true,
+        FileKind::Audio(Codec::Tab) => tabfile::original(loc).is_none(),
+        _ => false,
+    }
+}
+
 /// Opens a track with the decoder its extension calls for; common formats
 /// that Symphonia refuses get a second try with vgmstream, and the other way
 /// round.
@@ -227,7 +237,7 @@ fn open_by(codec: Option<Codec>, t: &TrackRef, opts: &DecodeOptions) -> Result<B
         )?)),
         Some(Codec::Usf) => Ok(Box::new(usf::UsfDecoder::open(&t.loc, opts)?)),
         Some(Codec::Midi) => Ok(Box::new(midi::MidiDecoder::open(&t.loc, t.sub, opts)?)),
-        Some(Codec::Tab) => Ok(Box::new(tabfile::open(&t.loc, opts)?)),
+        Some(Codec::Tab) => tabfile::open(&t.loc, opts),
         Some(Codec::Ao) => Ok(Box::new(ao::open(&t.loc, opts)?)),
         Some(Codec::Sid) => Ok(Box::new(sid::open(&t.loc, t.sub, opts)?)),
         Some(Codec::Sgc) => Ok(Box::new(sgc::open(&t.loc, t.sub, opts)?)),
@@ -307,7 +317,7 @@ fn meta_primary(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
         Some(Codec::Gme) => gme::meta(&t.loc, t.sub.unwrap_or(0), opts),
         Some(Codec::Usf) => usf::meta(&t.loc, opts),
         Some(Codec::Midi) => midi::meta(&t.loc, t.sub),
-        Some(Codec::Tab) => tabfile::meta(&t.loc),
+        Some(Codec::Tab) => tabfile::meta(&t.loc, opts),
         Some(Codec::Ao) => ao::meta(&t.loc, opts),
         Some(Codec::Sid) => sid::meta(&t.loc, t.sub, opts),
         Some(Codec::Sgc) => sgc::meta(&t.loc, t.sub, opts),

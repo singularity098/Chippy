@@ -11,7 +11,7 @@
 
 use chippy_core::decode::midi::{self, MidiDecoder};
 use chippy_core::notes::{self, style::Style, Transcription};
-use chippy_core::{formats, Decoder, TrackRef};
+use chippy_core::{decode, Decoder, TrackRef};
 use crossbeam_channel::Receiver;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -72,10 +72,10 @@ pub fn error() -> String {
 }
 
 /// Whether a track's notes can be played as MIDI (MIDI files and tab files
-/// themselves already are).
+/// themselves already are, unless a tab file plays the original game music
+/// it was imported from: then MIDI mode plays its tab).
 pub fn possible(track: &TrackRef) -> bool {
-    let name = track.loc.name();
-    notes::supported(&name) && !formats::plays_through_soundfont(&name)
+    notes::supported(&track.loc.name()) && !decode::plays_through_soundfont(&track.loc)
 }
 
 /// Called by the player for each track it opens (and with None when it

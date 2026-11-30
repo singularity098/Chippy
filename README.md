@@ -32,7 +32,7 @@ files as if they were folders.
 | [libxmp](https://github.com/libxmp/libxmp) | Tracker modules: MOD, XM, S3M, IT, MED, MTM, 669, OKT, STM, FAR, ULT, PTM, DBM, AMF, MDL, PSM, GDM, IMF, UMX... |
 | [RustySynth](https://github.com/sinshu/rustysynth) | MIDI (MID, MIDI, KAR, RMI, SMF) through SF2 SoundFonts; and the DOS and Windows formats that are MIDI underneath, turned into MIDI by Chippy: DMX MUS (Doom, Heretic, Hexen, Raptor...), Miles XMIDI (XMI, every song in the file), HMI's HMP and HMI (Descent...), Windows MIDS streams |
 | [AdPlug](https://github.com/adplug/adplug) with [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) | AdLib and Sound Blaster FM music (OPL2/OPL3): DOSBox captures (DRO), id Software's IMF and WLF, RAD, HSC, A2M, D00, AMD, SA2, DTM, CFF and the other AdLib trackers, Creative's CMF, AdLib Visual Composer (ROL, MUS, IMS, with their banks), Sierra (SCI), LucasArts (LAA), Westwood (ADL), Raw captures (RAW), KSM, LDS, BAM, XSM, GOT, HERAD, VGMs of the AdLib's chips, S3Ms of AdLib instruments... Songs that loop play *Loops* times and fade; files of several songs (Westwood's) list them, leaving out the empty ones |
-| The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...) |
+| The `tablature` crate ([Tabby](https://github.com/singularity098/Tabby)'s), then RustySynth | Tab files: Guitar Pro 3, 4 and 5 (GP3, GP4, GP5), Guitar Pro 6 (GPX), Guitar Pro 7 and 8 (GP), MusicXML (MUSICXML, MXL), every track through the SoundFont with its repeats, tempo changes and effects (bends, slides, hammer-ons, palm muting...); songs Tabby imported from game music play the original kept in them, through the emulators above (see [MIDI mode](#using-it)) |
 | Chippy's own disc readers | Game disc images opened as folders, their music files played from them (most disc games stream their music as ADX, XA, VAG, DSP, BRSTM, XWB...): ISO 9660 images (PlayStation 1, 2 and PSP, Saturn, Sega CD, Dreamcast...), the PSP's CSO, GameCube and Wii ISO, GCM, GCZ, CISO and Dolphin's RVZ and WIA, Xbox and Xbox 360 XISO; the data tracks of CD images; DS cartridges' files |
 | Chippy's own reader, [chd-rs](https://github.com/SnowflakePowered/chd-rs) for CHD | CD images' audio tracks: BIN/CUE (one BIN or one per track), MAME's CHD (LZMA, Deflate, FLAC and Zstandard), Dreamcast GDI, CloneCD CCD/IMG; and CUE sheets over an album ripped to one WAV, FLAC, MP3... |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | MP3, FLAC, WAV, OGG Vorbis, M4A/AAC, ALAC, AIFF, CAF, MKV/WebM audio (Opus in them through libopus) |
@@ -233,7 +233,12 @@ info, PSF tags, vgmstream stream names).
   tracks without notes to find play as they are. The notes are worked out
   in the background the first time (the chip plays meanwhile, the button's
   dot pulsing), and the MIDI follows the chip's loudness and its fade.
-  Chippy always starts with it off.
+  Chippy always starts with it off. A tab file that
+  [Tabby](https://github.com/singularity098/Tabby) imported from a
+  chiptune or module keeps the original music in it (Guitar Pro 5 after
+  the end of the file, compressed MusicXML in its zip): it plays that
+  original, as the game plays it, with its tab in the tab view, and MIDI
+  mode plays the tab through the SoundFont instead.
 * On the desktop the lyrics come up in a panel under the album art, the
   art squeezed upwards to make room and the playlist still in use beside
   it; the arrow, `L` or `Esc` collapses it again. The tab takes the

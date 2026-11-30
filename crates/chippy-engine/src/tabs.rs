@@ -1574,7 +1574,7 @@ impl TabView {
     /// SoundFont (a MIDI or tab file, or a chiptune in MIDI mode).
     pub fn can_mute(&self) -> bool {
         self.track.as_ref().is_some_and(|t| {
-            chippy_core::formats::kind_plays_through_soundfont(t.loc.kind())
+            chippy_core::decode::plays_through_soundfont(&t.loc)
                 || (crate::midimode::get().is_some() && crate::midimode::possible(t))
         })
     }

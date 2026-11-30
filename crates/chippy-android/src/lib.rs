@@ -179,6 +179,10 @@ impl Engine {
     pub fn set_volume(&self, volume: f32) {
         self.act(|c| c.set_volume(volume));
     }
+    /// 0.25 to 2, in quarters; the pitch is kept.
+    pub fn set_speed(&self, speed: f32) {
+        self.act(|c| c.set_speed(speed));
+    }
     pub fn toggle_mute(&self) {
         self.act(|c| c.toggle_mute());
     }
@@ -217,12 +221,13 @@ impl Engine {
     // ----------------------------------------------------------- settings
 
     /// A switch in Settings: "show-all", "folder-playlist",
-    /// "browser-playlist", "restore-session", "embedded-art", "usf-hle",
-    /// "gme-accuracy".
+    /// "browser-playlist", "restore-session", "reset-volume",
+    /// "embedded-art", "usf-hle", "gme-accuracy".
     pub fn set_flag(&self, id: String, on: bool) {
         self.act(|c| c.set_flag(&id, on));
     }
-    /// A stepper in Settings: "default-length", "fade", "loops", "bars".
+    /// A stepper in Settings: "default-length", "fade", "loops", "bars",
+    /// "start-volume".
     pub fn step(&self, id: String, delta: i32) {
         self.act(|c| c.step(&id, delta));
     }

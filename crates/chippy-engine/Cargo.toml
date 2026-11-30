@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 chippy-core.workspace = true
+stretch-sys.workspace = true
 anyhow.workspace = true
 log.workspace = true
 crossbeam-channel.workspace = true

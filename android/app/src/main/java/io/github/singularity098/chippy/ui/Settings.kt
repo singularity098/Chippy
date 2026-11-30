@@ -163,6 +163,16 @@ fun SettingsScreen(
                 }
             }
             item {
+                SwitchRow(stringResource(R.string.reset_volume), stringResource(R.string.reset_volume_detail), s.resetVolume) {
+                    store.send { setFlag("reset-volume", it) }
+                }
+            }
+            if (s.resetVolume) {
+                item {
+                    StepRow(stringResource(R.string.start_volume), s.startVolume) { d -> store.send { step("start-volume", d) } }
+                }
+            }
+            item {
                 SwitchRow(stringResource(R.string.show_all), stringResource(R.string.show_all_detail), s.showAll) {
                     store.send { setFlag("show-all", it) }
                 }

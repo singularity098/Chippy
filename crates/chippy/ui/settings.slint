@@ -17,6 +17,9 @@ export global Prefs {
     in property <bool> folder-playlist;
     in property <bool> browser-playlist;
     in property <bool> restore-session;
+    // Start every time at a set volume ("50%").
+    in property <bool> reset-volume;
+    in property <string> start-volume;
     in property <bool> embedded-art;
     in property <bool> usf-hle;
     in property <bool> gme-accuracy;
@@ -41,10 +44,11 @@ export global Prefs {
     // Moves music folder `i` up (-1) or down (1) the list.
     callback move-music-dir(int, int);
     // Toggles by id: show-all, single-tap, hover-opens, folder-playlist,
-    // browser-playlist, restore-session, embedded-art, usf-hle,
-    // gme-accuracy, fullscreen, native-wayland.
+    // browser-playlist, restore-session, reset-volume, embedded-art,
+    // usf-hle, gme-accuracy, fullscreen, native-wayland.
     callback set-flag(string, bool);
-    // Steppers by id: default-length, fade, loops, bars, zoom.
+    // Steppers by id: default-length, fade, loops, bars, zoom,
+    // start-volume.
     callback step(string, int);
     callback set-theme(int);
 
@@ -235,6 +239,15 @@ export component SettingsPanel inherits Rectangle {
                             label: "Resume where you left off";
                             detail: "At start-up, bring back the last playlist and track, paused where it stopped.";
                             Toggle { checked: Prefs.restore-session; toggled(v) => { root.interacted(); Prefs.set-flag("restore-session", v); } }
+                        }
+                        SettingRow {
+                            label: "Reset the volume at start-up";
+                            detail: "Start at the same volume every time, instead of where it was last left.";
+                            Toggle { checked: Prefs.reset-volume; toggled(v) => { root.interacted(); Prefs.set-flag("reset-volume", v); } }
+                        }
+                        if Prefs.reset-volume: SettingRow {
+                            label: "Start-up volume";
+                            Stepper { text: Prefs.start-volume; step(d) => { root.interacted(); Prefs.step("start-volume", d); } }
                         }
                     }
 

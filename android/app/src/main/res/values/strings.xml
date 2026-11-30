@@ -144,6 +144,11 @@
     <string name="playback">Playback</string>
     <string name="resume">Resume where you left off</string>
     <string name="resume_detail">The playlist and the track come back, paused, when Chippy starts.</string>
+    <string name="reset_volume">Reset the volume at start-up</string>
+    <string name="reset_volume_detail">Start at the same volume every time, instead of where it was last left.</string>
+    <string name="start_volume">Start-up volume</string>
+    <string name="speed">Playback speed</string>
+    <string name="speed_normal">1× (normal)</string>
     <string name="show_all">Show every file</string>
     <string name="show_all_detail">Not only folders, archives and music.</string>
     <string name="browser_playlist">Files played from the browser bring their folder</string>

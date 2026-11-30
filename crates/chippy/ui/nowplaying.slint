@@ -1,5 +1,6 @@
 // What is playing: the large album art, and the bottom bar (now playing
-// with its spectrum, the transport and timeline, shuffle, repeat, volume).
+// with its spectrum, the transport and timeline, shuffle, repeat, speed,
+// volume).
 import { Theme } from "theme.slint";
 import { IconButton, MenuItem, PlayButton, Scrubber, Tip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
@@ -39,6 +40,10 @@ export global Now {
     callback previous;
     callback seek(float);
     callback set-volume(float);
+    // Playback speed, 0.25 to 2 (the pitch kept), and how it reads ("1×").
+    in property <float> speed: 1;
+    in property <string> speed-text: "1×";
+    callback set-speed(float);
     callback toggle-mute;
     callback toggle-shuffle;
     callback cycle-repeat;
@@ -238,6 +243,71 @@ component SoundFontButton inherits Rectangle {
     }
 }
 
+// The playback speed: says it ("1×"), lit when not 1; a click lists the
+// speeds, a right-click goes back to 1.
+component SpeedButton inherits Rectangle {
+    property <length> size: 40px;
+    property <bool> changed-speed: Now.speed != 1;
+    property <[float]> speeds: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+    property <[string]> names: ["0.25×", "0.5×", "0.75×", "1× (normal)", "1.25×", "1.5×", "1.75×", "2×"];
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    background: touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
+    border-width: touch.has-hover ? 1px : 0;
+    border-color: Theme.border-hover;
+    Text {
+        text: Now.speed-text;
+        color: root.changed-speed ? Theme.paint : touch.has-hover ? Theme.text : Theme.text-dim;
+        font-size: Now.speed-text.character-count > 3 ? Theme.font-small - 2px : Theme.font-small;
+        font-weight: root.changed-speed ? 700 : Theme.regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                Now.set-speed(1);
+            }
+        }
+        clicked => { menu.show(); }
+    }
+    Tip {
+        text: "Playback speed: " + Now.speed-text + " (< and >; right-click for 1×)";
+        hover: touch.has-hover;
+        pressed: touch.pressed;
+    }
+    menu := PopupWindow {
+        close-policy: close-on-click-outside;
+        width: 160px;
+        height: root.speeds.length * 36px + 12px;
+        x: (root.width - self.width) / 2;
+        y: - self.height - 22px;
+        Rectangle {
+            background: Theme.popup;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #000000a0;
+            VerticalLayout {
+                padding: 6px;
+                // Fastest at the top.
+                for i in root.speeds.length: MenuItem {
+                    property <int> k: root.speeds.length - 1 - i;
+                    text: root.names[self.k];
+                    checkable: true;
+                    checked: Now.speed == root.speeds[self.k];
+                    clicked => {
+                        Now.set-speed(root.speeds[self.k]);
+                        menu.close();
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Bars rising from the bottom in the theme's paint, with peak caps.
 export component Spectrum inherits Rectangle {
     property <int> n: Now.bars.length;
@@ -359,7 +429,8 @@ export component BottomBar inherits Rectangle {
     // The timeline is 70% longer than it once was, the room taken from
     // the now playing part (which seldom needs it all): what the bar used
     // to be, then the now playing part shortened by 70% of it.
-    property <length> right-width: root.narrow ? 396px : 456px;
+    // (And 48px more for the speed button.)
+    property <length> right-width: root.narrow ? 444px : 504px;
     property <length> fixed: 14px + 18px + root.right-width + (root.narrow ? 2 * 18px : 150px + 3 * 18px) + 2 * 54px + 2 * 10px;
     property <length> was-now: root.narrow ? min(300px, root.width * 0.3) : min(470px, root.width * 0.34);
     property <length> was-bar: max(0px, root.width - root.fixed - root.was-now);
@@ -560,6 +631,9 @@ export component BottomBar inherits Rectangle {
                 enabled: Now.has-track && Now.has-notes && !Now.midi;
             }
             SoundFontButton {
+                y: (parent.height - self.height) / 2;
+            }
+            SpeedButton {
                 y: (parent.height - self.height) / 2;
             }
             IconButton {

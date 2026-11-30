@@ -139,6 +139,8 @@ pub struct Core {
     session_dirty: Option<Instant>,
     session_saved: Instant,
     muted: bool,
+    /// Playback speed (1 as it is); every start begins at 1.
+    speed: f32,
     seek_serial: u64,
     art_tx: Sender<(u64, Option<Vec<u8>>)>,
     art_rx: Receiver<(u64, Option<Vec<u8>>)>,
@@ -175,7 +177,8 @@ pub struct Core {
 
 impl Core {
     pub fn new() -> Core {
-        let settings = Settings::load();
+        let mut settings = Settings::load();
+        settings.apply_start_volume();
         let output = Output::open();
         output.shared.lock().unwrap().volume = settings.volume;
         let player = Player::spawn(
@@ -230,6 +233,7 @@ impl Core {
             session_dirty: None,
             session_saved: Instant::now(),
             muted: false,
+            speed: 1.0,
             seek_serial: 0,
             art_tx,
             art_rx,
@@ -558,6 +562,8 @@ impl Core {
             },
             volume: self.settings.volume,
             muted: self.muted,
+            speed: self.speed,
+            speed_text: chippy_core::settings::speed_label(self.speed),
             position_ms: if self.state == State::Stopped {
                 0
             } else if !self.started {
@@ -582,6 +588,8 @@ impl Core {
             folder_playlist: s.open_folder_as_playlist,
             browser_playlist: s.browser_folder_playlist,
             restore_session: s.restore_session,
+            reset_volume: s.reset_volume,
+            start_volume: format!("{}%", (s.start_volume * 100.0).round()),
             embedded_art: s.prefer_embedded_art,
             usf_hle: s.usf_hle,
             gme_accuracy: s.gme_accuracy,
@@ -1149,6 +1157,7 @@ impl Core {
             }
             "folder-playlist" => s.open_folder_as_playlist = v,
             "browser-playlist" => s.browser_folder_playlist = v,
+            "reset-volume" => s.reset_volume = v,
             "restore-session" => {
                 s.restore_session = v;
                 if v {
@@ -1182,6 +1191,10 @@ impl Core {
             "bars" => {
                 s.spectrum_bars = (s.spectrum_bars as i32 + d * 4).clamp(8, 96) as u32;
                 self.spectrum = Spectrum::new(s.spectrum_bars as usize);
+            }
+            "start-volume" => {
+                let pct = (s.start_volume * 100.0 / 5.0).round() as i32 * 5 + d * 5;
+                s.start_volume = pct.clamp(0, 100) as f32 / 100.0;
             }
             _ => return,
         }
@@ -2118,6 +2131,14 @@ impl Core {
         self.muted = false;
         self.apply_volume();
         self.mark_dirty();
+    }
+
+    /// Plays faster or slower, keeping the pitch (snapped to the speeds
+    /// offered, a quarter to two).
+    pub fn set_speed(&mut self, v: f32) {
+        self.speed = chippy_core::settings::snap_speed(v);
+        self.output.shared.lock().unwrap().speed = self.speed;
+        self.dirty.now = true;
     }
 
     pub fn toggle_mute(&mut self) {

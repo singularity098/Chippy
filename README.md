@@ -239,13 +239,20 @@ info, PSF tags, vgmstream stream names).
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
   stop/previous/play/next, shuffle, the timeline, a live spectrum, repeat
-  (off/all/one) and volume.
+  (off/all/one), playback speed and volume.
+* **Playback speed** (the `1×` button in the bottom bar, or `<` and `>`;
+  on Android, between the times under the timeline): from 0.25× to 2× in
+  quarters, with the pitch kept (by
+  [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)),
+  heard at once. A right-click (a long press on Android) goes back to 1×.
+  Every start plays at 1×.
 * **Settings (right edge, or the gear)**: music folders (typed, or picked
   with *Choose…*; the arrows put them in the order the browser lists
   them), browser behaviour,
   the length and fade of chiptunes that loop forever, vgmstream loop count,
   emulation options, the theme (Carlita's eleven), fullscreen, artwork
-  preference and spectrum bar count. Everything applies at once and is kept
+  preference, spectrum bar count, and a volume to start at every time
+  (off unless turned on). Everything applies at once and is kept
   in `~/.config/chippy/settings.json` (on Windows
   `%APPDATA%\chippy\config\settings.json`, or the `chippy-settings` folder
   beside `chippy.exe` in the portable zip). Each start begins in the music folder
@@ -278,7 +285,7 @@ info, PSF tags, vgmstream stream names).
   sidebars do.
 
 Keys: `Space` play/pause, `←`/`→` seek 5 s (`Shift` 30 s), `↑`/`↓` volume,
-`N`/`P` next/previous, `S` shuffle, `R` repeat, `M` mute, `[`/`]` SoundFont,
+`N`/`P` next/previous, `S` shuffle, `R` repeat, `M` mute, `<`/`>` slower/faster, `[`/`]` SoundFont,
 `B` browser, `,`
 settings, `Ctrl+O` open a file, `Ctrl+F` search, `Ctrl+plus`/`Ctrl+minus` zoom, `F11` fullscreen, `Esc` closes panels. In the browser: arrows,
 `Enter`, `Backspace` (up), `Alt+←/→`, `F5`.
@@ -465,6 +472,7 @@ crates/
   wsr-sys/         third_party/wsr (WSR)
   sidplayfp-sys/   third_party/libsidplayfp (SID)
   ymfm-sys/        third_party/ymfm (Yamaha FM chips: S98, VGMs GME can't play)
+  stretch-sys/     third_party/signalsmith-stretch (playback speed, pitch kept)
   xmp-sys/         third_party/libxmp (tracker modules)
   archive-sys/     third_party/libarchive (RAR, RSN)
 (The tablature crate, notes, beats and bars, guitar tab fingering, Guitar
@@ -491,7 +499,8 @@ follows [Carlita](https://github.com/singularity098/Carlita).
 GPL-3.0-or-later. The vendored libraries keep their own licences: Game Music
 Emu is LGPL-2.1, lazyusf2, vio2sf, Mednafen and libsidplayfp are GPL-2.0+,
 the Audio Overload SDK is BSD with MAME-licensed parts, mGBA is MPL-2.0,
-libxmp is MIT, libarchive is BSD, vgmstream is ISC-style, ymfm is BSD-3-Clause. The DS sound
+libxmp is MIT, libarchive is BSD, vgmstream is ISC-style, ymfm is BSD-3-Clause,
+Signalsmith Stretch is MIT. The DS sound
 player is a port of Naram Qashat's SSEQ Player (BSD), after fincs' FeOS
 Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg

@@ -115,6 +115,8 @@ pub struct App {
     session_dirty: Option<Instant>,
     session_saved: Instant,
     muted: bool,
+    /// Playback speed (1 as it is); every start begins at 1.
+    speed: f32,
     art_tx: Sender<(u64, Option<Picture>)>,
     art_rx: Receiver<(u64, Option<Picture>)>,
     art_for: Option<vfs::Location>,
@@ -176,6 +178,7 @@ impl App {
         if let Some(fs) = opts.fullscreen {
             settings.fullscreen = fs;
         }
+        settings.apply_start_volume();
         let output = Output::open();
         output.shared.lock().unwrap().volume = settings.volume;
         let player = Player::spawn(
@@ -233,6 +236,7 @@ impl App {
             session_dirty: None,
             session_saved: Instant::now(),
             muted: false,
+            speed: 1.0,
             art_tx,
             art_rx,
             art_for: None,
@@ -366,6 +370,7 @@ impl App {
             }
         });
         on!(app, n, on_set_volume, |a, v: f32| a.set_volume(v));
+        on!(app, n, on_set_speed, |a, v: f32| a.set_speed(v));
         on!(app, n, on_toggle_mute, |a| {
             a.muted = !a.muted;
             a.apply_volume();
@@ -765,6 +770,8 @@ impl App {
         n.set_bars(ModelRc::from(self.bars.clone()));
         n.set_peaks(ModelRc::from(self.peaks.clone()));
         n.set_volume(self.settings.volume);
+        n.set_speed(self.speed);
+        n.set_speed_text(ss(chippy_core::settings::speed_label(self.speed)));
         n.set_shuffle(self.settings.shuffle);
         n.set_repeat(self.settings.repeat.index());
         self.queue.set_shuffle(self.settings.shuffle);
@@ -828,6 +835,8 @@ impl App {
         p.set_folder_playlist(s.open_folder_as_playlist);
         p.set_browser_playlist(s.browser_folder_playlist);
         p.set_restore_session(s.restore_session);
+        p.set_reset_volume(s.reset_volume);
+        p.set_start_volume(ss(format!("{}%", (s.start_volume * 100.0).round())));
         p.set_embedded_art(s.prefer_embedded_art);
         p.set_usf_hle(s.usf_hle);
         p.set_gme_accuracy(s.gme_accuracy);
@@ -940,6 +949,7 @@ impl App {
             "single-tap" => s.single_tap = v,
             "hover-opens" => s.hover_opens_browser = v,
             "folder-playlist" => s.open_folder_as_playlist = v,
+            "reset-volume" => s.reset_volume = v,
             "browser-playlist" => s.browser_folder_playlist = v,
             "restore-session" => {
                 s.restore_session = v;
@@ -987,6 +997,10 @@ impl App {
             }
             "fade" => s.fade_s = (s.fade_s as i32 + d).clamp(0, 30) as u32,
             "loops" => s.loops = (s.loops + d as f32).clamp(1.0, 10.0),
+            "start-volume" => {
+                let pct = (s.start_volume * 100.0 / 5.0).round() as i32 * 5 + d * 5;
+                s.start_volume = pct.clamp(0, 100) as f32 / 100.0;
+            }
             "bars" => {
                 s.spectrum_bars = (s.spectrum_bars as i32 + d * 4).clamp(8, 96) as u32;
                 let n = s.spectrum_bars as usize;
@@ -2177,6 +2191,17 @@ impl App {
         self.muted = false;
         self.apply_volume();
         self.mark_dirty();
+    }
+
+    /// Plays faster or slower, keeping the pitch (snapped to the speeds
+    /// offered, a quarter to two).
+    fn set_speed(&mut self, v: f32) {
+        self.speed = chippy_core::settings::snap_speed(v);
+        self.output.shared.lock().unwrap().speed = self.speed;
+        let ui = self.ui();
+        let n = ui.global::<Now>();
+        n.set_speed(self.speed);
+        n.set_speed_text(ss(chippy_core::settings::speed_label(self.speed)));
     }
 
     fn apply_volume(&mut self) {

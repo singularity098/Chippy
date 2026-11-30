@@ -1213,6 +1213,7 @@ dependencies = [
  "opus",
  "rubato",
  "rustfft",
+ "stretch-sys",
  "tempfile",
 ]
 
@@ -5801,6 +5802,13 @@ name = "strength_reduce"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fe895eb47f22e2ddd4dabc02bce419d2e643c8e3b585c78158b349195bc24d82"
+
+[[package]]
+name = "stretch-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "strict-num"

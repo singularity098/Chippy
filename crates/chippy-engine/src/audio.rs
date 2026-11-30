@@ -9,6 +9,11 @@
 //! starting up) it plays from what it has in hand instead of a click of
 //! silence.
 //!
+//! Playback speed is changed here, at the output, by Signalsmith Stretch
+//! (which keeps the pitch): a new speed is heard at once rather than after
+//! the second of sound queued ahead, and the queue and the clock stay in
+//! the track's own time. At speed 1 the sound passes untouched.
+//!
 //! Peaks above full scale (loud tracks at full volume, and the overshoot
 //! resampling adds to square waves) are rounded off rather than clipped:
 //! clipped, each one is a crackle.
@@ -17,6 +22,7 @@ use anyhow::{anyhow, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use stretch_sys::Stretch;
 
 pub const SCOPE_LEN: usize = 4096;
 
@@ -32,6 +38,8 @@ pub struct Shared {
     pub paused: bool,
     /// 0..1, as set by the slider.
     pub volume: f32,
+    /// How fast the track plays (1 as it is), keeping its pitch.
+    pub speed: f32,
     /// Bumped for every track loaded, so stale ends are ignored.
     pub generation: u64,
     /// Ring of the latest mono samples (before volume) for the spectrum.
@@ -55,6 +63,7 @@ impl Shared {
             producer_done: true,
             paused: false,
             volume: 0.8,
+            speed: 1.0,
             generation: 0,
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
@@ -104,6 +113,18 @@ struct Feed {
     /// Sound has come since the last reset (before, an empty buffer is the
     /// decoder starting, not running late).
     flowing: bool,
+    speed: f32,
+    /// Plays the sound at other speeds; `stretching` while it does.
+    stretch: Stretch,
+    stretching: bool,
+    /// The part of an input frame left over from the last call.
+    carry: f64,
+    /// Frames the stretcher has taken but not yet played (its latency),
+    /// counted as played as their time comes; and the part of one counted.
+    owed: u64,
+    credit: f64,
+    input: Vec<f32>,
+    output: Vec<f32>,
 }
 
 impl Feed {
@@ -119,6 +140,14 @@ impl Feed {
             paused: false,
             unreported: 0,
             flowing: false,
+            speed: 1.0,
+            stretch: Stretch::new(2, rate),
+            stretching: false,
+            carry: 0.0,
+            owed: 0,
+            credit: 0.0,
+            input: Vec::new(),
+            output: Vec::new(),
         }
     }
 
@@ -126,8 +155,8 @@ impl Feed {
     fn fill(&mut self, shared: &Mutex<Shared>, out: &mut [f32]) -> usize {
         let frames = out.len() / 2;
         let Ok(mut s) = shared.try_lock() else {
-            let n = self.play(out, None);
-            self.unreported += n as u64;
+            let (n, counted) = self.play(out, None);
+            self.unreported += counted;
             return n;
         };
         if s.epoch != self.epoch {
@@ -136,49 +165,120 @@ impl Feed {
             self.hand.clear();
             self.unreported = 0;
             self.flowing = false;
+            self.stretching = false;
+            self.owed = 0;
         }
         s.frames_played += std::mem::take(&mut self.unreported);
         self.paused = s.paused;
         self.target = s.volume * s.volume;
-        let want = (frames + self.reserve) * 2;
+        self.speed = s.speed.clamp(0.25, 2.0);
+        if self.speed == 1.0 && self.stretching {
+            // Back to speed 1: what the stretcher held is skipped.
+            self.stretching = false;
+            s.frames_played += std::mem::take(&mut self.owed);
+        }
+        // (In the track's frames: more of them at a higher speed.)
+        let speed = self.speed.max(1.0) as f64;
+        let want = ((frames + self.reserve) as f64 * speed).ceil() as usize * 2 + 2;
         if self.hand.len() < want {
             let n = (want - self.hand.len()).min(s.buf.len() & !1);
             self.hand.extend(s.buf.drain(..n));
         }
-        let n = self.play(out, Some(&mut s));
+        let (n, counted) = self.play(out, Some(&mut s));
         if n > 0 {
             self.flowing = true;
         }
         if self.flowing && n < frames && !self.paused && !s.producer_done {
             s.underruns += 1;
         }
-        s.frames_played += n as u64;
+        s.frames_played += counted;
         s.held = self.hand.len() / 2;
         n
     }
 
-    fn play(&mut self, out: &mut [f32], mut s: Option<&mut Shared>) -> usize {
+    /// Fills `out`; returns the frames it played, and the frames of the
+    /// track they count for (as many at speed 1).
+    fn play(&mut self, out: &mut [f32], s: Option<&mut Shared>) -> (usize, u64) {
         if self.paused {
             out.fill(0.0);
-            return 0;
+            return (0, 0);
+        }
+        if self.speed != 1.0 {
+            return self.play_stretched(out, s);
         }
         let mut taken = 0;
+        let mut s = s;
         for f in out.as_chunks_mut::<2>().0 {
             let (Some(l), Some(r)) = (self.hand.pop_front(), self.hand.pop_front()) else {
                 f.fill(0.0);
                 continue;
             };
             taken += 1;
-            self.gain += (self.target - self.gain) * 0.002;
-            if let Some(s) = s.as_deref_mut() {
-                s.scope[s.scope_pos] = (l + r) * 0.5;
-                s.scope_pos = (s.scope_pos + 1) % SCOPE_LEN;
-            }
-            let (l, r) = (soft_clip(l * self.gain), soft_clip(r * self.gain));
-            f[0] = l;
-            f[1] = r;
+            self.emit(f, l, r, s.as_deref_mut());
         }
-        taken
+        (taken, taken as u64)
+    }
+
+    fn play_stretched(&mut self, out: &mut [f32], mut s: Option<&mut Shared>) -> (usize, u64) {
+        let frames = out.len() / 2;
+        let speed = self.speed as f64;
+        if !self.stretching {
+            // Starting: primed with the sound about to play, which it then
+            // holds (and the clock counts as it is heard).
+            self.stretching = true;
+            self.stretch.reset();
+            self.carry = 0.0;
+            self.credit = 0.0;
+            let n = self.stretch.input_latency().min(self.hand.len() / 2);
+            self.input.clear();
+            self.input.extend(self.hand.drain(..n * 2));
+            self.stretch.seek(&mut self.input, speed);
+            self.owed += n as u64;
+        }
+        let have = self.hand.len() / 2;
+        let wanted = frames as f64 * speed + self.carry;
+        let (n_in, n_out) = if (wanted.floor() as usize) <= have {
+            let n = wanted.floor() as usize;
+            self.carry = wanted - n as f64;
+            (n, frames)
+        } else {
+            // Running short: as much as what there is lasts.
+            self.carry = 0.0;
+            (have, ((have as f64 / speed) as usize).min(frames))
+        };
+        self.input.clear();
+        self.input.extend(self.hand.drain(..n_in * 2));
+        self.output.clear();
+        self.output.resize(n_out * 2, 0.0);
+        if n_in > 0 || n_out > 0 {
+            self.stretch.process(&mut self.input, &mut self.output);
+        }
+        self.owed += n_in as u64;
+        self.credit += n_out as f64 * speed;
+        let whole = self.credit.floor();
+        self.credit -= whole;
+        let counted = (whole as u64).min(self.owed);
+        self.owed -= counted;
+        let output = std::mem::take(&mut self.output);
+        let (played, rest) = out.split_at_mut(n_out * 2);
+        for (f, x) in played.as_chunks_mut::<2>().0.iter_mut().zip(output.as_chunks::<2>().0) {
+            self.emit(f, x[0], x[1], s.as_deref_mut());
+        }
+        rest.fill(0.0);
+        self.output = output;
+        (n_out, counted)
+    }
+
+    /// One frame out, at the volume, into the spectrum's ring too.
+    #[inline]
+    fn emit(&mut self, f: &mut [f32; 2], l: f32, r: f32, s: Option<&mut Shared>) {
+        self.gain += (self.target - self.gain) * 0.002;
+        if let Some(s) = s {
+            s.scope[s.scope_pos] = (l + r) * 0.5;
+            s.scope_pos = (s.scope_pos + 1) % SCOPE_LEN;
+        }
+        f[0] = soft_clip(l * self.gain);
+        f[1] = soft_clip(r * self.gain);
     }
 }
 
@@ -425,6 +525,42 @@ mod tests {
         shared.lock().unwrap().producer_done = true;
         feed.fill(&shared, &mut out);
         assert_eq!(shared.lock().unwrap().underruns, 1);
+    }
+
+    #[test]
+    fn plays_at_other_speeds_on_the_track_clock() {
+        const TOTAL: u64 = 240_000;
+        let shared = Mutex::new(Shared::new());
+        let mut feed = Feed::new(48_000);
+        feed.gain = 1.0;
+        {
+            let mut s = shared.lock().unwrap();
+            s.reset(0);
+            s.volume = 1.0;
+            s.speed = 2.0;
+            s.buf.extend(std::iter::repeat_n(0.25f32, TOTAL as usize * 2));
+        }
+        let mut out = vec![0f32; 1024];
+        let mut played = 0;
+        for _ in 0..100 {
+            played += feed.fill(&shared, &mut out);
+        }
+        assert_eq!(played, 51_200);
+        {
+            // Twice as much of the track used as was played; what the
+            // stretcher holds is counted once it is heard.
+            let s = shared.lock().unwrap();
+            let used = TOTAL - s.buffered_frames() as u64;
+            assert_eq!(s.frames_played + feed.owed, used);
+            assert!(used.abs_diff(102_400 + feed.stretch.input_latency() as u64) < 4, "{used}");
+            assert!(feed.owed < 9_600, "{}", feed.owed);
+            assert!(out.iter().any(|&x| x > 0.1));
+        }
+        // Back to speed 1: the clock catches up with the queue.
+        shared.lock().unwrap().speed = 1.0;
+        feed.fill(&shared, &mut out);
+        let s = shared.lock().unwrap();
+        assert_eq!(s.frames_played, TOTAL - s.buffered_frames() as u64);
     }
 
     #[test]

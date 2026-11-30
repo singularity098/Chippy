@@ -159,6 +159,9 @@ pub struct NowState {
     pub midi_state: MidiState,
     pub volume: f32,
     pub muted: bool,
+    /// Playback speed, 0.25 to 2 (the pitch kept), and as shown ("1×").
+    pub speed: f32,
+    pub speed_text: String,
     /// Where playback is, as this state was sent (for the media session).
     pub position_ms: u64,
     /// Changes with every seek (the media session is told afresh).
@@ -187,6 +190,9 @@ pub struct SettingsState {
     /// Playing from the browser brings the rest of the listing along.
     pub browser_playlist: bool,
     pub restore_session: bool,
+    /// Every start begins at `start_volume` ("50%").
+    pub reset_volume: bool,
+    pub start_volume: String,
     pub embedded_art: bool,
     pub usf_hle: bool,
     pub gme_accuracy: bool,

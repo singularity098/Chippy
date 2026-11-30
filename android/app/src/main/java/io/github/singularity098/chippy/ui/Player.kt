@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -278,13 +279,24 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
             .padding(top = 6.dp)
             .semantics { contentDescription = "Position" },
     )
-    Row(Modifier.fillMaxWidth()) {
+    // The times either side, the playback speed between them.
+    Box(Modifier.fillMaxWidth()) {
         val elapsed = dragging?.let { f ->
             now?.durationMs?.let { formatMs((it.toDouble() * f).toLong()) }
         } ?: frame?.elapsed ?: "0:00"
-        Text(elapsed, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
-        Text(now?.total ?: "–:––", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            elapsed,
+            Modifier.align(Alignment.CenterStart),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SpeedButton(store, now, Modifier.align(Alignment.Center))
+        Text(
+            now?.total ?: "–:––",
+            Modifier.align(Alignment.CenterEnd),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 
     // The transport.
@@ -464,6 +476,61 @@ private fun MidiButton(store: Store, now: NowState?, enabled: Boolean) {
                     onClick = {
                         menu = false
                         store.send { setMidiStyle(i.toUInt()) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+private val Speeds = listOf(2f, 1.75f, 1.5f, 1.25f, 1f, 0.75f, 0.5f, 0.25f)
+
+/** The playback speed ("1×"), lit when not 1: a tap lists the speeds, a
+ * long press goes back to 1. The pitch is kept. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpeedButton(store: Store, now: NowState?, modifier: Modifier = Modifier) {
+    var menu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val speed = now?.speed ?: 1f
+    val changed = speed != 1f
+    val label = stringResource(R.string.speed)
+    Box(modifier) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .combinedClickable(
+                    onClickLabel = label,
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        store.send { setSpeed(1f) }
+                    },
+                    onClick = { menu = true },
+                )
+                .semantics { contentDescription = "$label ${now?.speedText ?: "1×"}" }
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                now?.speedText ?: "1×",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal,
+                color = if (changed) LocalLook.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            Speeds.forEach { v ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (v == 1f) stringResource(R.string.speed_normal)
+                            else v.toString().trimEnd('0').trimEnd('.') + "×",
+                        )
+                    },
+                    trailingIcon = if (v == speed) { { Icon(ChippyIcons.Check, null) } } else null,
+                    onClick = {
+                        menu = false
+                        store.send { setSpeed(v) }
                     },
                 )
             }

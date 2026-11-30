@@ -335,6 +335,8 @@ export component MainWindow inherits Window {
             if e.text == "M" { Now.toggle-midi-mode(); return accept; }
             if e.text == "l" { Now.show-lyrics(); return accept; }
             if e.text == "t" { Now.show-tabs(); return accept; }
+            if e.text == "<" { Now.set-speed(Now.speed - 0.25); return accept; }
+            if e.text == ">" { Now.set-speed(Now.speed + 0.25); return accept; }
             if e.text == "[" { Now.cycle-soundfont(-1); return accept; }
             if e.text == "]" { Now.cycle-soundfont(1); return accept; }
             if e.text == "b" || e.text == Key.Tab { root.open-left(); return accept; }

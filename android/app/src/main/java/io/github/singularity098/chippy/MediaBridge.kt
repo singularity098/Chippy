@@ -46,6 +46,7 @@ object MediaBridge {
     var state = PlayState.STOPPED
         private set
     private var seekSerial = ULong.MAX_VALUE
+    private var speed = 1f
 
     private lateinit var audio: AudioManager
     private lateinit var focusRequest: AudioFocusRequest
@@ -105,8 +106,9 @@ object MediaBridge {
                 publishMetadata()
                 PlaybackService.refresh()
             }
-            if (now.state != state || now.seekSerial != seekSerial) {
+            if (now.state != state || now.seekSerial != seekSerial || now.speed != speed) {
                 seekSerial = now.seekSerial
+                speed = now.speed
                 setPlayback(ctx, now.state, now.positionMs.toLong())
             }
         }
@@ -187,7 +189,7 @@ object MediaBridge {
                 .setActions(actions)
                 .setState(
                     s, positionMs,
-                    if (s == PlaybackState.STATE_PLAYING) 1f else 0f,
+                    if (s == PlaybackState.STATE_PLAYING) speed else 0f,
                     SystemClock.elapsedRealtime(),
                 )
                 .build()

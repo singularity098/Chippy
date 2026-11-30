@@ -60,6 +60,10 @@ pub struct Settings {
     /// How wide the file browser is (logical pixels), dragged at its edge.
     pub browser_width: f32,
     pub volume: f32,
+    /// Every start begins at `start_volume` (0..1) rather than the volume
+    /// last set.
+    pub reset_volume: bool,
+    pub start_volume: f32,
     pub repeat: Repeat,
     pub shuffle: bool,
     pub theme: String,
@@ -143,6 +147,8 @@ impl Default for Settings {
             hover_opens_browser: !cfg!(target_os = "android"),
             browser_width: 520.0,
             volume: 0.8,
+            reset_volume: false,
+            start_volume: 0.5,
             repeat: Repeat::All,
             shuffle: false,
             theme: "Iris".into(),
@@ -216,6 +222,13 @@ impl Settings {
         s
     }
 
+    /// At start-up: the volume to start at, if it is set to reset.
+    pub fn apply_start_volume(&mut self) {
+        if self.reset_volume {
+            self.volume = self.start_volume;
+        }
+    }
+
     /// Keeps known columns (adding new ones) in the stored order.
     pub fn normalise(&mut self) {
         let known: Vec<&str> = crate::meta::COLUMNS.iter().map(|c| c.0).collect();
@@ -233,6 +246,7 @@ impl Settings {
         }
         self.browser_width = self.browser_width.clamp(260.0, 4000.0);
         self.volume = self.volume.clamp(0.0, 1.0);
+        self.start_volume = self.start_volume.clamp(0.0, 1.0);
         self.loops = self.loops.clamp(0.0, 20.0);
         self.spectrum_bars = self.spectrum_bars.clamp(8, 96);
         // Settings from before there were several music folders: the one
@@ -268,6 +282,27 @@ impl Settings {
             gme_accuracy: self.gme_accuracy,
         }
     }
+}
+
+/// Playback speed: from a quarter to twice as fast, in quarters. Never
+/// saved: every start plays at 1.
+pub const SPEED_MIN: f32 = 0.25;
+pub const SPEED_MAX: f32 = 2.0;
+pub const SPEED_STEP: f32 = 0.25;
+
+/// The offered speed nearest `v`.
+pub fn snap_speed(v: f32) -> f32 {
+    if !v.is_finite() {
+        return 1.0;
+    }
+    ((v / SPEED_STEP).round() * SPEED_STEP).clamp(SPEED_MIN, SPEED_MAX)
+}
+
+/// "1×", "0.75×", "1.25×", "2×".
+pub fn speed_label(v: f32) -> String {
+    let s = format!("{:.2}", snap_speed(v));
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    format!("{s}×")
 }
 
 /// What was playing when Chippy last ran, kept beside the settings in
@@ -386,6 +421,32 @@ mod tests {
         assert_eq!(s.columns[0].id, "title");
         assert_eq!(s.columns[0].width, 36.0);
         assert_eq!(s.columns.len(), crate::meta::COLUMNS.len());
+    }
+
+    #[test]
+    fn speeds() {
+        assert_eq!(snap_speed(1.1), 1.0);
+        assert_eq!(snap_speed(0.0), 0.25);
+        assert_eq!(snap_speed(9.0), 2.0);
+        assert_eq!(snap_speed(1.0 + SPEED_STEP), 1.25);
+        assert_eq!(speed_label(1.0), "1×");
+        assert_eq!(speed_label(0.75), "0.75×");
+        assert_eq!(speed_label(1.5), "1.5×");
+        assert_eq!(speed_label(2.0), "2×");
+    }
+
+    #[test]
+    fn start_volume() {
+        let mut s = Settings {
+            volume: 0.9,
+            ..Default::default()
+        };
+        s.apply_start_volume();
+        assert_eq!(s.volume, 0.9);
+        s.reset_volume = true;
+        s.start_volume = 0.3;
+        s.apply_start_volume();
+        assert_eq!(s.volume, 0.3);
     }
 
     #[test]

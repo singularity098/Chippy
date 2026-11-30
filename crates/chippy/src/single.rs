@@ -94,8 +94,10 @@ pub fn listen(dir: &Path) -> Option<Listening> {
     }
 }
 
+type Handler = Box<dyn Fn(Vec<PathBuf>)>;
+
 thread_local! {
-    static HANDLER: std::cell::RefCell<Option<Box<dyn Fn(Vec<PathBuf>)>>> =
+    static HANDLER: std::cell::RefCell<Option<Handler>> =
         const { std::cell::RefCell::new(None) };
 }
 
@@ -189,7 +191,7 @@ fn encode(p: &Path) -> String {
 }
 
 fn decode(s: &str) -> Option<PathBuf> {
-    if s.len() % 2 != 0 {
+    if !s.len().is_multiple_of(2) {
         return None;
     }
     let bytes = (0..s.len())

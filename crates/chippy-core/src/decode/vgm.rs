@@ -366,72 +366,6 @@ pub fn meta(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<Tr
     Ok(m)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn knows_many_extensions() {
-        let e = extensions();
-        assert!(e.len() > 300, "only {} extensions", e.len());
-        assert!(e.iter().any(|x| x == "adx"));
-        assert!(e.iter().any(|x| x == "brstm"));
-    }
-
-    /// A 16-bit PCM WAV file, decoded through the in-memory streamfile.
-    #[test]
-    fn decodes_wav_from_a_zip() {
-        use std::io::Write;
-        let rate = 22_050u32;
-        let samples: Vec<i16> = (0..rate)
-            .map(|i| ((i as f32 * 0.1).sin() * 8000.0) as i16)
-            .collect();
-        let mut wav = Vec::new();
-        let data_len = samples.len() as u32 * 2;
-        wav.extend(b"RIFF");
-        wav.extend((36 + data_len).to_le_bytes());
-        wav.extend(b"WAVEfmt ");
-        wav.extend(16u32.to_le_bytes());
-        wav.extend(1u16.to_le_bytes());
-        wav.extend(1u16.to_le_bytes());
-        wav.extend(rate.to_le_bytes());
-        wav.extend((rate * 2).to_le_bytes());
-        wav.extend(2u16.to_le_bytes());
-        wav.extend(16u16.to_le_bytes());
-        wav.extend(b"data");
-        wav.extend(data_len.to_le_bytes());
-        for s in &samples {
-            wav.extend(s.to_le_bytes());
-        }
-        let dir = tempfile::tempdir().unwrap();
-        let z = dir.path().join("w.zip");
-        {
-            let mut w = zip::ZipWriter::new(std::fs::File::create(&z).unwrap());
-            w.start_file("a/tone.wav", zip::write::SimpleFileOptions::default())
-                .unwrap();
-            w.write_all(&wav).unwrap();
-            w.finish().unwrap();
-        }
-        let loc = Location::Archive {
-            archive: z,
-            entry: "a/tone.wav".into(),
-        };
-        let mut d = VgmDecoder::open(&loc, None, &DecodeOptions::default()).unwrap();
-        assert_eq!(d.sample_rate(), rate);
-        assert_eq!(d.duration_ms(), Some(1000));
-        let mut buf = vec![0f32; 2048];
-        let mut frames = 0;
-        loop {
-            let n = d.read(&mut buf).unwrap();
-            if n == 0 {
-                break;
-            }
-            frames += n;
-        }
-        assert_eq!(frames, rate as usize);
-    }
-}
-
 // ------------------------------------------------------- FFmpeg directly
 
 /// FFmpeg itself, for files it plays that vgmstream won't open: vgmstream
@@ -520,4 +454,70 @@ pub fn ff_meta(loc: &Location) -> Result<TrackMeta> {
         length_ms: d.duration,
         ..Default::default()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_many_extensions() {
+        let e = extensions();
+        assert!(e.len() > 300, "only {} extensions", e.len());
+        assert!(e.iter().any(|x| x == "adx"));
+        assert!(e.iter().any(|x| x == "brstm"));
+    }
+
+    /// A 16-bit PCM WAV file, decoded through the in-memory streamfile.
+    #[test]
+    fn decodes_wav_from_a_zip() {
+        use std::io::Write;
+        let rate = 22_050u32;
+        let samples: Vec<i16> = (0..rate)
+            .map(|i| ((i as f32 * 0.1).sin() * 8000.0) as i16)
+            .collect();
+        let mut wav = Vec::new();
+        let data_len = samples.len() as u32 * 2;
+        wav.extend(b"RIFF");
+        wav.extend((36 + data_len).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(rate.to_le_bytes());
+        wav.extend((rate * 2).to_le_bytes());
+        wav.extend(2u16.to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend(data_len.to_le_bytes());
+        for s in &samples {
+            wav.extend(s.to_le_bytes());
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let z = dir.path().join("w.zip");
+        {
+            let mut w = zip::ZipWriter::new(std::fs::File::create(&z).unwrap());
+            w.start_file("a/tone.wav", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            w.write_all(&wav).unwrap();
+            w.finish().unwrap();
+        }
+        let loc = Location::Archive {
+            archive: z,
+            entry: "a/tone.wav".into(),
+        };
+        let mut d = VgmDecoder::open(&loc, None, &DecodeOptions::default()).unwrap();
+        assert_eq!(d.sample_rate(), rate);
+        assert_eq!(d.duration_ms(), Some(1000));
+        let mut buf = vec![0f32; 2048];
+        let mut frames = 0;
+        loop {
+            let n = d.read(&mut buf).unwrap();
+            if n == 0 {
+                break;
+            }
+            frames += n;
+        }
+        assert_eq!(frames, rate as usize);
+    }
 }

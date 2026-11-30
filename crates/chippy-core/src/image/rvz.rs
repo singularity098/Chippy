@@ -122,7 +122,7 @@ pub fn open(file: BlobRef) -> Result<Opened> {
         bail!("damaged image tables");
     }
     let t = img.table(d64(0xB8), u32be(d, 0xC0) as usize, n_raw * 0x18)?;
-    for e in t.chunks_exact(0x18) {
+    for e in t.as_chunks::<0x18>().0 {
         let (from, size) = (
             u64::from_be_bytes(e[..8].try_into()?),
             u64::from_be_bytes(e[8..16].try_into()?),
@@ -149,7 +149,7 @@ pub fn open(file: BlobRef) -> Result<Opened> {
         for e in t.chunks_exact(entry) {
             let first = u32be(e, 0x10) as u64;
             let mut stretches = Vec::new();
-            for pd in e[0x10..0x30].chunks_exact(0x10) {
+            for pd in e[0x10..0x30].as_chunks::<0x10>().0 {
                 let n = u32be(pd, 4) as u64;
                 if n == 0 {
                     continue;

@@ -335,7 +335,9 @@ fn gd3(d: &[u8], at: usize) -> Vec<String> {
     }
     let body = d.get(at + 12..).unwrap_or_default();
     let units: Vec<u16> = body
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| u16::from_le_bytes([c[0], c[1]]))
         .collect();
     units

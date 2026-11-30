@@ -364,7 +364,9 @@ pub(crate) fn parse_swav(d: &[u8]) -> Option<Swav> {
             rest_words * 4,
         ),
         1 => (
-            raw.chunks_exact(2)
+            raw.as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| i16::from_le_bytes([c[0], c[1]]))
                 .collect(),
             loop_words * 2,

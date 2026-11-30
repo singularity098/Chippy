@@ -1500,7 +1500,7 @@ impl super::timed::Engine for Engine {
 
     fn render(&mut self, out: &mut [i16]) -> Result<()> {
         let dt = 1.0 / self.rate as f64;
-        for f in out.chunks_exact_mut(2) {
+        for f in out.as_chunks_mut::<2>().0 {
             let (l, r) = self.player.mix();
             f[0] = l.clamp(-32768, 32767) as i16;
             f[1] = r.clamp(-32768, 32767) as i16;

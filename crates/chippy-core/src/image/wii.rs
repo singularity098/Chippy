@@ -62,7 +62,7 @@ fn game_partition(vol: &dyn Blob) -> Result<u64> {
         let Ok(e) = read_exact(vol, at, count as usize * 8) else {
             continue;
         };
-        for p in e.chunks_exact(8) {
+        for p in e.as_chunks::<8>().0 {
             if u32be(p, 4) == 0 {
                 return Ok((u32be(p, 0) as u64) << 2);
             }
@@ -85,8 +85,8 @@ fn title_key(h: &[u8]) -> [u8; 16] {
 
 fn cbc_decrypt(aes: &Aes128, iv: [u8; 16], data: &mut [u8]) {
     let mut prev = iv;
-    for b in data.chunks_exact_mut(16) {
-        let ct: [u8; 16] = (*b).try_into().unwrap();
+    for b in data.as_chunks_mut::<16>().0 {
+        let ct: [u8; 16] = *b;
         let mut blk = GenericArray::from(ct);
         aes.decrypt_block(&mut blk);
         for (o, (p, v)) in b.iter_mut().zip(prev.iter().zip(blk.iter())) {
@@ -146,14 +146,14 @@ pub(crate) mod build {
     fn cbc_encrypt(key: &[u8; 16], iv: [u8; 16], data: &mut [u8]) {
         let aes = Aes128::new(key.into());
         let mut prev = iv;
-        for b in data.chunks_exact_mut(16) {
+        for b in data.as_chunks_mut::<16>().0 {
             for (x, p) in b.iter_mut().zip(prev) {
                 *x ^= p;
             }
             let mut blk = GenericArray::clone_from_slice(b);
             aes.encrypt_block(&mut blk);
             b.copy_from_slice(&blk);
-            prev = b.try_into().unwrap();
+            prev = *b;
         }
     }
 

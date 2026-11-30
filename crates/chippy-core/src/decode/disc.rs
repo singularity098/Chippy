@@ -909,7 +909,7 @@ impl DiscDecoder {
 }
 
 fn swap(b: &mut [u8]) {
-    for p in b.chunks_exact_mut(2) {
+    for p in b.as_chunks_mut::<2>().0 {
         p.swap(0, 1);
     }
 }
@@ -942,7 +942,9 @@ impl Decoder for DiscDecoder {
             let take = ((SECTOR_FRAMES - within) as usize).min(want - done);
             let from = within as usize * 4;
             for (i, f) in self.sector[from..from + take * 4]
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .enumerate()
             {
                 out[done * 2 + i] = i16::from_le_bytes([f[0], f[1]]) as f32 / 32768.0;
@@ -982,7 +984,9 @@ mod tests {
     }
 
     fn left(out: &[f32]) -> Vec<i16> {
-        out.chunks_exact(2)
+        out.as_chunks::<2>()
+            .0
+            .iter()
             .map(|f| (f[0] * 32768.0).round() as i16)
             .collect()
     }

@@ -76,7 +76,7 @@ impl Slot {
                 ffi::chippy_ymfm_generate(*p, self.native.as_mut_ptr(), n as u32)
             },
             Dev::Sn(psg) => {
-                for f in self.native.chunks_exact_mut(2) {
+                for f in self.native.as_chunks_mut::<2>().0 {
                     let (l, r) = psg.step();
                     f[0] = (l * 16384.0) as i32;
                     f[1] = (r * 16384.0) as i32;
@@ -199,7 +199,7 @@ impl Board {
             let n = (end >> 32) as usize;
             s.generate(n);
             let mut next = 0;
-            for f in self.mix.chunks_exact_mut(2) {
+            for f in self.mix.as_chunks_mut::<2>().0 {
                 s.phase += s.step;
                 while s.phase >= 1 << 32 {
                     s.phase -= 1 << 32;

@@ -163,18 +163,30 @@ export component Chip inherits Rectangle {
     in property <bool> selected;
     in property <bool> enabled: true;
     in property <string> tip;
+    // A line icon before the text ("" for none).
+    in property <string> icon;
+    private property <length> icon-room: root.icon != "" ? 20px : 0;
     callback clicked;
     opacity: root.enabled ? 1 : 0.35;
     height: 38px;
-    preferred-width: label.preferred-width + 28px;
+    preferred-width: label.preferred-width + 28px + root.icon-room;
     horizontal-stretch: 0;
     border-radius: 19px;
     background: root.selected ? Theme.paint : touch.pressed ? Theme.pressed : Theme.surface-2;
     border-width: 1px;
     border-color: root.selected ? transparent : touch.has-hover ? Theme.border-hover : Theme.border-strong;
+    if root.icon != "": Icon {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        line: root.icon;
+        weight: 2;
+        tint: label.color;
+    }
     label := Text {
-        x: 14px;
-        width: parent.width - 28px;
+        x: 14px + root.icon-room;
+        width: parent.width - 28px - root.icon-room;
         text: root.text;
         font-size: Theme.font-small;
         font-weight: Theme.regular;

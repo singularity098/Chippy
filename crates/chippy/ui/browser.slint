@@ -271,6 +271,7 @@ export component BrowserPanel inherits Rectangle {
                         height: 32px;
                         border-radius: 16px;
                         text: d.label;
+                        icon: d.home ? Icons.home-line : "";
                         tip: d.path;
                         selected: d.current;
                         clicked => { root.interacted(); Browser.go-music-dir(i); keys.focus(); }

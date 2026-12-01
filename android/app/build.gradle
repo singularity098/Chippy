@@ -77,11 +77,12 @@ android {
         main.java.srcDirs += "build/generated/uniffi"
     }
 
-    // Chippy-<version>.apk (and Chippy-<version>-debug.apk) instead of app-release.apk.
+    // Chippy-<version>-android-arm64.apk (and ...-arm64-debug.apk) instead of app-release.apk:
+    // packages are named <App>-<version>-<platform>-<architecture> (only arm64-v8a is built).
     applicationVariants.all { variant ->
         variant.outputs.all {
             def type = variant.buildType.name == "release" ? "" : "-${variant.buildType.name}"
-            outputFileName = "Chippy-${variant.versionName}${type}.apk"
+            outputFileName = "Chippy-${variant.versionName}-android-arm64${type}.apk"
         }
     }
 

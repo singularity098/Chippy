@@ -68,18 +68,24 @@ export component IconButton inherits Rectangle {
     in property <length> icon-size: 20px;
     in property <float> weight: 1.8;
     in property <string> tip;
+    // Hovered or pressed through a hit area outside the button: the close
+    // button's reach into the screen corner while maximised.
+    in property <bool> hot;
+    in property <bool> held;
+    property <bool> hovered: touch.has-hover || root.hot;
+    property <bool> down: touch.pressed || root.held;
     callback clicked;
     width: root.size;
     height: root.size;
     border-radius: root.size / 2;
     // On (a toggle that is on): filled with the theme's paint, glowing,
     // the icon dark on it.
-    background: root.active ? (touch.pressed ? Theme.paint-pressed : Theme.paint)
-        : touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
-    border-width: !root.active && (root.outlined || touch.has-hover) ? 1px : 0;
-    border-color: touch.has-hover ? Theme.border-hover : Theme.border-strong;
-    drop-shadow-blur: root.active ? (touch.has-hover ? 16px : 10px) : 0;
-    drop-shadow-color: root.active ? Theme.paint-b.transparentize(touch.has-hover ? 45% : 60%) : transparent;
+    background: root.active ? (root.down ? Theme.paint-pressed : Theme.paint)
+        : root.down ? Theme.pressed : root.hovered ? #ffffff0f : transparent;
+    border-width: !root.active && (root.outlined || root.hovered) ? 1px : 0;
+    border-color: root.hovered ? Theme.border-hover : Theme.border-strong;
+    drop-shadow-blur: root.active ? (root.hovered ? 16px : 10px) : 0;
+    drop-shadow-color: root.active ? Theme.paint-b.transparentize(root.hovered ? 45% : 60%) : transparent;
     opacity: root.enabled ? 1 : 0.35;
     Icon {
         x: (parent.width - self.width) / 2;
@@ -89,13 +95,13 @@ export component IconButton inherits Rectangle {
         line: root.icon;
         solid: root.icon-solid;
         weight: root.weight;
-        tint: root.active ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
+        tint: root.active ? Theme.on-paint : root.hovered ? Theme.text : Theme.text-dim;
     }
     touch := TouchArea {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
-    Tip { text: root.tip; hover: touch.has-hover; pressed: touch.pressed; }
+    Tip { text: root.tip; hover: root.hovered; pressed: root.down; }
 }
 
 // The big round play button: the theme's paint.

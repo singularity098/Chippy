@@ -21,7 +21,9 @@
 use anyhow::{anyhow, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use stretch_sys::Stretch;
 
 pub const SCOPE_LEN: usize = 4096;
@@ -319,15 +321,17 @@ impl Output {
         let for_device = shared.clone();
         let spawned = std::thread::Builder::new()
             .name("sound-output".into())
-            .spawn(move || match open_device(for_device) {
-                Ok((stream, rate, name)) => {
-                    let _ = opened_tx.send(Ok((rate, name)));
-                    // Until the output is dropped.
-                    let _ = stop.recv();
-                    drop(stream);
-                }
-                Err(e) => {
-                    let _ = opened_tx.send(Err(e));
+            .spawn(move || {
+                let mut device = Device::new(for_device);
+                match device.open(None) {
+                    Ok((rate, name)) => {
+                        let _ = opened_tx.send(Ok((rate, name)));
+                        // Until the output is dropped.
+                        device.keep_alive(&stop);
+                    }
+                    Err(e) => {
+                        let _ = opened_tx.send(Err(e));
+                    }
                 }
             });
         let result = match spawned {
@@ -360,25 +364,126 @@ impl Output {
     }
 }
 
-fn open_device(shared: Arc<Mutex<Shared>>) -> Result<(cpal::Stream, u32, String)> {
-    let host = cpal::default_host();
-    let device = host
-        .default_output_device()
-        .ok_or_else(|| anyhow!("no output device"))?;
-    let name = device.name().unwrap_or_else(|_| "default".into());
-    let supported = device.default_output_config()?;
-    let format = supported.sample_format();
-    let config: cpal::StreamConfig = supported.into();
-    let rate = config.sample_rate.0;
-    let stream = match format {
-        cpal::SampleFormat::F32 => build::<f32>(&device, &config, shared, rate)?,
-        cpal::SampleFormat::I16 => build::<i16>(&device, &config, shared, rate)?,
-        cpal::SampleFormat::U16 => build::<u16>(&device, &config, shared, rate)?,
-        cpal::SampleFormat::I32 => build::<i32>(&device, &config, shared, rate)?,
-        f => return Err(anyhow!("unsupported sample format {f:?}")),
-    };
-    stream.play()?;
-    Ok((stream, rate, name))
+/// How often the output thread looks at the stream, and how long the
+/// stream may go without asking for sound before it is opened again.
+const WATCH: Duration = Duration::from_millis(500);
+const STALL: Duration = Duration::from_secs(2);
+const STALL_MAX: Duration = Duration::from_secs(60);
+
+/// The stream and what it takes to open it again: the system can take a
+/// stream away (on Android, when the sound moves to headphones or
+/// Bluetooth, or the audio server restarts while the app sits in the
+/// background), after which it plays nothing, so a stream that reports an
+/// error or stops asking for sound is replaced by a new one, with the same
+/// rate, since the decoders were set up for it.
+struct Device {
+    shared: Arc<Mutex<Shared>>,
+    stream: Option<cpal::Stream>,
+    /// The config and format the first stream opened with.
+    config: Option<(cpal::StreamConfig, cpal::SampleFormat)>,
+    /// Bumped by every data callback.
+    heartbeat: Arc<AtomicU64>,
+    errors_tx: crossbeam_channel::Sender<()>,
+    errors: crossbeam_channel::Receiver<()>,
+}
+
+impl Device {
+    fn new(shared: Arc<Mutex<Shared>>) -> Self {
+        let (errors_tx, errors) = crossbeam_channel::bounded(1);
+        Device {
+            shared,
+            stream: None,
+            config: None,
+            heartbeat: Arc::new(AtomicU64::new(0)),
+            errors_tx,
+            errors,
+        }
+    }
+
+    /// Opens a stream (with `config`, or the device's default), returning
+    /// its rate and the device's name.
+    fn open(
+        &mut self,
+        config: Option<(cpal::StreamConfig, cpal::SampleFormat)>,
+    ) -> Result<(u32, String)> {
+        // The old stream first: two at once may not be allowed.
+        self.stream = None;
+        let host = cpal::default_host();
+        let device = host
+            .default_output_device()
+            .ok_or_else(|| anyhow!("no output device"))?;
+        let name = device.name().unwrap_or_else(|_| "default".into());
+        let (config, format) = match config {
+            Some(c) => c,
+            None => {
+                let supported = device.default_output_config()?;
+                (supported.config(), supported.sample_format())
+            }
+        };
+        let rate = config.sample_rate.0;
+        let (shared, beat, errs) = (
+            self.shared.clone(),
+            self.heartbeat.clone(),
+            self.errors_tx.clone(),
+        );
+        let stream = match format {
+            cpal::SampleFormat::F32 => build::<f32>(&device, &config, shared, rate, beat, errs)?,
+            cpal::SampleFormat::I16 => build::<i16>(&device, &config, shared, rate, beat, errs)?,
+            cpal::SampleFormat::U16 => build::<u16>(&device, &config, shared, rate, beat, errs)?,
+            cpal::SampleFormat::I32 => build::<i32>(&device, &config, shared, rate, beat, errs)?,
+            f => return Err(anyhow!("unsupported sample format {f:?}")),
+        };
+        stream.play()?;
+        self.stream = Some(stream);
+        self.config = Some((config, format));
+        Ok((rate, name))
+    }
+
+    /// Keeps a stream playing until `stop` closes, opening a new one when
+    /// the stream fails or stalls.
+    fn keep_alive(&mut self, stop: &crossbeam_channel::Receiver<()>) {
+        let mut last_beat = self.heartbeat.load(Ordering::Relaxed);
+        let mut quiet = Duration::ZERO;
+        // Longer after each stall that a new stream did not cure (a system
+        // that holds back callbacks on purpose is not asked every 2 s).
+        let mut patience = STALL;
+        loop {
+            let reason = crossbeam_channel::select! {
+                recv(stop) -> _ => return,
+                recv(self.errors) -> _ => Some("it reported an error"),
+                default(WATCH) => {
+                    let beat = self.heartbeat.load(Ordering::Relaxed);
+                    if beat != last_beat {
+                        last_beat = beat;
+                        quiet = Duration::ZERO;
+                        patience = STALL;
+                        None
+                    } else {
+                        quiet += WATCH;
+                        if self.stream.is_none() {
+                            // A reopen failed: try again.
+                            (quiet >= STALL).then_some("the last attempt failed")
+                        } else if quiet >= patience {
+                            patience = (patience * 2).min(STALL_MAX);
+                            Some("it stopped asking for sound")
+                        } else {
+                            None
+                        }
+                    }
+                },
+            };
+            let Some(reason) = reason else { continue };
+            log::warn!("sound output: reopening the stream, as {reason}");
+            quiet = Duration::ZERO;
+            match self.open(self.config.clone()) {
+                Ok((rate, name)) => log::info!("sound output: {name} at {rate} Hz (reopened)"),
+                Err(e) => log::error!("sound output: could not reopen ({e:#})"),
+            }
+            // Errors from the stream just replaced are about that one.
+            while self.errors.try_recv().is_ok() {}
+            last_beat = self.heartbeat.load(Ordering::Relaxed);
+        }
+    }
 }
 
 fn build<T>(
@@ -386,6 +491,8 @@ fn build<T>(
     config: &cpal::StreamConfig,
     shared: Arc<Mutex<Shared>>,
     rate: u32,
+    heartbeat: Arc<AtomicU64>,
+    errors: crossbeam_channel::Sender<()>,
 ) -> Result<cpal::Stream>
 where
     T: cpal::SizedSample + cpal::FromSample<f32>,
@@ -396,6 +503,7 @@ where
     let stream = device.build_output_stream(
         config,
         move |data: &mut [T], _: &cpal::OutputCallbackInfo| {
+            heartbeat.fetch_add(1, Ordering::Relaxed);
             let frames = data.len() / channels.max(1);
             stereo.resize(frames * 2, 0.0);
             // Never waits for the lock (see the top of this file).
@@ -414,7 +522,10 @@ where
                 }
             }
         },
-        |e| log::error!("sound output error: {e}"),
+        move |e| {
+            log::error!("sound output error: {e}");
+            let _ = errors.try_send(());
+        },
         None,
     )?;
     Ok(stream)

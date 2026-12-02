@@ -1,0 +1,49 @@
+[package]
+name = "chippy-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+chippy-core = { path = "../crates/chippy-core" }
+chippy-tab = { path = "../crates/chippy-tab" }
+
+# Not part of Chippy's workspace: built with cargo-fuzz on a nightly toolchain.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "decode"
+path = "fuzz_targets/decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "archive"
+path = "fuzz_targets/archive.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tab_import"
+path = "fuzz_targets/tab_import.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1

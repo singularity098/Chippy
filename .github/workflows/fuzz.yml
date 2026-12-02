@@ -1,0 +1,63 @@
+name: Fuzz
+
+# Run by hand only (Actions → Fuzz → Run workflow): no schedule.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Fuzz target (or all)"
+        type: choice
+        options: [all, decode, archive, text, tab_import]
+        default: all
+      minutes:
+        description: "Minutes per target"
+        type: number
+        default: 15
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake clang libasound2-dev zlib1g-dev \
+            libmpg123-dev libvorbis-dev libopus-dev \
+            libavformat-dev libavcodec-dev libavutil-dev libswresample-dev
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      # The corpus each run grows is kept for the next one.
+      - uses: actions/cache@v4
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz
+        working-directory: fuzz
+        env:
+          LIBOPUS_NO_PKG: "1"
+          LIBOPUS_STATIC: "1"
+          TARGET: ${{ inputs.target }}
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          if [ "$TARGET" = all ]; then targets=$(cargo fuzz list); else targets=$TARGET; fi
+          status=0
+          for t in $targets; do
+            mkdir -p corpus/$t
+            cargo fuzz run -O "$t" corpus/$t seeds -- \
+              -max_total_time=$((MINUTES * 60)) -timeout=10 -rss_limit_mb=4096 \
+              -max_len=262144 -print_final_stats=1 || status=1
+          done
+          exit $status
+      - name: Upload crashes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts

@@ -19,6 +19,8 @@ export global Browser {
     in property <bool> can-forward;
     in property <bool> can-up;
     in property <bool> show-all;
+    // A single mouse click opens an entry (else a double-click does).
+    in property <bool> single-click;
     // "12 folders, 40 files" or an error.
     in property <string> status;
     in property <bool> status-error;
@@ -151,11 +153,12 @@ component FileRow inherits Rectangle {
             max-width: min(self.preferred-width, root.width * 0.45);
         }
     }
-    // A finger opens with a tap; a mouse picks with a click and opens with
-    // a double-click.
+    // A finger opens with a tap; a mouse opens with a click (Open with a
+    // single click), or picks with a click and opens with a double-click.
+    // Ctrl+click and Shift+click always pick.
     touch := TouchArea {
         clicked => {
-            if Theme.finger || Theme.mobile {
+            if Theme.finger || Theme.mobile || (Browser.single-click && !root.ctrl && !root.shift) {
                 root.select(false, false);
                 root.activate();
             } else {
@@ -163,7 +166,7 @@ component FileRow inherits Rectangle {
             }
         }
         double-clicked => {
-            if !(Theme.finger || Theme.mobile) && !root.ctrl && !root.shift { root.activate(); }
+            if !(Theme.finger || Theme.mobile || Browser.single-click) && !root.ctrl && !root.shift { root.activate(); }
         }
         pointer-event(e) => {
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {

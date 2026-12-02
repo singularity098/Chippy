@@ -85,7 +85,8 @@ info, PSF tags, vgmstream stream names).
   listed; the eye button shows every file. A file saved without an
   extension is judged by its first bytes, so an MP3, FLAC, NSF, PSF, MIDI...
   that lost its extension is still listed and played as what it is.
-* **Double-click a track** (tap it, on a touch screen) and the whole folder's music becomes the
+* **Click a track** (tap it, on a touch screen; double-click it, with
+  *Open with a single click* off in Settings) and the whole folder's music becomes the
   playlist, in order, starting from that track (or, with *Files played
   from the browser bring their folder* off in Settings, the track plays on
   its own). Playlists, files holding several tracks (multi-song
@@ -310,7 +311,8 @@ info, PSF tags, vgmstream stream names).
   desktop's touch screen too, while a mouse still drags rows), everything is
   finger-sized, and a tap opens a file or folder in the file browser and
   plays a track in the playlist, where a mouse double-clicks (Chippy tells
-  a finger from a mouse by itself).
+  a finger from a mouse by itself; in the file browser a single click
+  opens too, unless *Open with a single click* is off in Settings).
 * **Zoom**: text and controls grow with `Ctrl+plus` and shrink with
   `Ctrl+minus` (`Ctrl+0` resets), with `Ctrl` and the mouse wheel, or with
   *Zoom* in Settings.
@@ -547,6 +549,7 @@ fetches it from there. chippy-core re-exports it as notes::{tab, score, ...}.
 Its `vgmstream` feature, on by default, can be turned off where only notes
 are wanted.)
 
+fuzz/              fuzz targets for the file readers (see Fuzzing)
 android/           the Android app: the Compose UI, media session and
                    playback service in Kotlin (Gradle), and build-apk.sh
 ```
@@ -555,6 +558,32 @@ android/           the Android app: the Compose UI, media session and
 browser does, with each track's tags;
 `cargo run -p chippy-core --example decode -- FILE` decodes a file to the
 end to check that it plays.
+
+### Fuzzing
+
+`fuzz/` holds [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz)
+targets that feed Chippy made-up and broken files: `decode` lists a
+file's tracks and tags and plays a second of each of two tracks, the way a
+file is opened; `archive` looks inside archives and disc images as the
+browser does; `text` reads playlists, lyrics and PSF tags; `tab_import`
+imports a MIDI file or chiptune as tab (for Tabby). Each input is an
+extension, a NUL and the file's bytes, so the file's name is fuzzed too.
+Run them now and then, by hand (nothing runs them on a schedule):
+
+```bash
+rustup toolchain install nightly
+cargo install cargo-fuzz
+cd fuzz
+cargo +nightly fuzz run -O decode corpus/decode seeds -- -max_total_time=1200 -timeout=10
+```
+
+or from GitHub: Actions, *Fuzz*, *Run workflow* (pick a target and how
+long; files that crash it are kept as the run's `fuzz-artifacts`). A crash
+is replayed with `cargo +nightly fuzz run -O decode artifacts/decode/crash-...`.
+`seeds/` is where each run starts, small files of many formats that
+`fuzz/make_seeds.py` writes (with ffmpeg). Only Chippy's Rust is
+instrumented: the emulators' C and C++ are fuzzed blind, but their crashes
+and hangs are still caught.
 
 The look (fonts, colours, themes, icons, the edge strips and sliding panels)
 follows [Carlita](https://github.com/singularity098/Carlita).

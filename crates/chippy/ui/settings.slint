@@ -12,6 +12,7 @@ export global Prefs {
     // The folder the file browser shows now.
     in property <string> browser-dir;
     in property <bool> show-all;
+    in property <bool> single-click;
     in property <bool> hover-opens;
     in property <bool> folder-playlist;
     in property <bool> browser-playlist;
@@ -46,7 +47,7 @@ export global Prefs {
     callback set-home-dir(int);
     // Moves music folder `i` up (-1) or down (1) the list.
     callback move-music-dir(int, int);
-    // Toggles by id: show-all, hover-opens, folder-playlist,
+    // Toggles by id: show-all, single-click, hover-opens, folder-playlist,
     // browser-playlist, restore-session, reset-volume, embedded-art,
     // usf-hle, gme-accuracy, fullscreen, native-wayland, single-instance.
     callback set-flag(string, bool);
@@ -260,6 +261,11 @@ export component SettingsPanel inherits Rectangle {
                             label: "Show every file";
                             detail: "Not only folders, archives and music.";
                             Toggle { checked: Prefs.show-all; toggled(v) => { root.interacted(); Prefs.set-flag("show-all", v); } }
+                        }
+                        if !Theme.mobile: SettingRow {
+                            label: "Open with a single click";
+                            detail: "A click opens a folder or plays a file; otherwise a click picks and a double-click opens.";
+                            Toggle { checked: Prefs.single-click; toggled(v) => { root.interacted(); Prefs.set-flag("single-click", v); } }
                         }
                         if !Theme.mobile: SettingRow {
                             label: "Panels open on hover";

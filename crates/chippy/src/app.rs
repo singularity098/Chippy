@@ -905,6 +905,7 @@ impl App {
         ui.global::<Browser>().set_music_dirs(dirs);
         p.set_browser_dir(ss(here.as_deref().map(tilde).unwrap_or_default()));
         p.set_show_all(s.show_all_files);
+        p.set_single_click(s.single_click);
         p.set_hover_opens(s.hover_opens_browser);
         p.set_folder_playlist(s.open_folder_as_playlist);
         p.set_browser_playlist(s.browser_folder_playlist);
@@ -939,6 +940,7 @@ impl App {
         p.set_theme(theme.get_index());
         let b = ui.global::<Browser>();
         b.set_show_all(s.show_all_files);
+        b.set_single_click(s.single_click);
         ui.set_hover_opens(s.hover_opens_browser);
     }
 
@@ -1020,6 +1022,7 @@ impl App {
                 s.show_all_files = v;
                 self.refresh();
             }
+            "single-click" => s.single_click = v,
             "hover-opens" => s.hover_opens_browser = v,
             "folder-playlist" => s.open_folder_as_playlist = v,
             "reset-volume" => s.reset_volume = v,

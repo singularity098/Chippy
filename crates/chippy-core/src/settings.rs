@@ -53,6 +53,10 @@ pub struct Settings {
     /// (its folder, archive or multi-track file) along as the playlist;
     /// otherwise it plays on its own.
     pub browser_folder_playlist: bool,
+    /// A single click of the mouse opens a folder or plays a file in the
+    /// file browser (else a click picks and a double-click opens). A
+    /// finger always opens with a tap.
+    pub single_click: bool,
     /// The file browser comes in when the mouse rests on the left edge.
     pub hover_opens_browser: bool,
     /// How wide the file browser is (logical pixels), dragged at its edge.
@@ -146,6 +150,7 @@ impl Default for Settings {
             show_all_files: false,
             open_folder_as_playlist: true,
             browser_folder_playlist: true,
+            single_click: true,
             // Nothing hovers on Android.
             hover_opens_browser: !cfg!(target_os = "android"),
             browser_width: 520.0,

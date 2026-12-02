@@ -90,12 +90,12 @@ info, PSF tags, vgmstream stream names).
   from the browser bring their folder* off in Settings, the track plays on
   its own). Playlists, files holding several tracks (multi-song
   chiptunes) or none, and CD images and game ROMs (CHD, CUE, GDI, CCD,
-  GBA, NDS: left out unopened, since they can be huge) are left out of
+  GBA, NDS, SDAT: left out unopened, since they can be huge) are left out of
   the folder: they're queued only when opened themselves. Right-click for
   *Add to playlist*; adding a folder leaves out the same files.
   Files opened from outside Chippy have a setting of their own for
   bringing their folder.
-* **Archives** (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.rar`, and `.rsn` SNES
+* **Archives** (`.zip`, `.7z`, `.tar`, `.tar.gz`/`.tgz`, `.rar`, and `.rsn` SNES
   music packs) open like folders.
 * **Multi-track files** (NSF, NSFE, GBS, HES, KSS, AY, SAP, SID, SGC, WSR
   with an M3U, and vgmstream files with subsongs) open like folders listing their tracks by number and
@@ -290,8 +290,9 @@ info, PSF tags, vgmstream stream names).
   S. Christian Collins (General MIDI and Roland GS; its licence is in
   `assets/soundfont`); choose a folder of SF2 SoundFonts in Settings for
   others. The built-in one stays in the list beside them. The SoundFont in
-  use can change while a song plays (the list in Settings, the arrows beside
-  the title in the bottom bar, or `[` and `]`); the song crossfades to it.
+  use can change while a song plays (the drop-down in Settings, the
+  SoundFont button beside MIDI mode, the arrows beside the title in the
+  bottom bar, or `[` and `]`); the song crossfades to it.
 * **Media keys** and the desktop's player controls work (MPRIS on Linux,
   the media overlay on Windows).
 * **Touch**: panels follow a swipe, lists scroll with a finger (on a
@@ -310,13 +311,16 @@ info, PSF tags, vgmstream stream names).
 * **The window** opens as it was left: its size and place (where the window
   system says; Wayland does not), maximised, or fullscreen. In fullscreen
   the title bar comes in when the mouse rests on the top edge, as the
-  sidebars do.
+  sidebars do. Maximised or fullscreen, the pointer thrown into the
+  top-right corner lands on the close button.
 
 Keys: `Space` play/pause, `←`/`→` seek 5 s (`Shift` 30 s), `↑`/`↓` volume,
-`N`/`P` next/previous, `S` shuffle, `R` repeat, `M` mute, `<`/`>` slower/faster, `[`/`]` SoundFont,
-`B` browser, `,`
-settings, `Ctrl+O` open a file, `Ctrl+F` search, `Ctrl+plus`/`Ctrl+minus` zoom, `F11` fullscreen, `Esc` closes panels. In the browser: arrows,
-`Enter`, `Backspace` (up), `Alt+←/→`, `F5`.
+`N`/`P` next/previous, `S` shuffle, `R` repeat, `M` mute, `Shift+M` MIDI
+mode, `L` lyrics, `T` guitar tab, `<`/`>` slower/faster, `[`/`]` SoundFont,
+`B` (or `Tab`) browser, `,` settings, `Ctrl+O` open a file, `Ctrl+F` search,
+`Ctrl+plus`/`Ctrl+minus` zoom, `F11` fullscreen, `Esc` closes panels. In the
+browser: arrows, `Page Up`/`Page Down`, `Enter`, `Backspace` (up),
+`Alt+←/→`, `F5`.
 
 Command line:
 
@@ -331,17 +335,25 @@ open, the file plays in that window, which comes to the front (turn off
 
 ## Downloads
 
-GitHub Actions builds the `chippy` binary for Linux (x86_64 and aarch64)
-on every push (as a workflow artifact) and attaches it to a release for
-every `v*` tag. It needs ALSA, fontconfig and xkbcommon at run time, which
-desktop distributions have. The release's `install.sh` adds Chippy's file-type
+GitHub Actions builds every package on every push, kept as workflow
+artifacts on the run's page (the *Artifacts* section of the Actions tab),
+and attaches them to a release for every `v*` tag. Packages are named
+`Chippy-<version>-<platform>-<architecture>`; builds between releases carry
+the commit in the version.
+
+For **Linux** (x86_64) it is one `.tar.gz`
+(`.github/workflows/release.yml`). FFmpeg, mpg123 and libvorbis are built
+into the binary, so it does not depend on the FFmpeg version your system
+has. It needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and
+later) and, as desktop distributions have, ALSA, fontconfig and xkbcommon.
+The package's `install.sh` adds Chippy's file-type
 icons and mime types (in `assets/file-icons`: one icon per family of formats,
 such as *VGM* for all video game music, *MOD* for tracker modules, *MIDI*,
 *ADLIB*, *SID*, and one per common format and playlist type) to your
 desktop for you, or for everyone with `PREFIX=/usr`.
 
-For **Windows** (10 or 11, x86_64) every push builds an installer and a
-portable zip (`.github/workflows/windows.yml`), attached to releases too:
+For **Windows** (10 or 11, x86_64) it is an installer and a portable zip
+(`.github/workflows/windows.yml`):
 
 * **Installer** (`Chippy-<version>-windows-x86_64.exe`): installs for you alone by default,
   with no administrator prompt (into `%LOCALAPPDATA%\Programs\Chippy`), or
@@ -359,11 +371,11 @@ portable zip (`.github/workflows/windows.yml`), attached to releases too:
 Neither is code-signed yet, so Windows SmartScreen warns the first time:
 *More info → Run anyway*.
 
-An Android APK (arm64, Android 8 or newer) is built on every push too
-(`.github/workflows/android.yml`): download it from the run's *Artifacts*
-on the Actions tab, unzip it and open the `.apk` on the phone (allow
-installing from that app when asked). Every build is signed with the same
-key, so a new one installs over the last without losing settings.
+For **Android** (arm64, Android 8 or newer) it is an APK,
+`Chippy-<version>-android-arm64.apk` (`.github/workflows/android.yml`):
+unzip the artifact and open the `.apk` on the phone (allow installing from
+that app when asked). Every build is signed with the same key, so a new
+one installs over the last without losing settings.
 
 ### On Android
 
@@ -372,27 +384,32 @@ Material 3 (Chippy's themes and font included) over the same Rust engine,
 so it scrolls, animates and responds the way Android apps do. The player
 fills the screen: the cover, the title, the spectrum, the timeline and the
 transport, with what comes next at the bottom (a tap there, or on the
-title, opens the playlist). Turned sideways, the cover and the controls sit
-side by side. The file browser (the folder button, top left) and the
-settings (the gear, top right) open as pages of their own, and the back
-button or gesture closes them; in the browser, back retraces the folders
-you opened first. A tap opens a folder or plays a track with the rest of
+title, opens the playlist; on the last track the card still shows, as the
+way to the playlist). Turned sideways, the cover and the controls sit side
+by side. The file browser (the folder button, top left, or a swipe in from
+the left) and the settings (the gear, top right, or a swipe from the right)
+slide in as panels that follow the finger and come nearly across the
+screen; a tap on the strip of player left beside them, a swipe back, or
+the back button or gesture closes them. In the browser, back retraces the
+folders you opened first. A tap opens a folder or plays a track with the rest of
 its folder (a setting makes it play alone); a long press adds it to the playlist instead. The field above
 the listing filters the folder, or searches everything below it (*Below*).
 In the playlist, swipe a track away to remove it; its menu shows it in the
-browser, its properties, or exports it. The buttons beside the playlist's
-at the top of the player show the playing track's lyrics and guitar tab
-(greyed out when there are none), over the player with a small transport
-below them; the tab has the desktop's standard notation, tuning of your
-own and tap to play from a note. The keyboard button beside them turns MIDI mode on and off; a
-long press picks its instruments.
+browser, its properties, or exports it. The buttons at the top of the
+player show the playing track's lyrics and guitar tab (greyed out when
+there are none), over the player with a small transport below them; the
+tab has the desktop's standard notation, tuning of your own and tap to
+play from a note. The keyboard button beside them turns MIDI mode on and
+off (a long press picks its instruments), and the SoundFont button lists
+the SoundFonts to choose from.
 
 At the first start Chippy asks for *All files access*, as the file browser
 reads folders anywhere in shared storage (it starts in *Internal storage*;
 add music folders in Settings, or from the browser's menu). Music keeps
 playing with the screen off or another app in front, with the usual media
 notification, lock-screen and headset controls; a call or unplugged
-headphones pause it. Back from the player sends Chippy to the background;
+headphones pause it. When the system moves the sound elsewhere (to
+Bluetooth, say) Chippy reopens its output and carries on. Back from the player sends Chippy to the background;
 swiping it away from the recent apps stops it.
 
 ## Building
@@ -464,17 +481,15 @@ in Android Studio as it is (the engine and its bindings are in place; run the
 script again after changing the Rust side). `cargo test -p chippy-android`
 drives the engine on the desktop as the app does.
 
-### Downloads
+### Renderer and static codecs
 
-Every push builds one Linux package (`.github/workflows/release.yml`), a
-Windows installer and portable zip (`.github/workflows/windows.yml`) and
-one Android APK (`.github/workflows/android.yml`); download them from the
-run's *Artifacts* on the Actions tab. The Linux binary has FFmpeg, mpg123
-and libvorbis built in (`packaging/build-codecs.sh linux`, then
-`CHIPPY_CODECS=$PWD/build/codecs/linux cargo build --release`), so it does
-not depend on the FFmpeg version your system has. It needs glibc 2.35 or
-newer (Ubuntu 22.04, Debian 12, Fedora 36 and later) and, as any desktop
-has, ALSA and fontconfig.
+To build the Linux binary as the release does, with FFmpeg, mpg123 and
+libvorbis linked in statically:
+
+```bash
+packaging/build-codecs.sh linux
+CHIPPY_CODECS=$PWD/build/codecs/linux LIBOPUS_STATIC=1 LIBOPUS_NO_PKG=1 cargo build --release
+```
 
 The Skia renderer is used by default (it antialiases best); its prebuilt
 binaries are downloaded during the build. Where that is not possible, build
@@ -496,6 +511,8 @@ crates/
   chippy-tab/      MIDI files and chiptunes imported as guitar tab, for
                    Tabby (chippy-core's notes, fingered and put in bars)
   uniffi-bindgen/  generates chippy-android's Kotlin bindings
+  adplug-sys/      third_party/adplug and libbinio (AdLib music, with
+                   Nuked OPL3)
   gme-sys/         builds third_party/game-music-emu
   vgmstream-sys/   builds third_party/vgmstream, with mpg123, libvorbis and
                    FFmpeg (the system's, or static ones from
@@ -536,7 +553,10 @@ GPL-3.0-or-later. The vendored libraries keep their own licences: Game Music
 Emu is LGPL-2.1, lazyusf2, vio2sf, Mednafen and libsidplayfp are GPL-2.0+,
 the Audio Overload SDK is BSD with MAME-licensed parts, mGBA is MPL-2.0,
 libxmp is MIT, libarchive is BSD, vgmstream is ISC-style, ymfm is BSD-3-Clause,
-Signalsmith Stretch is MIT, libspeex is BSD-3-Clause. The DS sound
+Signalsmith Stretch is MIT, libspeex is BSD-3-Clause, AdPlug, libbinio and
+Nuked OPL3 are LGPL-2.1, libFLAC is BSD, LAME is LGPL-2.0+. RustySynth is
+MIT; the built-in GeneralUser GS SoundFont has its own licence
+(`assets/soundfont/GeneralUser-GS-LICENSE.txt`). The DS sound
 player is a port of Naram Qashat's SSEQ Player (BSD), after fincs' FeOS
 Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg

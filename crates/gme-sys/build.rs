@@ -77,6 +77,14 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "void Nsf_Emu::cpu_write_misc( nes_addr_t addr, int data )\n{",
         "void Nsf_Emu::cpu_write_misc( nes_addr_t addr, int data )\n{\n\tGME_OTHER_HOOK( time(), addr, data );",
     ),
+    // An NSF can claim every expansion chip at once (29 voices), but the
+    // voice types stop at 16: muting voices read past their end. Types for
+    // all of them.
+    (
+        "Nsf_Emu.cpp",
+        "\t\twave_type  |10, wave_type  |11, wave_type |12, wave_type |13\n",
+        "\t\twave_type  |10, wave_type  |11, wave_type |12, wave_type |13,\n\t\twave_type  |14, wave_type  |15, wave_type |16, wave_type |17,\n\t\twave_type  |18, wave_type  |19, wave_type |20, wave_type |21,\n\t\twave_type  |22, wave_type  |23, wave_type |24, wave_type |25,\n\t\twave_type  |26, wave_type  |27, wave_type |28, wave_type |29\n",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

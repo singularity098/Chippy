@@ -29,6 +29,15 @@ static void copy_err(char *err, size_t n, const char *msg) {
 extern "C" {
 
 csid *csid_open(const uint8_t *data, uint32_t len, char *err, size_t errlen) {
+    // A PSID/RSID header whose data starts past the end of the file:
+    // libsidplayfp reads its load address from there unchecked.
+    if (len >= 8 && (!memcmp(data, "PSID", 4) || !memcmp(data, "RSID", 4))) {
+        uint32_t offset = (uint32_t(data[6]) << 8) | data[7];
+        if (offset > len) {
+            copy_err(err, errlen, "SID header points past the end of the file");
+            return nullptr;
+        }
+    }
     csid *s = new (std::nothrow) csid(data, len);
     if (!s) {
         copy_err(err, errlen, "out of memory");

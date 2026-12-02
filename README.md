@@ -581,9 +581,9 @@ or from GitHub: Actions, *Fuzz*, *Run workflow* (pick a target and how
 long; files that crash it are kept as the run's `fuzz-artifacts`). A crash
 is replayed with `cargo +nightly fuzz run -O decode artifacts/decode/crash-...`.
 `seeds/` is where each run starts, small files of many formats that
-`fuzz/make_seeds.py` writes (with ffmpeg). Only Chippy's Rust is
-instrumented: the emulators' C and C++ are fuzzed blind, but their crashes
-and hangs are still caught.
+`fuzz/make_seeds.py` writes (with ffmpeg). The emulators' C and C++ are
+built with AddressSanitizer too, so their buffer overruns are caught as
+well as Chippy's own panics.
 
 The look (fonts, colours, themes, icons, the edge strips and sliding panels)
 follows [Carlita](https://github.com/singularity098/Carlita).

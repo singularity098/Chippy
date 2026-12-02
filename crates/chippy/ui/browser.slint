@@ -22,8 +22,10 @@ export global Browser {
     // "12 folders, 40 files" or an error.
     in property <string> status;
     in property <bool> status-error;
-    in property <bool> single-tap;
-    in-out property <int> selected: -1;
+    // The row the keyboard is on (set by Rust), and how many rows are
+    // picked (each row says whether it is).
+    in property <int> selected: -1;
+    in property <int> picked-count;
     in-out property <string> filter;
     // The search below the folder: its words, whether it is still looking,
     // and whether the list shows its results (not the folder).
@@ -32,8 +34,16 @@ export global Browser {
     in property <bool> in-results;
     // Bumped by Rust when the folder changes, to scroll back to the top.
     in property <int> folder-serial;
+    // Open (play) or add row i: every row picked, when i is one of them.
     callback activate(int);
     callback add(int);
+    // Picking rows: a click (with Ctrl, Shift), the keyboard moving to a
+    // row (Ctrl moves without picking), Ctrl+Space, Ctrl+A, a right-click.
+    callback pick(int, bool, bool);
+    callback key-to(int, bool, bool);
+    callback toggle-pick;
+    callback pick-all;
+    callback menu-on(int);
     callback back;
     callback forward;
     callback up;
@@ -52,13 +62,19 @@ export global Browser {
 
 component FileRow inherits Rectangle {
     in property <FileItem> item;
-    in property <bool> selected;
-    callback select;
+    // The keyboard is on this row (shown when several are picked).
+    in property <bool> cursor;
+    callback select(bool, bool);
     callback activate;
     callback menu(length, length);
     height: 38px;
     border-radius: 8px;
-    background: root.selected ? #ffffff1c : touch.has-hover ? #ffffff0d : transparent;
+    background: root.item.picked ? #ffffff1c : touch.has-hover ? #ffffff0d : transparent;
+    border-width: root.cursor && Browser.picked-count > 1 ? 1px : 0;
+    border-color: Theme.border-strong;
+    // The modifiers held as the button went down.
+    property <bool> ctrl;
+    property <bool> shift;
 
     property <string> icon-line: root.item.kind == 0 ? Icons.folder-line
         : root.item.kind == 1 ? Icons.archive-line
@@ -135,17 +151,26 @@ component FileRow inherits Rectangle {
             max-width: min(self.preferred-width, root.width * 0.45);
         }
     }
+    // A finger opens with a tap; a mouse picks with a click and opens with
+    // a double-click.
     touch := TouchArea {
         clicked => {
-            root.select();
-            if Browser.single-tap { root.activate(); }
+            if Theme.finger || Theme.mobile {
+                root.select(false, false);
+                root.activate();
+            } else {
+                root.select(root.ctrl, root.shift);
+            }
         }
         double-clicked => {
-            if !Browser.single-tap { root.activate(); }
+            if !(Theme.finger || Theme.mobile) && !root.ctrl && !root.shift { root.activate(); }
         }
         pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.ctrl = e.modifiers.control;
+                root.shift = e.modifiers.shift;
+            }
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
-                root.select();
                 root.menu(self.mouse-x, self.mouse-y);
             }
         }
@@ -185,9 +210,9 @@ export component BrowserPanel inherits Rectangle {
     public function focus-filter() { filter-field.focus-input(); }
     public function focus-search() { search-field.focus-input(); search-field.select-all(); }
 
-    function move(d: int) {
+    function move(d: int, ctrl: bool, shift: bool) {
         if Browser.items.length == 0 { return; }
-        Browser.selected = max(0, min(Browser.items.length - 1, Browser.selected + d));
+        Browser.key-to(max(0, min(Browser.items.length - 1, Browser.selected + d)), ctrl, shift);
         // Keep the selection in view.
         if Browser.selected * 38px < -list.viewport-y {
             list.viewport-y = -Browser.selected * 38px;
@@ -199,10 +224,14 @@ export component BrowserPanel inherits Rectangle {
 
     keys := FocusScope {
         key-pressed(e) => {
-            if e.text == Key.UpArrow { root.move(-1); return accept; }
-            if e.text == Key.DownArrow { root.move(1); return accept; }
-            if e.text == Key.PageUp { root.move(-10); return accept; }
-            if e.text == Key.PageDown { root.move(10); return accept; }
+            if e.text == Key.UpArrow { root.move(-1, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.DownArrow { root.move(1, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.PageUp { root.move(-10, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.PageDown { root.move(10, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.Home { root.move(-Browser.items.length, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.End { root.move(Browser.items.length, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.modifiers.control && (e.text == "a" || e.text == "A") { Browser.pick-all(); return accept; }
+            if e.modifiers.control && e.text == " " { Browser.toggle-pick(); return accept; }
             if e.text == Key.Return && Browser.selected >= 0 { Browser.activate(Browser.selected); return accept; }
             if e.text == Key.Backspace { Browser.up(); return accept; }
             if e.modifiers.alt && e.text == Key.LeftArrow { Browser.back(); return accept; }
@@ -354,11 +383,11 @@ export component BrowserPanel inherits Rectangle {
                 }
                 accepted => {
                     if Browser.items.length > 0 {
-                        if Browser.selected < 0 { Browser.selected = 0; }
+                        if Browser.selected < 0 { Browser.key-to(0, false, false); }
                         keys.focus();
                     }
                 }
-                down => { if Browser.selected < 0 { Browser.selected = 0; } keys.focus(); }
+                down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
             }
             // Looks through every folder below this one (and the archives
             // there) as you type; the filter then narrows what it found.
@@ -373,11 +402,11 @@ export component BrowserPanel inherits Rectangle {
                 accepted => {
                     Browser.run-search();
                     if Browser.items.length > 0 {
-                        if Browser.selected < 0 { Browser.selected = 0; }
+                        if Browser.selected < 0 { Browser.key-to(0, false, false); }
                         keys.focus();
                     }
                 }
-                down => { if Browser.selected < 0 { Browser.selected = 0; } keys.focus(); }
+                down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
             }
 
             Rectangle {
@@ -388,10 +417,13 @@ export component BrowserPanel inherits Rectangle {
                     list := ListView {
                         for item[i] in Browser.items: FileRow {
                             item: item;
-                            selected: i == Browser.selected;
-                            select => { root.interacted(); Browser.selected = i; keys.focus(); }
+                            cursor: i == Browser.selected;
+                            select(ctrl, shift) => { root.interacted(); Browser.pick(i, ctrl, shift); keys.focus(); }
                             activate => { Browser.activate(i); }
                             menu(x, y) => {
+                                root.interacted();
+                                Browser.menu-on(i);
+                                keys.focus();
                                 root.menu-index = i;
                                 root.menu-x = self.absolute-position.x - root.absolute-position.x + x;
                                 root.menu-y = self.absolute-position.y - root.absolute-position.y + y;
@@ -432,8 +464,14 @@ export component BrowserPanel inherits Rectangle {
             drop-shadow-color: #000000a0;
             VerticalLayout {
                 padding: 6px;
-                MenuItem { text: "Open"; clicked => { file-menu.close(); Browser.activate(root.menu-index); } }
-                MenuItem { text: "Add to playlist"; clicked => { file-menu.close(); Browser.add(root.menu-index); } }
+                MenuItem {
+                    text: Browser.picked-count > 1 ? "Play these " + Browser.picked-count : "Open";
+                    clicked => { file-menu.close(); Browser.activate(root.menu-index); }
+                }
+                MenuItem {
+                    text: Browser.picked-count > 1 ? "Add these " + Browser.picked-count + " to playlist" : "Add to playlist";
+                    clicked => { file-menu.close(); Browser.add(root.menu-index); }
+                }
             }
         }
     }

@@ -34,8 +34,10 @@ use crate::{
     Playlist, Prefs, RomRow, Tabs, Theme,
 };
 
+mod selection;
 mod tools;
 mod window;
+use selection::Selection;
 use tools::{ExportState, Picked};
 use window::WinPhase;
 
@@ -76,6 +78,8 @@ pub struct App {
     history: Vec<PathBuf>,
     hist_pos: usize,
     files: Rc<VecModel<FileItem>>,
+    /// The rows of the listing picked (indices into `shown`).
+    file_sel: Selection,
     /// Where the browser last was inside each music folder, so switching
     /// back to one returns there.
     dir_places: HashMap<PathBuf, PathBuf>,
@@ -98,6 +102,8 @@ pub struct App {
     meta_tx: Sender<(u64, usize, TrackRef, TrackMeta)>,
     meta_rx: Receiver<(u64, usize, TrackRef, TrackMeta)>,
     rows: Rc<VecModel<PlRow>>,
+    /// The playlist's rows picked.
+    row_sel: Selection,
     columns: Rc<VecModel<ColumnItem>>,
     all_columns: Rc<VecModel<ColumnItem>>,
 
@@ -213,6 +219,7 @@ impl App {
             history: Vec::new(),
             hist_pos: 0,
             files: Rc::new(VecModel::default()),
+            file_sel: Selection::default(),
             dir_places: HashMap::new(),
             search: String::new(),
             search_due: None,
@@ -227,6 +234,7 @@ impl App {
             meta_tx,
             meta_rx,
             rows: Rc::new(VecModel::default()),
+            row_sel: Selection::default(),
             columns: Rc::new(VecModel::default()),
             all_columns: Rc::new(VecModel::default()),
             state: State::Stopped,
@@ -311,8 +319,29 @@ impl App {
 
     fn wire(app: &Rc<RefCell<App>>, ui: &MainWindow) {
         let b = ui.global::<Browser>();
-        on!(app, b, on_activate, |a, i: i32| a.activate(i as usize));
-        on!(app, b, on_add, |a, i: i32| a.add_to_queue(i as usize));
+        on!(app, b, on_activate, |a, i: i32| a
+            .activate_picked(i as usize));
+        on!(app, b, on_add, |a, i: i32| a.add_picked(i as usize));
+        on!(app, b, on_pick, |a, i: i32, ctrl: bool, shift: bool| {
+            a.file_sel.click(i as usize, ctrl, shift);
+            a.push_file_sel();
+        });
+        on!(app, b, on_key_to, |a, i: i32, ctrl: bool, shift: bool| {
+            a.file_sel.key_to(i as usize, ctrl, shift);
+            a.push_file_sel();
+        });
+        on!(app, b, on_toggle_pick, |a| {
+            a.file_sel.toggle_cursor();
+            a.push_file_sel();
+        });
+        on!(app, b, on_pick_all, |a| {
+            a.file_sel.all(a.shown.len());
+            a.push_file_sel();
+        });
+        on!(app, b, on_menu_on, |a, i: i32| {
+            a.file_sel.menu_on(i as usize);
+            a.push_file_sel();
+        });
         on!(app, b, on_back, |a| a.go_history(-1));
         on!(app, b, on_forward, |a| a.go_history(1));
         on!(app, b, on_up, |a| a.go_up());
@@ -347,7 +376,27 @@ impl App {
                 a.play_index(i as usize);
             }
         });
-        on!(app, p, on_remove, |a, i: i32| a.remove_from_queue(i));
+        on!(app, p, on_remove, |a, i: i32| a.remove_picked(i));
+        on!(app, p, on_pick, |a, i: i32, ctrl: bool, shift: bool| {
+            a.row_sel.click(i as usize, ctrl, shift);
+            a.push_row_sel();
+        });
+        on!(app, p, on_key_to, |a, i: i32, ctrl: bool, shift: bool| {
+            a.row_sel.key_to(i as usize, ctrl, shift);
+            a.push_row_sel();
+        });
+        on!(app, p, on_toggle_pick, |a| {
+            a.row_sel.toggle_cursor();
+            a.push_row_sel();
+        });
+        on!(app, p, on_pick_all, |a| {
+            a.row_sel.all(a.queue.len());
+            a.push_row_sel();
+        });
+        on!(app, p, on_menu_on, |a, i: i32| {
+            a.row_sel.menu_on(i as usize);
+            a.push_row_sel();
+        });
         on!(app, p, on_clear, |a| a.clear_queue());
         on!(app, p, on_reveal, |a, i: i32| a.reveal(i));
         on!(app, p, on_toggle_column, |a, id: SharedString| a
@@ -856,7 +905,6 @@ impl App {
         ui.global::<Browser>().set_music_dirs(dirs);
         p.set_browser_dir(ss(here.as_deref().map(tilde).unwrap_or_default()));
         p.set_show_all(s.show_all_files);
-        p.set_single_tap(s.single_tap);
         p.set_hover_opens(s.hover_opens_browser);
         p.set_folder_playlist(s.open_folder_as_playlist);
         p.set_browser_playlist(s.browser_folder_playlist);
@@ -891,7 +939,6 @@ impl App {
         p.set_theme(theme.get_index());
         let b = ui.global::<Browser>();
         b.set_show_all(s.show_all_files);
-        b.set_single_tap(s.single_tap);
         ui.set_hover_opens(s.hover_opens_browser);
     }
 
@@ -973,7 +1020,6 @@ impl App {
                 s.show_all_files = v;
                 self.refresh();
             }
-            "single-tap" => s.single_tap = v,
             "hover-opens" => s.hover_opens_browser = v,
             "folder-playlist" => s.open_folder_as_playlist = v,
             "reset-volume" => s.reset_volume = v,
@@ -1379,7 +1425,7 @@ impl App {
             })
             .map(|i| i as i32)
             .unwrap_or(-1);
-        b.set_selected(sel);
+        self.select_file(sel);
         self.sync_prefs();
         true
     }
@@ -1398,9 +1444,7 @@ impl App {
                     self.ui().global::<Browser>().set_filter(ss(&filter));
                     self.apply_filter();
                 }
-                self.ui()
-                    .global::<Browser>()
-                    .set_selected(sel.min(self.shown.len() as i32 - 1));
+                self.select_file(sel.min(self.shown.len() as i32 - 1));
             }
         }
     }
@@ -1452,9 +1496,10 @@ impl App {
         let ui = self.ui();
         let b = ui.global::<Browser>();
         if keep_selection {
-            b.set_selected(b.get_selected().min(self.shown.len() as i32 - 1));
+            self.file_sel.limit(self.shown.len());
+            self.push_file_sel();
         } else {
-            b.set_selected(if self.filter.is_empty() || self.shown.is_empty() {
+            self.select_file(if self.filter.is_empty() || self.shown.is_empty() {
                 -1
             } else {
                 0
@@ -1669,9 +1714,14 @@ impl App {
                     kind,
                     detail: ss(detail),
                     playing: is_playing,
+                    picked: false,
                 }
             })
             .collect();
+        let mut items = items;
+        for (i, it) in items.iter_mut().enumerate() {
+            it.picked = self.file_sel.contains(i);
+        }
         self.files.set_vec(items);
     }
 
@@ -1704,10 +1754,7 @@ impl App {
             }
             EntryKind::Track => self.play_from_listing(i, self.settings.browser_folder_playlist),
             EntryKind::Image | EntryKind::Other => {
-                self.toast(
-                    &format!("{} is not something Chippy can play", e.name),
-                    true,
-                );
+                self.toast(&e.not_playable_text(), true);
             }
         }
     }
@@ -1766,12 +1813,56 @@ impl App {
         self.play_index(current);
     }
 
-    fn add_to_queue(&mut self, shown_index: usize) {
-        let Some(&i) = self.shown.get(shown_index) else {
+    /// Adds row `shown_index` of the listing to the playlist: every row
+    /// picked, if it is one of them.
+    fn add_picked(&mut self, shown_index: usize) {
+        let rows = if self.file_sel.contains(shown_index) {
+            self.file_sel.rows()
+        } else {
+            vec![shown_index]
+        };
+        let tracks: Vec<TrackRef> = rows.iter().flat_map(|&r| self.tracks_of(r)).collect();
+        if tracks.is_empty() {
+            self.toast("Nothing to add", true);
             return;
+        }
+        let n = tracks.len();
+        let start = self.queue.len();
+        self.queue.append(tracks);
+        self.rebuild_rows();
+        self.load_meta_from(start);
+        self.toast(
+            &format!("Added {n} {}", if n == 1 { "track" } else { "tracks" }),
+            false,
+        );
+    }
+
+    /// Opens row `shown_index` of the listing; when it is one of several
+    /// rows picked, plays them all (folders with their music), as the
+    /// playlist.
+    fn activate_picked(&mut self, shown_index: usize) {
+        if self.file_sel.len() < 2 || !self.file_sel.contains(shown_index) {
+            self.activate(shown_index);
+            return;
+        }
+        let rows = self.file_sel.rows();
+        let tracks: Vec<TrackRef> = rows.iter().flat_map(|&r| self.tracks_of(r)).collect();
+        if tracks.is_empty() {
+            self.toast("Nothing to play there", true);
+            return;
+        }
+        self.set_queue(tracks, Some(0));
+        self.play_index(0);
+    }
+
+    /// What row `shown_index` of the listing adds to the playlist: a music
+    /// file or track; the music of a folder, archive or playlist.
+    fn tracks_of(&self, shown_index: usize) -> Vec<TrackRef> {
+        let Some(&i) = self.shown.get(shown_index) else {
+            return Vec::new();
         };
         let e = self.entries[i].clone();
-        let tracks: Vec<TrackRef> = match e.kind {
+        match e.kind {
             EntryKind::Audio | EntryKind::Track => e.track.into_iter().collect(),
             // A folder's files holding several tracks (or none), and its
             // CD images and game ROMs, stay out, as when playing a folder;
@@ -1788,20 +1879,52 @@ impl App {
                 })
                 .unwrap_or_default(),
             _ => Vec::new(),
-        };
-        if tracks.is_empty() {
-            self.toast("Nothing to add", true);
-            return;
         }
-        let n = tracks.len();
-        let start = self.queue.len();
-        self.queue.append(tracks);
-        self.rebuild_rows();
-        self.load_meta_from(start);
-        self.toast(
-            &format!("Added {n} {}", if n == 1 { "track" } else { "tracks" }),
-            false,
-        );
+    }
+
+    /// Picks row `i` of the listing alone (none, for -1).
+    fn select_file(&mut self, i: i32) {
+        self.file_sel
+            .one((i >= 0 && (i as usize) < self.shown.len()).then_some(i as usize));
+        self.push_file_sel();
+    }
+
+    /// Shows which rows of the listing are picked.
+    fn push_file_sel(&mut self) {
+        self.file_sel.limit(self.shown.len());
+        for i in 0..self.files.row_count() {
+            let Some(mut it) = self.files.row_data(i) else {
+                continue;
+            };
+            let picked = self.file_sel.contains(i);
+            if it.picked != picked {
+                it.picked = picked;
+                self.files.set_row_data(i, it);
+            }
+        }
+        let ui = self.ui();
+        let b = ui.global::<Browser>();
+        b.set_selected(self.file_sel.cursor().map(|c| c as i32).unwrap_or(-1));
+        b.set_picked_count(self.file_sel.len() as i32);
+    }
+
+    /// Shows which rows of the playlist are picked.
+    fn push_row_sel(&mut self) {
+        self.row_sel.limit(self.queue.len());
+        for i in 0..self.rows.row_count() {
+            let Some(mut it) = self.rows.row_data(i) else {
+                continue;
+            };
+            let picked = self.row_sel.contains(i);
+            if it.picked != picked {
+                it.picked = picked;
+                self.rows.set_row_data(i, it);
+            }
+        }
+        let ui = self.ui();
+        let p = ui.global::<Playlist>();
+        p.set_selected(self.row_sel.cursor().map(|c| c as i32).unwrap_or(-1));
+        p.set_picked_count(self.row_sel.len() as i32);
     }
 
     /// Shows a playlist's tracks in the browser and plays them all, from
@@ -1885,7 +2008,7 @@ impl App {
                     .as_ref()
                     .is_some_and(|t| t.loc == loc && (sub.is_none() || t.sub == sub))
             }) {
-                self.ui().global::<Browser>().set_selected(pos as i32);
+                self.select_file(pos as i32);
             }
             self.ui().invoke_open_left();
         }
@@ -1895,6 +2018,7 @@ impl App {
 
     fn set_queue(&mut self, tracks: Vec<TrackRef>, current: Option<usize>) {
         self.queue.replace(tracks, current);
+        self.row_sel.clear();
         self.queue.set_shuffle(self.settings.shuffle);
         self.queue_gen += 1;
         self.rebuild_rows();
@@ -1981,6 +2105,7 @@ impl App {
             cells: ModelRc::new(VecModel::from(cells)),
             playing: self.queue.current == Some(i),
             pending: item.meta.is_none(),
+            picked: self.row_sel.contains(i),
             title,
             detail,
         }
@@ -1988,14 +2113,13 @@ impl App {
 
     fn rebuild_rows(&mut self) {
         self.mark_session();
+        self.row_sel.limit(self.queue.len());
         let rows: Vec<PlRow> = (0..self.queue.len()).map(|i| self.row_for(i)).collect();
         self.rows.set_vec(rows);
+        self.push_row_sel();
         let ui = self.ui();
         let p = ui.global::<Playlist>();
         p.set_playing(self.queue.current.map(|c| c as i32).unwrap_or(-1));
-        if p.get_selected() >= self.queue.len() as i32 {
-            p.set_selected(-1);
-        }
         self.update_summary();
         // What comes next may have changed.
         self.update_now();
@@ -2027,24 +2151,35 @@ impl App {
         self.ui().global::<Playlist>().set_summary(ss(text));
     }
 
-    fn remove_from_queue(&mut self, i: i32) {
+    /// Takes row `i` out of the playlist: every row picked, if it is one
+    /// of them.
+    fn remove_picked(&mut self, i: i32) {
         if i < 0 || i as usize >= self.queue.len() {
             return;
         }
-        let was_current = self.queue.current == Some(i as usize);
-        self.queue.remove(i as usize);
+        let i = i as usize;
+        let rows = if self.row_sel.contains(i) {
+            self.row_sel.rows()
+        } else {
+            vec![i]
+        };
+        let was_current = self.queue.current.is_some_and(|c| rows.contains(&c));
+        for &r in rows.iter().rev() {
+            self.queue.remove(r);
+        }
         if was_current {
             self.stop();
         }
+        // The row that took the first one's place.
+        let next = rows[0].min(self.queue.len().saturating_sub(1));
+        self.row_sel.one((!self.queue.is_empty()).then_some(next));
         self.rebuild_rows();
-        self.ui()
-            .global::<Playlist>()
-            .set_selected(i.min(self.queue.len() as i32 - 1));
     }
 
     fn clear_queue(&mut self) {
         self.stop();
         self.queue.clear();
+        self.row_sel.clear();
         self.queue_gen += 1;
         self.rebuild_rows();
         self.update_now();

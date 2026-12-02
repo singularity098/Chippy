@@ -85,14 +85,22 @@ info, PSF tags, vgmstream stream names).
   listed; the eye button shows every file. A file saved without an
   extension is judged by its first bytes, so an MP3, FLAC, NSF, PSF, MIDI...
   that lost its extension is still listed and played as what it is.
-* **Double-click a track** and the whole folder's music becomes the
+* **Double-click a track** (tap it, on a touch screen) and the whole folder's music becomes the
   playlist, in order, starting from that track (or, with *Files played
   from the browser bring their folder* off in Settings, the track plays on
   its own). Playlists, files holding several tracks (multi-song
   chiptunes) or none, and CD images and game ROMs (CHD, CUE, GDI, CCD,
   GBA, NDS, SDAT: left out unopened, since they can be huge) are left out of
   the folder: they're queued only when opened themselves. Right-click for
-  *Add to playlist*; adding a folder leaves out the same files.
+  *Add to playlist*; adding a folder leaves out the same files. Pick
+  several files and folders with `Ctrl`+click, `Shift`+click, `Shift` and
+  the arrow keys or `Ctrl+A` (`Ctrl` and the arrows move without picking,
+  `Ctrl+Space` picks), then add them all at once, or play them (`Enter`)
+  as the playlist.
+* **Files too big to be music** are not opened: a file far bigger than
+  any of its format (a 40 GB genome alignment called `.bam` is not Bob's
+  AdLib Music) is listed as not music, and refused if opened another way,
+  rather than read into memory.
   Files opened from outside Chippy have a setting of their own for
   bringing their folder.
 * **Archives** (`.zip`, `.7z`, `.tar`, `.tar.gz`/`.tgz`, `.rar`, and `.rsn` SNES
@@ -143,7 +151,10 @@ info, PSF tags, vgmstream stream names).
 * **Playlist.** Track, title, artist, album and length are shown; right-click
   the header for more columns (genre, year, system, format, sample rate,
   bitrate, channels, copyright, ripper, comment, file name, path). Drag a
-  header's edge to resize. Double-click to play, `Delete` to remove.
+  header's edge to resize. Double-click to play (tap, on a touch screen),
+  `Delete` to remove. Several tracks are picked as in the file browser
+  (`Ctrl`+click, `Shift`+click, `Shift` and the arrows, `Ctrl+A`), to
+  remove them together.
   Right-click a track for *Properties…* (every tag and detail, with *Copy
   all*) and *Export…*.
 * **Export** the playlist (or one track) to WAV, FLAC, MP3 or Opus: the
@@ -297,8 +308,9 @@ info, PSF tags, vgmstream stream names).
   the media overlay on Windows).
 * **Touch**: panels follow a swipe, lists scroll with a finger (on a
   desktop's touch screen too, while a mouse still drags rows), everything is
-  finger-sized, and *Open with a single tap* in Settings replaces
-  double-clicks.
+  finger-sized, and a tap opens a file or folder in the file browser and
+  plays a track in the playlist, where a mouse double-clicks (Chippy tells
+  a finger from a mouse by itself).
 * **Zoom**: text and controls grow with `Ctrl+plus` and shrink with
   `Ctrl+minus` (`Ctrl+0` resets), with `Ctrl` and the mouse wheel, or with
   *Zoom* in Settings.

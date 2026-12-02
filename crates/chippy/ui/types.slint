@@ -13,6 +13,8 @@ export struct FileItem {
     detail: string,
     // The track playing now.
     playing: bool,
+    // One of the rows picked (Ctrl+click, Shift+click...).
+    picked: bool,
 }
 
 // One playlist row: the text of each visible column, in order.
@@ -21,6 +23,8 @@ export struct PlRow {
     playing: bool,
     // Metadata not read yet (shown dimmer).
     pending: bool,
+    // One of the rows picked (Ctrl+click, Shift+click...).
+    picked: bool,
     // For the phone's playlist: the title, and "artist · length" under it.
     title: string,
     detail: string,

@@ -393,7 +393,7 @@ component QueueRow inherits Rectangle {
     touch := TouchArea {
         width: parent.width - 52px;
         x: 0;
-        clicked => { Playlist.selected = root.index; Playlist.play(root.index); }
+        clicked => { Playlist.pick(root.index, false, false); Playlist.play(root.index); }
     }
 }
 
@@ -487,7 +487,7 @@ export component QueuePage inherits Rectangle {
                         playing: row.playing;
                         pending: row.pending;
                         menu(x, y) => {
-                            Playlist.selected = i;
+                            Playlist.menu-on(i);
                             root.menu-x = root.width - 230px;
                             root.menu-y = min(root.height - 300px, self.absolute-position.y - root.absolute-position.y + y);
                             row-menu.show();

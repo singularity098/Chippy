@@ -155,6 +155,22 @@ fn ffmpeg_first(loc: &Location) -> bool {
     crate::formats::FFMPEG_FIRST.contains(&loc.extension().as_str())
 }
 
+/// Refuses a file far bigger than any of its format (see
+/// [`crate::formats::size_limit`]) before anything reads it: a decoder that
+/// takes its files whole would read all of it into memory, to then find it
+/// isn't music.
+pub fn check_size(loc: &Location) -> Result<()> {
+    let ext = loc.extension();
+    if let Some(n) = loc.size().filter(|&n| crate::formats::too_big(&ext, n)) {
+        anyhow::bail!(
+            "{} is {}: far too big to be a .{ext} file, so it is not music Chippy can play",
+            loc.name(),
+            crate::formats::size_text(n)
+        );
+    }
+    Ok(())
+}
+
 /// The decoder for a file: its extension's, unless the file's first bytes
 /// say an extension shared by two formats means the other one (AdLib
 /// MUS and IMF files, and VGMs of the AdLib's chips, go to AdPlug).
@@ -202,6 +218,7 @@ pub fn plays_through_soundfont(loc: &Location) -> bool {
 /// that Symphonia refuses get a second try with vgmstream, and the other way
 /// round.
 pub fn open_decoder(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> {
+    check_size(&t.loc)?;
     let opened = open_primary(t, opts);
     match opened {
         Err(e) if adlib_too(&t.loc) => adlib::open(&t.loc, t.sub, opts)
@@ -283,6 +300,7 @@ fn open_by(codec: Option<Codec>, t: &TrackRef, opts: &DecodeOptions) -> Result<B
 
 /// The tracks inside a file. Files with a single track list one.
 pub fn track_list(loc: &Location, opts: &DecodeOptions) -> Result<Vec<SubTrack>> {
+    check_size(loc)?;
     match codec_of(loc) {
         Some(Codec::Gme) => gme::track_list(loc, opts),
         Some(Codec::Vgmstream) => vgm::track_list(loc, opts),
@@ -306,6 +324,7 @@ pub fn track_list(loc: &Location, opts: &DecodeOptions) -> Result<Vec<SubTrack>>
 
 /// Reads a track's tags and properties with the decoder's own knowledge.
 pub fn read_meta(t: &TrackRef, opts: &DecodeOptions) -> Result<TrackMeta> {
+    check_size(&t.loc)?;
     match meta_primary(t, opts) {
         Err(e) if adlib_too(&t.loc) => adlib::meta(&t.loc, t.sub, opts).map_err(|_| e),
         other => other,

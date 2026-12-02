@@ -53,6 +53,49 @@ pub enum Codec {
     YmVgm,
 }
 
+/// The most any file is read into memory whole (a DS cartridge's sound
+/// archive, the biggest of what is read so, is well under it).
+pub const MAX_READ: u64 = 1 << 30;
+
+/// The biggest file a codec takes, for the codecs that read their files
+/// whole into memory: none of their formats come near it, so a bigger file
+/// with one of their extensions is something else that happens to share it
+/// (a 40 GB genome alignment called `.bam` is not Bob's AdLib Music), and
+/// reading it would only fill the memory. `None` for the codecs that read
+/// as they play (common audio, vgmstream's formats, CD images).
+pub fn size_limit(c: Codec) -> Option<u64> {
+    match c {
+        Codec::Common | Codec::Vgmstream | Codec::Disc => None,
+        Codec::Sdat => Some(MAX_READ),
+        _ => Some(256 << 20),
+    }
+}
+
+/// Whether a file of `size` bytes with extension `ext` is too big to be
+/// what the extension says (see [`size_limit`]).
+pub fn too_big(ext: &str, size: u64) -> bool {
+    match kind_of_ext(ext) {
+        FileKind::Audio(c) => size_limit(c).is_some_and(|limit| size > limit),
+        _ => false,
+    }
+}
+
+/// A size for messages: "40.2 GB".
+pub fn size_text(n: u64) -> String {
+    const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
+    let mut v = n as f64;
+    let mut u = 0;
+    while v >= 1024.0 && u < UNITS.len() - 1 {
+        v /= 1024.0;
+        u += 1;
+    }
+    if u == 0 {
+        format!("{n} bytes")
+    } else {
+        format!("{v:.1} {}", UNITS[u])
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchiveKind {
     Zip,
@@ -495,6 +538,19 @@ pub fn split_name(name: &str) -> (&str, &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn too_big_for_its_format() {
+        // A 40 GB genome alignment is no AdLib tune; a 40 GB WAV is a WAV.
+        assert!(too_big("bam", 40 << 30));
+        assert!(!too_big("bam", 4096));
+        assert!(!too_big("wav", 40 << 30));
+        assert!(!too_big("txt", 40 << 30));
+        assert!(too_big("nds", 2 << 30));
+        assert!(!too_big("nds", 512 << 20));
+        assert_eq!(size_text(40 << 30), "40.0 GB");
+        assert_eq!(size_text(512), "512 bytes");
+    }
 
     #[test]
     fn kinds() {

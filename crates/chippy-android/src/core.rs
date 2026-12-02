@@ -1831,7 +1831,7 @@ impl Core {
             }
             EntryKind::Track => self.play_from_listing(i, self.settings.browser_folder_playlist),
             EntryKind::Image | EntryKind::Other => {
-                self.toast(format!("{} is not something Chippy can play", e.name), true);
+                self.toast(e.not_playable_text(), true);
             }
         }
     }

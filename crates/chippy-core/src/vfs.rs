@@ -47,7 +47,31 @@ impl Location {
         }
     }
 
+    /// The file's size in bytes, if it can be found without reading it.
+    pub fn size(&self) -> Option<u64> {
+        match self {
+            Location::Fs(p) => std::fs::metadata(p).ok().map(|m| m.len()),
+            Location::Archive { archive, entry } => {
+                let entry = archive::clean(entry);
+                archive::list(archive)
+                    .ok()?
+                    .iter()
+                    .find(|e| !e.is_dir && e.path == entry)
+                    .map(|e| e.size)
+            }
+        }
+    }
+
+    /// The whole file, in memory; refused for a file bigger than
+    /// [`formats::MAX_READ`], which is not music, whatever its name says.
     pub fn read(&self) -> Result<Arc<Vec<u8>>> {
+        if let Some(n) = self.size().filter(|&n| n > formats::MAX_READ) {
+            bail!(
+                "{} is {}: far too big to be music Chippy can play",
+                self.name(),
+                formats::size_text(n)
+            );
+        }
         match self {
             Location::Fs(p) => Ok(Arc::new(std::fs::read(p)?)),
             Location::Archive { archive, entry } => archive::read(archive, entry),
@@ -273,6 +297,23 @@ pub enum EntryKind {
     Other,
 }
 
+impl Entry {
+    /// What to say when an entry that plays nothing (an image, another
+    /// file) is opened.
+    pub fn not_playable_text(&self) -> String {
+        let ext = formats::extension(&self.name);
+        if formats::too_big(&ext, self.size) {
+            format!(
+                "{} is {}: far too big to be a .{ext} file, so it is not music Chippy can play",
+                self.name,
+                formats::size_text(self.size)
+            )
+        } else {
+            format!("{} is not something Chippy can play", self.name)
+        }
+    }
+}
+
 impl EntryKind {
     pub fn is_container(self) -> bool {
         matches!(
@@ -395,6 +436,9 @@ fn file_entry(name: String, vpath: PathBuf, size: u64, loc: Location) -> Entry {
     // A file without an extension is judged by its first bytes.
     let ext = loc.extension();
     let (kind, track) = match formats::kind_of_ext(&ext) {
+        // Far bigger than any file of its format: something else that
+        // shares the extension.
+        FileKind::Audio(_) if formats::too_big(&ext, size) => (EntryKind::Other, None),
         FileKind::Archive(_) => (EntryKind::Archive, None),
         FileKind::Audio(_) => (EntryKind::Audio, Some(TrackRef::file(loc))),
         FileKind::Playlist => (EntryKind::Playlist, None),
@@ -754,6 +798,30 @@ pub fn matches_filter(name: &str, filter: &str) -> bool {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn huge_files_are_not_read_as_tunes() {
+        // A 40 GB file named like an AdLib tune (a genome alignment, .bam),
+        // made sparse: listed as not music, and refused before any of it
+        // is read.
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("sample.bam");
+        std::fs::File::create(&p)
+            .unwrap()
+            .set_len(40 << 30)
+            .unwrap();
+        let opts = DecodeOptions::default();
+        let top = list(&Node::Dir(dir.path().into()), true, &opts).unwrap();
+        assert_eq!(top[0].kind, EntryKind::Other);
+        assert!(top[0].not_playable_text().contains("40.0 GB"));
+        let loc = Location::Fs(p);
+        assert!(loc.read().is_err());
+        let t = TrackRef::file(loc.clone());
+        let err = decode::open_decoder(&t, &opts).err().unwrap().to_string();
+        assert!(err.contains("far too big"), "{err}");
+        assert!(decode::read_meta(&t, &opts).is_err());
+        assert!(decode::track_list(&loc, &opts).is_err());
+    }
 
     #[test]
     fn files_without_extensions_are_judged_by_their_bytes() {

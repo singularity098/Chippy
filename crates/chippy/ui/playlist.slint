@@ -13,7 +13,10 @@ export global Playlist {
     in property <[ColumnItem]> columns;
     // Every column, for the header's menu.
     in property <[ColumnItem]> all-columns;
-    in-out property <int> selected: -1;
+    // The row the keyboard is on (set by Rust), and how many rows are
+    // picked (each row says whether it is).
+    in property <int> selected: -1;
+    in property <int> picked-count;
     in property <int> playing: -1;
     // "24 tracks · 1:12:33".
     in property <string> summary;
@@ -27,7 +30,15 @@ export global Playlist {
         c.id == "title" ? max(c.width, root.view-width - root.others-width - 8px) : c.width
     }
     callback play(int);
+    // Takes row i out: every row picked, when i is one of them.
     callback remove(int);
+    // Picking rows: a click (with Ctrl, Shift), the keyboard moving to a
+    // row (Ctrl moves without picking), Ctrl+Space, Ctrl+A, a right-click.
+    callback pick(int, bool, bool);
+    callback key-to(int, bool, bool);
+    callback toggle-pick;
+    callback pick-all;
+    callback menu-on(int);
     callback clear;
     callback reveal(int);
     callback toggle-column(string);
@@ -94,11 +105,18 @@ component Row inherits Rectangle {
     in property <PlRow> data;
     in property <int> index;
     callback menu(length, length);
+    callback focus-list;
     height: 34px;
-    background: Playlist.selected == root.index ? #ffffff1c
+    background: root.data.picked ? #ffffff1c
         : touch.has-hover ? #ffffff0d
         : mod(root.index, 2) == 1 ? #ffffff05 : transparent;
     border-radius: 6px;
+    // The keyboard is on this row: shown when several are picked.
+    border-width: Playlist.selected == root.index && Playlist.picked-count > 1 ? 1px : 0;
+    border-color: Theme.border-strong;
+    // The modifiers held as the button went down.
+    property <bool> ctrl;
+    property <bool> shift;
     if root.data.playing: Rectangle {
         x: 0;
         y: 7px;
@@ -125,16 +143,28 @@ component Row inherits Rectangle {
         }
         Rectangle { horizontal-stretch: 1; }
     }
+    // A finger plays with a tap; a mouse picks with a click and plays with
+    // a double-click.
     touch := TouchArea {
         clicked => {
-            Playlist.selected = root.index;
-            // Touch screens: a tap plays.
-            if Theme.mobile { Playlist.play(root.index); }
+            if Theme.finger || Theme.mobile {
+                Playlist.pick(root.index, false, false);
+                Playlist.play(root.index);
+            } else {
+                Playlist.pick(root.index, root.ctrl, root.shift);
+            }
+            root.focus-list();
         }
-        double-clicked => { if !Theme.mobile { Playlist.play(root.index); } }
+        double-clicked => {
+            if !(Theme.finger || Theme.mobile) && !root.ctrl && !root.shift { Playlist.play(root.index); }
+        }
         pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                root.ctrl = e.modifiers.control;
+                root.shift = e.modifiers.shift;
+            }
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
-                Playlist.selected = root.index;
+                Playlist.menu-on(root.index);
                 root.menu(self.mouse-x, self.mouse-y);
             }
         }
@@ -164,12 +194,30 @@ export component PlaylistPanel inherits Rectangle {
         }
     }
 
+    function move(d: int, ctrl: bool, shift: bool) {
+        if Playlist.rows.length == 0 { return; }
+        Playlist.key-to(max(0, min(Playlist.rows.length - 1, Playlist.selected + d)), ctrl, shift);
+        // Keep the row in view.
+        if Playlist.selected * 34px < -list.viewport-y {
+            list.viewport-y = -Playlist.selected * 34px;
+        }
+        if (Playlist.selected + 1) * 34px > -list.viewport-y + list.visible-height {
+            list.viewport-y = -((Playlist.selected + 1) * 34px - list.visible-height);
+        }
+    }
+
     keys := FocusScope {
         key-pressed(e) => {
             if e.text == Key.Delete && Playlist.selected >= 0 { Playlist.remove(Playlist.selected); return accept; }
             if e.text == Key.Return && Playlist.selected >= 0 { Playlist.play(Playlist.selected); return accept; }
-            if e.text == Key.UpArrow { Playlist.selected = max(0, Playlist.selected - 1); return accept; }
-            if e.text == Key.DownArrow { Playlist.selected = min(Playlist.rows.length - 1, Playlist.selected + 1); return accept; }
+            if e.text == Key.UpArrow { root.move(-1, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.DownArrow { root.move(1, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.PageUp { root.move(-10, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.PageDown { root.move(10, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.Home { root.move(-Playlist.rows.length, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.text == Key.End { root.move(Playlist.rows.length, e.modifiers.control, e.modifiers.shift); return accept; }
+            if e.modifiers.control && (e.text == "a" || e.text == "A") { Playlist.pick-all(); return accept; }
+            if e.modifiers.control && e.text == " " { Playlist.toggle-pick(); return accept; }
             reject
         }
         VerticalLayout {
@@ -255,6 +303,7 @@ export component PlaylistPanel inherits Rectangle {
                         for row[i] in Playlist.rows: Row {
                             data: row;
                             index: i;
+                            focus-list => { keys.focus(); }
                             menu(x, y) => {
                                 keys.focus();
                                 root.menu-x = self.absolute-position.x - root.absolute-position.x + x;
@@ -284,7 +333,7 @@ export component PlaylistPanel inherits Rectangle {
                         horizontal-alignment: center;
                     }
                     Text {
-                        text: "Rest the mouse on the left edge (or swipe in) for the file browser,\nthen double-click a track: its whole folder comes along.";
+                        text: "Rest the mouse on the left edge (or swipe in) for the file browser,\nthen double-click a track (or tap it): its whole folder comes along.";
                         color: Theme.text-dim;
                         horizontal-alignment: center;
                         wrap: word-wrap;
@@ -351,7 +400,10 @@ export component PlaylistPanel inherits Rectangle {
                 MenuItem { text: "Play"; clicked => { Playlist.play(Playlist.selected); } }
                 MenuItem { text: "Show in file browser"; clicked => { Playlist.reveal(Playlist.selected); } }
                 MenuItem { text: "Properties…"; clicked => { Playlist.show-info(Playlist.selected); } }
-                MenuItem { text: "Remove from playlist"; clicked => { Playlist.remove(Playlist.selected); } }
+                MenuItem {
+                    text: Playlist.picked-count > 1 ? "Remove these " + Playlist.picked-count + " from playlist" : "Remove from playlist";
+                    clicked => { Playlist.remove(Playlist.selected); }
+                }
                 Rectangle { height: 1px; background: Theme.border; }
                 MenuItem { text: "Export this track…"; clicked => { Playlist.export(Playlist.selected); } }
                 MenuItem { text: "Export playlist…"; clicked => { Playlist.export(-1); } }

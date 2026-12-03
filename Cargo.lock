@@ -6117,7 +6117,7 @@ dependencies = [
 [[package]]
 name = "tablature"
 version = "0.1.0"
-source = "git+https://github.com/singularity098/Tabby?branch=main#a8da610d44b1df6ae4b2c4bb55e7c2f22688aaf3"
+source = "git+https://github.com/singularity098/Tabby?branch=main#1798512e6c5f50f71795a7dba1f75d2aa1fb650e"
 dependencies = [
  "roxmltree",
  "zip",

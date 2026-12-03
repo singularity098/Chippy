@@ -22,3 +22,6 @@ eng_psf.c: a PSF (or library) whose program section is empty or shorter than a P
   is refused instead of read (found by fuzzing).
 corlett.c: files too short for their header, reserved area and program are refused before any of
   them is read (found by fuzzing).
+eng_ssf.c, eng_dsf.c: _lib2 to _lib9 are loaded (the loop asked for _lib nine times over), so
+  mini SSF/DSF sets that keep their sequences in later libraries (Lunar: Silver Star Story,
+  NiGHTS into Dreams) no longer play silence.

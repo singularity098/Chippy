@@ -1823,11 +1823,16 @@ impl App {
             return;
         };
         // What it opens from a network share may come in the background:
-        // then this is done again, for the same entry.
+        // then this is done again, for the same entry. (A multi-track
+        // file's tracks share its path: the track tells them apart.)
         let vpath = self.entries[i].vpath.clone();
-        let again = vpath.clone();
+        let again = (vpath.clone(), self.entries[i].track.clone());
         self.user_nav(WaitOn::Row(vpath), move |a| {
-            if let Some(i) = a.entries.iter().position(|e| e.vpath == again) {
+            if let Some(i) = a
+                .entries
+                .iter()
+                .position(|e| e.vpath == again.0 && e.track == again.1)
+            {
                 a.open_entry(i);
             }
         });

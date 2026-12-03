@@ -86,14 +86,31 @@ typedef struct {
     m68ki_cpu_core *cpu;
 } ssf_synth_t;
 
+/* Chippy: copies a program into RAM at the address in its first four
+   bytes, clipped to the RAM (a bad address or length wrote past it). */
+static void load_at(uint8 *ram, uint32 ram_size, const uint8 *data, uint64 len)
+{
+	uint32 offset;
+	uint64 n;
+	if (!data || len < 4)
+		return;
+	offset = data[0] | data[1]<<8 | data[2]<<16 | (uint32)data[3]<<24;
+	if (offset >= ram_size)
+		return;
+	n = len - 4;
+	if (n > ram_size - offset)
+		n = ram_size - offset;
+	memcpy(&ram[offset], data+4, n);
+}
+
 void *ssf_start(const char *path, uint8 *buffer, uint32 length)
 {
     ssf_synth_t *s = malloc (sizeof (ssf_synth_t));
     memset (s, 0, sizeof (ssf_synth_t));
-	uint8 *file, *lib_decoded, *lib_raw_file;
+	uint8 *file = NULL, *lib_decoded = NULL, *lib_raw_file = NULL;
 	uint32 offset, lengthMS, fadeMS;
 	uint64 file_len, lib_len, lib_raw_length;
-	corlett_t *lib;
+	corlett_t *lib = NULL;
 	char *libfile;
 	int i;
 
@@ -104,8 +121,7 @@ void *ssf_start(const char *path, uint8 *buffer, uint32 length)
 	// Decode the current SSF
 	if (corlett_decode(buffer, length, &file, &file_len, &s->c) != AO_SUCCESS)
 	{
-		ssf_stop (s);
-		return NULL;
+		goto fail;
 	}
 
 	#if DEBUG_LOADER
@@ -127,48 +143,35 @@ void *ssf_start(const char *path, uint8 *buffer, uint32 length)
 			#endif
 			if (ao_get_lib(libpath, &lib_raw_file, &tmp_length) != AO_SUCCESS)
 			{
-                ssf_stop (s);
-                return NULL;
+                goto fail;
 			}
 			lib_raw_length = tmp_length;
 		
 			if (corlett_decode(lib_raw_file, lib_raw_length, &lib_decoded, &lib_len, &lib) != AO_SUCCESS)
 			{
 				free(lib_raw_file);
-                ssf_stop (s);
-                return NULL;
+				goto fail;
 			}
 				
 			// Free up raw file
 			free(lib_raw_file);
 
 			// patch the file into ram
-			offset = lib_decoded[0] | lib_decoded[1]<<8 | lib_decoded[2]<<16 | lib_decoded[3]<<24;
-
-			// guard against invalid data
-			if ((offset + (lib_len-4)) > 0x7ffff)
-			{
-				lib_len = 0x80000-offset+4;
-			}
-			memcpy(&s->cpu->sat_ram[offset], lib_decoded+4, lib_len-4);
+			load_at(s->cpu->sat_ram, sizeof(s->cpu->sat_ram), lib_decoded, lib_len);
 
 			// Dispose the corlett structure for the lib - we don't use it
+			free(lib_decoded);
+			lib_decoded = NULL;
 			free(lib);
+			lib = NULL;
 		}
 	}
 
 	// now patch the file into RAM over the libraries
-	offset = file[3]<<24 | file[2]<<16 | file[1]<<8 | file[0];
-
-	// guard against invalid data
-	if ((offset + (file_len-4)) > 0x7ffff)
-	{
-		file_len = 0x80000-offset+4;
-	}
-
-	memcpy(&s->cpu->sat_ram[offset], file+4, file_len-4);
+	load_at(s->cpu->sat_ram, sizeof(s->cpu->sat_ram), file, file_len);
 
 	free(file);
+	file = NULL;
 	
 	// Finally, set psfby tag
 	strcpy(s->psfby, "n/a");
@@ -230,6 +233,14 @@ void *ssf_start(const char *path, uint8 *buffer, uint32 length)
 	}
 
 	return s;
+
+/* Chippy: a failure frees what was decoded so far (it leaked). */
+fail:
+	free(file);
+	free(lib_decoded);
+	free(lib);
+	ssf_stop (s);
+	return NULL;
 }
 
 int32 ssf_gen(void *handle, int16 *buffer, uint32 samples)

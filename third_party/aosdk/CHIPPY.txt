@@ -25,3 +25,8 @@ corlett.c: files too short for their header, reserved area and program are refus
 eng_ssf.c, eng_dsf.c: _lib2 to _lib9 are loaded (the loop asked for _lib nine times over), so
   mini SSF/DSF sets that keep their sequences in later libraries (Lunar: Silver Star Story,
   NiGHTS into Dreams) no longer play silence.
+eng_psf.c, eng_ssf.c, eng_dsf.c, eng_qsf.c: a failed start frees what it had decoded (it leaked),
+  SSF libraries' decoded data is freed once loaded, and SSF/DSF programs are copied into RAM only
+  as far as the RAM goes (a bad load address wrote past it) (found by fuzzing).
+eng_qsf.c: QSF tags are read only within the file, and their data copied only within the ROM
+  they go to (neither was checked).

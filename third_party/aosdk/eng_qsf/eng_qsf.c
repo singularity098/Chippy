@@ -131,13 +131,17 @@ static void qsf_walktags(qsf_synth_t *s, uint8 *buffer, uint8 *end)
 	uint8 *cbuf = buffer;
 	uint32 offset, length;
 
-	while (cbuf < end)
+	/* Chippy: each tag and its data must be in the buffer, and its data in
+	   the ROM it is copied to (they were not checked). */
+	while (end - cbuf >= 11)
 	{
 		#if DEBUG_LOADER				
 		printf("cbuf: %08x end: %08x\n", (uint32)cbuf, (uint32)end);
 		#endif
 		offset = cbuf[3] | cbuf[4]<<8 | cbuf[5]<<16 | cbuf[6]<<24;
-		length = cbuf[7] | cbuf[8]<<8 | cbuf[9]<<16 | cbuf[10]<<24;
+		length = cbuf[7] | cbuf[8]<<8 | cbuf[9]<<16 | (uint32)cbuf[10]<<24;
+		if (length > (uint64)(end - cbuf - 11))
+			break;
 
 		#if DEBUG_LOADER				
 		printf("Tag: %c%c%c @ %08x, length %08x\n", cbuf[0], cbuf[1], cbuf[2], offset, length);
@@ -146,14 +150,18 @@ static void qsf_walktags(qsf_synth_t *s, uint8 *buffer, uint8 *end)
 		switch (cbuf[0])
 		{
 			case 'Z':
-				memcpy(&s->Z80ROM[offset], &cbuf[11], length);
+				if (offset <= 512*1024 && length <= 512*1024 - offset)
+					memcpy(&s->Z80ROM[offset], &cbuf[11], length);
 				break;
 
 			case 'S':
-				memcpy(&s->QSamples[offset], &cbuf[11], length);
+				if (offset <= 8*1024*1024 && length <= 8*1024*1024 - offset)
+					memcpy(&s->QSamples[offset], &cbuf[11], length);
 				break;
 
 			case 'K':
+				if (length < 10)
+					break;
 				s->skey1 = cbuf[11]<<24 | cbuf[12]<<16 | cbuf[13]<<8 | cbuf[14];
 				s->skey2 = cbuf[15]<<24 | cbuf[16]<<16 | cbuf[17]<<8 | cbuf[18];
 				s->akey = cbuf[19]<<8 | cbuf[20];
@@ -198,7 +206,8 @@ void *qsf_start(const char *path, uint8 *buffer, uint32 length)
 	// Decode the current QSF
 	if (corlett_decode(buffer, length, &file, &file_len, &s->c) != AO_SUCCESS)
 	{
-		return AO_FAIL;
+		qsf_stop (s); // Chippy: it leaked
+		return NULL;
 	}
 
 	// Get the library file

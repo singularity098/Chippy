@@ -91,8 +91,7 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 	// Decode the current GSF
 	if (corlett_decode(buffer, length, &file, &file_len, &s->c) != AO_SUCCESS)
 	{
-        psf_stop (s);
-		return NULL;
+        goto fail;
 	}
 
 //	printf("file_len %d reserve %d\n", file_len, c->res_size);
@@ -101,8 +100,7 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 	// header: an empty or short program section has none)
 	if (!file || file_len < 0x800 || strncmp((char *)file, "PS-X EXE", 8))
 	{
-        psf_stop (s);
-		return NULL;
+        goto fail;
 	}
 
 	#if DEBUG_LOADER
@@ -142,16 +140,14 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 	
 		if (ao_get_lib(libpath, &lib_raw_file, &tmp_length) != AO_SUCCESS)
 		{
-            psf_stop (s);
-            return NULL;
+            goto fail;
 		}
 		lib_raw_length = tmp_length;
 		
 		if (corlett_decode(lib_raw_file, lib_raw_length, &lib_decoded, &lib_len, &lib) != AO_SUCCESS)
 		{
 			free(lib_raw_file);
-            psf_stop (s);
-            return NULL;
+            goto fail;
 		}
 				
 		// Free up raw file
@@ -160,9 +156,7 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 		if (!lib_decoded || lib_len < 0x800 || strncmp((char *)lib_decoded, "PS-X EXE", 8))
 		{
 			printf("Major error!  PSF was OK, but referenced library is not!\n");
-			free(lib);
-            psf_stop (s);
-            return NULL;
+            goto fail;
 		}
 
 		#if DEBUG_LOADER	
@@ -229,16 +223,14 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 		
 			if (ao_get_lib(libpath, &lib_raw_file, &tmp_length) != AO_SUCCESS)
 			{
-                psf_stop (s);
-                return NULL;
+                goto fail;
 			}
 			lib_raw_length = tmp_length;
 		
 			if (corlett_decode(lib_raw_file, lib_raw_length, &alib_decoded, &alib_len, &lib) != AO_SUCCESS)
 			{
 				free(lib_raw_file);
-                psf_stop (s);
-                return NULL;
+                goto fail;
 			}
 				
 			// Free up raw file
@@ -247,9 +239,7 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 			if (!alib_decoded || alib_len < 0x800 || strncmp((char *)alib_decoded, "PS-X EXE", 8))
 			{
 				printf("Major error!  PSF was OK, but referenced library is not!\n");
-				free(lib);
-                psf_stop (s);
-                return NULL;
+                goto fail;
 			}
 
 			#if DEBUG_LOADER	
@@ -370,8 +360,17 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 	s->initialSP = SP;
 
 	mips_execute(s->mips_cpu, 5000);
-	
+
 	return s;
+
+/* Chippy: a failure frees what was decoded so far (it leaked). */
+fail:
+	free(file);
+	free(lib_decoded);
+	free(alib_decoded);
+	free(lib);
+	psf_stop (s);
+	return NULL;
 }
 
 int32 psf_gen(void *handle, int16 *buffer, uint32 samples)

@@ -102,6 +102,18 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tuses_fm = false;\n\n\tfm_rate",
         "\tym2612_rate &= ~0xC0000000;\n\tym2413_rate &= ~0xC0000000;\n\tif ( ym2612_rate > 16000000 || ym2413_rate > 16000000 )\n\t\treturn \"VGM sound chip clock out of range\";\n\tuses_fm = false;\n\n\tfm_rate",
     ),
+    // An AY file's song, author and comment end at the end of the file:
+    // libgme read on past it when a string had no terminator.
+    (
+        "Ay_Emu.cpp",
+        "static void copy_ay_fields( Ay_Emu::file_t const& file, track_info_t* out, int track )\n{\n\tGme_File::copy_field_( out->song, (char const*) get_data( file, file.tracks + track * 4, 1 ) );",
+        "// Chippy: a field stops at the end of the file (it read past it).\nstatic void copy_ay_field( Ay_Emu::file_t const& file, char* out, byte const* in )\n{\n\tif ( in )\n\t\tGme_File::copy_field_( out, (char const*) in, (int) (file.end - in) );\n}\n\nstatic void copy_ay_fields( Ay_Emu::file_t const& file, track_info_t* out, int track )\n{\n\tcopy_ay_field( file, out->song, get_data( file, file.tracks + track * 4, 1 ) );",
+    ),
+    (
+        "Ay_Emu.cpp",
+        "\tGme_File::copy_field_( out->author,  (char const*) get_data( file, file.header->author, 1 ) );\n\tGme_File::copy_field_( out->comment, (char const*) get_data( file, file.header->comment, 1 ) );",
+        "\tcopy_ay_field( file, out->author, get_data( file, file.header->author, 1 ) );\n\tcopy_ay_field( file, out->comment, get_data( file, file.header->comment, 1 ) );",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

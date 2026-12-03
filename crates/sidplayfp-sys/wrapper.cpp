@@ -29,12 +29,13 @@ static void copy_err(char *err, size_t n, const char *msg) {
 extern "C" {
 
 csid *csid_open(const uint8_t *data, uint32_t len, char *err, size_t errlen) {
-    // A PSID/RSID header whose data starts past the end of the file:
-    // libsidplayfp reads its load address from there unchecked.
+    // A PSID/RSID header whose data starts past the end of the file, or
+    // with less than 4 bytes of it: libsidplayfp reads the load address
+    // (2 bytes) and the 2 after it from there unchecked.
     if (len >= 8 && (!memcmp(data, "PSID", 4) || !memcmp(data, "RSID", 4))) {
         uint32_t offset = (uint32_t(data[6]) << 8) | data[7];
-        if (offset > len) {
-            copy_err(err, errlen, "SID header points past the end of the file");
+        if (offset + 4 > len) {
+            copy_err(err, errlen, "SID file ends before its music does");
             return nullptr;
         }
     }

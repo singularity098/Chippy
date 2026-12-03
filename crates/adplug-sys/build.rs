@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 /// AdPlug's sources, less those for real hardware and disk capture (and
-/// those built from a patched copy, [`PATCHES`]).
-const SKIP: &[&str] = &["realopl.cpp", "analopl.cpp", "diskopl.cpp", "dmo.cpp"];
+/// those built from a patched copy instead, [`PATCHES`]).
+const SKIP: &[&str] = &["realopl.cpp", "analopl.cpp", "diskopl.cpp"];
 
 /// Fixes to AdPlug, built from a copy of the file: (file in `src/`, text
 /// found once, text put in its place).
@@ -16,6 +16,29 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "dmo.cpp",
         "  long packed_length = fp.filesize(f);\n",
         "  long packed_length = fp.filesize(f);\n  if (packed_length < 16) { fp.close(f); return false; }\n",
+    ),
+    // PIS: the counts of patterns and instruments, the maps placing them
+    // and the order list were used unchecked as indices into fixed arrays
+    // (128 patterns, 32 map entries, 64 instruments). Kept within them.
+    (
+        "pis.cpp",
+        "    pmodule->number_of_instruments = f->readInt(1);\n",
+        "    pmodule->number_of_instruments = f->readInt(1);\n    if (pmodule->number_of_patterns > 128) pmodule->number_of_patterns = 128;\n    if (pmodule->number_of_instruments > 32) pmodule->number_of_instruments = 32;\n",
+    ),
+    (
+        "pis.cpp",
+        "        j = pmodule->pattern_map[i];\n",
+        "        j = pmodule->pattern_map[i] & 127;\n",
+    ),
+    (
+        "pis.cpp",
+        "        j = pmodule->instrument_map[i];\n",
+        "        j = pmodule->instrument_map[i] & 63;\n",
+    ),
+    (
+        "pis.cpp",
+        "        pattern_index = module.order[replay_state.position][v];\n",
+        "        pattern_index = module.order[replay_state.position][v] & 127;\n",
     ),
 ];
 
@@ -28,6 +51,7 @@ fn sources(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {
             p.extension()
                 .is_some_and(|x| exts.contains(&x.to_string_lossy().as_ref()))
                 && !SKIP.contains(&name.as_str())
+                && !PATCHES.iter().any(|(file, _, _)| *file == name)
         })
         .collect();
     v.sort();
@@ -67,15 +91,20 @@ fn main() {
         .replace("@VERSION@", "2.4.1-beta");
     std::fs::write(out.join("version.h"), version).unwrap();
     let patched = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("patched");
+    let mut patched_files: Vec<PathBuf> = PATCHES.iter().map(|(f, _, _)| patched.join(f)).collect();
+    patched_files.dedup();
     std::fs::create_dir_all(&patched).unwrap();
-    for (file, find, put) in PATCHES {
-        let text = std::fs::read_to_string(adplug.join(file)).unwrap();
-        assert_eq!(
-            text.matches(find).count(),
-            1,
-            "{file}: the text to patch isn't there once: {find}"
-        );
-        std::fs::write(patched.join(file), text.replacen(find, put, 1)).unwrap();
+    for (file, _, _) in PATCHES {
+        let mut text = std::fs::read_to_string(adplug.join(file)).unwrap();
+        for (_, find, put) in PATCHES.iter().filter(|(f, _, _)| f == file) {
+            assert_eq!(
+                text.matches(find).count(),
+                1,
+                "{file}: the text to patch isn't there once: {find}"
+            );
+            text = text.replacen(find, put, 1);
+        }
+        std::fs::write(patched.join(file), text).unwrap();
     }
 
     let target = std::env::var("TARGET").unwrap_or_default();
@@ -104,7 +133,7 @@ fn main() {
         .flag_if_supported("-std=c++17")
         .files(sources(&binio, &["cpp"]))
         .files(sources(&adplug, &["cpp"]))
-        .files(PATCHES.iter().map(|(file, _, _)| patched.join(file)))
+        .files(patched_files.iter())
         .file(manifest.join("shim.cpp"));
     cpp.compile("adplug");
 

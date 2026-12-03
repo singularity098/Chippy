@@ -91,8 +91,8 @@ int corlett_decode(uint8 *input, uint32 input_len, uint8 **output, uint64 *size,
 	// 32-bit pointer to data
 	buf = (uint32 *)input;
 	
-	// Check we have a PSF format file.
-	if ((input[0] != 'P') || (input[1] != 'S') || (input[2] != 'F'))
+	// Check we have a PSF format file (Chippy: and its whole header).
+	if (input_len < 16 || (input[0] != 'P') || (input[1] != 'S') || (input[2] != 'F'))
 	{
 		return AO_FAIL;
 	}
@@ -101,13 +101,14 @@ int corlett_decode(uint8 *input, uint32 input_len, uint8 **output, uint64 *size,
 	res_area = LE32(buf[1]);
 	comp_length = LE32(buf[2]);
 	comp_crc = LE32(buf[3]);
+
+	// Chippy: the reserved area and the program must be in the file (an
+	// empty program left the reserved area unchecked).
+	if ((uint64)input_len < (uint64)res_area + comp_length + 16)
+		return AO_FAIL;
 		
 	if (comp_length > 0)
 	{
-		// Check length
-		if (input_len < comp_length + 16)
-			return AO_FAIL;
-	
 		// Check CRC is correct
 		actual_crc = crc32(0, (unsigned char *)&buf[4+(res_area/4)], comp_length);
 		if (actual_crc != comp_crc)

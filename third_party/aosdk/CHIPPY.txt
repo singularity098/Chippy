@@ -20,3 +20,5 @@ ao_notes.c/.h: a thread-local hook for SPU and SPU2 register writes (with the SP
   ao_notes_tick() in the PSF, PSF2 and SPU engines' sample loops: for finding a song's notes.
 eng_psf.c: a PSF (or library) whose program section is empty or shorter than a PS-X EXE header
   is refused instead of read (found by fuzzing).
+corlett.c: files too short for their header, reserved area and program are refused before any of
+  them is read (found by fuzzing).

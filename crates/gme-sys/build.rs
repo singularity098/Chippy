@@ -114,6 +114,28 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tGme_File::copy_field_( out->author,  (char const*) get_data( file, file.header->author, 1 ) );\n\tGme_File::copy_field_( out->comment, (char const*) get_data( file, file.header->comment, 1 ) );",
         "\tcopy_ay_field( file, out->author, get_data( file, file.header->author, 1 ) );\n\tcopy_ay_field( file, out->comment, get_data( file, file.header->comment, 1 ) );",
     ),
+    // An NSF's play routine runs at most every 250 µs (4 kHz, far above any
+    // real rip's rate): a header asking for one every few microseconds made
+    // a second of sound take minutes (found by fuzzing).
+    (
+        "Nsf_Emu.cpp",
+        "\tif ( !playback_rate )\n\t\tplayback_rate = standard_rate;\n",
+        "\tif ( !playback_rate )\n\t\tplayback_rate = standard_rate;\n\tif ( playback_rate < 250 )\n\t\tplayback_rate = 250;\n",
+    ),
+    // A CPU that halts (a JAM opcode) many times in one block stays halted
+    // until the next play call: libgme skipped the byte and ran on, so a
+    // program full of them took a minute per second of sound (found by
+    // fuzzing). A real 6502 freezes there.
+    (
+        "Nsf_Emu.cpp",
+        "\t\t\t\tset_warning( \"Emulation error (illegal instruction)\" );\n\t\t\t\tr.pc++;\n",
+        "\t\t\t\tset_warning( \"Emulation error (illegal instruction)\" );\n\t\t\t\tr.pc++;\n\t\t\t\tif ( ++halts > 64 )\n\t\t\t\t\tset_time( end );\n",
+    ),
+    (
+        "Nsf_Emu.cpp",
+        "blargg_err_t Nsf_Emu::run_clocks( blip_time_t& duration, int )\n{\n\tset_time( 0 );\n",
+        "blargg_err_t Nsf_Emu::run_clocks( blip_time_t& duration, int )\n{\n\tint halts = 0;\n\tset_time( 0 );\n",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

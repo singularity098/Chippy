@@ -141,9 +141,6 @@ pub struct App {
     /// spinner on its row (a big file coming over the network).
     load_since: Instant,
     load_slow: bool,
-    /// Tracks on network shares brought back from the last session wait
-    /// for their tags until the person goes to a share.
-    defer_remote_meta: bool,
     /// The playlist or the place in it changed since the session was saved.
     session_dirty: Option<Instant>,
     session_saved: Instant,
@@ -280,7 +277,6 @@ impl App {
             start_ms: 0,
             load_since: Instant::now(),
             load_slow: false,
-            defer_remote_meta: false,
             session_dirty: None,
             session_saved: Instant::now(),
             muted: false,
@@ -1047,29 +1043,26 @@ impl App {
     /// where it was. Tracks whose files are gone are left out.
     ///
     /// Nothing on a network share is touched, so starting Chippy doesn't
-    /// spin up its disks: its tracks stay in the playlist unchecked (their
-    /// tags read once the person goes to a share), and a track playing from
-    /// one is not brought back.
+    /// spin up its disks: if any track is on one, the playlist is left
+    /// empty, before any file is looked at.
     fn restore_session(&mut self) {
         let Some(session) = Session::load() else {
             return;
         };
+        if session.tracks.iter().any(is_remote_track) {
+            return;
+        }
         let mut tracks = Vec::new();
         let mut current = None;
         for (i, t) in session.tracks.into_iter().enumerate() {
-            let remote = is_remote_track(&t);
-            let exists = remote
-                || match &t.loc {
-                    vfs::Location::Fs(p) => p.is_file(),
-                    vfs::Location::Archive { archive, .. } => archive.is_file(),
-                };
+            let exists = match &t.loc {
+                vfs::Location::Fs(p) => p.is_file(),
+                vfs::Location::Archive { archive, .. } => archive.is_file(),
+            };
             if !exists {
                 continue;
             }
-            if remote {
-                self.defer_remote_meta = true;
-            }
-            if session.current == Some(i) && !remote {
+            if session.current == Some(i) {
                 current = Some(tracks.len());
             }
             tracks.push(t);
@@ -1081,23 +1074,6 @@ impl App {
         if let Some(c) = current {
             self.play_index_at(c, session.position_ms, true);
         }
-    }
-
-    /// The person went to a network share: the tags of its tracks brought
-    /// back from the last session can be read now.
-    fn shares_awake(&mut self) {
-        if !self.defer_remote_meta {
-            return;
-        }
-        self.defer_remote_meta = false;
-        for i in 0..self.queue.len() {
-            if is_remote_track(&self.queue.items[i].track)
-                && !self.meta_cache.contains_key(&self.queue.items[i].track)
-            {
-                self.queue.items[i].meta = None;
-            }
-        }
-        self.load_meta_from(0);
     }
 
     fn decode_options(&self) -> DecodeOptions {
@@ -1519,9 +1495,6 @@ impl App {
         }
         if let Some(d) = self.music_dir_of(&vp).map(Path::to_path_buf) {
             self.dir_places.insert(d, vp.clone());
-        }
-        if smb::is_remote(&vp) {
-            self.shares_awake();
         }
         self.node = Some(node);
         self.entries = entries;
@@ -2164,15 +2137,6 @@ impl App {
         let mut todo = Vec::new();
         for i in start..self.queue.len() {
             let t = self.queue.items[i].track.clone();
-            if self.defer_remote_meta && is_remote_track(&t) {
-                if self.queue.items[i].meta.is_none() {
-                    let mut m = TrackMeta::default();
-                    m.fill_gaps(&t);
-                    self.queue.items[i].meta = Some(m);
-                    self.update_row(i);
-                }
-                continue;
-            }
             if let Some(m) = self.meta_cache.get(&t) {
                 self.queue.items[i].meta = Some(m.clone());
                 self.update_row(i);
@@ -2419,9 +2383,6 @@ impl App {
         self.started = false;
         self.load_since = Instant::now();
         self.duration_ms = item.meta.as_ref().and_then(|m| m.length_ms);
-        if is_remote_track(&track) {
-            self.shares_awake();
-        }
         self.player.send(Cmd::Load {
             track,
             generation: self.generation,

@@ -335,7 +335,7 @@ export component BrowserPanel inherits Rectangle {
                         height: 32px;
                         border-radius: 16px;
                         text: d.label;
-                        icon: d.remote ? Icons.network-line : d.home ? Icons.home-line : Icons.folder-line;
+                        icon: d.remote ? Icons.network-line : d.home ? Icons.home-line : "";
                         icon2: d.remote && d.home ? Icons.home-line : "";
                         waiting: d.waiting;
                         tip: d.remote ? "Network share: " + d.path : d.path;

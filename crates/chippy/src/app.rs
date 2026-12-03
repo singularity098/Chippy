@@ -1328,7 +1328,11 @@ impl App {
     fn add_music_dir(&mut self, p: PathBuf) {
         // A network share is kept as its smb:// URL (also one picked or
         // browsed to in its mount), and mounted to check it.
-        let p = smb::url_of(&p).map(PathBuf::from).unwrap_or(p);
+        let p = if smb::is_url(&p) {
+            p
+        } else {
+            smb::url_of(&p).map(PathBuf::from).unwrap_or(p)
+        };
         if smb::is_url(&p) {
             match smb::local(&p) {
                 Ok(l) if l.is_dir() => {}

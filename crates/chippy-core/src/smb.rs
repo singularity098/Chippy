@@ -55,7 +55,19 @@ impl Url {
         }
     }
 
-    /// The share's top.
+    /// The authority without a password (`user:password@host`, as
+    /// kio-fuse names its folders and as it is shown).
+    pub fn shown_authority(&self) -> String {
+        match self.authority.rsplit_once('@') {
+            Some((user, host)) => {
+                let user = user.split(':').next().unwrap_or(user);
+                format!("{user}@{host}")
+            }
+            None => self.authority.clone(),
+        }
+    }
+
+    /// The share's top, password included (to mount it).
     pub fn share_url(&self) -> String {
         format!("smb://{}/{}", self.authority, self.share)
     }
@@ -63,7 +75,7 @@ impl Url {
 
 impl std::fmt::Display for Url {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "smb://{}", self.authority)?;
+        write!(f, "smb://{}", self.shown_authority())?;
         if !self.share.is_empty() {
             write!(f, "/{}", self.share)?;
         }
@@ -332,6 +344,9 @@ mod tests {
         let u = Url::parse("SMB:/me@nas:445/music").unwrap();
         assert_eq!(u.host(), "nas");
         assert_eq!(u.share_url(), "smb://me@nas:445/music");
+        let u = Url::parse("smb://me:secret@nas/music/x").unwrap();
+        assert_eq!(u.share_url(), "smb://me:secret@nas/music");
+        assert_eq!(u.to_string(), "smb://me@nas/music/x");
         assert!(Url::parse("/home/me/music").is_none());
         assert!(is_url(Path::new("smb://nas/music")));
         assert!(!is_url(Path::new("/smb/nas")));

@@ -77,6 +77,14 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "size = SQX_decompress(data, size, out);",
         "size = herad_unpack(SQX_decompress, data, size, out);",
     ),
+    // Patterns: with 0 of them (a MAD file says so), the channels were
+    // allocated but never freed, since freeing skips an empty set (found
+    // by fuzzing). At least one empty pattern, row and channel is made.
+    (
+        "protrack.cpp",
+        "  dealloc_patterns();\n\n  // set new number of tracks, rows and channels\n",
+        "  dealloc_patterns();\n  if(!pats) pats = 1;\n  if(!rows) rows = 1;\n  if(!chans) chans = 1;\n\n  // set new number of tracks, rows and channels\n",
+    ),
 ];
 
 fn sources(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {

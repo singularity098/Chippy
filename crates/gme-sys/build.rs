@@ -157,6 +157,15 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tpsg_rate &= 0x0FFFFFFF;\n",
         "\tpsg_rate &= 0x0FFFFFFF;\n\tif ( psg_rate < 100000 )\n\t\tpsg_rate = 3579545;\n",
     ),
+    // VGM: a write to an FM chip the file does not enable went through when
+    // its time had not moved on, to a chip never reset: the Nuked YM2612's
+    // write buffer index was garbage (found by fuzzing). A disabled chip
+    // takes no writes.
+    (
+        "Vgm_Emu_Impl.cpp",
+        "\tint count = time - last_time;\n\tif ( count > 0 )\n\t{\n\t\tif ( last_time < 0 )\n\t\t\treturn false;\n",
+        "\tif ( last_time < 0 )\n\t\treturn false;\n\tint count = time - last_time;\n\tif ( count > 0 )\n\t{\n",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

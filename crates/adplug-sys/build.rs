@@ -40,6 +40,13 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "        pattern_index = module.order[replay_state.position][v];\n",
         "        pattern_index = module.order[replay_state.position][v] & 127;\n",
     ),
+    // HSP: the RLE loop read each pair's second byte past the end of a
+    // file of odd length (found by fuzzing).
+    (
+        "hsp.cpp",
+        "  for(i = 0, j = 0; i < filesize; j += cmp[i], i += 2) {",
+        "  for(i = 0, j = 0; i + 1 < filesize; j += cmp[i], i += 2) {",
+    ),
 ];
 
 fn sources(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {

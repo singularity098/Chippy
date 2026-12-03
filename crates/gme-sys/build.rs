@@ -136,6 +136,19 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "blargg_err_t Nsf_Emu::run_clocks( blip_time_t& duration, int )\n{\n\tset_time( 0 );\n",
         "blargg_err_t Nsf_Emu::run_clocks( blip_time_t& duration, int )\n{\n\tint halts = 0;\n\tset_time( 0 );\n",
     ),
+    // VGM: a loop point past the end of the file is ignored, and PCM data
+    // is read only from within the file (a seek took it anywhere) (found by
+    // fuzzing).
+    (
+        "Vgm_Emu.cpp",
+        "\tif ( get_le32( h.loop_offset ) )\n",
+        "\tif ( get_le32( h.loop_offset ) && get_le32( h.loop_offset ) + offsetof (header_t,loop_offset) < (unsigned long) new_size )\n",
+    ),
+    (
+        "Vgm_Emu_Impl.cpp",
+        "write_pcm( vgm_time, *pcm_pos++ );",
+        "write_pcm( vgm_time, (uintptr_t) pcm_pos >= (uintptr_t) data && (uintptr_t) pcm_pos < (uintptr_t) data_end ? *pcm_pos : 0x80 );\n\t\t\t\t\tpcm_pos++;",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

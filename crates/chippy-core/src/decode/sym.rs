@@ -3,7 +3,7 @@
 //! tags and embedded pictures through lofty.
 
 use anyhow::{anyhow, Result};
-use std::io::Cursor;
+use std::io::{Cursor, Seek, SeekFrom};
 use std::sync::Arc;
 
 use symphonia::core::audio::SampleBuffer;
@@ -28,10 +28,59 @@ impl AsRef<[u8]> for Bytes {
 }
 
 fn source(loc: &Location) -> Result<Box<dyn MediaSource>> {
-    Ok(match loc {
+    let mut src: Box<dyn MediaSource> = match loc {
         Location::Fs(p) => Box::new(std::fs::File::open(p)?),
         Location::Archive { .. } => Box::new(Cursor::new(Bytes(loc.read()?))),
-    })
+    };
+    if aiff_rate(&mut *src) == Some(0) {
+        anyhow::bail!("an AIFF file with no sample rate");
+    }
+    src.seek(SeekFrom::Start(0))?;
+    Ok(src)
+}
+
+/// The sample rate in an AIFF file's COMM chunk, as Symphonia reads it (an
+/// 80-bit float, cut to a whole number), or None for another kind of file.
+/// Symphonia panics on a rate of 0 (found by fuzzing).
+fn aiff_rate(f: &mut dyn MediaSource) -> Option<u32> {
+    let mut head = [0u8; 12];
+    f.read_exact(&mut head).ok()?;
+    if &head[..4] != b"FORM" || !matches!(&head[8..], b"AIFF" | b"AIFC") {
+        return None;
+    }
+    // Chunks: id, big-endian size, data padded to an even length.
+    for _ in 0..1000 {
+        let mut ch = [0u8; 8];
+        f.read_exact(&mut ch).ok()?;
+        let size = u32::from_be_bytes([ch[4], ch[5], ch[6], ch[7]]) as i64;
+        if &ch[..4] == b"COMM" {
+            let mut comm = [0u8; 18];
+            f.read_exact(&mut comm).ok()?;
+            return Some(extended_to_u32(comm[8..18].try_into().unwrap()));
+        }
+        f.seek(SeekFrom::Current(size + (size & 1))).ok()?;
+    }
+    None
+}
+
+/// An IEEE 754 80-bit extended float, as a whole number (0 for one below 1,
+/// a negative one or NaN; saturated above u32's range), as Rust's `as` cast
+/// of the f64 Symphonia makes from it gives.
+fn extended_to_u32(b: [u8; 10]) -> u32 {
+    let sign = b[0] & 0x80 != 0;
+    let exp = (u16::from_be_bytes([b[0] & 0x7f, b[1]]) as i32) - 16383;
+    let mant = u64::from_be_bytes(b[2..10].try_into().unwrap());
+    if sign || mant == 0 || exp < 0 {
+        return 0;
+    }
+    if exp == 16384 {
+        // Infinity or NaN.
+        return if mant << 1 == 0 { u32::MAX } else { 0 };
+    }
+    if exp >= 32 {
+        return u32::MAX;
+    }
+    (mant >> (63 - exp)) as u32
 }
 
 /// Opus, which Symphonia demuxes but cannot decode.
@@ -427,4 +476,47 @@ pub fn embedded_picture(loc: &Location) -> Option<Vec<u8>> {
         .find(|p| p.pic_type() == PictureType::CoverFront)
         .or_else(|| pics.first())
         .map(|p| p.data().to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn aiff(rate: [u8; 10]) -> Vec<u8> {
+        let mut comm = vec![0, 1, 0, 0, 0, 4, 0, 16];
+        comm.extend_from_slice(&rate);
+        let mut body = b"AIFF".to_vec();
+        body.extend_from_slice(b"COMT\0\0\0\x03abc\0");
+        body.extend_from_slice(b"COMM");
+        body.extend_from_slice(&(comm.len() as u32).to_be_bytes());
+        body.extend_from_slice(&comm);
+        body.extend_from_slice(b"SSND\0\0\0\x10");
+        body.extend_from_slice(&[0; 16]);
+        let mut d = b"FORM".to_vec();
+        d.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        d.extend_from_slice(&body);
+        d
+    }
+
+    #[test]
+    fn reads_aiff_rates() {
+        let rate = |b: [u8; 10]| aiff_rate(&mut Cursor::new(aiff(b)));
+        // 44100 Hz.
+        assert_eq!(
+            rate([0x40, 0x0e, 0xac, 0x44, 0, 0, 0, 0, 0, 0]),
+            Some(44100)
+        );
+        assert_eq!(rate([0; 10]), Some(0));
+        // 0.5 Hz.
+        assert_eq!(rate([0x3f, 0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0]), Some(0));
+        assert_eq!(aiff_rate(&mut Cursor::new(b"RIFF....WAVE".to_vec())), None);
+    }
+
+    #[test]
+    fn refuses_an_aiff_with_no_rate() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.aiff");
+        std::fs::write(&path, aiff([0; 10])).unwrap();
+        assert!(SymDecoder::open(&Location::Fs(path)).is_err());
+    }
 }

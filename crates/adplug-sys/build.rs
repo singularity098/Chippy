@@ -3,8 +3,21 @@
 //! AdPlug its files from memory and plays through Nuked OPL3.
 use std::path::{Path, PathBuf};
 
-/// AdPlug's sources, less those for real hardware and disk capture.
-const SKIP: &[&str] = &["realopl.cpp", "analopl.cpp", "diskopl.cpp"];
+/// AdPlug's sources, less those for real hardware and disk capture (and
+/// those built from a patched copy, [`PATCHES`]).
+const SKIP: &[&str] = &["realopl.cpp", "analopl.cpp", "diskopl.cpp", "dmo.cpp"];
+
+/// Fixes to AdPlug, built from a copy of the file: (file in `src/`, text
+/// found once, text put in its place).
+const PATCHES: &[(&str, &str, &str)] = &[
+    // DMO: a file shorter than its header was taken (the header read from
+    // what was left in the buffer) and then read past its end.
+    (
+        "dmo.cpp",
+        "  long packed_length = fp.filesize(f);\n",
+        "  long packed_length = fp.filesize(f);\n  if (packed_length < 16) { fp.close(f); return false; }\n",
+    ),
+];
 
 fn sources(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
@@ -53,6 +66,17 @@ fn main() {
         .unwrap()
         .replace("@VERSION@", "2.4.1-beta");
     std::fs::write(out.join("version.h"), version).unwrap();
+    let patched = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("patched");
+    std::fs::create_dir_all(&patched).unwrap();
+    for (file, find, put) in PATCHES {
+        let text = std::fs::read_to_string(adplug.join(file)).unwrap();
+        assert_eq!(
+            text.matches(find).count(),
+            1,
+            "{file}: the text to patch isn't there once: {find}"
+        );
+        std::fs::write(patched.join(file), text.replacen(find, put, 1)).unwrap();
+    }
 
     let target = std::env::var("TARGET").unwrap_or_default();
     let stricmp = if target.contains("windows") {
@@ -80,6 +104,7 @@ fn main() {
         .flag_if_supported("-std=c++17")
         .files(sources(&binio, &["cpp"]))
         .files(sources(&adplug, &["cpp"]))
+        .files(PATCHES.iter().map(|(file, _, _)| patched.join(file)))
         .file(manifest.join("shim.cpp"));
     cpp.compile("adplug");
 

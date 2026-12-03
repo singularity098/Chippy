@@ -85,14 +85,15 @@ fn parse_track(d: &[u8]) -> Result<Track> {
                 let kind = arg(0);
                 pos += 1;
                 let len = var_len(d, &mut pos)? as usize;
+                // (Empty when the file ends before the event does.)
                 let body = d.get(pos..pos + len).unwrap_or(&[]);
                 match kind {
                     0x2F => break,
-                    0x51 if len >= 3 => events.push((
+                    0x51 if body.len() >= 3 => events.push((
                         tick,
                         Ev::Tempo((body[0] as u32) << 16 | (body[1] as u32) << 8 | body[2] as u32),
                     )),
-                    0x58 if len >= 2 => {
+                    0x58 if body.len() >= 2 => {
                         events.push((tick, Ev::TimeSig(body[0].max(1), 1u8 << body[1].min(5))))
                     }
                     1 | 3 | 5 => events.push((tick, Ev::Text(kind, text(body)))),

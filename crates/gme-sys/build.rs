@@ -85,6 +85,13 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\t\twave_type  |10, wave_type  |11, wave_type |12, wave_type |13\n",
         "\t\twave_type  |10, wave_type  |11, wave_type |12, wave_type |13,\n\t\twave_type  |14, wave_type  |15, wave_type |16, wave_type |17,\n\t\twave_type  |18, wave_type  |19, wave_type |20, wave_type |21,\n\t\twave_type  |22, wave_type  |23, wave_type |24, wave_type |25,\n\t\twave_type  |26, wave_type  |27, wave_type |28, wave_type |29\n",
     ),
+    // GBS: code running off the top of memory (0xFFFF) went on past the
+    // CPU's page table instead of wrapping to 0, as a Game Boy's does.
+    (
+        "Gb_Cpu.cpp",
+        "\tuint8_t const* instr = s.code_map [pc >> page_shift];",
+        "\tpc &= 0xFFFF;\n\tuint8_t const* instr = s.code_map [pc >> page_shift];",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

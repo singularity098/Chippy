@@ -92,6 +92,16 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tuint8_t const* instr = s.code_map [pc >> page_shift];",
         "\tpc &= 0xFFFF;\n\tuint8_t const* instr = s.code_map [pc >> page_shift];",
     ),
+    // VGM: a chip clock of only its flag bits (dual chip, variant) passed
+    // as a chip there, and was 0 once they were taken off: the YM2612's
+    // set-up divided by it. The flags come off first. And FM clocks far
+    // above any real chip's (under 8 MHz) are refused: the emulators run
+    // that many cycles a sample, so a second of sound took many seconds.
+    (
+        "Vgm_Emu.cpp",
+        "\tuses_fm = false;\n\n\tfm_rate",
+        "\tym2612_rate &= ~0xC0000000;\n\tym2413_rate &= ~0xC0000000;\n\tif ( ym2612_rate > 16000000 || ym2413_rate > 16000000 )\n\t\treturn \"VGM sound chip clock out of range\";\n\tuses_fm = false;\n\n\tfm_rate",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

@@ -18,3 +18,5 @@ psx_hw.c: the IOP debug printing compiles again.
 ao_notes.c/.h: a thread-local hook for SPU and SPU2 register writes (with the SPU's RAM and the
   output samples made so far), called from peops/registers.c and peops2/registers2.c, with
   ao_notes_tick() in the PSF, PSF2 and SPU engines' sample loops: for finding a song's notes.
+eng_psf.c: a PSF (or library) whose program section is empty or shorter than a PS-X EXE header
+  is refused instead of read (found by fuzzing).

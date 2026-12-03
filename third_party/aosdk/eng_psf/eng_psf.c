@@ -97,8 +97,9 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 
 //	printf("file_len %d reserve %d\n", file_len, c->res_size);
 
-	// check for PSX EXE signature
-	if (strncmp((char *)file, "PS-X EXE", 8))
+	// check for PSX EXE signature (Chippy: and that there is a whole
+	// header: an empty or short program section has none)
+	if (!file || file_len < 0x800 || strncmp((char *)file, "PS-X EXE", 8))
 	{
         psf_stop (s);
 		return NULL;
@@ -156,7 +157,7 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 		// Free up raw file
 		free(lib_raw_file);
 
-		if (strncmp((char *)lib_decoded, "PS-X EXE", 8))
+		if (!lib_decoded || lib_len < 0x800 || strncmp((char *)lib_decoded, "PS-X EXE", 8))
 		{
 			printf("Major error!  PSF was OK, but referenced library is not!\n");
 			free(lib);
@@ -243,7 +244,7 @@ void *psf_start(const char *path, uint8 *buffer, uint32 length)
 			// Free up raw file
 			free(lib_raw_file);
 
-			if (strncmp((char *)alib_decoded, "PS-X EXE", 8))
+			if (!alib_decoded || alib_len < 0x800 || strncmp((char *)alib_decoded, "PS-X EXE", 8))
 			{
 				printf("Major error!  PSF was OK, but referenced library is not!\n");
 				free(lib);

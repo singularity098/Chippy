@@ -149,6 +149,14 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "write_pcm( vgm_time, *pcm_pos++ );",
         "write_pcm( vgm_time, (uintptr_t) pcm_pos >= (uintptr_t) data && (uintptr_t) pcm_pos < (uintptr_t) data_end ? *pcm_pos : 0x80 );\n\t\t\t\t\tpcm_pos++;",
     ),
+    // VGM: a PSG clock below 100 kHz (a real SN76489 runs at about 3.5 MHz)
+    // is taken as the usual one: Blip_Buffer read past its end at 102 Hz
+    // (found by fuzzing).
+    (
+        "Vgm_Emu.cpp",
+        "\tpsg_rate &= 0x0FFFFFFF;\n",
+        "\tpsg_rate &= 0x0FFFFFFF;\n\tif ( psg_rate < 100000 )\n\t\tpsg_rate = 3579545;\n",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

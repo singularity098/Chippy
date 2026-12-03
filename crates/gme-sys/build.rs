@@ -166,6 +166,15 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tint count = time - last_time;\n\tif ( count > 0 )\n\t{\n\t\tif ( last_time < 0 )\n\t\t\treturn false;\n",
         "\tif ( last_time < 0 )\n\t\treturn false;\n\tint count = time - last_time;\n\tif ( count > 0 )\n\t{\n",
     ),
+    // A file is loaded with 16 zero bytes after it, which the emulators may
+    // read but are not counted in its size: VGM's commands (and its scan
+    // for FM chips) read their arguments past the end of a file cut short
+    // (found by fuzzing).
+    (
+        "Gme_File.cpp",
+        "\tRETURN_ERR( file_data.resize( in.remain() ) );\n\tRETURN_ERR( in.read( file_data.begin(), file_data.size() ) );\n\tif ( type()->track_count == 1 )\n\t{\n\t\tRETURN_ERR( tracks.resize( 2 ) );\n\t\ttracks[0] = 0, tracks[1] = file_data.size();\n\t}\n\treturn load_mem_( file_data.begin(), file_data.size() );\n",
+        "\tlong size = in.remain();\n\tRETURN_ERR( file_data.resize( size + 16 ) );\n\tmemset( file_data.begin() + size, 0, 16 );\n\tRETURN_ERR( in.read( file_data.begin(), size ) );\n\tif ( type()->track_count == 1 )\n\t{\n\t\tRETURN_ERR( tracks.resize( 2 ) );\n\t\ttracks[0] = 0, tracks[1] = size;\n\t}\n\treturn load_mem_( file_data.begin(), size );\n",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

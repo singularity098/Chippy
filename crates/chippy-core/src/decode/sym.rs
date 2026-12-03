@@ -12,7 +12,7 @@ use symphonia::core::errors::Error as SymError;
 use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo};
 use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
+use symphonia::core::probe::{Hint, Probe};
 use symphonia::core::units::Time;
 
 use super::{to_stereo, Decoder};
@@ -25,6 +25,28 @@ impl AsRef<[u8]> for Bytes {
     fn as_ref(&self) -> &[u8] {
         &self.0
     }
+}
+
+/// Symphonia's formats, less raw AAC (ADTS), which FFmpeg plays instead:
+/// Symphonia's ADTS reader panics on a file whose first frame is in its
+/// last few bytes, estimating the length from four points in what follows
+/// it (found by fuzzing).
+fn probe() -> &'static Probe {
+    static PROBE: std::sync::OnceLock<Probe> = std::sync::OnceLock::new();
+    PROBE.get_or_init(|| {
+        use symphonia::default::formats::*;
+        let mut p = Probe::default();
+        p.register_all::<CafReader>();
+        p.register_all::<FlacReader>();
+        p.register_all::<IsoMp4Reader>();
+        p.register_all::<MpaReader>();
+        p.register_all::<AiffReader>();
+        p.register_all::<WavReader>();
+        p.register_all::<OggReader>();
+        p.register_all::<MkvReader>();
+        p.register_all::<symphonia_metadata::id3v2::Id3v2Reader>();
+        p
+    })
 }
 
 fn source(loc: &Location) -> Result<Box<dyn MediaSource>> {
@@ -275,7 +297,7 @@ impl SymDecoder {
         let mss = MediaSourceStream::new(source(loc)?, Default::default());
         let mut hint = Hint::new();
         hint.with_extension(&loc.extension());
-        let probed = symphonia::default::get_probe().format(
+        let probed = probe().format(
             &hint,
             mss,
             &FormatOptions {

@@ -137,10 +137,11 @@ pub const COMMON: &[&str] = &[
     "asf", "voc", "amr",
 ];
 /// Common formats Symphonia cannot decode: straight to vgmstream's FFmpeg
-/// (Symphonia's probe can take some of them for MP3).
+/// (Symphonia's probe can take some of them for MP3). Raw AAC is left out
+/// of Symphonia's probe (see `decode::sym`).
 pub const FFMPEG_FIRST: &[&str] = &[
     "wma", "ac3", "ape", "wv", "tta", "tak", "mpc", "mp+", "mpp", "shn", "ra", "rm", "au", "w64",
-    "dff", "dts", "asf", "voc", "amr",
+    "dff", "dts", "asf", "voc", "amr", "aac",
 ];
 pub const AO: &[&str] = &[
     "psf", "minipsf", "psf1", "minipsf1", "psf2", "minipsf2", "ssf", "minissf", "dsf", "minidsf",

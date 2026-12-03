@@ -1187,6 +1187,7 @@ dependencies = [
  "sidplayfp-sys",
  "speex-sys",
  "symphonia",
+ "symphonia-metadata",
  "tablature",
  "tar",
  "tempfile",

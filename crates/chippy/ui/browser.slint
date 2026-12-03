@@ -4,7 +4,7 @@
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
 import { IconButton, TextField, Tip, MenuItem, Chip } from "widgets.slint";
-import { Icon, Icons } from "icons.slint";
+import { Icon, Icons, Spinner } from "icons.slint";
 import { FileItem, Crumb, MusicDir } from "types.slint";
 import { ListView } from "scrollview.slint";
 
@@ -15,6 +15,9 @@ export global Browser {
     in property <string> title;
     // The folder is on a network share (shown with its icon).
     in property <bool> remote;
+    // Waiting on a folder to answer (a network share spinning up): a
+    // spinner turns in the path bar (and on the row or pill clicked).
+    in property <bool> waiting;
     // Each level of the path, clickable ("~" for the home folder).
     in property <[Crumb]> crumbs;
     in property <bool> can-back;
@@ -62,6 +65,13 @@ export global Browser {
     // browser was in that folder, or to its top when already in it.
     in property <[MusicDir]> music-dirs;
     callback go-music-dir(int);
+    // Their pills wrap onto more lines (Rust lays them out, from the width
+    // of each pill and of the room): how many lines, and how wide the
+    // longest is (wider than the room when they scroll sideways).
+    in property <int> pill-lines: 1;
+    in property <length> pills-width;
+    callback pill-width(int, length);
+    callback pill-room(length);
 }
 
 component FileRow inherits Rectangle {
@@ -110,13 +120,19 @@ component FileRow inherits Rectangle {
         padding-left: 10px;
         padding-right: 10px;
         spacing: 10px;
-        Icon {
+        if !root.item.waiting: Icon {
             y: (parent.height - self.height) / 2;
             width: 20px;
             height: 20px;
             line: root.icon-line;
             solid: root.icon-solid;
             weight: 1.6;
+            tint: root.tint;
+        }
+        if root.item.waiting: Spinner {
+            y: (parent.height - self.height) / 2;
+            width: 20px;
+            height: 20px;
             tint: root.tint;
         }
         // The name and its extension, side by side with no gap.
@@ -293,22 +309,39 @@ export component BrowserPanel inherits Rectangle {
                 }
             }
 
-            // The music folders, one tap apart.
-            if Browser.music-dirs.length > 1: Flickable {
-                height: 32px;
-                viewport-width: max(self.width, dir-row.preferred-width);
-                interactive: true;
-                dir-row := HorizontalLayout {
-                    spacing: 6px;
-                    alignment: start;
+            // The music folders, one tap apart: local folders, then network
+            // shares on a line of their own. They wrap onto a few lines; any
+            // more scroll sideways (with the mouse wheel over them too).
+            if Browser.music-dirs.length > 1: TouchArea {
+                height: max(1, Browser.pill-lines) * 38px - 6px;
+                init => { Browser.pill-room(self.width); }
+                changed width => { Browser.pill-room(self.width); }
+                scroll-event(e) => {
+                    let d = e.delta-y != 0 ? e.delta-y : e.delta-x;
+                    if pills.viewport-width > pills.width && d != 0 {
+                        pills.viewport-x = max(pills.width - pills.viewport-width, min(0, pills.viewport-x + d));
+                        return accept;
+                    }
+                    reject
+                }
+                pills := Flickable {
+                    viewport-width: max(self.width, Browser.pills-width);
+                    viewport-height: self.height;
+                    interactive: true;
                     for d[i] in Browser.music-dirs: Chip {
+                        x: d.x;
+                        y: d.line * 38px;
+                        width: self.preferred-width;
                         height: 32px;
                         border-radius: 16px;
                         text: d.label;
-                        icon: d.remote ? Icons.network-line : d.home ? Icons.home-line : "";
+                        icon: d.remote ? Icons.network-line : d.home ? Icons.home-line : Icons.folder-line;
                         icon2: d.remote && d.home ? Icons.home-line : "";
+                        waiting: d.waiting;
                         tip: d.remote ? "Network share: " + d.path : d.path;
                         selected: d.current;
+                        init => { Browser.pill-width(i, self.preferred-width); }
+                        changed preferred-width => { Browser.pill-width(i, self.preferred-width); }
                         clicked => { root.interacted(); Browser.go-music-dir(i); keys.focus(); }
                     }
                 }
@@ -339,7 +372,7 @@ export component BrowserPanel inherits Rectangle {
                             path-field.select-all();
                         }
                     }
-                    if Browser.remote: Icon {
+                    if Browser.remote && !Browser.waiting: Icon {
                         x: 9px;
                         y: (parent.height - self.height) / 2;
                         width: 16px;
@@ -348,8 +381,15 @@ export component BrowserPanel inherits Rectangle {
                         weight: 2;
                         tint: Theme.text-dim;
                     }
+                    if Browser.waiting: Spinner {
+                        x: 9px;
+                        y: (parent.height - self.height) / 2;
+                        width: 16px;
+                        height: 16px;
+                        tint: Theme.text-dim;
+                    }
                     crumbs := Flickable {
-                        x: Browser.remote ? 28px : 6px;
+                        x: Browser.remote || Browser.waiting ? 28px : 6px;
                         width: parent.width - self.x - 6px;
                         viewport-width: max(self.width, crumb-row.preferred-width);
                         // The deepest levels stay in view.

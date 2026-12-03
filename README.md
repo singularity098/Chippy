@@ -361,6 +361,14 @@ distribution left it out. On Windows the share is read as
 `\\server\share`. The browser and Settings show a share with a
 network drive icon and its `smb://` address.
 
+Above the browser, shares get a line of their own below the local music
+folders. A share can take a few seconds to answer while its disks spin
+up: the browser stays usable, and a spinner turns on what was clicked
+(and in the path bar) until it does, as it does on a track slow to start
+over the network. Chippy doesn't wake shares when it starts: a track that
+was playing from one isn't brought back, and the tags of a restored
+playlist's tracks on shares are read only once you go to a share.
+
 ## Downloads
 
 GitHub Actions builds every package on every push, kept as workflow

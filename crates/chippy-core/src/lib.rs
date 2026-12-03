@@ -12,6 +12,7 @@ pub mod image;
 pub mod lyrics;
 pub mod meta;
 pub mod notes;
+pub mod pills;
 pub mod playlist;
 pub mod playlist_file;
 pub mod psf;

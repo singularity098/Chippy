@@ -15,6 +15,9 @@ export struct FileItem {
     playing: bool,
     // One of the rows picked (Ctrl+click, Shift+click...).
     picked: bool,
+    // Waiting on it (a network share slow to answer, a file slow to
+    // arrive): a spinner shows in place of its icon.
+    waiting: bool,
 }
 
 // One playlist row: the text of each visible column, in order.
@@ -75,4 +78,10 @@ export struct MusicDir {
     remote: bool,
     // The file browser is in this folder now.
     current: bool,
+    // Waiting on it to answer (a network share spinning up).
+    waiting: bool,
+    // Where its pill goes above the browser (laid out by Rust, as the
+    // pills wrap): its left edge and its line.
+    x: length,
+    line: int,
 }

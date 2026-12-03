@@ -1,7 +1,7 @@
 // Chippy's building blocks, in Carlita's style: translucent black boxes
 // with hairline outlines, the theme's paint on whatever is on or picked.
 import { Theme } from "theme.slint";
-import { Icon, Icons } from "icons.slint";
+import { Icon, Icons, Spinner } from "icons.slint";
 import { Tip, Tips } from "tooltip.slint";
 import { ScrollView } from "scrollview.slint";
 
@@ -172,7 +172,9 @@ export component Chip inherits Rectangle {
     // Line icons before the text ("" for none).
     in property <string> icon;
     in property <string> icon2;
-    private property <length> icon-room: (root.icon != "" ? 20px : 0) + (root.icon2 != "" ? 20px : 0);
+    // Waiting on what it opens: a spinner turns in place of its first icon.
+    in property <bool> waiting;
+    private property <length> icon-room: (root.icon != "" || root.waiting ? 20px : 0) + (root.icon2 != "" ? 20px : 0);
     callback clicked;
     opacity: root.enabled ? 1 : 0.35;
     height: 38px;
@@ -182,7 +184,7 @@ export component Chip inherits Rectangle {
     background: root.selected ? Theme.paint : touch.pressed ? Theme.pressed : Theme.surface-2;
     border-width: 1px;
     border-color: root.selected ? transparent : touch.has-hover ? Theme.border-hover : Theme.border-strong;
-    if root.icon != "": Icon {
+    if root.icon != "" && !root.waiting: Icon {
         x: 12px;
         y: (parent.height - self.height) / 2;
         width: 16px;
@@ -191,8 +193,15 @@ export component Chip inherits Rectangle {
         weight: 2;
         tint: label.color;
     }
+    if root.waiting: Spinner {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        tint: label.color;
+    }
     if root.icon2 != "": Icon {
-        x: root.icon != "" ? 32px : 12px;
+        x: root.icon != "" || root.waiting ? 32px : 12px;
         y: (parent.height - self.height) / 2;
         width: 16px;
         height: 16px;

@@ -34,11 +34,15 @@ use crate::{
     Playlist, Prefs, RomRow, Tabs, Theme,
 };
 
+mod pills;
 mod selection;
 mod tools;
+mod waiting;
 mod window;
+use pills::Pills;
 use selection::Selection;
 use tools::{ExportState, Picked};
+use waiting::{Fetched, Key, WaitOn, Waiting};
 use window::WinPhase;
 
 #[derive(Default)]
@@ -52,6 +56,11 @@ enum State {
     Stopped,
     Playing,
     Paused,
+}
+
+/// Whether a track is on a network share.
+fn is_remote_track(t: &TrackRef) -> bool {
+    smb::is_remote(&t.loc.vpath())
 }
 
 fn ss(s: impl AsRef<str>) -> SharedString {
@@ -94,6 +103,16 @@ pub struct App {
     search_gen: Arc<AtomicU64>,
     search_tx: Sender<(u64, Option<Vec<Entry>>)>,
     search_rx: Receiver<(u64, Option<Vec<Entry>>)>,
+    /// The music folders' pills (laid out apart from the App).
+    pills: Rc<RefCell<Pills>>,
+    /// A network share being listed in the background (see waiting.rs):
+    /// what to do again when it answers, and what has come in so far.
+    waiting: Option<Waiting>,
+    fetched: Vec<(Key, Fetched)>,
+    nav_retry: Option<(WaitOn, waiting::Retry)>,
+    nav_gen: u64,
+    nav_tx: Sender<(u64, Key, Fetched)>,
+    nav_rx: Receiver<(u64, Key, Fetched)>,
 
     // ---- playlist
     queue: Queue,
@@ -118,6 +137,13 @@ pub struct App {
     resumed: bool,
     /// Where the track loading now starts.
     start_ms: u64,
+    /// When it started loading, and whether it is taking long enough for a
+    /// spinner on its row (a big file coming over the network).
+    load_since: Instant,
+    load_slow: bool,
+    /// Tracks on network shares brought back from the last session wait
+    /// for their tags until the person goes to a share.
+    defer_remote_meta: bool,
     /// The playlist or the place in it changed since the session was saved.
     session_dirty: Option<Instant>,
     session_saved: Instant,
@@ -202,6 +228,7 @@ impl App {
         let (pick_tx, pick_rx) = crossbeam_channel::unbounded();
         let (export_tx, export_rx) = crossbeam_channel::unbounded();
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
+        let (nav_tx, nav_rx) = crossbeam_channel::unbounded();
 
         let app = App {
             ui: ui.as_weak(),
@@ -228,6 +255,13 @@ impl App {
             search_gen: Arc::new(AtomicU64::new(0)),
             search_tx,
             search_rx,
+            pills: Pills::new(ui),
+            waiting: None,
+            fetched: Vec::new(),
+            nav_retry: None,
+            nav_gen: 0,
+            nav_tx,
+            nav_rx,
             queue: Queue::default(),
             queue_gen: 0,
             meta_cache: HashMap::new(),
@@ -244,6 +278,9 @@ impl App {
             failures: 0,
             resumed: false,
             start_ms: 0,
+            load_since: Instant::now(),
+            load_slow: false,
+            defer_remote_meta: false,
             session_dirty: None,
             session_saved: Instant::now(),
             muted: false,
@@ -279,7 +316,9 @@ impl App {
             a.load_soundfont();
             a.init_midi_mode();
             let start = a.home_dir();
-            a.navigate(&start, true);
+            a.user_nav(WaitOn::Bar, move |a| {
+                a.navigate(&start, true);
+            });
             if let Some(p) = opts.open {
                 a.open_external(&p);
             } else if a.settings.restore_session {
@@ -342,23 +381,32 @@ impl App {
             a.file_sel.menu_on(i as usize);
             a.push_file_sel();
         });
-        on!(app, b, on_back, |a| a.go_history(-1));
-        on!(app, b, on_forward, |a| a.go_history(1));
-        on!(app, b, on_up, |a| a.go_up());
-        on!(app, b, on_refresh, |a| a.refresh());
+        on!(app, b, on_back, |a| a
+            .user_nav(WaitOn::Bar, |a| a.go_history(-1)));
+        on!(app, b, on_forward, |a| a
+            .user_nav(WaitOn::Bar, |a| a.go_history(1)));
+        on!(app, b, on_up, |a| a.user_nav(WaitOn::Bar, |a| a.go_up()));
+        on!(app, b, on_refresh, |a| a
+            .user_nav(WaitOn::Bar, |a| a.refresh()));
         on!(app, b, on_home, |a| {
             let h = a.home_dir();
-            a.navigate(&h, true);
+            a.user_nav(WaitOn::Bar, move |a| {
+                a.navigate(&h, true);
+            });
         });
         on!(app, b, on_go, |a, t: SharedString| {
             let p = expand(&t);
-            a.navigate(&p, true);
+            a.user_nav(WaitOn::Bar, move |a| {
+                a.navigate(&p, true);
+            });
         });
         on!(app, b, on_set_filter, |a, t: SharedString| {
             a.filter = t.to_string();
             a.apply_filter();
         });
-        on!(app, b, on_go_music_dir, |a, i: i32| a.go_music_dir(i));
+        on!(app, b, on_go_music_dir, |a, i: i32| {
+            a.user_nav(WaitOn::Pill(i.max(0) as usize), move |a| a.go_music_dir(i))
+        });
         on!(app, b, on_set_search, |a, t: SharedString| a.set_search(&t));
         on!(app, b, on_run_search, |a| {
             if a.search_due.is_some() {
@@ -899,11 +947,24 @@ impl App {
                 remote: smb::is_remote(d),
                 home: s.music_dir.as_ref() == Some(d),
                 current: current == Some(d.as_path()),
+                waiting: false,
+                x: 0.0,
+                line: 0,
             })
             .collect();
-        let dirs = ModelRc::new(VecModel::from(dirs));
-        p.set_music_dirs(dirs.clone());
-        ui.global::<Browser>().set_music_dirs(dirs);
+        {
+            let mut pills = self.pills.borrow_mut();
+            let waiting = match &self.waiting {
+                Some(w) => w.pill(),
+                None => None,
+            };
+            let mut dirs = dirs;
+            for (i, d) in dirs.iter_mut().enumerate() {
+                d.waiting = waiting == Some(i);
+            }
+            pills.set(dirs);
+            p.set_music_dirs(ModelRc::from(pills.model.clone()));
+        }
         p.set_browser_dir(ss(here.as_deref().map(tilde).unwrap_or_default()));
         p.set_show_all(s.show_all_files);
         p.set_single_click(s.single_click);
@@ -984,6 +1045,11 @@ impl App {
 
     /// Brings back the playlist and track of the last session, paused
     /// where it was. Tracks whose files are gone are left out.
+    ///
+    /// Nothing on a network share is touched, so starting Chippy doesn't
+    /// spin up its disks: its tracks stay in the playlist unchecked (their
+    /// tags read once the person goes to a share), and a track playing from
+    /// one is not brought back.
     fn restore_session(&mut self) {
         let Some(session) = Session::load() else {
             return;
@@ -991,14 +1057,19 @@ impl App {
         let mut tracks = Vec::new();
         let mut current = None;
         for (i, t) in session.tracks.into_iter().enumerate() {
-            let exists = match &t.loc {
-                vfs::Location::Fs(p) => p.is_file(),
-                vfs::Location::Archive { archive, .. } => archive.is_file(),
-            };
+            let remote = is_remote_track(&t);
+            let exists = remote
+                || match &t.loc {
+                    vfs::Location::Fs(p) => p.is_file(),
+                    vfs::Location::Archive { archive, .. } => archive.is_file(),
+                };
             if !exists {
                 continue;
             }
-            if session.current == Some(i) {
+            if remote {
+                self.defer_remote_meta = true;
+            }
+            if session.current == Some(i) && !remote {
                 current = Some(tracks.len());
             }
             tracks.push(t);
@@ -1010,6 +1081,23 @@ impl App {
         if let Some(c) = current {
             self.play_index_at(c, session.position_ms, true);
         }
+    }
+
+    /// The person went to a network share: the tags of its tracks brought
+    /// back from the last session can be read now.
+    fn shares_awake(&mut self) {
+        if !self.defer_remote_meta {
+            return;
+        }
+        self.defer_remote_meta = false;
+        for i in 0..self.queue.len() {
+            if is_remote_track(&self.queue.items[i].track)
+                && !self.meta_cache.contains_key(&self.queue.items[i].track)
+            {
+                self.queue.items[i].meta = None;
+            }
+        }
+        self.load_meta_from(0);
     }
 
     fn decode_options(&self) -> DecodeOptions {
@@ -1405,18 +1493,14 @@ impl App {
     }
 
     /// Shows a virtual path in the browser. Returns false when it cannot.
+    /// A folder on a network share, asked for by the person, is listed in
+    /// the background (see waiting.rs): false until it comes in.
     fn navigate(&mut self, vpath: &Path, push: bool) -> bool {
-        let node = match vfs::resolve(vpath) {
-            Ok(n) => n,
-            Err(e) => {
-                self.set_status(&format!("{e:#}"), true);
-                return false;
-            }
-        };
-        let entries = match vfs::list(&node, self.settings.show_all_files, &self.decode_options()) {
-            Ok(e) => e,
-            Err(e) => {
-                self.set_status(&format!("Cannot open {}: {e:#}", vpath.display()), true);
+        let (node, entries) = match self.listing(vpath) {
+            None => return false,
+            Some(Ok(l)) => l,
+            Some(Err(e)) => {
+                self.set_status(&e, true);
                 return false;
             }
         };
@@ -1435,6 +1519,9 @@ impl App {
         }
         if let Some(d) = self.music_dir_of(&vp).map(Path::to_path_buf) {
             self.dir_places.insert(d, vp.clone());
+        }
+        if smb::is_remote(&vp) {
+            self.shares_awake();
         }
         self.node = Some(node);
         self.entries = entries;
@@ -1746,6 +1833,8 @@ impl App {
                     detail: ss(detail),
                     playing: is_playing,
                     picked: false,
+                    waiting: (is_playing && self.load_slow)
+                        || self.waiting_row() == Some(e.vpath.as_path()),
                 }
             })
             .collect();
@@ -1760,6 +1849,18 @@ impl App {
         let Some(&i) = self.shown.get(shown_index) else {
             return;
         };
+        // What it opens from a network share may come in the background:
+        // then this is done again, for the same entry.
+        let vpath = self.entries[i].vpath.clone();
+        let again = vpath.clone();
+        self.user_nav(WaitOn::Row(vpath), move |a| {
+            if let Some(i) = a.entries.iter().position(|e| e.vpath == again) {
+                a.open_entry(i);
+            }
+        });
+    }
+
+    fn open_entry(&mut self, i: usize) {
         let e = self.entries[i].clone();
         match e.kind {
             EntryKind::Dir | EntryKind::Archive => {
@@ -1769,14 +1870,15 @@ impl App {
             EntryKind::Audio => {
                 if e.may_hold_tracks {
                     let loc = &e.track.as_ref().unwrap().loc;
-                    match decode::track_list(loc, &self.decode_options()) {
-                        Ok(t) if t.len() > 1 => {
+                    match self.track_count(&e.vpath, loc) {
+                        None => return,
+                        Some(Ok(n)) if n > 1 => {
                             self.navigate(&e.vpath, true);
                             return;
                         }
-                        Ok(_) => {}
-                        Err(err) => {
-                            self.toast(&format!("Cannot open {}: {err:#}", e.name), true);
+                        Some(Ok(_)) => {}
+                        Some(Err(err)) => {
+                            self.toast(&format!("Cannot open {}: {err}", e.name), true);
                             return;
                         }
                     }
@@ -2062,6 +2164,15 @@ impl App {
         let mut todo = Vec::new();
         for i in start..self.queue.len() {
             let t = self.queue.items[i].track.clone();
+            if self.defer_remote_meta && is_remote_track(&t) {
+                if self.queue.items[i].meta.is_none() {
+                    let mut m = TrackMeta::default();
+                    m.fill_gaps(&t);
+                    self.queue.items[i].meta = Some(m);
+                    self.update_row(i);
+                }
+                continue;
+            }
             if let Some(m) = self.meta_cache.get(&t) {
                 self.queue.items[i].meta = Some(m.clone());
                 self.update_row(i);
@@ -2306,7 +2417,11 @@ impl App {
         self.queue.current = Some(i);
         self.generation += 1;
         self.started = false;
+        self.load_since = Instant::now();
         self.duration_ms = item.meta.as_ref().and_then(|m| m.length_ms);
+        if is_remote_track(&track) {
+            self.shares_awake();
+        }
         self.player.send(Cmd::Load {
             track,
             generation: self.generation,
@@ -2643,6 +2758,7 @@ impl App {
             self.start_search();
         }
         self.take_search_results();
+        self.wait_tick(now);
 
         while let Ok(r) = self.media.requests.try_recv() {
             self.media_request(r);
@@ -2756,6 +2872,15 @@ impl App {
         if ended {
             self.next(true);
             return true;
+        }
+        // A track slow to start (a big file coming over the network): a
+        // spinner on its row in the browser.
+        let slow = self.state != State::Stopped
+            && !self.started
+            && now.duration_since(self.load_since) >= waiting::SPIN_AFTER;
+        if slow != self.load_slow {
+            self.load_slow = slow;
+            self.rebuild_files();
         }
         self.sheets_tick(pos_ms);
         let ui = self.ui();

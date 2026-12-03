@@ -78,6 +78,27 @@ impl Location {
         }
     }
 
+    /// The same file, with a path into a network share whose mount has
+    /// moved (kio-fuse mounts somewhere new each time it starts) or that
+    /// is written as an `smb:` URL turned into where it is mounted now.
+    /// Anything else, and a share that can't be mounted, is as it was.
+    pub fn remounted(&self) -> Location {
+        let fix = |p: &Path| -> Option<PathBuf> {
+            if !crate::smb::is_remote(p) || p.exists() {
+                return None;
+            }
+            crate::smb::local(p).ok()
+        };
+        match self {
+            Location::Fs(p) => fix(p).map(Location::Fs),
+            Location::Archive { archive, entry } => fix(archive).map(|archive| Location::Archive {
+                archive,
+                entry: entry.clone(),
+            }),
+        }
+        .unwrap_or_else(|| self.clone())
+    }
+
     /// The node holding this file (its folder, or its folder in the archive).
     pub fn parent_node(&self) -> Node {
         match self {
@@ -371,6 +392,14 @@ pub fn resolve(vpath: &Path) -> Result<Node> {
     if vpath.as_os_str().is_empty() {
         bail!("empty path");
     }
+    // A network share (an smb:// URL, or a path in a mount that has moved).
+    let remote;
+    let vpath = if crate::smb::is_remote(vpath) {
+        remote = crate::smb::local(vpath)?;
+        remote.as_path()
+    } else {
+        vpath
+    };
     if vpath.is_dir() {
         return Ok(Node::Dir(vpath.to_path_buf()));
     }

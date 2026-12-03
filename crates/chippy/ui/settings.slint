@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { BigButton, Toggle, Chip, SectionTitle, SettingRow, Stepper, IconButton, TextField, MenuItem, Dropdown } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { MusicDir, RomRow } from "types.slint";
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "scrollview.slint";
 
 export global Prefs {
     // The music folders; one is home.
@@ -161,6 +161,14 @@ export component SettingsPanel inherits Rectangle {
                                 tip: d.home ? "The browser starts here" : "Start the browser here";
                                 clicked => { root.interacted(); Prefs.set-home-dir(i); }
                             }
+                            if d.remote: Icon {
+                                y: (parent.height - self.height) / 2;
+                                width: 18px;
+                                height: 18px;
+                                line: Icons.network-line;
+                                weight: 2;
+                                tint: Theme.text-dim;
+                            }
                             VerticalLayout {
                                 horizontal-stretch: 1;
                                 alignment: center;
@@ -209,7 +217,7 @@ export component SettingsPanel inherits Rectangle {
                         }
                         Rectangle { height: 6px; }
                         dir-field := TextField {
-                            placeholder: "Add a folder: /path/to/music";
+                            placeholder: "Add a folder: /path/to/music or smb://server/share";
                             clearable: false;
                             accepted(t) => { root.interacted(); Prefs.add-music-dir(t); self.text = ""; }
                         }

@@ -58,6 +58,10 @@ lzma-rust = "0.1"
 # Wii discs: their partitions are encrypted with AES.
 aes = "0.8"
 
+# Network shares: asks KDE's kio-fuse to mount them (see src/smb.rs).
+[target.'cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))'.dependencies]
+zbus = "5"
+
 [dev-dependencies]
 tempfile.workspace = true
 # Writes CHDs for the tests.

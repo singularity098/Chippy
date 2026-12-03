@@ -22,7 +22,7 @@ use chippy_core::playlist::Playlist as Queue;
 use chippy_core::roms::RomState;
 use chippy_core::settings::{default_columns, Repeat, Session, Settings};
 use chippy_core::vfs::{self, Entry, EntryKind, Node, TrackRef};
-use chippy_core::{decode, formats, DecodeOptions};
+use chippy_core::{decode, formats, smb, DecodeOptions};
 
 use crate::art::{self, Picture};
 use crate::audio::Output;
@@ -896,6 +896,7 @@ impl App {
                     .filter(|n| !n.is_empty())
                     .unwrap_or_else(|| tilde(d))),
                 path: ss(tilde(d)),
+                remote: smb::is_remote(d),
                 home: s.music_dir.as_ref() == Some(d),
                 current: current == Some(d.as_path()),
             })
@@ -1302,23 +1303,45 @@ impl App {
         self.settings
             .music_dir
             .clone()
-            .filter(|d| d.is_dir())
+            .filter(|d| smb::is_url(d) || d.is_dir())
             .or_else(home)
             .unwrap_or_else(|| PathBuf::from(std::path::MAIN_SEPARATOR_STR))
     }
 
     /// The music folder a path is in (the deepest, should they nest).
     fn music_dir_of(&self, p: &Path) -> Option<&Path> {
+        // Shares compare by URL: their local folder may move.
+        let key = |p: &Path| {
+            smb::url_of(p)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| p.to_path_buf())
+        };
+        let p = key(p);
         self.settings
             .music_dirs
             .iter()
-            .filter(|d| p.starts_with(d))
+            .filter(|d| p.starts_with(key(d)))
             .max_by_key(|d| d.components().count())
             .map(PathBuf::as_path)
     }
 
     fn add_music_dir(&mut self, p: PathBuf) {
-        if !p.is_dir() {
+        // A network share is kept as its smb:// URL (also one picked or
+        // browsed to in its mount), and mounted to check it.
+        let p = smb::url_of(&p).map(PathBuf::from).unwrap_or(p);
+        if smb::is_url(&p) {
+            match smb::local(&p) {
+                Ok(l) if l.is_dir() => {}
+                Ok(_) => {
+                    self.toast(&format!("{} is not a folder", tilde(&p)), true);
+                    return;
+                }
+                Err(e) => {
+                    self.toast(&format!("{e:#}"), true);
+                    return;
+                }
+            }
+        } else if !p.is_dir() {
             self.toast(&format!("{} is not a folder", tilde(&p)), true);
             return;
         }
@@ -1511,6 +1534,7 @@ impl App {
         if let Some(n) = &self.node {
             let vp = n.vpath();
             b.set_path(ss(tilde(&vp)));
+            b.set_remote(smb::is_remote(&vp));
             b.set_title(ss(n.display_name()));
             let crumbs: Vec<Crumb> = crumbs(&vp)
                 .into_iter()
@@ -2833,6 +2857,10 @@ fn home() -> Option<PathBuf> {
 
 /// A path with the home folder written as `~`.
 fn tilde(p: &Path) -> String {
+    // A network share's path as its smb:// URL.
+    if let Some(u) = smb::url_of(p) {
+        return u;
+    }
     match home().and_then(|h| p.strip_prefix(&h).ok().map(Path::to_path_buf)) {
         Some(rest) if rest.as_os_str().is_empty() => "~".into(),
         Some(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.to_string_lossy()),
@@ -2844,6 +2872,20 @@ fn tilde(p: &Path) -> String {
 /// The home folder is one level, `~`; so is a Windows drive (`C:\`).
 fn crumbs(p: &Path) -> Vec<(String, PathBuf, bool)> {
     use std::path::Component;
+    // In a network share: its smb://host/share, then the folders in it.
+    if let Some(u) = smb::url_of(p).and_then(|u| smb::Url::parse(&u)) {
+        let depth = u.path.split('/').filter(|s| !s.is_empty()).count();
+        let mut top = p.to_path_buf();
+        for _ in 0..depth {
+            top.pop();
+        }
+        let mut out = vec![(u.share_url(), top.clone(), false)];
+        for part in u.path.split('/').filter(|s| !s.is_empty()) {
+            top.push(part);
+            out.push((part.to_string(), top.clone(), true));
+        }
+        return out;
+    }
     let mut out: Vec<(String, PathBuf, bool)> = Vec::new();
     let mut acc = PathBuf::new();
     let home = home();
@@ -2907,6 +2949,18 @@ mod tests {
         assert_eq!(tilde(Path::new("/home/me/music")), "~/music");
         assert_eq!(tilde(Path::new("/home/me")), "~");
         assert_eq!(tilde(Path::new("/srv/x")), "/srv/x");
+        let share = Path::new("/run/user/1000/kio-fuse-Ab12Cd/smb/nas/music/NES/a b");
+        assert_eq!(tilde(share), "smb://nas/music/NES/a b");
+        let c = crumbs(share);
+        assert_eq!(
+            c.iter().map(|x| (x.0.as_str(), x.2)).collect::<Vec<_>>(),
+            [("smb://nas/music", false), ("NES", true), ("a b", true)]
+        );
+        assert_eq!(
+            c[0].1,
+            PathBuf::from("/run/user/1000/kio-fuse-Ab12Cd/smb/nas/music")
+        );
+        assert_eq!(c[2].1, share);
         let c = crumbs(Path::new("/home/me/music/nes.zip"));
         let labels: Vec<&str> = c.iter().map(|x| x.0.as_str()).collect();
         assert_eq!(labels, ["~", "music", "nes.zip"]);

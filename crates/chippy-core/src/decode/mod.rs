@@ -218,6 +218,16 @@ pub fn plays_through_soundfont(loc: &Location) -> bool {
 /// that Symphonia refuses get a second try with vgmstream, and the other way
 /// round.
 pub fn open_decoder(t: &TrackRef, opts: &DecodeOptions) -> Result<Box<dyn Decoder>> {
+    let moved;
+    let t = if crate::smb::is_remote(&t.loc.vpath()) {
+        moved = TrackRef {
+            loc: t.loc.remounted(),
+            sub: t.sub,
+        };
+        &moved
+    } else {
+        t
+    };
     check_size(&t.loc)?;
     let opened = open_primary(t, opts);
     match opened {

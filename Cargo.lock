@@ -1195,6 +1195,7 @@ dependencies = [
  "wsr-sys",
  "xmp-sys",
  "ymfm-sys",
+ "zbus",
  "zip",
 ]
 

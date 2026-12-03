@@ -288,7 +288,7 @@ info, PSF tags, vgmstream stream names).
   Every start plays at 1×.
 * **Settings (right edge, or the gear)**: music folders (typed, or picked
   with *Choose…*; the arrows put them in the order the browser lists
-  them), browser behaviour,
+  them; see [Network shares](#network-shares)), browser behaviour,
   the length and fade of chiptunes that loop forever, vgmstream loop count,
   emulation options, the theme (Carlita's eleven), fullscreen, artwork
   preference, spectrum bar count, and a volume to start at every time
@@ -346,6 +346,20 @@ A file plays at once with the rest of its folder (unless turned off in
 Settings); dropping a file on the window does the same. With Chippy already
 open, the file plays in that window, which comes to the front (turn off
 *Allow only one instance* in Settings for a window each time).
+
+## Network shares
+
+A music folder can be a Windows / Samba network share: type it in
+Settings as `smb://server/share` (or `smb://server/share/folder`), or
+pick a share's folder with *Choose…*. It is opened the way the desktop's
+file manager opens it, with the logins it has saved, so nothing else
+needs setting up: on KDE through kio-fuse (as Dolphin hands remote files
+to other programs; the passwords are those Dolphin keeps in KWallet), on
+GNOME and others through GVfs (`gio mount`, the keyring's passwords).
+Install `kio-fuse` (KDE) or `gvfs-smb`/`gvfs-backends` (GNOME) if your
+distribution left it out. On Windows the share is read as
+`\\server\share`. The browser and Settings show a share with a
+network drive icon and its `smb://` address.
 
 ## Downloads
 

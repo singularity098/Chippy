@@ -3,7 +3,7 @@
 import { Theme } from "theme.slint";
 import { Icon, Icons } from "icons.slint";
 import { Tip, Tips } from "tooltip.slint";
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView } from "scrollview.slint";
 
 export { Tip, Tips }
 
@@ -169,9 +169,10 @@ export component Chip inherits Rectangle {
     in property <bool> selected;
     in property <bool> enabled: true;
     in property <string> tip;
-    // A line icon before the text ("" for none).
+    // Line icons before the text ("" for none).
     in property <string> icon;
-    private property <length> icon-room: root.icon != "" ? 20px : 0;
+    in property <string> icon2;
+    private property <length> icon-room: (root.icon != "" ? 20px : 0) + (root.icon2 != "" ? 20px : 0);
     callback clicked;
     opacity: root.enabled ? 1 : 0.35;
     height: 38px;
@@ -187,6 +188,15 @@ export component Chip inherits Rectangle {
         width: 16px;
         height: 16px;
         line: root.icon;
+        weight: 2;
+        tint: label.color;
+    }
+    if root.icon2 != "": Icon {
+        x: root.icon != "" ? 32px : 12px;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        line: root.icon2;
         weight: 2;
         tint: label.color;
     }

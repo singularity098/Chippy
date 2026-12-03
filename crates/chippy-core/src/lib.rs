@@ -17,6 +17,7 @@ pub mod playlist_file;
 pub mod psf;
 pub mod roms;
 pub mod settings;
+pub mod smb;
 pub mod vfs;
 
 pub use decode::{open_decoder, DecodeOptions, Decoder};

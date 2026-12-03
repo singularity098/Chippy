@@ -6,13 +6,15 @@ import { Theme } from "theme.slint";
 import { IconButton, TextField, Tip, MenuItem, Chip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { FileItem, Crumb, MusicDir } from "types.slint";
-import { ListView } from "std-widgets.slint";
+import { ListView } from "scrollview.slint";
 
 export global Browser {
     in property <[FileItem]> items;
     // The folder shown (its virtual path), and its name.
     in property <string> path;
     in property <string> title;
+    // The folder is on a network share (shown with its icon).
+    in property <bool> remote;
     // Each level of the path, clickable ("~" for the home folder).
     in property <[Crumb]> crumbs;
     in property <bool> can-back;
@@ -303,8 +305,9 @@ export component BrowserPanel inherits Rectangle {
                         height: 32px;
                         border-radius: 16px;
                         text: d.label;
-                        icon: d.home ? Icons.home-line : "";
-                        tip: d.path;
+                        icon: d.remote ? Icons.network-line : d.home ? Icons.home-line : "";
+                        icon2: d.remote && d.home ? Icons.home-line : "";
+                        tip: d.remote ? "Network share: " + d.path : d.path;
                         selected: d.current;
                         clicked => { root.interacted(); Browser.go-music-dir(i); keys.focus(); }
                     }
@@ -336,9 +339,18 @@ export component BrowserPanel inherits Rectangle {
                             path-field.select-all();
                         }
                     }
+                    if Browser.remote: Icon {
+                        x: 9px;
+                        y: (parent.height - self.height) / 2;
+                        width: 16px;
+                        height: 16px;
+                        line: Icons.network-line;
+                        weight: 2;
+                        tint: Theme.text-dim;
+                    }
                     crumbs := Flickable {
-                        x: 6px;
-                        width: parent.width - 12px;
+                        x: Browser.remote ? 28px : 6px;
+                        width: parent.width - self.x - 6px;
                         viewport-width: max(self.width, crumb-row.preferred-width);
                         // The deepest levels stay in view.
                         viewport-x: min(0, self.width - crumb-row.preferred-width);

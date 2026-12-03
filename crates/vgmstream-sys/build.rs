@@ -18,6 +18,81 @@ const DEPS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// Fixes to vgmstream: (file in `src/`, text found once, text put in its
+/// place).
+const PATCHES: &[(&str, &str, &str)] = &[
+    // Headerless PS-ADPCM (.mib): counting the silent lines at each
+    // channel's start, and the silence at the end, went on past the file's
+    // ends while its reads (returning nothing) left the last silent line in
+    // the buffer: a file of zeros never finished opening (found by fuzzing).
+    (
+        "meta/ps_headerless.c",
+        "            readOffset+=interleave;\n        } while(!memcmp(testBuffer,mibBuffer,16));",
+        "            readOffset+=interleave;\n        } while(readOffset < (off_t)fileLength && !memcmp(testBuffer,mibBuffer,16));",
+    ),
+    (
+        "meta/ps_headerless.c",
+        "            readOffset-=0x10;\n        } while(!memcmp(testBuffer,mibBuffer,16));",
+        "            readOffset-=0x10;\n        } while(readOffset >= 0 && !memcmp(testBuffer,mibBuffer,16));",
+    ),
+];
+
+/// A copy of vgmstream with [`PATCHES`] applied, in OUT_DIR. Only files
+/// that differ are written, so CMake rebuilds only what changed.
+fn patched_copy(root: &Path) -> PathBuf {
+    let dst = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("vgmstream-src");
+    sync_tree(root, &dst);
+    let mut files: Vec<&str> = PATCHES.iter().map(|(f, _, _)| *f).collect();
+    files.dedup();
+    for file in files {
+        let mut text = std::fs::read_to_string(root.join("src").join(file)).unwrap();
+        for (_, find, put) in PATCHES.iter().filter(|(f, _, _)| *f == file) {
+            assert_eq!(
+                text.matches(find).count(),
+                1,
+                "{file}: the text to patch isn't there once: {find}"
+            );
+            text = text.replacen(find, put, 1);
+        }
+        write_if_changed(&dst.join("src").join(file), text.as_bytes());
+    }
+    // A CMake cache from a build of another source folder (the submodule
+    // itself, before this copy) stops CMake: start that one afresh.
+    let cache = dst.with_file_name("build").join("CMakeCache.txt");
+    if let Ok(text) = std::fs::read_to_string(&cache) {
+        let home = format!("CMAKE_HOME_DIRECTORY:INTERNAL={}", dst.display());
+        if !text.lines().any(|l| l == home) {
+            let _ = std::fs::remove_file(&cache);
+        }
+    }
+    dst
+}
+
+fn sync_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        if e.file_name() == ".git" {
+            continue;
+        }
+        let dst = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            sync_tree(&e.path(), &dst);
+        } else if !PATCHES
+            .iter()
+            .any(|(f, _, _)| e.path().ends_with(Path::new("src").join(f)))
+        {
+            write_if_changed(&dst, &std::fs::read(e.path()).unwrap());
+        }
+    }
+}
+
+fn write_if_changed(path: &Path, data: &[u8]) {
+    if std::fs::read(path).ok().as_deref() != Some(data) {
+        std::fs::write(path, data).unwrap();
+    }
+}
+
 fn main() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../third_party/vgmstream");
     if !root.join("CMakeLists.txt").exists() {
@@ -25,10 +100,12 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=ffshim.c");
+    println!("cargo:rerun-if-changed={}", root.join("src").display());
+    let root = &patched_copy(&root);
     println!("cargo:rerun-if-env-changed=CHIPPY_CODECS");
 
     if let Some(deps) = std::env::var_os("CHIPPY_CODECS").map(PathBuf::from) {
-        build_static(&root, &deps);
+        build_static(root, &deps);
         return;
     }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
@@ -51,7 +128,7 @@ fn main() {
         }
     }
 
-    let dst = build(cmake::Config::new(&root));
+    let dst = build(cmake::Config::new(root));
     // The library target is not installed; it is left in the build tree.
     println!(
         "cargo:rustc-link-search=native={}",

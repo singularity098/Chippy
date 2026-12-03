@@ -69,6 +69,23 @@ void chippy_ff_close(chippy_ff *f) {
 	free(f);
 }
 
+// avformat_open_input, for this file and vgmstream (built with it renamed
+// to this), without FFmpeg's libgme demuxer: Chippy plays those formats
+// with its own patched, static libgme, whose symbols the system libgme's
+// calls reach instead of its own, and crash in (found by fuzzing).
+int chippy_avformat_open_input(AVFormatContext **ps, const char *url, const AVInputFormat *fmt,
+                               AVDictionary **options) {
+	if (!fmt && *ps && (*ps)->pb) {
+		if (av_probe_input_buffer2((*ps)->pb, &fmt, url ? url : "", NULL, 0, 0) < 0 || !fmt ||
+		    !strcmp(fmt->name, "libgme")) {
+			avformat_free_context(*ps);
+			*ps = NULL;
+			return AVERROR_INVALIDDATA;
+		}
+	}
+	return avformat_open_input(ps, url, fmt, options);
+}
+
 // Opens `len` bytes at `data`, which must stay valid until closed.
 chippy_ff *chippy_ff_open(const uint8_t *data, size_t len) {
 	av_log_set_level(AV_LOG_QUIET);
@@ -83,7 +100,7 @@ chippy_ff *chippy_ff_open(const uint8_t *data, size_t len) {
 	if (!f->io || !f->fmt)
 		goto fail;
 	f->fmt->pb = f->io;
-	if (avformat_open_input(&f->fmt, NULL, NULL, NULL) < 0) {
+	if (chippy_avformat_open_input(&f->fmt, NULL, NULL, NULL) < 0) {
 		f->fmt = NULL; // freed by avformat_open_input
 		goto fail;
 	}

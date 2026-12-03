@@ -91,6 +91,9 @@ fn build(mut cfg: cmake::Config) -> PathBuf {
     for (opt, _) in DEPS {
         cfg.define(opt, "ON");
     }
+    // FFmpeg is opened through ffshim.c's wrapper, which keeps FFmpeg's
+    // libgme demuxer out (see there).
+    cfg.cflag("-Davformat_open_input=chippy_avformat_open_input");
     cfg.define("USE_CELT", "OFF")
         .define("USE_SPEEX", "OFF")
         .define("BUILD_STATIC", "OFF")

@@ -85,6 +85,32 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "  dealloc_patterns();\n\n  // set new number of tracks, rows and channels\n",
         "  dealloc_patterns();\n  if(!pats) pats = 1;\n  if(!rows) rows = 1;\n  if(!chans) chans = 1;\n\n  // set new number of tracks, rows and channels\n",
     ),
+    // BAM: a song that jumps around with no wait between never left one
+    // update (found by fuzzing): after 100000 commands without one, it is
+    // taken to have ended. Commands near the end of the file read up to 11
+    // bytes past it, so the song has room for them.
+    // BAM: a note past the end of the 127-entry frequency table plays its
+    // last entry (it was read from past the table).
+    (
+        "bam.cpp",
+        "opl->write(0xa0 + c, freq[song[++pos]] & 255);\n\t\t\t\topl->write(0xb0 + c, (freq[song[pos]] >> 8) + 32);",
+        "unsigned char n = song[++pos] > 126 ? 126 : song[pos];\n\t\t\t\topl->write(0xa0 + c, freq[n] & 255);\n\t\t\t\topl->write(0xb0 + c, (freq[n] >> 8) + 32);",
+    ),
+    (
+        "bam.cpp",
+        "\tsong = new unsigned char [size];\n",
+        "\tsong = new unsigned char [size + 16]();\n",
+    ),
+    (
+        "bam.cpp",
+        "\twhile(song[pos] < 128) {\n",
+        "\tunsigned long steps = 0;\n\twhile(pos < size && song[pos] < 128) {\n\t\tif(++steps > 100000) {\n\t\t\tsongend = true;\n\t\t\treturn false;\n\t\t}\n",
+    ),
+    (
+        "bam.cpp",
+        "\tif(song[pos] >= 128) {\t\t// wait\n",
+        "\tif(pos < size && song[pos] >= 128) {\t\t// wait\n",
+    ),
 ];
 
 fn sources(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {

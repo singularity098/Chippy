@@ -2,7 +2,8 @@ package io.github.singularity098.chippy.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,9 +65,15 @@ fun PlaylistScreen(
     onInfo: (Int) -> Unit,
     onExport: (Int?) -> Unit,
 ) {
-    BackHandler(onBack = onClose)
     var confirmClear by remember { mutableStateOf(false) }
     val rows = state?.rows.orEmpty()
+    // Rows picked with a long press (taps then pick more): removed
+    // together. Rows coming or going renumber them, so they are let go.
+    var picked by remember { mutableStateOf(emptySet<Int>()) }
+    val picking = picked.isNotEmpty()
+    LaunchedEffect(rows.size) { picked = emptySet() }
+    val haptics = LocalHapticFeedback.current
+    BackHandler { if (picking) picked = emptySet() else onClose() }
     val listState = rememberLazyListState()
     // Another track started: bring it into view.
     LaunchedEffect(state?.revealSerial) {
@@ -80,7 +89,33 @@ fun PlaylistScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            if (picking) {
+                TopAppBar(
+                    scrollBehavior = scrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = { picked = emptySet() }) {
+                            Icon(ChippyIcons.Close, stringResource(R.string.stop_selecting))
+                        }
+                    },
+                    title = { Text(stringResource(R.string.n_selected, picked.size)) },
+                    actions = {
+                        IconButton(onClick = { picked = rows.indices.toSet() }) {
+                            Icon(ChippyIcons.Check, stringResource(R.string.select_all))
+                        }
+                        IconButton(onClick = {
+                            val gone = picked.sorted().map { it.toUInt() }
+                            picked = emptySet()
+                            store.send { removeRows(gone) }
+                        }) {
+                            Icon(ChippyIcons.Trash, stringResource(R.string.remove))
+                        }
+                    },
+                )
+            } else TopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -141,7 +176,16 @@ fun PlaylistScreen(
                 itemsIndexed(rows, key = { i, r -> "$i:${r.title}" }) { i, row ->
                     PlaylistRow(
                         i, row,
-                        onPlay = { store.send { playRow(i.toUInt()) } },
+                        picked = i in picked,
+                        picking = picking,
+                        onPlay = {
+                            if (picking) picked = if (i in picked) picked - i else picked + i
+                            else store.send { playRow(i.toUInt()) }
+                        },
+                        onLongPress = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            picked = if (i in picked) picked - i else picked + i
+                        },
                         onRemove = { store.send { removeRow(i.toUInt()) } },
                         onReveal = { store.send { revealRow(i.toUInt()) } },
                         onInfo = { onInfo(i) },
@@ -169,12 +213,15 @@ fun PlaylistScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun PlaylistRow(
     index: Int,
     row: PlRow,
+    picked: Boolean,
+    picking: Boolean,
     onPlay: () -> Unit,
+    onLongPress: () -> Unit,
     onRemove: () -> Unit,
     onReveal: () -> Unit,
     onInfo: () -> Unit,
@@ -190,6 +237,8 @@ private fun PlaylistRow(
     )
     SwipeToDismissBox(
         state = dismiss,
+        // (Not while picking rows: they go with the bin at the top.)
+        gesturesEnabled = !picking,
         backgroundContent = {
             Row(
                 Modifier
@@ -207,14 +256,20 @@ private fun PlaylistRow(
         ListItem(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surface)
-                .clickable(onClick = onPlay)
+                .combinedClickable(onClick = onPlay, onLongClick = onLongPress)
                 .then(
-                    if (row.playing) Modifier.background(look.paintB.copy(alpha = 0.10f)) else Modifier
+                    when {
+                        picked -> Modifier.background(look.paintB.copy(alpha = 0.24f))
+                        row.playing -> Modifier.background(look.paintB.copy(alpha = 0.10f))
+                        else -> Modifier
+                    }
                 ),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = {
                 Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
-                    if (row.playing) {
+                    if (picked) {
+                        Icon(ChippyIcons.Check, null, Modifier.size(22.dp), tint = look.paintA)
+                    } else if (row.playing) {
                         PaintedIcon(ChippyIcons.Bars, Modifier.size(22.dp), stringResource(R.string.playing))
                     } else {
                         Text(
@@ -241,7 +296,8 @@ private fun PlaylistRow(
             supportingContent = if (row.detail.isNotEmpty()) {
                 { Text(row.detail, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             } else null,
-            trailingContent = {
+            trailingContent = if (picking) null else {
+                {
                 Box {
                     IconButton(onClick = { menu = true }) {
                         Icon(ChippyIcons.More, stringResource(R.string.more))
@@ -268,6 +324,7 @@ private fun PlaylistRow(
                             onClick = { menu = false; onRemove() },
                         )
                     }
+                }
                 }
             },
         )

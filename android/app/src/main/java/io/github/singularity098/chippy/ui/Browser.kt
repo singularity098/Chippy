@@ -92,6 +92,10 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
     var searching by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    // Rows picked with a long press (taps then pick more): played or
+    // added to the playlist together.
+    var picked by remember { mutableStateOf(emptySet<Int>()) }
+    val picking = picked.isNotEmpty()
     val focus = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
@@ -106,6 +110,7 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
 
     BackHandler {
         when {
+            picking -> picked = emptySet()
             text.isNotEmpty() -> {
                 text = ""
                 store.send { if (searching) setSearch("") else setFilter("") }
@@ -121,6 +126,7 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
     // Another folder: to its top, or to the entry to show. (Listing
     // another folder also empties the field, as the engine does.)
     LaunchedEffect(state?.serial) {
+        picked = emptySet()
         val s = state ?: return@LaunchedEffect
         if (s.filter.isEmpty() && s.search.isEmpty()) {
             text = ""
@@ -130,12 +136,51 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
         else listState.scrollToItem(0)
     }
 
+    // Another filter or search lists other rows: what was picked goes.
+    LaunchedEffect(state?.filter, state?.search) { picked = emptySet() }
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            if (picking) {
+                val items = state?.items.orEmpty()
+                TopAppBar(
+                    scrollBehavior = scrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = { picked = emptySet() }) {
+                            Icon(ChippyIcons.Close, stringResource(R.string.stop_selecting))
+                        }
+                    },
+                    title = { Text(stringResource(R.string.n_selected, picked.size)) },
+                    actions = {
+                        IconButton(onClick = {
+                            picked = items.indices.filter { items[it].kind.pickable }.toSet()
+                        }) {
+                            Icon(ChippyIcons.Check, stringResource(R.string.select_all))
+                        }
+                        IconButton(onClick = {
+                            val rows = picked.sorted().map { it.toUInt() }
+                            picked = emptySet()
+                            store.send { playMany(rows) }
+                        }) {
+                            Icon(ChippyIcons.Play, stringResource(R.string.play))
+                        }
+                        IconButton(onClick = {
+                            val rows = picked.sorted().map { it.toUInt() }
+                            picked = emptySet()
+                            store.send { addManyToPlaylist(rows) }
+                        }) {
+                            Icon(ChippyIcons.Queue, stringResource(R.string.add_to_playlist))
+                        }
+                    },
+                )
+            } else TopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -339,13 +384,23 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
                             FileRow(
                                 item,
                                 selected = i == state?.selected,
-                                onOpen = {
-                                    if (item.kind.opens) navigated()
-                                    store.send { activate(i.toUInt()) }
+                                picked = i in picked,
+                                onTap = {
+                                    when {
+                                        picking && item.kind.pickable ->
+                                            picked = if (i in picked) picked - i else picked + i
+                                        picking -> {}
+                                        else -> {
+                                            if (item.kind.opens) navigated()
+                                            store.send { activate(i.toUInt()) }
+                                        }
+                                    }
                                 },
-                                onAdd = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    store.send { addToPlaylist(i.toUInt()) }
+                                onLongPress = {
+                                    if (item.kind.pickable) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        picked = if (i in picked) picked - i else picked + i
+                                    }
                                 },
                             )
                         }
@@ -356,74 +411,76 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
     }
 }
 
+// Rows a long press can pick: music, and what holds music.
+private val FileKind.pickable: Boolean
+    get() = opens || this == FileKind.AUDIO || this == FileKind.TRACK
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FileRow(item: FileItem, selected: Boolean, onOpen: () -> Unit, onAdd: () -> Unit) {
+private fun FileRow(
+    item: FileItem,
+    selected: Boolean,
+    picked: Boolean,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+) {
     val look = LocalLook.current
-    var menu by remember { mutableStateOf(false) }
     val playable = item.kind == FileKind.AUDIO || item.kind == FileKind.TRACK || item.kind == FileKind.MULTI_TRACK
-    Box {
-        ListItem(
-            modifier = Modifier
-                .combinedClickable(
-                    onClick = onOpen,
-                    onLongClick = { if (playable || item.kind.opens) menu = true },
-                )
-                .then(
-                    if (selected) Modifier.background(look.paintB.copy(alpha = 0.10f)) else Modifier
-                ),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            leadingContent = {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (item.playing) {
-                        PaintedIcon(ChippyIcons.Bars, Modifier.size(22.dp), stringResource(R.string.playing))
-                    } else {
-                        Icon(
-                            item.kind.icon(), null, Modifier.size(22.dp),
-                            tint = if (item.kind.opens || playable) look.paintA
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+    ListItem(
+        modifier = Modifier
+            .combinedClickable(onClick = onTap, onLongClick = onLongPress)
+            .then(
+                when {
+                    picked -> Modifier.background(look.paintB.copy(alpha = 0.24f))
+                    selected -> Modifier.background(look.paintB.copy(alpha = 0.10f))
+                    else -> Modifier
                 }
-            },
-            headlineContent = {
-                Text(
-                    item.stem,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = if (item.playing) look.accent else MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            supportingContent = if (item.detail.isNotEmpty()) {
-                { Text(item.detail, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            } else null,
-            trailingContent = if (item.ext.isNotEmpty()) {
-                {
-                    Text(
-                        item.ext.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (picked) look.paintA else MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    picked -> Icon(
+                        ChippyIcons.Check, null, Modifier.size(22.dp),
+                        tint = MaterialTheme.colorScheme.surface,
+                    )
+                    item.playing ->
+                        PaintedIcon(ChippyIcons.Bars, Modifier.size(22.dp), stringResource(R.string.playing))
+                    else -> Icon(
+                        item.kind.icon(), null, Modifier.size(22.dp),
+                        tint = if (item.kind.opens || playable) look.paintA
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            } else null,
-        )
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(if (item.kind.opens) R.string.open else R.string.play)) },
-                leadingIcon = { Icon(if (item.kind.opens) ChippyIcons.Folder else ChippyIcons.Play, null) },
-                onClick = { menu = false; onOpen() },
+            }
+        },
+        headlineContent = {
+            Text(
+                item.stem,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = if (item.playing) look.accent else MaterialTheme.colorScheme.onSurface,
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.add_to_playlist)) },
-                leadingIcon = { Icon(ChippyIcons.Queue, null) },
-                onClick = { menu = false; onAdd() },
-            )
-        }
-    }
+        },
+        supportingContent = if (item.detail.isNotEmpty()) {
+            { Text(item.detail, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        } else null,
+        trailingContent = if (item.ext.isNotEmpty()) {
+            {
+                Text(
+                    item.ext.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else null,
+    )
 }

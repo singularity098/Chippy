@@ -1892,11 +1892,48 @@ impl Core {
 
     /// Adds a listed entry (a folder: its music) to the playlist.
     pub fn add_to_queue(&mut self, shown_index: usize) {
-        let Some(&i) = self.shown.get(shown_index) else {
+        self.add_many_to_queue(&[shown_index]);
+    }
+
+    /// Adds listed entries (folders: their music) to the playlist, in
+    /// order: the rows picked with a long press.
+    pub fn add_many_to_queue(&mut self, shown: &[usize]) {
+        let tracks: Vec<TrackRef> = shown.iter().flat_map(|&r| self.tracks_of(r)).collect();
+        if tracks.is_empty() {
+            self.toast("Nothing to add", true);
             return;
+        }
+        let n = tracks.len();
+        let start = self.queue.len();
+        self.queue.append(tracks);
+        self.queue_rebuilt();
+        self.load_meta_from(start);
+        self.toast(
+            format!("Added {n} {}", if n == 1 { "track" } else { "tracks" }),
+            false,
+        );
+    }
+
+    /// Plays listed entries (folders: their music) as the playlist, in
+    /// order: the rows picked with a long press.
+    pub fn play_many(&mut self, shown: &[usize]) {
+        let tracks: Vec<TrackRef> = shown.iter().flat_map(|&r| self.tracks_of(r)).collect();
+        if tracks.is_empty() {
+            self.toast("Nothing to play there", true);
+            return;
+        }
+        self.set_queue(tracks, Some(0));
+        self.play_index(0);
+    }
+
+    /// What listed entry `shown_index` adds to the playlist: a music file
+    /// or track; the music of a folder, archive or playlist.
+    fn tracks_of(&self, shown_index: usize) -> Vec<TrackRef> {
+        let Some(&i) = self.shown.get(shown_index) else {
+            return Vec::new();
         };
         let e = self.entries[i].clone();
-        let tracks: Vec<TrackRef> = match e.kind {
+        match e.kind {
             EntryKind::Audio | EntryKind::Track => e.track.into_iter().collect(),
             // A folder's files holding several tracks (or none), and its
             // CD images and game ROMs, stay out, as when playing a folder;
@@ -1913,20 +1950,7 @@ impl Core {
                 })
                 .unwrap_or_default(),
             _ => Vec::new(),
-        };
-        if tracks.is_empty() {
-            self.toast("Nothing to add", true);
-            return;
         }
-        let n = tracks.len();
-        let start = self.queue.len();
-        self.queue.append(tracks);
-        self.queue_rebuilt();
-        self.load_meta_from(start);
-        self.toast(
-            format!("Added {n} {}", if n == 1 { "track" } else { "tracks" }),
-            false,
-        );
     }
 
     /// Shows a playlist row's file in the browser.
@@ -2026,6 +2050,30 @@ impl Core {
         }
         let was_current = self.queue.current == Some(i);
         self.queue.remove(i);
+        if was_current {
+            self.stop();
+        }
+        self.queue_rebuilt();
+        self.dirty.browser = true;
+    }
+
+    /// Takes several rows out of the playlist: the rows picked with a long
+    /// press.
+    pub fn remove_many_from_queue(&mut self, rows: &[usize]) {
+        let mut rows: Vec<usize> = rows
+            .iter()
+            .copied()
+            .filter(|&r| r < self.queue.len())
+            .collect();
+        rows.sort_unstable();
+        rows.dedup();
+        if rows.is_empty() {
+            return;
+        }
+        let was_current = self.queue.current.is_some_and(|c| rows.contains(&c));
+        for &r in rows.iter().rev() {
+            self.queue.remove(r);
+        }
         if was_current {
             self.stop();
         }

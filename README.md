@@ -406,9 +406,12 @@ slide in as panels that follow the finger and come nearly across the
 screen; a tap on the strip of player left beside them, a swipe back, or
 the back button or gesture closes them. In the browser, back retraces the
 folders you opened first. A tap opens a folder or plays a track with the rest of
-its folder (a setting makes it play alone); a long press adds it to the playlist instead. The field above
+its folder (a setting makes it play alone). A long press picks a row,
+and taps then pick more (the bar at the top counts them, picks them all,
+or lets them go): play them all as the playlist, or add them to it. The field above
 the listing filters the folder, or searches everything below it (*Below*).
-In the playlist, swipe a track away to remove it; its menu shows it in the
+In the playlist, swipe a track away to remove it, or pick several with a
+long press and remove them together; a track's menu shows it in the
 browser, its properties, or exports it. The buttons at the top of the
 player show the playing track's lyrics and guitar tab (greyed out when
 there are none), over the player with a small transport below them; the

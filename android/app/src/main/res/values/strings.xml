@@ -66,6 +66,9 @@
     <string name="properties">Properties</string>
     <string name="export">Export</string>
     <string name="remove">Remove</string>
+    <string name="n_selected">%1$d selected</string>
+    <string name="select_all">Select all</string>
+    <string name="stop_selecting">Stop selecting</string>
 
     <!-- Export and properties -->
     <string name="export_title">Export %1$s</string>

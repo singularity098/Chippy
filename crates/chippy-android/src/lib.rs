@@ -94,6 +94,18 @@ impl Engine {
     pub fn add_to_playlist(&self, index: u32) {
         self.act(|c| c.add_to_queue(index as usize));
     }
+    /// Adds several listed entries (picked with a long press) to the
+    /// playlist, in order.
+    pub fn add_many_to_playlist(&self, indices: Vec<u32>) {
+        let rows: Vec<usize> = indices.into_iter().map(|i| i as usize).collect();
+        self.act(|c| c.add_many_to_queue(&rows));
+    }
+    /// Plays several listed entries (picked with a long press) as the
+    /// playlist, in order.
+    pub fn play_many(&self, indices: Vec<u32>) {
+        let rows: Vec<usize> = indices.into_iter().map(|i| i as usize).collect();
+        self.act(|c| c.play_many(&rows));
+    }
     pub fn go_up(&self) {
         self.act(|c| c.go_up());
     }
@@ -134,6 +146,11 @@ impl Engine {
     }
     pub fn remove_row(&self, index: u32) {
         self.act(|c| c.remove_from_queue(index as usize));
+    }
+    /// Takes several rows (picked with a long press) out of the playlist.
+    pub fn remove_rows(&self, indices: Vec<u32>) {
+        let rows: Vec<usize> = indices.into_iter().map(|i| i as usize).collect();
+        self.act(|c| c.remove_many_from_queue(&rows));
     }
     pub fn clear_playlist(&self) {
         self.act(|c| c.clear_queue());

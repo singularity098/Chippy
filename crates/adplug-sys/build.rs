@@ -47,6 +47,36 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "  for(i = 0, j = 0; i < filesize; j += cmp[i], i += 2) {",
         "  for(i = 0, j = 0; i + 1 < filesize; j += cmp[i], i += 2) {",
     ),
+    // HERAD: the HSQ and SQX decompressors read past the end of the file
+    // and wrote past the end of their output, or before its start through
+    // a back-reference (found by fuzzing). Each loop now stops at the end
+    // of either, and runs on copies padded for what one step can read or
+    // write.
+    (
+        "herad.cpp",
+        "\tsrc += 6;\n\twhile (true)\n\t{\n\t\t// get next bit of the queue\n",
+        "\tsrc += 6;\n\twhile (src < data + size && dst < out + HERAD_MAX_SIZE)\n\t{\n\t\t// get next bit of the queue\n",
+    ),
+    (
+        "herad.cpp",
+        "\tuint8_t bit, bit_p;\n\twhile (true)\n\t{\n",
+        "\tuint8_t bit, bit_p;\n\twhile (src < data + size && dst < out + HERAD_MAX_SIZE)\n\t{\n",
+    ),
+    (
+        "herad.cpp",
+        "bool CheradPlayer::load(",
+        "// Runs `unpack` on `size` bytes at `data`, into `out` (HERAD_MAX_SIZE\n// bytes), on copies with room around them for one step past either end.\nstatic int herad_unpack(uint16_t (*unpack)(uint8_t *, int, uint8_t *), uint8_t *data, int size,\n                        uint8_t *out)\n{\n\tconst int margin = 0x10000;\n\tuint8_t *in = new uint8_t[size + 16]();\n\tuint8_t *buf = new uint8_t[margin + HERAD_MAX_SIZE + margin]();\n\tmemcpy(in, data, size);\n\tint n = unpack(in, size, buf + margin);\n\tif (n > HERAD_MAX_SIZE)\n\t\tn = HERAD_MAX_SIZE;\n\tmemcpy(out, buf + margin, HERAD_MAX_SIZE);\n\tdelete[] in;\n\tdelete[] buf;\n\treturn n;\n}\n\nbool CheradPlayer::load(",
+    ),
+    (
+        "herad.cpp",
+        "size = HSQ_decompress(data, size, out);",
+        "size = herad_unpack(HSQ_decompress, data, size, out);",
+    ),
+    (
+        "herad.cpp",
+        "size = SQX_decompress(data, size, out);",
+        "size = herad_unpack(SQX_decompress, data, size, out);",
+    ),
 ];
 
 fn sources(dir: &Path, exts: &[&str]) -> Vec<PathBuf> {

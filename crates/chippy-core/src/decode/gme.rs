@@ -444,4 +444,46 @@ mod tests {
         let m = meta(&loc, 0, &opts).unwrap();
         assert!(!m.system.is_empty());
     }
+    /// An FDS tune loads at $6000 and runs in RAM up to $FFFF: this one
+    /// writes an RTS at $8000 and calls it before starting a tone, so it is
+    /// silent unless that memory is RAM.
+    #[test]
+    fn plays_an_fds_nsf_from_ram() {
+        let mut nsf = vec![0u8; 0x80];
+        nsf[..5].copy_from_slice(b"NESM\x1a");
+        nsf[5] = 1; // version
+        nsf[6] = 1; // one tune
+        nsf[7] = 1;
+        nsf[8..10].copy_from_slice(&0x6000u16.to_le_bytes()); // load
+        nsf[10..12].copy_from_slice(&0x6000u16.to_le_bytes()); // init
+        nsf[12..14].copy_from_slice(&0x6030u16.to_le_bytes()); // play
+        nsf[0x6E..0x70].copy_from_slice(&16639u16.to_le_bytes());
+        nsf[0x7B] = 0x04; // FDS
+        let mut code = vec![
+            0xA9, 0x60, 0x8D, 0x00, 0x80, // LDA #$60; STA $8000 (an RTS)
+            0x20, 0x00, 0x80, // JSR $8000
+            0xA9, 0x01, 0x8D, 0x15, 0x40, // pulse 1 on
+            0xA9, 0xBF, 0x8D, 0x00, 0x40, // full volume
+            0xA9, 0xFD, 0x8D, 0x02, 0x40, // A4
+            0xA9, 0x00, 0x8D, 0x03, 0x40, // start
+            0x60, // RTS
+        ];
+        code.resize(0x30, 0xEA);
+        code.push(0x60); // play: RTS
+        code.resize(0x3000, 0);
+        nsf.extend(code);
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("fds.nsf");
+        std::fs::write(&p, &nsf).unwrap();
+        let loc = Location::Fs(p);
+        let opts = DecodeOptions::default();
+        let mut d = GmeDecoder::open(&loc, 0, &opts).unwrap();
+        let mut buf = vec![0f32; 4096];
+        let mut energy = 0f32;
+        for _ in 0..20 {
+            d.read(&mut buf).unwrap();
+            energy += buf.iter().map(|s| s * s).sum::<f32>();
+        }
+        assert!(energy > 1.0, "the FDS NSF played silence ({energy})");
+    }
 }

@@ -175,6 +175,46 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tRETURN_ERR( file_data.resize( in.remain() ) );\n\tRETURN_ERR( in.read( file_data.begin(), file_data.size() ) );\n\tif ( type()->track_count == 1 )\n\t{\n\t\tRETURN_ERR( tracks.resize( 2 ) );\n\t\ttracks[0] = 0, tracks[1] = file_data.size();\n\t}\n\treturn load_mem_( file_data.begin(), file_data.size() );\n",
         "\tlong size = in.remain();\n\tRETURN_ERR( file_data.resize( size + 16 ) );\n\tmemset( file_data.begin() + size, 0, 16 );\n\tRETURN_ERR( in.read( file_data.begin(), size ) );\n\tif ( type()->track_count == 1 )\n\t{\n\t\tRETURN_ERR( tracks.resize( 2 ) );\n\t\ttracks[0] = 0, tracks[1] = size;\n\t}\n\treturn load_mem_( file_data.begin(), size );\n",
     ),
+    // NSF: FDS tunes (Famicom Disk System) run from RAM, from $6000 to
+    // $FFFF, and may load at $6000: libgme refused them ("invalid load
+    // address"). In FDS mode memory is RAM there, and the bank registers
+    // ($5FF6 and $5FF7 for $6000 and $7000, then $5FF8 on) copy banks into
+    // it, as the NSF format has it.
+    (
+        "Nsf_Emu.h",
+        "\tbyte sram [0x2000];\n",
+        "\tbyte sram [0x2000];\n\t// Chippy: FDS NSFs run in RAM ($6000 to $FFFF), banks copied in.\n\tbool fds_mode;\n\tint fds_initial [10];\n\tbyte fds_ram [0x8000];\n\tvoid fds_load_bank( int slot, int bank );\n",
+    ),
+    (
+        "Nsf_Emu.cpp",
+        "\tfds   = 0;\n\tmmc5  = 0;\n",
+        "\tfds   = 0;\n\tmmc5  = 0;\n\tfds_mode = false;\n",
+    ),
+    (
+        "Nsf_Emu.cpp",
+        "\tif ( load_addr < rom_begin || init_addr < rom_begin )\n",
+        "\tfds_mode = (header_.chip_flags & fds_flag) != 0;\n\tnes_addr_t const lowest = fds_mode ? (nes_addr_t) sram_addr : (nes_addr_t) rom_begin;\n\tif ( load_addr < lowest || init_addr < lowest )\n",
+    ),
+    (
+        "Nsf_Emu.cpp",
+        "\tpal_only = (header_.speed_flags & 3) == 1;\n",
+        "\tif ( fds_mode )\n\t{\n\t\tbool switched = false;\n\t\tfor ( int i = 0; i < bank_count; i++ )\n\t\t\tif ( header_.banks [i] )\n\t\t\t\tswitched = true;\n\t\tint first = (int) (load_addr - sram_addr) / bank_size;\n\t\tfor ( int s = 0; s < 10; s++ )\n\t\t{\n\t\t\tif ( switched )\n\t\t\t\tfds_initial [s] = s < 2 ? header_.banks [6 + s] : header_.banks [s - 2];\n\t\t\telse\n\t\t\t{\n\t\t\t\tunsigned b = s - first;\n\t\t\t\tfds_initial [s] = b < (unsigned) total_banks ? (int) b : -1;\n\t\t\t}\n\t\t}\n\t}\n\n\tpal_only = (header_.speed_flags & 3) == 1;\n",
+    ),
+    (
+        "Nsf_Emu.cpp",
+        "blargg_err_t Nsf_Emu::start_track_( int track )\n{",
+        "void Nsf_Emu::fds_load_bank( int slot, int bank )\n{\n\tbyte* out = slot < 2 ? sram + slot * bank_size : fds_ram + (slot - 2) * bank_size;\n\tif ( bank < 0 )\n\t{\n\t\tmemset( out, 0, bank_size );\n\t\treturn;\n\t}\n\tint32_t offset = rom.mask_addr( bank * (int32_t) bank_size );\n\tif ( offset >= rom.size() )\n\t\tset_warning( \"Invalid bank\" );\n\tmemcpy( out, rom.at_addr( offset ), bank_size );\n}\n\nblargg_err_t Nsf_Emu::start_track_( int track )\n{",
+    ),
+    (
+        "Nsf_Emu.cpp",
+        "\t\tcpu_write( bank_select_addr + i, initial_banks [i] );\n",
+        "\t\tcpu_write( bank_select_addr + i, initial_banks [i] );\n\tif ( fds_mode )\n\t{\n\t\tmemset( fds_ram, 0, sizeof fds_ram );\n\t\tcpu::map_code( 0x8000, sizeof fds_ram, fds_ram );\n\t\tfor ( int s = 0; s < 10; s++ )\n\t\t\tfds_load_bank( s, fds_initial [s] );\n\t}\n",
+    ),
+    (
+        "nes_cpu_io.h",
+        "\tunsigned bank = addr - bank_select_addr;\n",
+        "\tif ( fds_mode )\n\t{\n\t\tif ( addr >= 0x8000 )\n\t\t{\n\t\t\tfds_ram [addr - 0x8000] = data;\n\t\t\treturn;\n\t\t}\n\t\tunsigned slot = addr - (bank_select_addr - 2);\n\t\tif ( slot < 10 )\n\t\t{\n\t\t\tfds_load_bank( slot, data );\n\t\t\treturn;\n\t\t}\n\t}\n\n\tunsigned bank = addr - bank_select_addr;\n",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

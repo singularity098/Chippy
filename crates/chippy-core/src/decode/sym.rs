@@ -36,6 +36,10 @@ fn source(loc: &Location) -> Result<Box<dyn MediaSource>> {
         anyhow::bail!("an AIFF file with no sample rate");
     }
     src.seek(SeekFrom::Start(0))?;
+    if !mp4_tables_fit(&mut *src) {
+        anyhow::bail!("an MP4 file with a table larger than its box");
+    }
+    src.seek(SeekFrom::Start(0))?;
     Ok(src)
 }
 
@@ -61,6 +65,114 @@ fn aiff_rate(f: &mut dyn MediaSource) -> Option<u32> {
         f.seek(SeekFrom::Current(size + (size & 1))).ok()?;
     }
     None
+}
+
+/// Whether every sample table in an MP4 file (from its first `ftyp` box in
+/// the first megabyte, where Symphonia looks) holds no more entries than
+/// its box has room for. Symphonia sets aside room for as many as a table
+/// says it has, before reading them: 32 GB for one file (found by
+/// fuzzing). A file that is not MP4, or whose boxes stop making sense, is
+/// left to Symphonia.
+fn mp4_tables_fit(f: &mut dyn MediaSource) -> bool {
+    let Ok(len) = f.seek(SeekFrom::End(0)) else {
+        return true;
+    };
+    let mut head = vec![0u8; len.min((1 << 20) + 16) as usize];
+    if f.seek(SeekFrom::Start(0)).is_err() || f.read_exact(&mut head).is_err() {
+        return true;
+    }
+    let Some(at) = head.windows(4).position(|w| w == b"ftyp") else {
+        return true;
+    };
+    if at < 4 {
+        return true;
+    }
+    mp4_boxes_fit(f, at as u64 - 4, len, 0)
+}
+
+/// The boxes from `start` to `end` (see [`mp4_tables_fit`]).
+fn mp4_boxes_fit(f: &mut dyn MediaSource, start: u64, end: u64, depth: u32) -> bool {
+    let mut pos = start;
+    while end.saturating_sub(pos) >= 8 && depth < 16 {
+        let mut h = [0u8; 16];
+        if f.seek(SeekFrom::Start(pos)).is_err() || f.read_exact(&mut h[..8]).is_err() {
+            return true;
+        }
+        let mut size = u32::from_be_bytes(h[..4].try_into().unwrap()) as u64;
+        let mut body = pos + 8;
+        if size == 1 {
+            if f.read_exact(&mut h[8..]).is_err() {
+                return true;
+            }
+            size = u64::from_be_bytes(h[8..].try_into().unwrap());
+            body += 8;
+        } else if size == 0 {
+            size = end - pos;
+        }
+        if size < body - pos || size > end - pos {
+            return true;
+        }
+        let box_end = pos + size;
+        let kind: [u8; 4] = h[4..8].try_into().unwrap();
+        let fits = match &kind {
+            b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" | b"moof" | b"traf" | b"mvex"
+            | b"edts" | b"dinf" => mp4_boxes_fit(f, body, box_end, depth + 1),
+            b"stts" | b"stsc" | b"stsz" | b"stco" | b"co64" | b"ctts" | b"trun" => {
+                mp4_table_fits(f, &kind, body, box_end - body)
+            }
+            _ => true,
+        };
+        if !fits {
+            return false;
+        }
+        pos = box_end;
+    }
+    true
+}
+
+/// One sample table box's body (`len` bytes at `body`).
+fn mp4_table_fits(f: &mut dyn MediaSource, kind: &[u8; 4], body: u64, len: u64) -> bool {
+    let mut h = [0u8; 12];
+    let n = (len as usize).min(12);
+    if f.seek(SeekFrom::Start(body)).is_err() || f.read_exact(&mut h[..n]).is_err() || n < 8 {
+        // Too short for its count: Symphonia fails on it before allocating.
+        return true;
+    }
+    let flags = u32::from_be_bytes(h[..4].try_into().unwrap()) & 0xff_ffff;
+    let word = |i: usize| u32::from_be_bytes(h[i..i + 4].try_into().unwrap()) as u64;
+    // (bytes before the entries, entry count, bytes per entry)
+    let (before, count, each) = match kind {
+        b"stts" | b"ctts" => (8, word(4), 8),
+        b"stsc" => (8, word(4), 12),
+        b"stco" => (8, word(4), 4),
+        b"co64" => (8, word(4), 8),
+        b"stsz" => {
+            if n < 12 || word(4) != 0 {
+                return true;
+            }
+            (12, word(8), 4)
+        }
+        // trun: a data offset and first sample's flags may come before the
+        // entries, and each holds up to four optional fields.
+        _ => {
+            let before = 8 + 4 * ((flags & 1 != 0) as u64 + (flags & 4 != 0) as u64);
+            (before, word(4), 4 * (flags & 0xf00).count_ones() as u64)
+        }
+    };
+    if count * each > len.saturating_sub(before) {
+        return false;
+    }
+    if kind == b"stsc" {
+        // Each entry's first chunk counts from 1 (Symphonia takes 1 from it).
+        let mut t = vec![0u8; (count * 12) as usize];
+        if f.seek(SeekFrom::Start(body + before)).is_err() || f.read_exact(&mut t).is_err() {
+            return true;
+        }
+        if t.chunks(12).any(|e| e[..4] == [0; 4]) {
+            return false;
+        }
+    }
+    true
 }
 
 /// An IEEE 754 80-bit extended float, as a whole number (0 for one below 1,
@@ -518,5 +630,41 @@ mod tests {
         let path = dir.path().join("t.aiff");
         std::fs::write(&path, aiff([0; 10])).unwrap();
         assert!(SymDecoder::open(&Location::Fs(path)).is_err());
+    }
+
+    fn mp4_box(kind: &[u8], body: &[u8]) -> Vec<u8> {
+        let mut b = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        b.extend_from_slice(kind);
+        b.extend_from_slice(body);
+        b
+    }
+
+    fn mp4(stts_count: u32) -> Vec<u8> {
+        let mut stts = vec![0, 0, 0, 0];
+        stts.extend_from_slice(&stts_count.to_be_bytes());
+        stts.extend_from_slice(&[0, 0, 0, 1, 0, 0, 4, 0]);
+        let stbl = mp4_box(b"stbl", &mp4_box(b"stts", &stts));
+        let minf = mp4_box(b"minf", &stbl);
+        let mdia = mp4_box(b"mdia", &minf);
+        let trak = mp4_box(b"trak", &mdia);
+        let mut d = mp4_box(b"ftyp", b"M4A \0\0\0\0");
+        d.extend_from_slice(&mp4_box(b"moov", &trak));
+        d
+    }
+
+    #[test]
+    fn checks_mp4_table_sizes() {
+        assert!(mp4_tables_fit(&mut Cursor::new(mp4(1))));
+        assert!(!mp4_tables_fit(&mut Cursor::new(mp4(0x0fff_fff0))));
+        assert!(mp4_tables_fit(&mut Cursor::new(
+            b"not an mp4 file".to_vec()
+        )));
+        let seed = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fuzz/seeds/tone.m4a"
+        ))
+        .unwrap();
+        let start = seed.iter().position(|&b| b == 0).unwrap() + 1;
+        assert!(mp4_tables_fit(&mut Cursor::new(seed[start..].to_vec())));
     }
 }

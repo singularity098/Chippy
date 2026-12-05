@@ -56,40 +56,72 @@ VGM = [l.strip() for l in open(HERE + '/vgmstream-extensions.txt') if re.fullmat
 # Families: formats that share one icon, one Linux mime type of Chippy's and one Windows file type,
 # instead of one per extension. None: each extension keeps its own icon (the well-known formats).
 FAMILIES = {
- # key: (icon label, colour, description, Windows ProgId)
- 'game': ('VGM', '#ff5a5f', 'Video game music', 'Chippy.GameMusic'),
- 'sid': ('SID', '#6c7bff', 'Commodore 64 music', 'Chippy.C64Music'),
- 'module': ('MOD', '#4ade80', 'Tracker module', 'Chippy.TrackerModule'),
- 'midi': ('MIDI', '#ffb454', 'MIDI music', 'Chippy.MidiMusic'),
- 'adlib': ('ADLIB', '#2dd4bf', 'AdLib music', 'Chippy.AdLibMusic'),
- 'tab': ('TAB', '#e6d84e', 'Tablature', 'Chippy.Tablature'),
- 'disc': ('CD', '#98a0c8', 'CD image', 'Chippy.DiscImage'),
+ # key: (icon label, description, Windows ProgId)
+ 'game': ('VGM', 'Video game music', 'Chippy.GameMusic'),
+ 'sid': ('SID', 'Commodore 64 music', 'Chippy.C64Music'),
+ 'module': ('MOD', 'Tracker module', 'Chippy.TrackerModule'),
+ 'midi': ('MIDI', 'MIDI music', 'Chippy.MidiMusic'),
+ 'adlib': ('ADLIB', 'AdLib music', 'Chippy.AdLibMusic'),
+ 'tab': ('TAB', 'Tablature', 'Chippy.Tablature'),
+ 'disc': ('CD', 'CD image', 'Chippy.DiscImage'),
 }
 GROUPS = [
- # (extensions, family or None, colour of the per-extension icons)
- (GME, 'game', None),
- (COMMON, None, '#ff7ac8'),
- (AO, 'game', None),
- (SID, 'sid', None),
- (CONSOLE, 'game', None),
- (MOD, 'module', None),
- (MIDI, 'midi', None),
- (TAB, 'tab', None),
- (S98, 'game', None),
- (ADLIB, 'adlib', None),
- (DISC, 'disc', None),
- (PLAYLIST, None, '#c8b0ff'),
- (VGM, 'game', None),
+ # (extensions, family or None)
+ (GME, 'game'),
+ (COMMON, None),
+ (AO, 'game'),
+ (SID, 'sid'),
+ (CONSOLE, 'game'),
+ (MOD, 'module'),
+ (MIDI, 'midi'),
+ (TAB, 'tab'),
+ (S98, 'game'),
+ (ADLIB, 'adlib'),
+ (DISC, 'disc'),
+ (PLAYLIST, None),
+ (VGM, 'game'),
 ]
 seen = set(); rows = []   # (extension, family, icon id)
-for exts, fam, col in GROUPS:
+for exts, fam in GROUPS:
     for e in exts:
         if e in seen or e in SKIP: continue
         seen.add(e); rows.append((e, fam, 'family-' + fam if fam else e.replace('+', 'plus')))
-ICONS_TO_DRAW = {}   # icon id -> (label, colour, glyph)
+# Every icon has a waveform colour of its own. Codecs are cool (blues, cyans, greens, violets),
+# the chip and retro families warm (reds, oranges, pinks); formats that belong together share a
+# band of hues, and no two icons are closer than 0.03 in OKLab, so each stays distinguishable.
+COLOURS = {
+ # MPEG audio
+ 'mp3': '#62d1fe', 'mp2': '#43c4fd', 'mp1': '#40b2f2', 'mpga': '#47a0e2',
+ # Musepack
+ 'mpc': '#88cdff', 'mpp': '#68b3fe', 'mpplus': '#6698e7',
+ # AAC / MP4
+ 'aac': '#37dedf', 'm4a': '#42e0ff', 'm4b': '#04c8ee', 'm4r': '#0db6e1', 'f4a': '#0ca6d0',
+ # Ogg / Xiph
+ 'ogg': '#77dda1', 'oga': '#5dd39c', 'ogx': '#3cc998', 'opus': '#25be95', 'spx': '#0eb192',
+ # WebM / Matroska
+ 'weba': '#5adfb9', 'mka': '#03afa7',
+ # lossless
+ 'flac': '#a1e593', 'alac': '#95d986', 'ape': '#88ce79', 'wv': '#7cc36c', 'tta': '#72b763',
+ 'tak': '#69ac5a', 'shn': '#60a052',
+ # PCM / uncompressed
+ 'wav': '#6de7ff', 'wave': '#42e9f3', 'w64': '#24d5f1', 'aif': '#0fcbd9', 'aiff': '#0cbfd5',
+ 'aifc': '#0bb6c1', 'caf': '#0eabbc', 'au': '#09a1b1', 'voc': '#0695a8',
+ # DSD
+ 'dff': '#87acfe',
+ # surround
+ 'ac3': '#acb9ff', 'dts': '#968ae3',
+ # proprietary / speech
+ 'wma': '#c0c4ff', 'ra': '#b7a6fe', 'rm': '#b193f1', 'amr': '#aa83d9',
+ # playlists
+ 'm3u': '#d0b4fe', 'm3u8': '#cea2fe', 'pls': '#c994f0', 'xspf': '#c288dd', 'wpl': '#ba7dcb',
+ # chip and retro families
+ 'family-game': '#f67f78', 'family-sid': '#ff97b3', 'family-module': '#ed8c42',
+ 'family-midi': '#eea836', 'family-adlib': '#f4845d', 'family-disc': '#ff8aa4', 'family-tab': '#e6d84e',
+}
+ICONS_TO_DRAW = {}   # icon id -> (label, colour, glyph); the colour is looked up when an icon is drawn
 for e, fam, iid in rows:
-    if fam: ICONS_TO_DRAW[iid] = (FAMILIES[fam][0], FAMILIES[fam][1], 'wave')
-    else: ICONS_TO_DRAW[iid] = (e.upper(), '#c8b0ff' if e in PLAYLIST else '#ff7ac8', 'list' if e in PLAYLIST else 'wave')
+    if fam: ICONS_TO_DRAW[iid] = (FAMILIES[fam][0], COLOURS.get(iid), 'wave')
+    else: ICONS_TO_DRAW[iid] = (e.upper(), COLOURS.get(iid), 'list' if e in PLAYLIST else 'wave')
 
 # ---- icon ----
 PAPER = 'M8 4H42L56 18V76H8Z'
@@ -191,7 +223,9 @@ csvrows = []; drawn = set()
 def render(iid):
     if iid in drawn or not RENDER: return
     drawn.add(iid)
-    svg = icon(*ICONS_TO_DRAW[iid])
+    label, col, glyph = ICONS_TO_DRAW[iid]
+    if not col: sys.exit(f"{iid}: no colour in COLOURS")
+    svg = icon(label, col, glyph)
     open(f'{ICONS}/svg/{iid}.svg', 'w').write(svg)
     if PNG: cairosvg.svg2png(bytestring=svg.encode(), write_to=f'{PNG}/{iid}.png', output_width=256, output_height=320)
     open(f'{ICONS}/ico/{iid}.ico', 'wb').write(ico(svg))
@@ -200,10 +234,10 @@ for e, fam, iid in rows:
     mimes, glob = ([], False) if e in TABBY else kind(e, fam)
     for m in mimes:
         own = m not in SYS_TYPES
-        comment = (FAMILIES[fam][2] if fam else e.upper() + ' audio') if own else SYS_TYPES[m] or m
+        comment = (FAMILIES[fam][1] if fam else e.upper() + ' audio') if own else SYS_TYPES[m] or m
         t = types.setdefault(m, {'globs': [], 'own': own, 'icon': iid, 'comment': comment})
         if glob: t['globs'].append(e)
-    csvrows.append((e, FAMILIES[fam][2] if fam else 'Playlist' if e in PLAYLIST else 'Common audio',
+    csvrows.append((e, FAMILIES[fam][1] if fam else 'Playlist' if e in PLAYLIST else 'Common audio',
                     ' '.join(mimes), ' '.join(icon_name(types[m]['icon']) for m in mimes),
                     'yes' if glob else 'system' if mimes else 'no', f'{iid}.svg'))
 xml = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -258,7 +292,7 @@ BS = chr(92)
 def win_ok(e, fam):
     if e in NO_GLOB or e in TABBY: return False
     return e in SYSTEM_EXTRA or bool(kind(e, fam)[0])
-def progid(e, fam): return FAMILIES[fam][3] if fam else f'Chippy.{e}'
+def progid(e, fam): return FAMILIES[fam][2] if fam else f'Chippy.{e}'
 win = ['; Generated by packaging/file-icons/make.py: one file type per family of formats (and per common',
        '; format and playlist), with its icon, offered under "Open with" for each extension.',
        '[InstallDelete]', '; the icons of older versions (one per extension)',
@@ -275,7 +309,7 @@ for e, fam, iid in rows:
     pid = progid(e, fam); k = 'Software' + BS + 'Classes' + BS + pid
     if pid not in done:
         done.add(pid); render(iid)
-        desc = FAMILIES[fam][2] if fam else ('{} playlist' if e in PLAYLIST else '{} audio').format(e.upper())
+        desc = FAMILIES[fam][1] if fam else ('{} playlist' if e in PLAYLIST else '{} audio').format(e.upper())
         win += [f'Root: HKA; Subkey: "{k}"; ValueType: string; ValueName: ""; ValueData: "{desc}"; Flags: uninsdeletekey; Tasks: openwith',
                 f'Root: HKA; Subkey: "{k}{BS}DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{{app}}{BS}icons{BS}{iid}.ico"; Tasks: openwith',
                 f'Root: HKA; Subkey: "{k}{BS}shell{BS}open{BS}command"; ValueType: string; ValueName: ""; ValueData: """{{app}}{BS}{{#AppExe}}"" ""%1"""; Tasks: openwith']

@@ -10,6 +10,12 @@ Ogg...) and the playlists (M3U, M3U8, PLS, XSPF, WPL) keep an icon each with
 their extension. Icons are in `assets/file-icons/svg`, `.ico` for Windows in
 `assets/file-icons/ico`; `index.csv` lists every extension and its icon.
 
+Each icon's waveform has a colour of its own (`COLOURS` in `make.py`): the
+codecs in cool blues, cyans, greens and violets, the chip and retro families
+in warm reds, oranges and pinks. Related formats share a band of hues (MPEG,
+AAC/MP4, Ogg, lossless, PCM, playlists...), and no two icons are closer than
+0.03 in OKLab. A new icon needs an entry there, or `make.py` stops.
+
 `make.py` generates everything (needs `pip install fonttools cairosvg`):
 the icons, `packaging/linux/chippy-music.xml` (mime types) and
 `packaging/linux/icons/` (icon theme), the `MimeType=` line of

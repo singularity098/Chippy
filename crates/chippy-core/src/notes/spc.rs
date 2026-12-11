@@ -9,6 +9,7 @@
 
 use anyhow::{bail, Result};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::{brr, instrument, Drums, Part, Transcription, Voice};
 use crate::decode::gme::capture;
@@ -47,6 +48,33 @@ pub struct SampleInfo {
     pub drum_key: Option<u8>,
     /// How many notes play it.
     pub uses: usize,
+    /// The sample itself, as the chip holds it, for ripping ([`super::rip`]).
+    pub pcm: Option<Arc<SamplePcm>>,
+    /// The rate the tune plays it at most often, Hz, where that isn't
+    /// `pcm`'s own rate (the SNES's and PlayStation's pitch registers).
+    pub play_rate: Option<f64>,
+}
+
+/// A sample's sound: what [`SampleInfo::hz`] was measured on, played at
+/// `rate` (a ratio of 1).
+#[derive(Clone, Default)]
+pub struct SamplePcm {
+    pub pcm: Vec<f32>,
+    /// Where its loop starts (an index into `pcm`), if it loops.
+    pub loop_start: Option<usize>,
+    pub rate: f64,
+}
+
+impl std::fmt::Debug for SamplePcm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "SamplePcm({} samples at {:.0} Hz, loop {:?})",
+            self.pcm.len(),
+            self.rate,
+            self.loop_start
+        )
+    }
 }
 
 struct Spc {
@@ -74,6 +102,8 @@ struct Sample {
     adsr: Option<(u8, u8, u8)>,
     /// The keys it was played at.
     keys: Vec<u8>,
+    /// The rates it was played at, Hz.
+    rates: Vec<f64>,
 }
 
 /// The samples the tune plays, measured once each.
@@ -93,21 +123,29 @@ impl Samples<'_> {
             let (start, loop_addr) = (word(e), word(e + 2));
             let s = brr::decode(self.ram, start, loop_addr);
             let p = brr::pitch(&s);
+            let len = s.pcm.len();
+            let looped = s.loop_start.is_some();
             let hz = p.as_ref().map(|p| p.hz);
             let features = instrument::measure(&s.pcm, s.loop_start, brr::RATE, hz);
             self.list.push(Sample {
                 info: SampleInfo {
                     srcn,
                     start,
-                    len: s.pcm.len(),
-                    looped: s.loop_start.is_some(),
+                    len,
+                    looped,
                     hz,
                     clarity: p.as_ref().map_or(0.0, |p| p.clarity),
+                    pcm: Some(Arc::new(SamplePcm {
+                        pcm: s.pcm,
+                        loop_start: s.loop_start,
+                        rate: brr::RATE,
+                    })),
                     ..Default::default()
                 },
                 features,
                 adsr: None,
                 keys: Vec::new(),
+                rates: Vec::new(),
             });
             self.list.len() - 1
         })
@@ -132,6 +170,7 @@ fn classify(list: &mut [Sample]) {
                 }
             });
         }
+        s.info.play_rate = super::sampled::typical_rate(&mut s.rates);
         let median = instrument::median(&mut s.keys);
         match instrument::classify("", &s.features, s.info.hz.is_some(), median) {
             instrument::Kind::Melodic(p) => s.info.program = Some(p),
@@ -186,6 +225,9 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                         ));
                         let rate = rate_of(&regs, v);
                         let noise = regs[NON] & (1 << v) != 0;
+                        if !noise && rate > 0.0 {
+                            s.rates.push(brr::RATE * rate / 4096.0);
+                        }
                         match s.info.hz {
                             Some(hz) if !noise && rate > 0.0 => {
                                 let base = super::hz_to_key(hz);
@@ -348,6 +390,42 @@ mod tests {
         ram[0x1200..0x1200 + n.len()].copy_from_slice(&n);
         f[0x10100 + 0x6C] = 0x60;
         f
+    }
+
+    #[test]
+    fn rips_the_samples_it_plays() {
+        let spc = synth_spc(&[(3, Some(72.0), 30, true), (3, Some(84.0), 30, true)]);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("synth.spc");
+        std::fs::write(&path, spc).unwrap();
+        let loc = match crate::vfs::resolve(&path).unwrap() {
+            crate::vfs::Node::Tracks(l) => l,
+            n => panic!("{n:?}"),
+        };
+        let r = crate::notes::rip::rip(&loc, None).unwrap();
+        assert_eq!(r.len(), 2, "{r:?}");
+        // The sine: 64 samples, looped, played an octave apart (so its
+        // native rate is the lower, the first of equals).
+        let sine = &r[0];
+        assert!(!sine.drum);
+        assert_eq!(sine.sound.pcm.len(), 64);
+        assert_eq!(sine.sound.loop_start, Some(0));
+        assert!(sine.name.starts_with("01 Instrument - "), "{}", sine.name);
+        // At the rate it plays C5 at, it sounds C5.
+        assert!(
+            (sine.root_key.unwrap() - 72.0).abs() < 0.05,
+            "{:?}",
+            sine.root_key
+        );
+        // The noise drum, at 32 kHz.
+        let drum = &r[1];
+        assert!(drum.drum && drum.root_key.is_none());
+        assert_eq!(drum.rate, 32_000.0);
+        assert!(drum.name.starts_with("02 Drum - "), "{}", drum.name);
+        let out = dir.path().join("drum.wav");
+        crate::notes::rip::write_wav(&out, drum, Some(44_100)).unwrap();
+        let f = std::fs::read(&out).unwrap();
+        assert_eq!(u32::from_le_bytes(f[24..28].try_into().unwrap()), 44_100);
     }
 
     #[test]

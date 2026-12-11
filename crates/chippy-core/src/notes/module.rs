@@ -46,6 +46,8 @@ struct Decided {
     kind: Kind,
     /// How long it plays at note 60, ms (`None`: it loops).
     length_ms: Option<f64>,
+    /// The rate it is mostly played at (its middle note's), Hz.
+    rate: f64,
 }
 
 fn velocity(vol: i32) -> u8 {
@@ -76,6 +78,7 @@ fn decide(s: &ModSample, name: &str, notes: &mut [f64]) -> Decided {
             .loop_start
             .is_none()
             .then(|| s.pcm.len() as f64 * 1000.0 / C4_RATE),
+        rate,
     }
 }
 
@@ -241,6 +244,12 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                     _ => None,
                 },
                 uses: uses.get(i).map_or(0, Vec::len),
+                pcm: Some(std::sync::Arc::new(super::SamplePcm {
+                    pcm: s.pcm.clone(),
+                    loop_start: s.loop_start,
+                    rate: C4_RATE,
+                })),
+                play_rate: Some(d.rate.round()),
                 ..Default::default()
             })
         })
@@ -271,6 +280,10 @@ mod tests {
         let notes: usize = t.parts.iter().map(|p| p.notes.len()).sum();
         assert!(notes > 50, "{notes}");
         assert!(!t.samples.is_empty());
+        assert!(t
+            .samples
+            .iter()
+            .all(|s| s.pcm.is_some() && s.play_rate.is_some()));
         // Not every instrument a piano.
         let programs: std::collections::HashSet<u8> = t
             .parts

@@ -5,21 +5,20 @@
 //! samples without a clear pitch play as drums.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::{hz_to_key, instrument, Drums, Part, SampleInfo, Voice};
 
-/// A sample, decoded.
-pub(crate) struct Pcm {
-    pub pcm: Vec<f32>,
-    pub loop_start: Option<usize>,
-    /// The rate it plays at when the voice's rate ratio is 1.
-    pub rate: f64,
-}
+/// A sample, decoded: `rate` is the rate it plays at when the voice's
+/// rate ratio is 1.
+pub(crate) use super::SamplePcm as Pcm;
 
 struct Sample {
     info: SampleInfo,
     features: instrument::Features,
     keys: Vec<u8>,
+    /// The rates it was played at, Hz.
+    rates: Vec<f64>,
 }
 
 /// The voices of a sample-playing chip, turned into notes.
@@ -65,10 +64,12 @@ impl Sampler {
                 looped: s.loop_start.is_some(),
                 hz,
                 clarity: p.as_ref().map_or(0.0, |p| p.clarity),
+                pcm: Some(Arc::new(s)),
                 ..Default::default()
             },
             features,
             keys: Vec::new(),
+            rates: Vec::new(),
         });
         let i = self.list.len() - 1;
         self.by_id.insert(id, i);
@@ -79,6 +80,11 @@ impl Sampler {
     pub fn key_on(&mut self, t: f64, v: usize, sample: usize, ratio: f64, velocity: u8) {
         let s = &mut self.list[sample];
         s.info.uses += 1;
+        if let Some(pcm) = &s.info.pcm {
+            if ratio > 0.0 {
+                s.rates.push(pcm.rate * ratio);
+            }
+        }
         match s.info.hz {
             Some(hz) if ratio > 0.0 => {
                 let base = hz_to_key(hz);
@@ -122,6 +128,7 @@ impl Sampler {
     /// The parts (voices named `name` 1, 2...) and the samples.
     pub fn finish(mut self, name: &str, end: f64) -> (Vec<Part>, Vec<SampleInfo>) {
         for s in &mut self.list {
+            s.info.play_rate = typical_rate(&mut s.rates);
             let median = instrument::median(&mut s.keys);
             match instrument::classify("", &s.features, s.info.hz.is_some(), median) {
                 instrument::Kind::Melodic(p) => s.info.program = Some(p),
@@ -155,6 +162,21 @@ impl Sampler {
         parts.push(Part::drums("Drums (unpitched samples)", drums.finish()));
         (parts, self.list.into_iter().map(|s| s.info).collect())
     }
+}
+
+/// The rate a sample is played at most often (to the nearest Hz), from
+/// the rates of its notes; `None` if it was never played.
+pub(crate) fn typical_rate(rates: &mut [f64]) -> Option<f64> {
+    let mut counts: HashMap<i64, usize> = HashMap::new();
+    for r in rates.iter() {
+        *counts.entry(r.round() as i64).or_default() += 1;
+    }
+    // The commonest; between equals, the lowest.
+    counts
+        .into_iter()
+        .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)))
+        .map(|(r, _)| r as f64)
+        .filter(|&r| r > 0.0)
 }
 
 /// A sample's identity: where it starts and a hash of its first bytes (a

@@ -13,6 +13,7 @@ void chippy_gme_block(long clocks, long rate);
 void chippy_gme_frame(void);
 void chippy_gme_spc_dsp_write(long time, int addr, int data);
 void chippy_gme_other_write(long time, int addr, int data);
+void chippy_gme_dmc_read(int addr, int data);
 #ifdef __cplusplus
 }
 #endif
@@ -36,5 +37,9 @@ void chippy_gme_other_write(long time, int addr, int data);
 // has no hook point for (KSS's SCC and OUT ports, NSF cartridge chips),
 // timed as GME_APU_HOOK_T's.
 #define GME_OTHER_HOOK(time, addr, data) chippy_gme_other_write((long)(time), (int)(addr), (int)(data))
+
+// Added by build.rs: NES, a byte the DMC fetched for its sample (a DPCM
+// sample's data, as the cartridge's banks have it then).
+#define GME_DMC_READ_HOOK(addr, data) chippy_gme_dmc_read((int)(addr), (int)(data))
 
 #endif

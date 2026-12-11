@@ -4,7 +4,10 @@
 //! Or to the notes, for the formats whose notes can be found (see
 //! `chippy_core::notes`): MIDI along the track's bars, or tab in bars as
 //! MusicXML or Guitar Pro 5. The track shown in the guitar tab view goes
-//! out as it shows it (its bars and fingering as put right by hand).
+//! out as it shows it (its bars and fingering as put right by hand). Or to
+//! the instrument and drum samples the track plays, for the formats that
+//! hold them (see `chippy_core::notes::rip`): a folder of WAV files a
+//! track, at the rate the tune plays each or a standard one.
 
 use anyhow::{anyhow, bail, Context, Result};
 use chippy_core::decode::{open_decoder, DecodeOptions, Decoder};
@@ -31,6 +34,8 @@ pub enum Format {
     MusicXml,
     /// The notes as tab, for Guitar Pro.
     GuitarPro,
+    /// The samples the track plays, as WAV files in a folder.
+    Samples,
 }
 
 impl Format {
@@ -42,6 +47,7 @@ impl Format {
             4 => Format::Midi,
             5 => Format::MusicXml,
             6 => Format::GuitarPro,
+            7 => Format::Samples,
             _ => Format::Flac,
         }
     }
@@ -54,12 +60,27 @@ impl Format {
             Format::Midi => 4,
             Format::MusicXml => 5,
             Format::GuitarPro => 6,
+            Format::Samples => 7,
         }
     }
     /// The notes rather than the sound: only for tracks whose notes can be
     /// found.
     pub fn is_notes(self) -> bool {
         matches!(self, Format::Midi | Format::MusicXml | Format::GuitarPro)
+    }
+    /// The samples rather than the sound: only for tracks that hold them.
+    pub fn is_samples(self) -> bool {
+        self == Format::Samples
+    }
+    /// Whether `track` can be exported to this format.
+    pub fn possible(self, track: &TrackRef) -> bool {
+        if self.is_notes() {
+            midi_possible(track)
+        } else if self.is_samples() {
+            samples_possible(track)
+        } else {
+            true
+        }
     }
     /// What it is for, in a few words.
     pub fn detail(self) -> &'static str {
@@ -73,6 +94,9 @@ impl Format {
                 "The notes as sheet music and tab, for MuseScore, Guitar Pro and others."
             }
             Format::GuitarPro => "The notes as tab, for Guitar Pro, TuxGuitar and others.",
+            Format::Samples => {
+                "The instrument and drum samples, as 16-bit WAV files with their loops and root notes."
+            }
         }
     }
     pub fn extension(self) -> &'static str {
@@ -84,6 +108,8 @@ impl Format {
             Format::Midi => "mid",
             Format::MusicXml => "musicxml",
             Format::GuitarPro => "gp5",
+            // A folder.
+            Format::Samples => "",
         }
     }
 }
@@ -93,6 +119,9 @@ pub struct Job {
     pub folder: PathBuf,
     pub format: Format,
     pub kbps: u32,
+    /// The rate to save samples at (`Format::Samples`); 0 for each one's
+    /// own (the rate the tune plays it at).
+    pub sample_rate: u32,
     pub opts: DecodeOptions,
     /// Tracks set up by hand in the tab view: their bars, and their tab.
     pub shown: Vec<Shown>,
@@ -260,10 +289,14 @@ fn file_name(
     } else {
         format!("{:0width$} {title}", i + 1)
     };
-    let mut name = format!("{base}.{}", format.extension());
+    let ext = match format.extension() {
+        "" => String::new(),
+        e => format!(".{e}"),
+    };
+    let mut name = format!("{base}{ext}");
     let mut n = 2;
     while !used.insert(name.to_lowercase()) {
-        name = format!("{base} ({n}).{}", format.extension());
+        name = format!("{base} ({n}){ext}");
         n += 1;
     }
     name
@@ -383,6 +416,7 @@ fn export_track(
     match job.format {
         Format::Midi => write_midi(track, meta, path, shown),
         Format::MusicXml | Format::GuitarPro => write_tab(track, meta, path, job.format, shown),
+        Format::Samples => write_samples(track, path, job.sample_rate, cancel, progress),
         _ => export_audio(track, meta, path, job, cancel, progress),
     }
 }
@@ -431,6 +465,56 @@ fn export_audio(
         }
     }
     Ok(())
+}
+
+/// Whether a track's samples can be ripped.
+pub fn samples_possible(track: &TrackRef) -> bool {
+    notes::rip::supported(&track.loc.name())
+}
+
+/// The rates samples can be saved at: 0 (each one's own), then the
+/// standard ones.
+pub fn sample_rates() -> Vec<u32> {
+    std::iter::once(0).chain(notes::rip::RATES).collect()
+}
+
+/// A rate as the export dialog shows it, in kHz: "Native", "44.1".
+pub fn sample_rate_label(rate: u32) -> String {
+    match rate {
+        0 => "Native".into(),
+        r if r % 1000 == 0 => format!("{}", r / 1000),
+        r => format!("{}", r as f64 / 1000.0),
+    }
+}
+
+/// The samples a track plays, ripped into the folder `dir` as WAV files at
+/// `rate` (0: each at its own).
+fn write_samples(
+    track: &TrackRef,
+    dir: &Path,
+    rate: u32,
+    cancel: &AtomicBool,
+    progress: &Fraction,
+) -> Result<()> {
+    let ripped = notes::rip::rip(&track.loc, track.sub)?;
+    progress(0.5);
+    let made = !dir.exists();
+    std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+    let result = (|| {
+        for (i, r) in ripped.iter().enumerate() {
+            if cancel.load(Ordering::Relaxed) {
+                bail!("cancelled");
+            }
+            let path = dir.join(format!("{}.wav", r.name));
+            notes::rip::write_wav(&path, r, (rate > 0).then_some(rate))?;
+            progress(0.5 + 0.5 * (i + 1) as f32 / ripped.len() as f32);
+        }
+        Ok(())
+    })();
+    if result.is_err() && made {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    result
 }
 
 /// Whether a track's notes can be exported as MIDI.
@@ -1070,6 +1154,7 @@ mod tests {
                 folder: out.clone(),
                 format,
                 kbps: 160,
+                sample_rate: 0,
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
             };
@@ -1101,6 +1186,54 @@ mod tests {
             assert_eq!(tag.title().as_deref(), Some("Tone"), "{format:?}");
             assert_eq!(tag.artist().as_deref(), Some("Tester"), "{format:?}");
             assert_eq!(tag.track(), Some(3), "{format:?}");
+        }
+    }
+
+    #[test]
+    fn exports_a_modules_samples_to_a_folder() {
+        let src = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../third_party/libxmp/test-dev/data/Gaffeltruck.mod");
+        let track = TrackRef::file(chippy_core::Location::Fs(src));
+        assert!(Format::Samples.possible(&track));
+        let dir = tempfile::tempdir().unwrap();
+        let meta = TrackMeta {
+            title: "Gaffeltruck".into(),
+            ..Default::default()
+        };
+        for rate in [0, 44_100] {
+            let out = dir.path().join(rate.to_string());
+            std::fs::create_dir(&out).unwrap();
+            let (tx, rx) = crossbeam_channel::unbounded();
+            let job = Job {
+                tracks: vec![(track.clone(), meta.clone())],
+                folder: out.clone(),
+                format: Format::Samples,
+                kbps: 160,
+                sample_rate: rate,
+                opts: DecodeOptions::default(),
+                shown: Vec::new(),
+            };
+            run(job, &AtomicBool::new(false), &tx);
+            let finished = rx.try_iter().find_map(|p| match p {
+                Progress::Finished {
+                    written, failed, ..
+                } => Some((written, failed)),
+                _ => None,
+            });
+            assert_eq!(finished, Some((1, vec![])), "{rate}");
+            let wavs: Vec<_> = std::fs::read_dir(out.join("01 Gaffeltruck"))
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .collect();
+            assert!(wavs.len() > 2, "{wavs:?}");
+            for w in &wavs {
+                let f = std::fs::read(w).unwrap();
+                assert_eq!(&f[8..12], b"WAVE");
+                let hz = u32::from_le_bytes(f[24..28].try_into().unwrap());
+                if rate > 0 {
+                    assert_eq!(hz, rate, "{w:?}");
+                }
+            }
         }
     }
 

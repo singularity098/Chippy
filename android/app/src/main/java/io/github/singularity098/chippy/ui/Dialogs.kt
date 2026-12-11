@@ -36,7 +36,10 @@ import io.github.singularity098.chippy.core.ExportFormat
 import io.github.singularity098.chippy.core.ExportState
 import io.github.singularity098.chippy.core.TrackInfo
 
-/** Exporting playlist tracks to WAV, FLAC, MP3 or Opus files, or their notes to MIDI. */
+/**
+ * Exporting playlist tracks to WAV, FLAC, MP3 or Opus files, their notes to MIDI, sheet music or
+ * tab, or the samples they play to WAV files.
+ */
 @Composable
 fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, onClose: () -> Unit) {
     val s = state ?: return
@@ -58,6 +61,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         ExportFormat.MIDI to "MIDI", ExportFormat.MUSIC_XML to "MusicXML",
                         ExportFormat.GUITAR_PRO to "Guitar Pro",
                     ),
+                    listOf(ExportFormat.SAMPLES to stringResource(R.string.export_samples)),
                 )
                 for (formats in rows) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -66,7 +70,8 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                                 selected = s.format == f,
                                 onClick = { store.send { setExportFormat(f) } },
                                 shape = SegmentedButtonDefaults.itemShape(i, formats.size),
-                                enabled = !s.running && (f !in notes || s.midiOk),
+                                enabled = !s.running && (f !in notes || s.midiOk) &&
+                                    (f != ExportFormat.SAMPLES || s.samplesOk),
                                 icon = {},
                             ) { Text(label, maxLines = 1) }
                         }
@@ -76,6 +81,37 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                 if (s.format in notes && s.midiNote.isNotEmpty()) {
                     Text(
                         s.midiNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (s.format == ExportFormat.SAMPLES) {
+                    if (s.samplesNote.isNotEmpty()) {
+                        Text(
+                            s.samplesNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(stringResource(R.string.sample_rate))
+                    // Native, then the standard rates, two rows of three.
+                    for (row in s.sampleRates.withIndex().chunked(3)) {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            row.forEachIndexed { i, (index, label) ->
+                                SegmentedButton(
+                                    selected = s.sampleRate.toInt() == index,
+                                    onClick = { store.send { setExportSampleRate(index.toUInt()) } },
+                                    shape = SegmentedButtonDefaults.itemShape(i, row.size),
+                                    enabled = !s.running,
+                                    icon = {},
+                                ) { Text(label, maxLines = 1) }
+                            }
+                        }
+                    }
+                    Text(
+                        stringResource(
+                            if (s.sampleRate == 0u) R.string.sample_rate_native else R.string.sample_rate_resampled,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

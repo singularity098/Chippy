@@ -72,6 +72,8 @@ pub struct ExportState {
     pub total: usize,
     pub index: usize,
     pub name: String,
+    /// The export running is of samples (a folder a track).
+    pub samples: bool,
 }
 
 #[cfg(not(target_os = "android"))]
@@ -320,22 +322,27 @@ impl App {
         e.set_shown(true);
     }
 
-    /// How many of the rows to export can be MIDI, of how many.
-    fn midi_count(&self) -> (usize, usize) {
+    /// How many of the rows to export can go to `format`, of how many.
+    fn possible_count(&self, format: Format) -> (usize, usize) {
         let rows = &self.export.rows;
         let ok = rows
             .iter()
             .filter_map(|&i| self.queue.items.get(i))
-            .filter(|item| export::midi_possible(&item.track))
+            .filter(|item| format.possible(&item.track))
             .count();
         (ok, rows.len())
     }
 
+    /// How many of the rows to export can be MIDI, of how many.
+    fn midi_count(&self) -> (usize, usize) {
+        self.possible_count(Format::Midi)
+    }
+
     /// The format to export to: the one chosen, unless that is the notes
-    /// and none of the tracks' notes can be found.
+    /// (or the samples) and none of the tracks have them.
     fn export_format(&self) -> Format {
         match Format::from_index(self.settings.export_format) {
-            f if f.is_notes() && self.midi_count().0 == 0 => Format::Flac,
+            f if self.possible_count(f).0 == 0 => Format::Flac,
             f => f,
         }
     }
@@ -344,13 +351,31 @@ impl App {
         let ui = self.ui();
         let e = ui.global::<Export>();
         let s = &self.settings;
-        let (ok, total) = self.midi_count();
-        e.set_midi_ok(ok > 0);
-        e.set_midi_note(ss(if ok > 0 && ok < total {
-            format!("Only {ok} of the {total} tracks can be: the others are left out.")
-        } else {
-            String::new()
-        }));
+        let only = |(ok, total): (usize, usize)| {
+            ss(if ok > 0 && ok < total {
+                format!("Only {ok} of the {total} tracks can be: the others are left out.")
+            } else {
+                String::new()
+            })
+        };
+        let midi = self.midi_count();
+        e.set_midi_ok(midi.0 > 0);
+        e.set_midi_note(only(midi));
+        let samples = self.possible_count(Format::Samples);
+        e.set_samples_ok(samples.0 > 0);
+        e.set_samples_note(only(samples));
+        let rates = export::sample_rates();
+        let labels: Vec<SharedString> = rates
+            .iter()
+            .map(|&r| ss(export::sample_rate_label(r)))
+            .collect();
+        e.set_sample_rates(ModelRc::new(VecModel::from(labels)));
+        e.set_sample_rate(
+            rates
+                .iter()
+                .position(|&r| r == s.export_sample_rate)
+                .unwrap_or(0) as i32,
+        );
         let format = self.export_format();
         e.set_format(format.index() as i32);
         e.set_format_detail(ss(format.detail()));
@@ -366,10 +391,18 @@ impl App {
     }
 
     pub(super) fn set_export_format(&mut self, i: i32) {
-        if Format::from_index(i.max(0) as u32).is_notes() && self.midi_count().0 == 0 {
+        if self.possible_count(Format::from_index(i.max(0) as u32)).0 == 0 {
             return;
         }
-        self.settings.export_format = i.clamp(0, 6) as u32;
+        self.settings.export_format = i.clamp(0, 7) as u32;
+        self.mark_dirty();
+        self.sync_export();
+    }
+
+    /// Picks the rate to save samples at, from [`export::sample_rates`].
+    pub(super) fn set_export_sample_rate(&mut self, i: i32) {
+        let rates = export::sample_rates();
+        self.settings.export_sample_rate = rates[(i.max(0) as usize).min(rates.len() - 1)];
         self.mark_dirty();
         self.sync_export();
     }
@@ -409,7 +442,7 @@ impl App {
             .rows
             .iter()
             .filter_map(|&i| self.queue.items.get(i))
-            .filter(|item| !format.is_notes() || export::midi_possible(&item.track))
+            .filter(|item| format.possible(&item.track))
             .map(|item| {
                 let m = item
                     .meta
@@ -437,6 +470,7 @@ impl App {
         let shown = self.tabs.view.shown_for_export(&tracks, format);
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
+        self.export.samples = format.is_samples();
         self.export.total = tracks.len();
         self.export.index = 0;
         export::spawn(
@@ -445,6 +479,7 @@ impl App {
                 folder,
                 format,
                 kbps,
+                sample_rate: self.settings.export_sample_rate,
                 opts,
                 shown,
             },
@@ -498,7 +533,13 @@ impl App {
                 self.export.cancel = None;
                 e.set_running(false);
                 e.set_progress(if cancelled { 0.0 } else { 1.0 });
-                let files = |n: usize| if n == 1 { "file" } else { "files" };
+                let folders = self.export.samples;
+                let files = |n: usize| match (folders, n == 1) {
+                    (true, true) => "folder of samples",
+                    (true, false) => "folders of samples",
+                    (false, true) => "file",
+                    (false, false) => "files",
+                };
                 let msg = if cancelled {
                     format!("Cancelled after {written} {}", files(written))
                 } else if failed.is_empty() {

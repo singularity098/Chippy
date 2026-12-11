@@ -11,7 +11,9 @@ pub struct Sample {
 /// to `loop_addr` if its last block says so.
 pub fn decode(ram: &[u8], start: u16, loop_addr: u16) -> Sample {
     let mut pcm = Vec::new();
-    let (mut p1, mut p2) = (0f32, 0f32);
+    // The last two samples out, as the DSP keeps them: 16 bits, the lowest
+    // always 0 (it works in 15).
+    let (mut p1, mut p2) = (0i32, 0i32);
     let mut addr = start as usize;
     let mut loop_start = None;
     // A sample can't be longer than RAM; a broken one may never end.
@@ -20,29 +22,31 @@ pub fn decode(ram: &[u8], start: u16, loop_addr: u16) -> Sample {
             break;
         }
         let header = ram[addr];
-        let shift = header >> 4;
+        let shift = (header >> 4) as i32;
         let filter = (header >> 2) & 3;
         for i in 0..16 {
+            // As the S-DSP does it (after blargg's snes_spc), to the bit.
             let byte = ram[addr + 1 + i / 2];
             let nibble = if i % 2 == 0 { byte >> 4 } else { byte & 15 };
-            let n = ((nibble as i8) << 4 >> 4) as f32;
-            let mut s = if shift <= 12 {
-                n * (1 << shift) as f32 / 2.0
-            } else if n < 0.0 {
-                -2048.0
+            let mut s = ((nibble as i8) << 4 >> 4) as i32;
+            s = if shift <= 12 {
+                (s << shift) >> 1
+            } else if s < 0 {
+                -2048
             } else {
-                0.0
+                0
             };
+            let half = p2 >> 1;
             s += match filter {
-                0 => 0.0,
-                1 => p1 * 15.0 / 16.0,
-                2 => p1 * 61.0 / 32.0 - p2 * 15.0 / 16.0,
-                _ => p1 * 115.0 / 64.0 - p2 * 13.0 / 16.0,
+                0 => 0,
+                1 => (p1 >> 1) + ((-p1) >> 5),
+                2 => p1 - half + (half >> 4) + ((p1 * -3) >> 6),
+                _ => p1 - half + ((p1 * -13) >> 7) + ((half * 3) >> 4),
             };
-            s = s.clamp(-32768.0, 32767.0);
+            let s = (s.clamp(-32768, 32767) as i16).wrapping_mul(2) as i32;
             p2 = p1;
             p1 = s;
-            pcm.push(s / 32768.0);
+            pcm.push(s as f32 / 32768.0);
         }
         let end = header & 1 != 0;
         let looped = header & 2 != 0;

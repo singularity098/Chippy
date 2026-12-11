@@ -73,6 +73,10 @@
     <!-- Export and properties -->
     <string name="export_title">Export %1$s</string>
     <string name="bitrate">Bitrate</string>
+    <string name="export_samples">Samples (WAV)</string>
+    <string name="sample_rate">Sample rate (kHz)</string>
+    <string name="sample_rate_native">Each sample at the rate the tune plays it: as it sounds there. A folder per track.</string>
+    <string name="sample_rate_resampled">Each sample resampled to this rate. A folder per track.</string>
     <string name="export_folder">To the folder</string>
     <string name="hide">Hide</string>
     <string name="copy_all">Copy all</string>

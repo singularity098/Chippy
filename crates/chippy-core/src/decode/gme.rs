@@ -226,7 +226,8 @@ impl Decoder for GmeDecoder {
 /// `hooks/config.h`. `kind` 0 is an APU write, 1 a call of the play
 /// routine, 2 an S-DSP write with `time` in SPC clocks from the start of the
 /// block of `gme_play` it happened in, 3 a write to another chip (KSS's SCC
-/// and OUT ports, NSF cartridge chips), 4 the end of a block of emulation.
+/// and OUT ports, NSF cartridge chips), 4 the end of a block of emulation,
+/// 5 a byte the NES's DMC fetched (`addr`, `data`) for its sample.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ChipWrite {
     pub kind: i32,

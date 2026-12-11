@@ -300,6 +300,10 @@ mod tests {
             "{:?}",
             t.samples[0].hz
         );
+        // Its sound, for ripping, at the rate it was played (pitch $1000).
+        let pcm = t.samples[0].pcm.as_ref().unwrap();
+        assert_eq!(pcm.rate, 44_100.0);
+        assert!(!pcm.pcm.is_empty());
         let v = &t.parts[0];
         let got: Vec<_> = v
             .notes

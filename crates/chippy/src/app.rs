@@ -557,6 +557,8 @@ impl App {
         on!(app, ex, on_set_format, |a, i: i32| a.set_export_format(i));
         on!(app, ex, on_step_bitrate, |a, d: i32| a
             .step_export_bitrate(d));
+        on!(app, ex, on_set_sample_rate, |a, i: i32| a
+            .set_export_sample_rate(i));
         on!(app, ex, on_choose_folder, |a| a.choose_dir("export"));
         on!(app, ex, on_start, |a| a.start_export());
         on!(app, ex, on_cancel, |a| a.cancel_export());

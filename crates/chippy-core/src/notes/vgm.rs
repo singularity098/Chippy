@@ -201,6 +201,9 @@ struct Chips {
     /// The other chips a VGM can log, made when first written to, by
     /// command (with bit 8 set for the second of a pair).
     others: Vec<(u16, Box<dyn Chip>)>,
+    /// The sample ROMs the file's data blocks fill, by block type ($80
+    /// up: $82 the YM2610's ADPCM-A).
+    roms: std::collections::HashMap<u8, Vec<u8>>,
 }
 
 /// The chips other than the first YM2612 and SN76489 a VGM command writes
@@ -547,7 +550,28 @@ fn run_vgm(d: &[u8], chips: &mut Chips, max_ms: f64) -> Result<f64> {
                 1
             }
             0x66 => break,
-            0x67 => 7 + (u32_at(d, pos + 3) & 0x7FFF_FFFF) as usize,
+            0x67 => {
+                let size = (u32_at(d, pos + 3) & 0x7FFF_FFFF) as usize;
+                let kind = arg(2);
+                // A piece of a sample ROM: its whole size, where this
+                // piece goes, then the piece.
+                if (0x80..0xC0).contains(&kind) && size > 8 {
+                    let total = (u32_at(d, pos + 7) as usize).min(1 << 25);
+                    let at = u32_at(d, pos + 11) as usize;
+                    let end = (pos + 7 + size).min(d.len());
+                    let piece = d.get(pos + 15..end).unwrap_or(&[]);
+                    let rom = chips.roms.entry(kind).or_default();
+                    let need = total.max(at.saturating_add(piece.len())).min(1 << 25);
+                    if rom.len() < need {
+                        rom.resize(need, 0);
+                    }
+                    if at < rom.len() {
+                        let n = piece.len().min(rom.len() - at);
+                        rom[at..at + n].copy_from_slice(&piece[..n]);
+                    }
+                }
+                7 + size
+            }
             0x68 => 12,
             0x70..=0x7F => {
                 samples += (op & 15) as u64 + 1;
@@ -616,6 +640,7 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         psg: Sn76489::new(3_579_545.0),
         drums: Drums::default(),
         others: Vec::new(),
+        roms: Default::default(),
     };
     let max = max_ms.map_or(f64::INFINITY, |m| m as f64);
     let gym = crate::formats::extension(&loc.name()) == "gym";
@@ -629,7 +654,9 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         psg,
         drums,
         others,
+        roms,
     } = chips;
+    let mut samples = Vec::new();
     let mut parts = Vec::new();
     for (i, v) in ym.voices.into_iter().enumerate() {
         parts.push(Part::new(format!("FM {}", i + 1), 81, v.finish(end)));
@@ -649,6 +676,9 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         if !names.contains(&name) {
             names.push(name);
         }
+        if key & 0x100 == 0 {
+            samples.extend(c.samples(&roms));
+        }
         let mut more = c.finish(end);
         if key & 0x100 != 0 {
             for p in &mut more {
@@ -666,6 +696,7 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
             "Sega".into()
         },
         parts,
+        samples,
         ..Default::default()
     };
     if ym.dac {
@@ -697,6 +728,7 @@ mod tests {
             psg: Sn76489::new(3_579_545.0),
             drums: Drums::default(),
             others: Vec::new(),
+            roms: Default::default(),
         }
     }
 
@@ -780,6 +812,33 @@ mod tests {
         assert_eq!(keys(&t, "FM 2"), vec![69]);
         assert_eq!(keys(&t, "SSG A"), vec![69]);
         assert_eq!(crate::notes::part(&t, "Drums (ADPCM-A)").notes.len(), 1);
+    }
+
+    #[test]
+    fn rips_the_ym2610_adpcm_a_samples() {
+        // A data block: 512 bytes of ADPCM-A ROM, at 0.
+        let mut cmds = vec![0x67, 0x66, 0x82];
+        cmds.extend((8u32 + 512).to_le_bytes());
+        cmds.extend(512u32.to_le_bytes());
+        cmds.extend(0u32.to_le_bytes());
+        let mut x = 7u32;
+        cmds.extend((0..512).map(|_| {
+            x = x.wrapping_mul(1103515245).wrapping_add(12345);
+            (x >> 16) as u8
+        }));
+        // Played twice on channel 1: from 0 to the end of the second page.
+        for _ in 0..2 {
+            cmds.extend([0x59, 0x10, 0, 0x59, 0x18, 0, 0x59, 0x20, 1, 0x59, 0x28, 0]);
+            cmds.extend([0x59, 0x08, 0x1F, 0x59, 0x00, 0x01, 0x61, 0x22, 0x56]);
+        }
+        let t = run(&cmds);
+        assert_eq!(t.samples.len(), 1);
+        let s = &t.samples[0];
+        assert_eq!(s.uses, 2);
+        let pcm = s.pcm.as_ref().unwrap();
+        assert_eq!(pcm.pcm.len(), 1024);
+        assert!((pcm.rate - 8_000_000.0 / 432.0).abs() < 1.0, "{}", pcm.rate);
+        assert!(pcm.pcm.iter().any(|x| x.abs() > 0.01));
     }
 
     #[test]

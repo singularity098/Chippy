@@ -46,3 +46,9 @@ extern "C" void chippy_gme_other_write(long time, int addr, int data)
 	if (hook)
 		hook(hook_user, 3, time, addr, data);
 }
+
+extern "C" void chippy_gme_dmc_read(int addr, int data)
+{
+	if (hook)
+		hook(hook_user, 5, 0, addr, data);
+}

@@ -20,6 +20,11 @@ pub(crate) trait Chip {
     fn write(&mut self, t: f64, addr: u16, data: u8);
     /// The parts it played, up to `end` ms.
     fn finish(self: Box<Self>, end: f64) -> Vec<Part>;
+    /// The samples it played, from the file's sample ROMs (by data block
+    /// type), for chips that play samples.
+    fn samples(&self, _roms: &std::collections::HashMap<u8, Vec<u8>>) -> Vec<super::SampleInfo> {
+        Vec::new()
+    }
 }
 
 pub(crate) fn velocity(vol: u8, max: u8) -> u8 {
@@ -818,6 +823,8 @@ pub(crate) struct Opn {
     drums: Drums,
     /// ADPCM-A sample start addresses, in order of first use.
     samples: Vec<u16>,
+    /// And each one's end address, and how many times it was played.
+    sample_ends: Vec<(u16, usize)>,
 }
 
 impl Opn {
@@ -847,6 +854,7 @@ impl Opn {
             ssg: Ay::new("SSG", ssg_clock),
             drums: Drums::default(),
             samples: Vec::new(),
+            sample_ends: Vec::new(),
         }
     }
 
@@ -913,13 +921,16 @@ impl Chip for Opn {
                 for ch in (0..6).filter(|c| data & (1 << c) != 0) {
                     let r = &self.regs[1];
                     let start = r[0x10 + ch] as u16 | (r[0x18 + ch] as u16) << 8;
+                    let end = r[0x20 + ch] as u16 | (r[0x28 + ch] as u16) << 8;
                     let i = match self.samples.iter().position(|&s| s == start) {
                         Some(i) => i,
                         None => {
                             self.samples.push(start);
+                            self.sample_ends.push((end, 0));
                             self.samples.len() - 1
                         }
                     };
+                    self.sample_ends[i].1 += 1;
                     let vol = r[0x08 + ch] & 0x1F;
                     self.drums
                         .hit(t, KEYS[i % KEYS.len()], velocity(vol.max(8), 31));
@@ -927,6 +938,54 @@ impl Chip for Opn {
             }
             _ => {}
         }
+    }
+
+    fn samples(&self, roms: &std::collections::HashMap<u8, Vec<u8>>) -> Vec<super::SampleInfo> {
+        let Some(rom) = roms.get(&0x82).filter(|_| self.extra == OpnExtra::AdpcmA) else {
+            return Vec::new();
+        };
+        // ADPCM-A plays at the clock / 432 (fs / 3).
+        let rate = self.fs / 3.0;
+        self.samples
+            .iter()
+            .zip(&self.sample_ends)
+            .enumerate()
+            .filter_map(|(i, (&start, &(end, uses)))| {
+                // In 256-byte units, the end's last byte included.
+                let from = start as usize * 256;
+                let to = ((end as usize + 1) * 256).min(rom.len());
+                let pcm = decode_adpcm_a(rom.get(from..to)?);
+                if pcm.is_empty() {
+                    return None;
+                }
+                let p = super::instrument::pitch(&pcm, None, rate);
+                let hz = p.as_ref().map(|p| p.hz);
+                let f = super::instrument::measure(&pcm, None, rate, hz);
+                let kind = super::instrument::classify("", &f, hz.is_some(), None);
+                Some(super::SampleInfo {
+                    srcn: i.min(255) as u8,
+                    start,
+                    len: pcm.len(),
+                    hz,
+                    clarity: p.as_ref().map_or(0.0, |p| p.clarity),
+                    program: match kind {
+                        super::instrument::Kind::Melodic(p) => Some(p),
+                        _ => None,
+                    },
+                    drum_key: match kind {
+                        super::instrument::Kind::Drum(k) => Some(k),
+                        _ => None,
+                    },
+                    uses,
+                    pcm: Some(std::sync::Arc::new(super::SamplePcm {
+                        pcm,
+                        loop_start: None,
+                        rate,
+                    })),
+                    ..Default::default()
+                })
+            })
+            .collect()
     }
 
     fn finish(self: Box<Self>, end: f64) -> Vec<Part> {
@@ -947,6 +1006,31 @@ impl Chip for Opn {
         }
         parts
     }
+}
+
+/// The YM2610's ADPCM-A: 4-bit ADPCM, high nibble first, into a 12-bit
+/// accumulator (as ymfm has it).
+pub(crate) fn decode_adpcm_a(data: &[u8]) -> Vec<f32> {
+    const STEPS: [i32; 49] = [
+        16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118,
+        130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658,
+        724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552,
+    ];
+    const MOVES: [i32; 8] = [-1, -1, -1, -1, 2, 5, 7, 9];
+    let (mut acc, mut step) = (0i32, 0i32);
+    let mut out = Vec::with_capacity(data.len() * 2);
+    for &b in data {
+        for nib in [b >> 4, b & 15] {
+            let mut delta = (2 * (nib & 7) as i32 + 1) * STEPS[step as usize] / 8;
+            if nib & 8 != 0 {
+                delta = -delta;
+            }
+            acc = (acc + delta) & 0xFFF;
+            step = (step + MOVES[(nib & 7) as usize]).clamp(0, 48);
+            out.push(((acc << 20) >> 20) as f32 / 2048.0);
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------- YM2151

@@ -167,6 +167,8 @@ pub(crate) struct Nes {
     drums: Drums,
     /// DPCM sample addresses, in order of first use.
     samples: Vec<u8>,
+    /// The DPCM samples' data, as the DMC fetched it.
+    pub dpcm: Dpcm,
     mmc5: Apu,
     mmc5_voices: [Voice; 2],
     expansion: Expansion,
@@ -187,6 +189,7 @@ impl Nes {
             voices: Default::default(),
             drums: Drums::default(),
             samples: Vec::new(),
+            dpcm: Dpcm::default(),
             mmc5: Apu::default(),
             mmc5_voices: Default::default(),
             expansion: Expansion::new(flags),
@@ -214,6 +217,11 @@ impl Nes {
             0x5015 if mmc5 => self.mmc5.write(0x15, data & 3),
             _ => self.expansion.write(t, addr, data),
         }
+    }
+
+    /// A byte the DMC fetched from `addr` for its sample.
+    pub fn dmc_read(&mut self, addr: u16, data: u8) {
+        self.dpcm.read(&self.apu.regs, addr, data);
     }
 
     /// A frame's end: the channels' state as the driver left it.
@@ -286,6 +294,7 @@ pub fn transcribe(loc: &Location, track: u32, max_ms: Option<u64>) -> Result<Tra
         match w.kind {
             0 => nes.write(t, 0x4000 + w.addr as u16, w.data as u8),
             3 => nes.write(t, w.addr as u16, w.data as u8),
+            5 => nes.dmc_read(w.addr as u16, w.data as u8),
             1 => {
                 nes.tick(t);
                 tick += 1;
@@ -294,9 +303,11 @@ pub fn transcribe(loc: &Location, track: u32, max_ms: Option<u64>) -> Result<Tra
         }
     }
     let end = tick as f64 * tick_ms;
+    let samples = nes.dpcm.finish();
     let mut t = Transcription {
         system: cap.system,
         parts: nes.finish(end),
+        samples,
         ..Default::default()
     };
     if flags & nesx::FDS != 0 {
@@ -304,6 +315,148 @@ pub fn transcribe(loc: &Location, track: u32, max_ms: Option<u64>) -> Result<Tra
             .push("The FDS channel's pitch modulation (its vibrato) isn't followed.".into());
     }
     Ok(t)
+}
+
+/// The DMC's rates (NTSC), in CPU cycles a bit.
+const DMC_PERIODS: [u16; 16] = [
+    428, 380, 340, 320, 286, 254, 226, 214, 190, 160, 142, 128, 106, 84, 72, 54,
+];
+
+/// A DPCM sample as the DMC played it.
+struct DpcmSample {
+    bytes: Vec<u8>,
+    /// The output level it started from ($4011).
+    level: u8,
+    rates: Vec<f64>,
+    uses: usize,
+}
+
+/// The DPCM samples a tune plays, from the bytes the DMC fetches (so as
+/// the cartridge's banks were when it played them).
+#[derive(Default)]
+pub(crate) struct Dpcm {
+    /// The sample being fetched: its address, length in bytes, and the
+    /// bytes so far.
+    current: Option<(u16, usize, Vec<u8>)>,
+    level: u8,
+    rate: f64,
+    found: Vec<DpcmSample>,
+}
+
+impl Dpcm {
+    fn read(&mut self, regs: &[u8; 0x18], addr: u16, data: u8) {
+        let start = 0xC000 + regs[0x12] as u16 * 64;
+        let len = regs[0x13] as usize * 16 + 1;
+        let restart = match &self.current {
+            None => true,
+            Some((at, n, bytes)) => bytes.len() >= *n || *at != start,
+        };
+        if addr == start && restart {
+            self.close();
+            self.current = Some((start, len, Vec::with_capacity(len)));
+            self.level = regs[0x11] & 0x7F;
+            self.rate = CPU_HZ / DMC_PERIODS[(regs[0x10] & 15) as usize] as f64;
+        }
+        if let Some((_, n, bytes)) = &mut self.current {
+            if bytes.len() < *n {
+                bytes.push(data);
+            }
+        }
+    }
+
+    /// Files away the sample being fetched.
+    fn close(&mut self) {
+        let Some((_, _, bytes)) = self.current.take() else {
+            return;
+        };
+        if bytes.len() < 2 {
+            return;
+        }
+        match self.found.iter_mut().find(|s| s.bytes == bytes) {
+            Some(s) => {
+                s.uses += 1;
+                s.rates.push(self.rate);
+            }
+            None => self.found.push(DpcmSample {
+                bytes,
+                level: self.level,
+                rates: vec![self.rate],
+                uses: 1,
+            }),
+        }
+    }
+
+    /// The samples, decoded and measured: drums or instruments.
+    pub fn finish(&mut self) -> Vec<super::SampleInfo> {
+        use super::instrument;
+        self.close();
+        // A sample cut short by the next is dropped if it was also heard
+        // whole.
+        let found = std::mem::take(&mut self.found);
+        let whole: Vec<&DpcmSample> = found
+            .iter()
+            .filter(|s| {
+                !found
+                    .iter()
+                    .any(|o| o.bytes.len() > s.bytes.len() && o.bytes.starts_with(&s.bytes))
+            })
+            .collect();
+        whole
+            .into_iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let mut rates = s.rates.clone();
+                let rate = super::sampled::typical_rate(&mut rates).unwrap_or(33_144.0);
+                let pcm = decode_dpcm(&s.bytes, s.level);
+                let p = instrument::pitch(&pcm, None, rate);
+                let hz = p.as_ref().map(|p| p.hz);
+                let f = instrument::measure(&pcm, None, rate, hz);
+                let kind = instrument::classify("", &f, hz.is_some(), None);
+                super::SampleInfo {
+                    srcn: i.min(255) as u8,
+                    len: pcm.len(),
+                    hz,
+                    clarity: p.as_ref().map_or(0.0, |p| p.clarity),
+                    program: match kind {
+                        instrument::Kind::Melodic(p) => Some(p),
+                        _ => None,
+                    },
+                    drum_key: match kind {
+                        instrument::Kind::Drum(k) => Some(k),
+                        _ => None,
+                    },
+                    uses: s.uses,
+                    pcm: Some(std::sync::Arc::new(super::SamplePcm {
+                        pcm,
+                        loop_start: None,
+                        rate,
+                    })),
+                    ..Default::default()
+                }
+            })
+            .collect()
+    }
+}
+
+/// DPCM: each bit moves the 7-bit output level up or down 2, from `level`.
+/// Centred on where it starts, the DAC's whole range (128 levels) to the
+/// whole of the output's.
+fn decode_dpcm(bytes: &[u8], level: u8) -> Vec<f32> {
+    let mut l = level as i32;
+    let mut out = Vec::with_capacity(bytes.len() * 8);
+    for &b in bytes {
+        for bit in 0..8 {
+            if b >> bit & 1 != 0 {
+                if l <= 125 {
+                    l += 2;
+                }
+            } else if l >= 2 {
+                l -= 2;
+            }
+            out.push((l - level as i32) as f32 / 128.0);
+        }
+    }
+    out
 }
 
 /// The pulse channels' state after a tick of the play routine.
@@ -406,6 +559,32 @@ mod tests {
             crate::notes::keys_at(crate::notes::part(&t, "Pulse 1")),
             vec![(69, 2)]
         );
+    }
+
+    #[test]
+    fn rips_dpcm_samples_as_fetched() {
+        // A 17-byte sample at $C000, rate 15, played twice.
+        let start: &[(u16, u8)] = &[(0x4010, 0x0F), (0x4012, 0), (0x4013, 1), (0x4015, 0x1F)];
+        let rest: &[(u16, u8)] = &[];
+        let mut frames: Vec<&[(u16, u8)]> = vec![start];
+        frames.extend([rest; 20]);
+        frames.push(start);
+        frames.extend([rest; 20]);
+        let mut nsf = synth_nsf(0, &frames);
+        nsf.resize(0x80 + 0x4000, 0);
+        let sample: Vec<u8> = (0..17).map(|i| if i < 4 { 0xFF } else { 0x55 }).collect();
+        nsf.extend(&sample);
+        nsf.extend([0u8; 256]);
+        let t = crate::notes::transcribe_bytes("t.nsf", &nsf, None, 1000);
+        assert_eq!(t.samples.len(), 1, "{:?}", t.samples);
+        let s = &t.samples[0];
+        assert_eq!(s.uses, 2);
+        let pcm = s.pcm.as_ref().unwrap();
+        assert_eq!(pcm.pcm.len(), 17 * 8);
+        assert!((pcm.rate - super::CPU_HZ / 54.0).abs() < 1.0);
+        // Four bytes of rises (32 steps of 2), then alternating.
+        assert!((pcm.pcm[31] - 64.0 / 128.0).abs() < 1e-6, "{}", pcm.pcm[31]);
+        assert!((pcm.pcm[33] - pcm.pcm[31]).abs() < 1e-6);
     }
 
     #[test]

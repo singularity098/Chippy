@@ -37,7 +37,9 @@ pub mod style;
 mod vgm;
 mod wsr;
 
-pub use spc::SampleInfo;
+pub mod rip;
+
+pub use spc::{SampleInfo, SamplePcm};
 
 // The notes, bars and tab themselves live in the `tablature` crate, shared
 // with anything else that works with tab; they are re-exported here so the
@@ -64,7 +66,8 @@ pub mod meter {
 pub struct Transcription {
     pub system: String,
     pub parts: Vec<Part>,
-    /// SNES only: each instrument sample the tune uses, with its measured pitch.
+    /// Each instrument sample the tune uses (on the chips that play
+    /// samples, and in modules), with its measured pitch and its sound.
     pub samples: Vec<SampleInfo>,
     /// Things worth knowing about how good the result is.
     pub notes: Vec<String>,

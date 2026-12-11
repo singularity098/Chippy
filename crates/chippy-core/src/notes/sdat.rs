@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use super::chips::{part, velocity};
 use super::instrument::{self, Kind};
-use super::{Note, Part, Transcription};
+use super::{Note, Part, SampleInfo, SamplePcm, Transcription};
 use crate::decode::sseq::{Event, Player, Swav, Voice};
 use crate::decode::{sdat, DecodeOptions};
 use crate::vfs::Location;
@@ -45,6 +45,9 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
     let mut open: [Option<(usize, Note, Kind)>; 16] = Default::default();
     let mut tracks: Vec<(usize, Vec<(Note, Kind)>)> = Vec::new();
     let mut kinds = HashMap::new();
+    // The samples played, in order of first use: each with its root key,
+    // what it was taken for, and how many notes played it.
+    let mut used: Vec<(std::sync::Arc<Swav>, u8, Kind, usize)> = Vec::new();
     let close = |o: &mut Option<(usize, Note, Kind)>,
                  ms: f64,
                  tracks: &mut Vec<(usize, Vec<(Note, Kind)>)>| {
@@ -87,6 +90,12 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
                         k => k,
                     },
                 };
+                if let Voice::Sample { swav, root, .. } = &voice {
+                    match used.iter_mut().find(|u| std::sync::Arc::ptr_eq(&u.0, swav)) {
+                        Some(u) => u.3 += 1,
+                        None => used.push((swav.clone(), *root, kind, 1)),
+                    }
+                }
                 open[channel] = Some((
                     track,
                     Note {
@@ -137,10 +146,42 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
         drums.sort_by(|a, b| a.start_ms.total_cmp(&b.start_ms));
         parts.push(Part::drums("Drums", drums));
     }
+    let samples = used
+        .into_iter()
+        .enumerate()
+        .map(|(i, (swav, root, kind, uses))| {
+            let pcm: Vec<f32> = swav.data.iter().map(|&s| s as f32 / 32768.0).collect();
+            let loop_start =
+                (swav.looped && swav.loop_start < pcm.len()).then_some(swav.loop_start);
+            SampleInfo {
+                srcn: i.min(255) as u8,
+                len: pcm.len(),
+                looped: loop_start.is_some(),
+                hz: matches!(kind, Kind::Melodic(_))
+                    .then(|| 440.0 * 2f64.powf((root as f64 - 69.0) / 12.0)),
+                clarity: 1.0,
+                program: match kind {
+                    Kind::Melodic(p) => Some(p),
+                    _ => None,
+                },
+                drum_key: match kind {
+                    Kind::Drum(k) => Some(k),
+                    _ => None,
+                },
+                uses,
+                pcm: Some(std::sync::Arc::new(SamplePcm {
+                    pcm,
+                    loop_start,
+                    rate: TIMER_HZ / swav.timer.max(1) as f64,
+                })),
+                ..Default::default()
+            }
+        })
+        .collect();
     Ok(Transcription {
         system: "Nintendo DS".into(),
         parts,
-        samples: Vec::new(),
+        samples,
         notes: vec![
             "Read from the sequence itself: the keys are exact; instruments are guessed \
              from how each sample sounds."

@@ -108,10 +108,13 @@ pub struct Settings {
     /// window already open to the front, and plays there, rather than
     /// opening a second window.
     pub single_instance: bool,
-    /// Export: 0 WAV, 1 FLAC, 2 MP3, 3 Opus; bitrates in kbps; the folder.
+    /// Export: 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 5
+    /// MusicXML, 6 Guitar Pro; 7 the samples. Bitrates in kbps; the rate
+    /// to save samples at (0: each one's own); the folder.
     pub export_format: u32,
     pub export_mp3_kbps: u32,
     pub export_opus_kbps: u32,
+    pub export_sample_rate: u32,
     pub export_dir: Option<PathBuf>,
     /// A folder of ROM files ([`crate::roms`]) for all of the music.
     pub rom_dir: Option<PathBuf>,
@@ -178,6 +181,7 @@ impl Default for Settings {
             export_format: 1,
             export_mp3_kbps: 320,
             export_opus_kbps: 160,
+            export_sample_rate: 0,
             export_dir: None,
             rom_dir: None,
             gme_accuracy: true,

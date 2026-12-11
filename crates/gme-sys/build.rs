@@ -77,6 +77,12 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "void Nsf_Emu::cpu_write_misc( nes_addr_t addr, int data )\n{",
         "void Nsf_Emu::cpu_write_misc( nes_addr_t addr, int data )\n{\n\tGME_OTHER_HOOK( time(), addr, data );",
     ),
+    // NSF: the bytes the DMC fetches, for ripping DPCM samples.
+    (
+        "Nsf_Emu.cpp",
+        "\treturn *((Nsf_Emu*) emu)->cpu::get_code( addr );",
+        "\tint data = *((Nsf_Emu*) emu)->cpu::get_code( addr );\n\tGME_DMC_READ_HOOK( addr, data );\n\treturn data;",
+    ),
     // An NSF can claim every expansion chip at once (29 voices), but the
     // voice types stop at 16: muting voices read past their end. Types for
     // all of them.

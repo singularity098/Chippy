@@ -180,6 +180,22 @@ info, PSF tags, vgmstream stream names).
   samples become drums. MIDI is greyed out for tracks whose notes can't be
   found: recorded audio (MP3, FLAC, vgmstream's formats, CD audio) and the N64,
   Saturn, Dreamcast and QSound.
+* **Export samples**: the instrument and drum samples a track plays,
+  ripped from the sound chip's memory as the tune plays them (only the
+  ones it uses, each once), into a folder of 16-bit WAV files per track:
+  SNES (SPC, BRR decoded as the S-DSP does, to the bit), NES DPCM (as the
+  DMC fetched them, bank switching and all), PlayStation 1 and 2 (PSF,
+  PSF2, SPU), Nintendo DS (2SF, SDAT and DS ROMs), Game Boy Advance (GSF
+  and m4a ROMs), the Neo Geo's YM2610 ADPCM-A drums in VGMs, and tracker
+  modules. Each file is numbered and named for what it sounds like (`03
+  Drum - Acoustic Snare.wav`, `05 Instrument - Strings (A4).wav`), with a
+  `smpl` chunk giving its loop and root note (a drum's General MIDI key),
+  so samplers map it at once. Saved at its native rate (the rate the tune
+  plays it at most, so it sounds as it does in the tune) or resampled to
+  22.05, 32, 44.1, 48 or 96 kHz. The samples are dry: no envelope, filter
+  or echo, and the chips' own noise channels aren't samples. From the
+  command line: `cargo run -p chippy-core --example samples -- TUNE.spc
+  OUT_DIR [RATE]`.
 * **Lyrics** (`L`, or the speech-bubble button by the volume): from an
   `.lrc` file beside the track (timed: the line being sung is marked and
   kept in view, a faint `[1:23]` beside each line says when it is sung,

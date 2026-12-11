@@ -86,6 +86,8 @@ struct ExportJob {
     name: String,
     progress: f32,
     status: String,
+    /// The export running is of samples (a folder a track).
+    samples: bool,
 }
 
 pub struct Core {
@@ -628,14 +630,29 @@ impl Core {
     fn export_state(&self) -> ExportState {
         let s = &self.settings;
         let format = self.export_format();
-        let (ok, total) = self.midi_count();
-        ExportState {
-            midi_ok: ok > 0,
-            midi_note: if ok > 0 && ok < total {
+        let only = |(ok, total): (usize, usize)| {
+            if ok > 0 && ok < total {
                 format!("Only {ok} of the {total} tracks can be: the others are left out.")
             } else {
                 String::new()
-            },
+            }
+        };
+        let midi = self.possible_count(Format::Midi);
+        let samples = self.possible_count(Format::Samples);
+        let rates = export::sample_rates();
+        ExportState {
+            midi_ok: midi.0 > 0,
+            midi_note: only(midi),
+            samples_ok: samples.0 > 0,
+            samples_note: only(samples),
+            sample_rates: rates
+                .iter()
+                .map(|&r| export::sample_rate_label(r))
+                .collect(),
+            sample_rate: rates
+                .iter()
+                .position(|&r| r == s.export_sample_rate)
+                .unwrap_or(0) as u32,
             what: self.export.what.clone(),
             format: match format {
                 Format::Wav => ExportFormat::Wav,
@@ -645,6 +662,7 @@ impl Core {
                 Format::Midi => ExportFormat::Midi,
                 Format::MusicXml => ExportFormat::MusicXml,
                 Format::GuitarPro => ExportFormat::GuitarPro,
+                Format::Samples => ExportFormat::Samples,
             },
             format_detail: format.detail().into(),
             bitrate: match format {
@@ -2344,31 +2362,39 @@ impl Core {
         self.dirty.export = true;
     }
 
-    /// How many of the rows to export can be MIDI, of how many.
-    fn midi_count(&self) -> (usize, usize) {
+    /// How many of the rows to export can go to `format`, of how many.
+    fn possible_count(&self, format: Format) -> (usize, usize) {
         let rows = &self.export.rows;
         let ok = rows
             .iter()
             .filter_map(|&i| self.queue.items.get(i))
-            .filter(|item| export::midi_possible(&item.track))
+            .filter(|item| format.possible(&item.track))
             .count();
         (ok, rows.len())
     }
 
     /// The format to export to: the one chosen, unless that is the notes
-    /// and none of the tracks' notes can be found.
+    /// (or the samples) and none of the tracks have them.
     fn export_format(&self) -> Format {
         match Format::from_index(self.settings.export_format) {
-            f if f.is_notes() && self.midi_count().0 == 0 => Format::Flac,
+            f if self.possible_count(f).0 == 0 => Format::Flac,
             f => f,
         }
     }
 
     pub fn set_export_format(&mut self, f: ExportFormat) {
-        if Format::from_index(f as u32).is_notes() && self.midi_count().0 == 0 {
+        if self.possible_count(Format::from_index(f as u32)).0 == 0 {
             return;
         }
         self.settings.export_format = f as u32;
+        self.mark_dirty();
+        self.dirty.export = true;
+    }
+
+    /// Picks the rate to save samples at, from [`export::sample_rates`].
+    pub fn set_export_sample_rate(&mut self, i: usize) {
+        let rates = export::sample_rates();
+        self.settings.export_sample_rate = rates[i.min(rates.len() - 1)];
         self.mark_dirty();
         self.dirty.export = true;
     }
@@ -2408,7 +2434,7 @@ impl Core {
             .rows
             .iter()
             .filter_map(|&i| self.queue.items.get(i))
-            .filter(|item| !format.is_notes() || export::midi_possible(&item.track))
+            .filter(|item| format.possible(&item.track))
             .map(|item| {
                 let m = item
                     .meta
@@ -2436,6 +2462,7 @@ impl Core {
         let shown = self.tabs.shown_for_export(&tracks, format);
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
+        self.export.samples = format.is_samples();
         self.export.total = tracks.len();
         self.export.index = 0;
         self.export.progress = 0.0;
@@ -2446,6 +2473,7 @@ impl Core {
                 folder,
                 format,
                 kbps,
+                sample_rate: self.settings.export_sample_rate,
                 opts,
                 shown,
             },
@@ -2480,7 +2508,13 @@ impl Core {
             } => {
                 self.export.cancel = None;
                 self.export.progress = if cancelled { 0.0 } else { 1.0 };
-                let files = |n: usize| if n == 1 { "file" } else { "files" };
+                let folders = self.export.samples;
+                let files = |n: usize| match (folders, n == 1) {
+                    (true, true) => "folder of samples",
+                    (true, false) => "folders of samples",
+                    (false, true) => "file",
+                    (false, false) => "files",
+                };
                 let msg = if cancelled {
                     format!("Cancelled after {written} {}", files(written))
                 } else if failed.is_empty() {

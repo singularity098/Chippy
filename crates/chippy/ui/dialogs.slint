@@ -244,12 +244,20 @@ export global Export {
     // "24 tracks" or the one track's title.
     in property <string> what;
     // 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 5 MusicXML, 6
-    // Guitar Pro.
+    // Guitar Pro; 7 the samples (WAV files).
     in property <int> format;
     // Some track's notes can be found (else the notes are greyed out).
     in property <bool> midi-ok: true;
     // "MIDI: 3 of 12 tracks" and the like, when only some can.
     in property <string> midi-note;
+    // Some track's samples can be ripped (else Samples is greyed out), and
+    // "Only 3 of the 12 tracks..." when only some can.
+    in property <bool> samples-ok: true;
+    in property <string> samples-note;
+    // The rates samples can be saved at ("Native", "44.1 kHz"...), and the
+    // one chosen.
+    in property <[string]> sample-rates;
+    in property <int> sample-rate;
     in property <string> format-detail;
     // kbps, for MP3 and Opus.
     in property <int> bitrate;
@@ -259,6 +267,7 @@ export global Export {
     in property <string> status;
     callback set-format(int);
     callback step-bitrate(int);
+    callback set-sample-rate(int);
     callback choose-folder;
     callback start;
     callback cancel;
@@ -403,8 +412,8 @@ export component InfoDialog inherits Modal {
 export component ExportDialog inherits Modal {
     heading: "Export " + Export.what;
     icon: Icons.export-line;
-    card-width: 600px;
-    card-height: 530px;
+    card-width: 680px;
+    card-height: 600px;
     closable: !Export.running;
     close => { Export.close(); }
     VerticalLayout {
@@ -425,7 +434,7 @@ export component ExportDialog inherits Modal {
         }
         SettingRow {
             label: "Notes";
-            detail: Export.format >= 4 ? Export.format-detail : "Or the notes: MIDI, sheet music or tab.";
+            detail: Export.format >= 4 && Export.format <= 6 ? Export.format-detail : "Or the notes: MIDI, sheet music or tab.";
             HorizontalLayout {
                 spacing: 6px;
                 alignment: end;
@@ -435,6 +444,34 @@ export component ExportDialog inherits Modal {
                     enabled: Export.midi-ok;
                     tip: !Export.midi-ok ? "The notes of these tracks can't be found" : "";
                     clicked => { if !Export.running { Export.set-format(i + 4); } }
+                }
+            }
+        }
+        SettingRow {
+            label: "Samples";
+            detail: Export.format == 7 ? Export.format-detail : "Or the instrument and drum samples the tune plays.";
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                Chip {
+                    text: "WAV";
+                    selected: Export.format == 7;
+                    enabled: Export.samples-ok;
+                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A folder of WAV files for each track";
+                    clicked => { if !Export.running { Export.set-format(7); } }
+                }
+            }
+        }
+        if Export.format == 7: SettingRow {
+            label: "Sample rate (kHz)";
+            detail: Export.sample-rate == 0 ? "As the tune plays each." : "Each resampled to it.";
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                for name[i] in Export.sample-rates: Chip {
+                    text: name;
+                    selected: i == Export.sample-rate;
+                    clicked => { if !Export.running { Export.set-sample-rate(i); } }
                 }
             }
         }
@@ -460,7 +497,9 @@ export component ExportDialog inherits Modal {
             }
         }
         Text {
-            text: Export.format == 4
+            text: Export.format == 7
+                ? "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                : Export.format == 4
                 ? "One file per track, named by track number and title. The notes are worked out from what the tune does to its sound chip, or from a module's patterns, one MIDI track per channel, with instruments guessed from the samples, in bars (as the file has them, or worked out from the notes). MIDI files are copied as they are." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
                 : Export.format > 4
                 ? "One file per track, named by track number and title: each pitched part as tab in bars, on a guitar (or a bass, if it is low), its times rounded to sixteenths and triplets. The track shown in the guitar tab goes as it is shown there: its instrument, its bars and its fingering as you moved them." + (Export.midi-note == "" ? "" : " " + Export.midi-note)

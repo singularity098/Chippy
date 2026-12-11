@@ -314,6 +314,11 @@ impl Engine {
     pub fn step_export_bitrate(&self, delta: i32) {
         self.act(|c| c.step_export_bitrate(delta));
     }
+    /// Picks the rate to save samples at: an index into the export state's
+    /// `sample_rates`.
+    pub fn set_export_sample_rate(&self, index: u32) {
+        self.act(|c| c.set_export_sample_rate(index as usize));
+    }
     pub fn set_export_dir(&self, path: String) {
         self.act(|c| c.set_export_dir(PathBuf::from(path)));
     }

@@ -244,6 +244,8 @@ pub enum ExportFormat {
     MusicXml,
     /// The notes as tab, for Guitar Pro.
     GuitarPro,
+    /// The samples the tracks play, as WAV files (a folder a track).
+    Samples,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -255,6 +257,14 @@ pub struct ExportState {
     pub midi_ok: bool,
     /// "Only 3 of the 12 tracks can be…" when only some can.
     pub midi_note: String,
+    /// Some track's samples can be ripped (else Samples is greyed out).
+    pub samples_ok: bool,
+    /// "Only 3 of the 12 tracks can be..." when only some can.
+    pub samples_note: String,
+    /// The rates samples can be saved at: "Native", "44.1 kHz"...
+    pub sample_rates: Vec<String>,
+    /// The one chosen (an index into `sample_rates`).
+    pub sample_rate: u32,
     /// "Lossless and compressed, 16-bit."
     pub format_detail: String,
     /// kbps, for MP3 and Opus.

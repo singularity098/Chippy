@@ -280,6 +280,9 @@ mod tests {
         // 512 Hz is C5 +38 cents.
         assert_eq!(got, vec![(72, 0.0), (84, 600.0)]);
         assert!((notes[1].dur_ms - 62.5).abs() < 0.5, "{:?}", notes[1]);
+        // Played at 32 and 64 kHz once each: ripped at the lower.
+        let rate = t.samples[0].play_rate.unwrap();
+        assert!((rate - 32_768.0).abs() < 40.0, "{rate}");
     }
 
     #[test]

@@ -265,6 +265,11 @@ impl M4a {
                 looped: loop_start.is_some(),
                 hz,
                 clarity: p.as_ref().map_or(0.0, |p| p.clarity),
+                pcm: Some(std::sync::Arc::new(super::SamplePcm {
+                    pcm,
+                    loop_start,
+                    rate,
+                })),
                 ..Default::default()
             },
             features,
@@ -494,6 +499,7 @@ mod tests {
         let drums = &parts.last().unwrap().notes;
         assert_eq!(drums.iter().map(|n| n.key).collect::<Vec<_>>(), vec![36]);
         assert_eq!(samples.len(), 1);
+        assert!(samples[0].pcm.as_ref().is_some_and(|p| !p.pcm.is_empty()));
     }
 
     #[test]

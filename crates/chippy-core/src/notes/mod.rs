@@ -26,6 +26,7 @@ mod module;
 mod nds;
 mod nes;
 mod nesx;
+mod pcm;
 mod psx;
 mod sampled;
 mod sdat;

@@ -101,6 +101,7 @@ pub fn of(loc: &Location, t: &Transcription) -> Option<Voices> {
                 (
                     8,
                     Box::new(|n| match n {
+                        "Drums (DAC)" => 1 << 6,
                         "Drums (PSG noise)" => 1 << 7,
                         n if n.starts_with("PSG ") => 1 << 7,
                         n => numbered(n, "FM ", 6),

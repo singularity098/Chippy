@@ -78,6 +78,10 @@ pub struct ExportState {
     pub samples: bool,
     /// To an MPC expansion: a program a track.
     pub xpn: bool,
+    /// The names typed for a new expansion and for one track's program
+    /// ("" for the defaults).
+    pub xpn_name: String,
+    pub xpn_program: String,
 }
 
 #[cfg(not(target_os = "android"))]
@@ -367,9 +371,15 @@ impl App {
         } else {
             format!("{} tracks", rows.len())
         };
+        if self.export.rows != rows {
+            self.export.xpn_name.clear();
+            self.export.xpn_program.clear();
+        }
         self.export.rows = rows;
         let ui = self.ui();
         let e = ui.global::<Export>();
+        e.set_xpn_name(ss(&self.export.xpn_name));
+        e.set_xpn_program(ss(&self.export.xpn_program));
         e.set_what(ss(what));
         e.set_status(SharedString::new());
         e.set_progress(0.0);
@@ -445,6 +455,14 @@ impl App {
             .as_deref()
             .map(super::tilde)
             .unwrap_or_default()));
+        // Tags read only for the expansion, which needs them for its names.
+        let (name, programs) = match format {
+            Format::Xpn => export::xpn_defaults(&self.export_tracks(Format::Xpn)),
+            _ => Default::default(),
+        };
+        e.set_xpn_name_default(ss(name));
+        e.set_xpn_one(programs.len() == 1);
+        e.set_xpn_program_default(ss(programs.into_iter().next().unwrap_or_default()));
         match self.xpn_into() {
             Some(p) => {
                 let name = p
@@ -466,10 +484,35 @@ impl App {
             }
             None => {
                 e.set_xpn_into(SharedString::new());
-                e.set_xpn_detail(ss(
-                    "A new expansion in the folder, named by the game, a program per track.",
-                ));
+                e.set_xpn_detail(ss("A new expansion in the folder, a program per track."));
             }
+        }
+    }
+
+    /// The rows to export that can go to `format`, with their tags.
+    fn export_tracks(&self, format: Format) -> Vec<(TrackRef, TrackMeta)> {
+        let opts = self.decode_options();
+        self.export
+            .rows
+            .iter()
+            .filter_map(|&i| self.queue.items.get(i))
+            .filter(|item| format.possible(&item.track))
+            .map(|item| {
+                let m = item
+                    .meta
+                    .clone()
+                    .unwrap_or_else(|| meta::read(&item.track, &opts));
+                (item.track.clone(), m)
+            })
+            .collect()
+    }
+
+    /// The names typed for the expansion and the program, as typed.
+    pub(super) fn set_xpn_name(&mut self, name: &str, program: bool) {
+        if program {
+            self.export.xpn_program = name.to_string();
+        } else {
+            self.export.xpn_name = name.to_string();
         }
     }
 
@@ -526,20 +569,7 @@ impl App {
             return;
         }
         let opts = self.decode_options();
-        let tracks: Vec<(TrackRef, TrackMeta)> = self
-            .export
-            .rows
-            .iter()
-            .filter_map(|&i| self.queue.items.get(i))
-            .filter(|item| format.possible(&item.track))
-            .map(|item| {
-                let m = item
-                    .meta
-                    .clone()
-                    .unwrap_or_else(|| meta::read(&item.track, &opts));
-                (item.track.clone(), m)
-            })
-            .collect();
+        let tracks = self.export_tracks(format);
         if tracks.is_empty() {
             return;
         }
@@ -586,6 +616,8 @@ impl App {
                 shown,
                 pads,
                 xpn_into,
+                xpn_name: Some(self.export.xpn_name.clone()),
+                xpn_program: Some(self.export.xpn_program.clone()),
             },
             cancel,
             self.export_tx.clone(),

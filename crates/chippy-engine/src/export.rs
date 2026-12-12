@@ -143,6 +143,12 @@ pub struct Job {
     /// `Format::Xpn`: the expansion to add the tracks' programs to, rather
     /// than a new one in `folder`.
     pub xpn_into: Option<PathBuf>,
+    /// `Format::Xpn`, a new expansion: its name (its file's and title), as
+    /// typed; `None` (or blank) for [`xpn_defaults`]'.
+    pub xpn_name: Option<String>,
+    /// `Format::Xpn`, one track: its program's name, as typed; `None` (or
+    /// blank) for its title.
+    pub xpn_program: Option<String>,
 }
 
 /// The samples chosen on the pads for one track, with their pads and file
@@ -563,12 +569,14 @@ fn write_samples(
     result
 }
 
-/// The expansion a new export of `tracks` is saved as, in `folder`: named
-/// by their game (album), or the first one's title, never over a file
-/// there already. And its title.
-pub fn xpn_path(folder: &Path, tracks: &[(TrackRef, TrackMeta)]) -> (PathBuf, String) {
-    let title = xpn_title(tracks);
-    let base = match safe_name(&title) {
+/// The expansion named `name` in `folder`, never over a file there
+/// already ("Name (2).xpn").
+pub fn xpn_path(folder: &Path, name: &str) -> PathBuf {
+    let base = match safe_name(
+        name.trim()
+            .trim_end_matches(".xpn")
+            .trim_end_matches(".XPN"),
+    ) {
         s if s.is_empty() => "Samples".to_string(),
         s => s,
     };
@@ -578,7 +586,29 @@ pub fn xpn_path(folder: &Path, tracks: &[(TrackRef, TrackMeta)]) -> (PathBuf, St
         path = folder.join(format!("{base} ({n}).xpn"));
         n += 1;
     }
-    (path, title)
+    path
+}
+
+/// The names an export of `tracks` to an MPC expansion gets unless others
+/// are typed: the expansion's (the game, or the first track's title), and
+/// each track's program's.
+pub fn xpn_defaults(tracks: &[(TrackRef, TrackMeta)]) -> (String, Vec<String>) {
+    let games = games(tracks);
+    (
+        xpn_title(tracks),
+        tracks
+            .iter()
+            .map(|(t, m)| program_name(t, m, games))
+            .collect(),
+    )
+}
+
+fn games(tracks: &[(TrackRef, TrackMeta)]) -> usize {
+    tracks
+        .iter()
+        .map(|(_, m)| m.album.trim().to_lowercase())
+        .collect::<std::collections::HashSet<_>>()
+        .len()
 }
 
 /// The title of the expansion at `path`.
@@ -626,12 +656,13 @@ fn program_name(track: &TrackRef, meta: &TrackMeta, games: usize) -> String {
 fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     crate::background_thread();
     let total = job.tracks.len();
-    let games = job
-        .tracks
-        .iter()
-        .map(|(_, m)| m.album.trim().to_lowercase())
-        .collect::<std::collections::HashSet<_>>()
-        .len();
+    let games = games(&job.tracks);
+    let typed = |s: &Option<String>| {
+        s.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
     let mut programs = Vec::new();
     let mut failed = Vec::new();
     for (i, (track, meta)) in job.tracks.iter().enumerate() {
@@ -643,7 +674,10 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
             total,
             name: meta.title.clone(),
         });
-        let name = program_name(track, meta, games);
+        let name = match typed(&job.xpn_program) {
+            Some(n) if total == 1 => n,
+            _ => program_name(track, meta, games),
+        };
         let picked = job.pads.as_ref().filter(|p| &p.track == track);
         let program = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match picked {
             Some(p) if p.pads.is_empty() => Err(anyhow!("no samples are chosen on the pads")),
@@ -672,8 +706,8 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
         let (path, title, merge) = match &job.xpn_into {
             Some(p) => (p.clone(), xpn_title(&job.tracks), true),
             None => {
-                let (p, t) = xpn_path(&job.folder, &job.tracks);
-                (p, t, false)
+                let title = typed(&job.xpn_name).unwrap_or_else(|| xpn_title(&job.tracks));
+                (xpn_path(&job.folder, &title), title, false)
             }
         };
         match crate::xpn::write(&path, &title, &programs, merge) {
@@ -1334,6 +1368,8 @@ mod tests {
                 shown: Vec::new(),
                 pads: None,
                 xpn_into: None,
+                xpn_name: None,
+                xpn_program: None,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1391,6 +1427,8 @@ mod tests {
                 shown: Vec::new(),
                 pads: None,
                 xpn_into: None,
+                xpn_name: None,
+                xpn_program: None,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1437,6 +1475,8 @@ mod tests {
             shown: Vec::new(),
             pads: None,
             xpn_into: into,
+            xpn_name: None,
+            xpn_program: None,
         };
         let finished = |rx: crossbeam_channel::Receiver<Progress>| {
             rx.try_iter().find_map(|p| match p {
@@ -1461,9 +1501,22 @@ mod tests {
         );
         // A new export doesn't overwrite it.
         assert_eq!(
-            xpn_path(dir.path(), &[(track.clone(), meta.clone())]).0,
+            xpn_path(
+                dir.path(),
+                &xpn_defaults(&[(track.clone(), meta.clone())]).0
+            ),
             dir.path().join("Gaffeltruck (2).xpn")
         );
+        // Names typed for the expansion and the program.
+        let (tx, rx) = crossbeam_channel::unbounded();
+        let mut named = job(None);
+        named.xpn_name = Some(" My Kits ".into());
+        named.xpn_program = Some("Truck kit".into());
+        run(named, &AtomicBool::new(false), &tx);
+        assert_eq!(finished(rx), Some((1, vec![])));
+        let path = dir.path().join("My Kits.xpn");
+        assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Truck kit"]);
+        assert_eq!(crate::xpn::title_of(&path).as_deref(), Some("My Kits"));
     }
 
     #[test]

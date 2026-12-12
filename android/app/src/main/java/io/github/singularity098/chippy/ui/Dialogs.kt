@@ -20,6 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -27,6 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -118,6 +123,32 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // The names: blank for the defaults, shown as hints.
+                    if (s.xpnInto.isEmpty()) {
+                        var name by remember(s.what) { mutableStateOf(s.xpnName) }
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it; store.send { setExportXpnName(it) } },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !s.running,
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.export_xpn_name)) },
+                            placeholder = { Text(s.xpnNameDefault, maxLines = 1) },
+                            suffix = { Text(".xpn") },
+                        )
+                    }
+                    if (s.xpnOne) {
+                        var program by remember(s.what) { mutableStateOf(s.xpnProgram) }
+                        OutlinedTextField(
+                            value = program,
+                            onValueChange = { program = it; store.send { setExportXpnProgram(it) } },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !s.running,
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.export_xpn_program)) },
+                            placeholder = { Text(s.xpnProgramDefault, maxLines = 1) },
+                        )
+                    }
                 }
                 if (s.format == ExportFormat.SAMPLES || s.format == ExportFormat.XPN) {
                     if (s.samplesNote.isNotEmpty()) {

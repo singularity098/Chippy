@@ -10,6 +10,7 @@ use anyhow::{bail, Result};
 use super::chips::{self, Chip};
 use super::nes::Nes;
 use super::nesx;
+use super::pcm;
 use super::{hz_to_key, Drums, Part, Transcription, Voice};
 use crate::vfs::Location;
 
@@ -204,104 +205,106 @@ struct Chips {
     /// The sample ROMs the file's data blocks fill, by block type ($80
     /// up: $82 the YM2610's ADPCM-A).
     roms: std::collections::HashMap<u8, Vec<u8>>,
+    /// What the first YM2612's DAC played.
+    dac: pcm::Dac,
 }
 
 /// The chips other than the first YM2612 and SN76489 a VGM command writes
 /// to: (command, header offset of the chip's clock, default clock, maker,
-/// name). The maker gets the clock and the header's whole clock field
-/// (whose top bits flag variants).
-type Maker = fn(f64, u32) -> Box<dyn Chip>;
+/// name). The maker gets the clock, the header's whole clock field (whose
+/// top bits flag variants) and the file.
+type Maker = fn(f64, u32, &[u8]) -> Box<dyn Chip>;
 const OTHERS: &[(u8, usize, f64, Maker, &str)] = &[
     // Second chips only (the first are `Chips`' own).
     (
         0x50,
         0x0C,
         3_579_545.0,
-        |c, _| Box::new(chips::Psg::new(c)),
+        |c, _, _| Box::new(chips::Psg::new(c)),
         "SN76489",
     ),
     (
         0x52,
         0x2C,
         7_670_453.0,
-        |c, _| Box::new(Ym2612Chip(Ym2612::new(c))),
+        |c, _, _| Box::new(Ym2612Chip(Ym2612::new(c))),
         "YM2612",
     ),
     (
         0x51,
         0x10,
         3_579_545.0,
-        |c, _| Box::new(chips::Opll::new(c)),
+        |c, _, _| Box::new(chips::Opll::new(c)),
         "YM2413",
     ),
     (
         0x54,
         0x30,
         3_579_545.0,
-        |c, _| Box::new(chips::Opm::new(c)),
+        |c, _, _| Box::new(chips::Opm::new(c)),
         "YM2151",
     ),
     (
         0x55,
         0x44,
         3_993_600.0,
-        |c, _| Box::new(chips::Opn::ym2203(c)),
+        |c, _, _| Box::new(chips::Opn::ym2203(c)),
         "YM2203",
     ),
     (
         0x56,
         0x48,
         7_987_200.0,
-        |c, _| Box::new(chips::Opn::ym2608(c)),
+        |c, _, _| Box::new(chips::Opn::ym2608(c)),
         "YM2608",
     ),
     (
         0x58,
         0x4C,
         8_000_000.0,
-        |c, _| Box::new(chips::Opn::ym2610(c)),
+        |c, _, _| Box::new(chips::Opn::ym2610(c)),
         "YM2610",
     ),
     (
         0x5A,
         0x50,
         3_579_545.0,
-        |c, _| Box::new(chips::Opl::new(c / 72.0, 1)),
+        |c, _, _| Box::new(chips::Opl::new(c / 72.0, 1)),
         "YM3812",
     ),
     (
         0x5B,
         0x54,
         3_579_545.0,
-        |c, _| Box::new(chips::Opl::new(c / 72.0, 1)),
+        |c, _, _| Box::new(chips::Opl::new(c / 72.0, 1)),
         "YM3526",
     ),
     (
         0x5C,
         0x58,
         3_579_545.0,
-        |c, _| Box::new(chips::Opl::named("Y8950", c / 72.0, 1)),
+        |c, _, _| Box::new(chips::Opl::named("Y8950", c / 72.0, 1)),
         "Y8950",
     ),
     (
         0x5E,
         0x5C,
         14_318_180.0,
-        |c, _| Box::new(chips::Opl::new(c / 288.0, 2)),
+        |c, _, _| Box::new(chips::Opl::new(c / 288.0, 2)),
         "YMF262",
     ),
     (
         0xA0,
         0x74,
         1_789_772.5,
-        |c, _| Box::new(chips::Ay::new("AY", c)),
+        |c, _, _| Box::new(chips::Ay::new("AY", c)),
         "AY-3-8910",
     ),
     (
         0xB3,
         0x80,
         4_194_304.0,
-        |_, _| Box::new(chips::Dmg::new()),
+        |_, _, _| Box::new(chips::Dmg::new()),
         "Game Boy",
     ),
     // Bit 31 of the clock: with the FDS.
@@ -309,7 +312,7 @@ const OTHERS: &[(u8, usize, f64, Maker, &str)] = &[
         0xB4,
         0x84,
         1_789_772.0,
-        |_, raw| {
+        |_, raw, _| {
             Box::new(NesChip::new(if raw & 0x8000_0000 != 0 {
                 nesx::FDS
             } else {
@@ -322,14 +325,14 @@ const OTHERS: &[(u8, usize, f64, Maker, &str)] = &[
         0xB9,
         0xA4,
         3_579_545.0,
-        |c, _| Box::new(chips::Huc::new(c)),
+        |c, _, _| Box::new(chips::Huc::new(c)),
         "HuC6280",
     ),
     (
         0xBB,
         0xB0,
         1_789_772.0,
-        |c, _| Box::new(chips::Pokey::new("POKEY", c)),
+        |c, _, _| Box::new(chips::Pokey::new("POKEY", c)),
         "POKEY",
     ),
     // VGM clocks the SCC at half the MSX's 3.58 MHz.
@@ -337,8 +340,38 @@ const OTHERS: &[(u8, usize, f64, Maker, &str)] = &[
         0xD2,
         0x9C,
         1_789_772.0,
-        |c, _| Box::new(chips::Scc::new(c * 2.0)),
+        |c, _, _| Box::new(chips::Scc::new(c * 2.0)),
         "K051649",
+    ),
+    // The interface register after its clock: its ROM's banking.
+    (
+        0xC0,
+        0x38,
+        4_000_000.0,
+        |c, _, d| Box::new(pcm::SegaPcm::new(c, u32_at(d, 0x3C))),
+        "SegaPCM",
+    ),
+    // Bit 31 of the clock: pin 7 (the rate's divider).
+    (
+        0xB8,
+        0x98,
+        1_056_000.0,
+        |c, raw, _| Box::new(pcm::Okim6295::new(c, raw)),
+        "OKIM6295",
+    ),
+    (
+        0xB0,
+        0x40,
+        12_500_000.0,
+        |c, _, _| Box::new(pcm::Rf5c::new("RF5C68", c)),
+        "RF5C68",
+    ),
+    (
+        0xB1,
+        0x6C,
+        12_500_000.0,
+        |c, _, _| Box::new(pcm::Rf5c::new("RF5C164", c)),
+        "RF5C164",
     ),
 ];
 
@@ -365,6 +398,10 @@ impl Chip for Ym2612Chip {
 struct NesChip {
     nes: Nes,
     next: f64,
+    /// The CPU memory the file's data blocks fill ($C2): the DPCM samples.
+    ram: Vec<u8>,
+    /// The DMC's registers ($4010-$4013).
+    dmc_regs: [u8; 4],
 }
 
 const NES_FRAME_MS: f64 = 1000.0 / 60.0988;
@@ -374,6 +411,8 @@ impl NesChip {
         NesChip {
             nes: Nes::new(flags),
             next: NES_FRAME_MS,
+            ram: Vec::new(),
+            dmc_regs: [0; 4],
         }
     }
 
@@ -389,6 +428,37 @@ impl Chip for NesChip {
     fn write(&mut self, t: f64, addr: u16, data: u8) {
         self.run_to(t);
         self.nes.write(t, addr, data);
+        // The DMC started: the bytes it fetches, from the file's memory.
+        if addr == 0x4015 && data & 0x10 != 0 && !self.ram.is_empty() {
+            let regs = self.dmc_regs;
+            let start = 0xC000 + regs[2] as usize * 64;
+            let len = regs[3] as usize * 16 + 1;
+            for a in start..start + len {
+                let b = self.ram.get(a).copied().unwrap_or(0);
+                self.nes.dmc_read((a & 0xFFFF) as u16, b);
+            }
+        }
+        if (0x4010..=0x4013).contains(&addr) {
+            self.dmc_regs[(addr - 0x4010) as usize] = data;
+        }
+    }
+
+    fn ram(&mut self, at: usize, data: &[u8]) {
+        let end = (at + data.len()).min(0x10000);
+        if at >= end {
+            return;
+        }
+        if self.ram.len() < 0x10000 {
+            self.ram.resize(0x10000, 0);
+        }
+        self.ram[at..end].copy_from_slice(&data[..end - at]);
+    }
+
+    fn samples(
+        &mut self,
+        _roms: &std::collections::HashMap<u8, Vec<u8>>,
+    ) -> Vec<super::SampleInfo> {
+        self.nes.dpcm.finish()
     }
 
     fn finish(mut self: Box<Self>, end: f64) -> Vec<Part> {
@@ -398,15 +468,14 @@ impl Chip for NesChip {
 }
 
 impl Chips {
-    /// A write to the chip of command `cmd` (its second, with `second`).
-    fn other(&mut self, d: &[u8], cmd: u8, second: bool, t: f64, addr: u16, data: u8) {
+    /// The chip of command `cmd` (its second, with `second`), made when
+    /// first needed.
+    fn chip(&mut self, d: &[u8], cmd: u8, second: bool) -> Option<&mut Box<dyn Chip>> {
         let key = cmd as u16 | if second { 0x100 } else { 0 };
         let i = match self.others.iter().position(|(c, _)| *c == key) {
             Some(i) => i,
             None => {
-                let Some(&(_, at, default, make, _)) = OTHERS.iter().find(|o| o.0 == cmd) else {
-                    return;
-                };
+                let &(_, at, default, make, _) = OTHERS.iter().find(|o| o.0 == cmd)?;
                 // Clocks past the end of an older, shorter header read as 0.
                 let header_end = if u32_at(d, 8) >= 0x150 && u32_at(d, 0x34) != 0 {
                     0x34 + u32_at(d, 0x34) as usize
@@ -420,11 +489,18 @@ impl Chips {
                 };
                 let clock = (raw & 0x3FFF_FFFF) as f64;
                 self.others
-                    .push((key, make(if clock > 0.0 { clock } else { default }, raw)));
+                    .push((key, make(if clock > 0.0 { clock } else { default }, raw, d)));
                 self.others.len() - 1
             }
         };
-        self.others[i].1.write(t, addr, data);
+        Some(&mut self.others[i].1)
+    }
+
+    /// A write to the chip of command `cmd` (its second, with `second`).
+    fn other(&mut self, d: &[u8], cmd: u8, second: bool, t: f64, addr: u16, data: u8) {
+        if let Some(c) = self.chip(d, cmd, second) {
+            c.write(t, addr, data);
+        }
     }
 }
 
@@ -479,7 +555,30 @@ fn run_vgm(d: &[u8], chips: &mut Chips, max_ms: f64) -> Result<f64> {
             }
             0x52 | 0x53 => {
                 chips.ym.write(t, (op - 0x52) as usize, arg(1), arg(2));
+                if op == 0x52 && arg(1) == 0x2A {
+                    chips.dac.direct(t, arg(2));
+                }
                 3
+            }
+            // RF5C68, RF5C164 and OKIM6295 registers: bit 7 of the
+            // register picks the second chip.
+            0xB0 | 0xB1 | 0xB8 => {
+                let reg = arg(1);
+                chips.other(d, op, reg & 0x80 != 0, t, (reg & 0x7F) as u16, arg(2));
+                3
+            }
+            // SegaPCM's memory: bit 15 of the address picks the second.
+            0xC0 => {
+                let at = u16::from_le_bytes([arg(1), arg(2)]);
+                chips.other(d, op, at & 0x8000 != 0, t, at & 0x7FFF, arg(3));
+                4
+            }
+            // RF5C68 and RF5C164 wave RAM, in the bank chosen.
+            0xC1 | 0xC2 => {
+                let at = u16::from_le_bytes([arg(1), arg(2)]) & 0xFFF;
+                let cmd = if op == 0xC1 { 0xB0 } else { 0xB1 };
+                chips.other(d, cmd, false, t, pcm::RF5C_MEM | at, arg(3));
+                4
             }
             // A chip of one register bank, or two (ports 0 and 1: two
             // commands); the second chip of a pair by command $A1-$AF.
@@ -551,11 +650,28 @@ fn run_vgm(d: &[u8], chips: &mut Chips, max_ms: f64) -> Result<f64> {
             }
             0x66 => break,
             0x67 => {
-                let size = (u32_at(d, pos + 3) & 0x7FFF_FFFF) as usize;
+                let raw_size = u32_at(d, pos + 3);
+                let size = (raw_size & 0x7FFF_FFFF) as usize;
+                // Bit 31 of the size: for the second chip of a pair.
+                let second = raw_size & 0x8000_0000 != 0;
                 let kind = arg(2);
+                let body = d.get(pos + 7..(pos + 7 + size).min(d.len())).unwrap_or(&[]);
+                match kind {
+                    // The YM2612's PCM bank.
+                    0x00..=0x3F => chips.dac.block(kind, body),
+                    // RAM: RF5C68, RF5C164, the NES APU's (16-bit start).
+                    0xC0..=0xC2 if body.len() > 2 => {
+                        let at = u16::from_le_bytes([body[0], body[1]]) as usize;
+                        let cmd = [0xB0, 0xB1, 0xB4][(kind - 0xC0) as usize];
+                        if let Some(c) = chips.chip(d, cmd, second) {
+                            c.ram(at, &body[2..]);
+                        }
+                    }
+                    _ => {}
+                }
                 // A piece of a sample ROM: its whole size, where this
                 // piece goes, then the piece.
-                if (0x80..0xC0).contains(&kind) && size > 8 {
+                if (0x80..0xC0).contains(&kind) && size > 8 && !second {
                     let total = (u32_at(d, pos + 7) as usize).min(1 << 25);
                     let at = u32_at(d, pos + 11) as usize;
                     let end = (pos + 7 + size).min(d.len());
@@ -578,17 +694,29 @@ fn run_vgm(d: &[u8], chips: &mut Chips, max_ms: f64) -> Result<f64> {
                 1
             }
             0x80..=0x8F => {
+                chips.dac.bank_write(t);
                 samples += (op & 15) as u64;
                 1
             }
-            0x90 | 0x91 | 0x95 => 5,
-            0x92 => 6,
-            0x93 => 11,
-            0x94 => 2,
+            0x90..=0x95 => {
+                let len = match op {
+                    0x92 => 6,
+                    0x93 => 11,
+                    0x94 => 2,
+                    _ => 5,
+                };
+                let a = d.get(pos + 1..(pos + len).min(d.len())).unwrap_or(&[]);
+                chips.dac.stream(t, op, a);
+                len
+            }
+            0xE0 => {
+                chips.dac.seek(t, u32_at(d, pos + 1) as usize);
+                5
+            }
             0x31..=0x3F | 0x4F => 2,
-            0x40..=0x4E | 0xB0..=0xB2 | 0xB5..=0xB8 | 0xBA | 0xBC..=0xBF => 3,
-            0xC0..=0xDF => 4,
-            0xE0..=0xFF => 5,
+            0x40..=0x4E | 0xB2 | 0xB5..=0xB7 | 0xBA | 0xBC..=0xBF => 3,
+            0xC3..=0xDF => 4,
+            0xE1..=0xFF => 5,
             _ => 1,
         };
         pos += len;
@@ -609,6 +737,7 @@ fn run_gym(d: &[u8], chips: &mut Chips, max_ms: f64) -> Result<f64> {
     }
     chips.ym.clock = 7_670_453.0;
     chips.psg = Sn76489::new(3_579_545.0);
+    chips.dac.frame_ms = 1000.0 / 60.0;
     let mut frames = 0u64;
     let ms = |f: u64| f as f64 * 1000.0 / 60.0;
     while pos < d.len() && ms(frames) < max_ms {
@@ -621,6 +750,9 @@ fn run_gym(d: &[u8], chips: &mut Chips, max_ms: f64) -> Result<f64> {
             }
             1 | 2 => {
                 chips.ym.write(t, (d[pos] - 1) as usize, arg(1), arg(2));
+                if d[pos] == 1 && arg(1) == 0x2A {
+                    chips.dac.direct(t, arg(2));
+                }
                 3
             }
             3 => {
@@ -641,6 +773,7 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         drums: Drums::default(),
         others: Vec::new(),
         roms: Default::default(),
+        dac: Default::default(),
     };
     let max = max_ms.map_or(f64::INFINITY, |m| m as f64);
     let gym = crate::formats::extension(&loc.name()) == "gym";
@@ -655,8 +788,10 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         drums,
         others,
         roms,
+        mut dac,
     } = chips;
-    let mut samples = Vec::new();
+    dac.finish(end);
+    let (mut samples, dac_drums) = dac.samples();
     let mut parts = Vec::new();
     for (i, v) in ym.voices.into_iter().enumerate() {
         parts.push(Part::new(format!("FM {}", i + 1), 81, v.finish(end)));
@@ -666,9 +801,12 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         parts.push(Part::new(format!("PSG {}", i + 1), 80, v.finish(end)));
     }
     parts.push(Part::drums("Drums (PSG noise)", drums.finish()));
+    if !dac_drums.is_empty() {
+        parts.push(Part::drums("Drums (DAC)", dac_drums));
+    }
     let sega = parts.iter().any(|p| !p.notes.is_empty());
     let mut names: Vec<&str> = Vec::new();
-    for (key, c) in others {
+    for (key, mut c) in others {
         let name = OTHERS
             .iter()
             .find(|o| o.0 as u16 == key & 0xFF)
@@ -677,7 +815,11 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
             names.push(name);
         }
         if key & 0x100 == 0 {
-            samples.extend(c.samples(&roms));
+            let n = samples.len();
+            samples.extend(c.samples(&roms).into_iter().map(|mut s| {
+                s.srcn = (s.srcn as usize + n).min(255) as u8;
+                s
+            }));
         }
         let mut more = c.finish(end);
         if key & 0x100 != 0 {
@@ -699,7 +841,7 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         samples,
         ..Default::default()
     };
-    if ym.dac {
+    if ym.dac && !dac.used() {
         t.notes
             .push("FM 6 plays samples (DAC) at times: those aren't read as notes.".into());
     }
@@ -729,6 +871,7 @@ mod tests {
             drums: Drums::default(),
             others: Vec::new(),
             roms: Default::default(),
+            dac: Default::default(),
         }
     }
 
@@ -839,6 +982,136 @@ mod tests {
         assert_eq!(pcm.pcm.len(), 1024);
         assert!((pcm.rate - 8_000_000.0 / 432.0).abs() < 1.0, "{}", pcm.rate);
         assert!(pcm.pcm.iter().any(|x| x.abs() > 0.01));
+    }
+
+    /// A data block of `kind` holding `body`.
+    fn block(kind: u8, body: &[u8]) -> Vec<u8> {
+        let mut v = vec![0x67, 0x66, kind];
+        v.extend((body.len() as u32).to_le_bytes());
+        v.extend_from_slice(body);
+        v
+    }
+
+    /// A ROM data block: its size, where the piece goes (0), the piece.
+    fn rom_block(kind: u8, rom: &[u8]) -> Vec<u8> {
+        let mut body = (rom.len() as u32).to_le_bytes().to_vec();
+        body.extend(0u32.to_le_bytes());
+        body.extend_from_slice(rom);
+        block(kind, &body)
+    }
+
+    /// A decaying tone, unsigned 8-bit.
+    fn tone(n: usize) -> Vec<u8> {
+        (0..n)
+            .map(|i| (128.0 + 100.0 * (i as f64 * 0.37).sin() * (1.0 - i as f64 / n as f64)) as u8)
+            .collect()
+    }
+
+    fn only_sample(t: &Transcription) -> crate::notes::SampleInfo {
+        assert_eq!(t.samples.len(), 1, "{:?}", t.samples);
+        t.samples[0].clone()
+    }
+
+    #[test]
+    fn rips_the_genesis_dac_from_the_pcm_bank() {
+        let mut cmds = block(0x00, &tone(600));
+        for _ in 0..3 {
+            cmds.extend([0xE0, 0, 0, 0, 0]);
+            // A byte every 4 samples: 11025 Hz.
+            cmds.extend(std::iter::repeat_n(0x84, 600));
+            cmds.extend([0x61, 0x44, 0x22]);
+        }
+        let t = run(&cmds);
+        let s = only_sample(&t);
+        assert_eq!((s.uses, s.len), (3, 600));
+        assert!((s.pcm.as_ref().unwrap().rate - 11_025.0).abs() < 20.0);
+    }
+
+    #[test]
+    fn rips_segapcm_okim6295_and_rf5c164_samples() {
+        let mut rom = vec![0x80u8; 0x400];
+        rom[0x100..0x300].copy_from_slice(&tone(0x200));
+        let mut cmds = rom_block(0x80, &rom);
+        // Channel 0: from $0100 to the end of page 2, rate $80; key on.
+        for (r, v) in [
+            (0x86u16, 3u8),
+            (0x84, 0),
+            (0x85, 1),
+            (0x06, 2),
+            (0x07, 0x80),
+            (0x86, 2),
+        ] {
+            cmds.extend([0xC0, r as u8, (r >> 8) as u8, v]);
+        }
+        cmds.extend([0x62]);
+        let s = only_sample(&run(&cmds));
+        assert_eq!(s.len, 0x200);
+        assert_eq!(s.pcm.as_ref().unwrap().rate, 4_000_000.0 / 256.0);
+
+        // OKIM6295: phrase 1 ($400-$5FF) on channel 1.
+        let mut rom = vec![0u8; 0x800];
+        rom[8..14].copy_from_slice(&[0, 0x04, 0x00, 0, 0x05, 0xFF]);
+        for (i, b) in rom[0x400..0x600].iter_mut().enumerate() {
+            *b = if i % 8 < 4 { 0x75 } else { 0xFB };
+        }
+        let mut cmds = rom_block(0x8B, &rom);
+        cmds.extend([0xB8, 0, 0x81, 0xB8, 0, 0x10, 0x62]);
+        let t = run(&cmds);
+        let s = only_sample(&t);
+        assert_eq!(s.len, 0x400);
+        assert_eq!(crate::notes::part(&t, "Drums (OKIM6295)").notes.len(), 1);
+
+        // RF5C164: a sample written to bank 1 of its RAM, then played.
+        let mut data: Vec<u8> = tone(300).iter().map(|&b| b & 0xFE).collect();
+        data.push(0xFF);
+        let mut cmds = vec![0xB1, 0x07, 0x01];
+        let mut body = vec![0, 0];
+        body.extend(&data);
+        cmds.extend(block(0xC1, &body));
+        for (r, v) in [
+            (0x07u8, 0xC0u8),
+            (0x06, 0x10),
+            (0x02, 0),
+            (0x03, 0x08),
+            (0x08, 0xFE),
+        ] {
+            cmds.extend([0xB1, r, v]);
+        }
+        cmds.extend([0x62]);
+        let s = only_sample(&run(&cmds));
+        assert_eq!(s.len, 300);
+    }
+
+    #[test]
+    fn rips_adpcm_b_and_nes_dpcm() {
+        // YM2610 ADPCM-B: $100-$1FF of its ROM at delta-N $8000.
+        let mut cmds = rom_block(0x83, &[0x17u8; 0x200]);
+        for (r, v) in [
+            (0x12u8, 1u8),
+            (0x13, 0),
+            (0x14, 1),
+            (0x15, 0),
+            (0x19, 0),
+            (0x1A, 0x80),
+            (0x10, 0x80),
+        ] {
+            cmds.extend([0x58, r, v]);
+        }
+        cmds.extend([0x62]);
+        let s = only_sample(&run(&cmds));
+        assert_eq!(s.len, 512);
+        assert!((s.pcm.as_ref().unwrap().rate - 8_000_000.0 / 288.0).abs() < 1.0);
+
+        // NES DPCM: 33 bytes at $C000, from the file's RAM block.
+        let mut body = vec![0x00, 0xC0];
+        body.extend((0..33).map(|i| if i % 4 < 2 { 0xFF } else { 0x00 }));
+        let mut cmds = block(0xC2, &body);
+        for (r, v) in [(0x10u8, 0x0Fu8), (0x12, 0), (0x13, 2), (0x15, 0x10)] {
+            cmds.extend([0xB4, r, v]);
+        }
+        cmds.extend([0x62]);
+        let s = only_sample(&run(&cmds));
+        assert_eq!(s.len, 33 * 8);
     }
 
     #[test]

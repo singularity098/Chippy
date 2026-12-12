@@ -4,7 +4,7 @@
 // view below them.
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
-import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown } from "widgets.slint";
+import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { InfoField } from "types.slint";
 import { Now } from "nowplaying.slint";
@@ -253,6 +253,14 @@ export global Export {
     // The MPC expansion to add to ("" for a new one), and what that does.
     in property <string> xpn-into;
     in property <string> xpn-detail;
+    // A new expansion's name (its file's and title), and one track's
+    // program's, as typed ("" for the defaults, shown greyed in the boxes).
+    in-out property <string> xpn-name;
+    in property <string> xpn-name-default;
+    in-out property <string> xpn-program;
+    in property <string> xpn-program-default;
+    // One track is exported: its program can be named.
+    in property <bool> xpn-one;
     // Some track's notes can be found (else the notes are greyed out).
     in property <bool> midi-ok: true;
     // "MIDI: 3 of 12 tracks" and the like, when only some can.
@@ -283,6 +291,8 @@ export global Export {
     callback open-pads;
     callback choose-xpn;
     callback xpn-new;
+    callback xpn-name-edited(string);
+    callback xpn-program-edited(string);
     callback choose-folder;
     callback start;
     callback cancel;
@@ -588,6 +598,28 @@ export component ExportDialog inherits Modal {
                     tip: "Add the tracks to an expansion made before, a new program each (everything in it is kept)";
                     clicked => { if !Export.running { Export.choose-xpn(); } }
                 }
+            }
+        }
+        if Export.format == 8 && Export.xpn-into == "": SettingRow {
+            label: "File name";
+            detail: "The expansion's name on the MPC, and its file's (.xpn).";
+            TextField {
+                y: (parent.height - self.height) / 2;
+                width: 260px;
+                text <=> Export.xpn-name;
+                placeholder: Export.xpn-name-default;
+                edited(t) => { Export.xpn-name-edited(t); }
+            }
+        }
+        if Export.format == 8 && Export.xpn-one: SettingRow {
+            label: "Program name";
+            detail: "The drum program the track becomes.";
+            TextField {
+                y: (parent.height - self.height) / 2;
+                width: 260px;
+                text <=> Export.xpn-program;
+                placeholder: Export.xpn-program-default;
+                edited(t) => { Export.xpn-program-edited(t); }
             }
         }
         if Export.format == 2 || Export.format == 3: SettingRow {

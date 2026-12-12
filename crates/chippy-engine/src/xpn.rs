@@ -266,36 +266,31 @@ fn manifest(title: &str) -> String {
     )
 }
 
-/// The expansion's cover: a 4×4 grid of pads lit in a violet-to-blue
-/// sweep, on near black (256×256 PNG).
+/// Chippy's own artwork, as the player shows for a track without a cover.
+const ART: &[u8] = include_bytes!("../../../assets/default-art.png");
+
+/// The expansion's cover: Chippy's artwork ([`ART`]), closed in on the chip
+/// so it fills the thumbnail, at [`COVER`]² (PNG).
 fn cover() -> Vec<u8> {
-    const SIZE: u32 = 256;
-    let mut img = image::RgbImage::from_pixel(SIZE, SIZE, image::Rgb([16, 16, 22]));
-    let (margin, gap) = (26u32, 8u32);
-    let cell = (SIZE - 2 * margin - 3 * gap) / 4;
-    let a = [114.0, 120.0, 254.0];
-    let b = [198.0, 136.0, 214.0];
-    for row in 0..4u32 {
-        for col in 0..4u32 {
-            let t = (col + (3 - row)) as f32 / 6.0;
-            let c = image::Rgb([0, 1, 2].map(|i| (a[i] + (b[i] - a[i]) * t) as u8));
-            let (x0, y0) = (margin + col * (cell + gap), margin + row * (cell + gap));
-            for y in y0..y0 + cell {
-                for x in x0..x0 + cell {
-                    // Rounded corners.
-                    let dx = (x - x0).min(x0 + cell - 1 - x);
-                    let dy = (y - y0).min(y0 + cell - 1 - y);
-                    if dx + dy >= 3 || dx.min(dy) >= 2 {
-                        img.put_pixel(x, y, c);
-                    }
-                }
-            }
-        }
-    }
+    let Ok(art) = image::load_from_memory_with_format(ART, image::ImageFormat::Png) else {
+        return Vec::new();
+    };
+    // The chip sits a little below the middle of the 1024² artwork.
+    let (w, h) = (art.width(), art.height());
+    let side = w.min(h) * 5 / 8;
+    let x = (w - side) / 2;
+    let y = ((h - side) / 2 + h / 64).min(h - side);
+    let img = art
+        .crop_imm(x, y, side, side)
+        .resize_exact(COVER, COVER, image::imageops::FilterType::Lanczos3)
+        .to_rgb8();
     let mut out = std::io::Cursor::new(Vec::new());
     let _ = img.write_to(&mut out, image::ImageFormat::Png);
     out.into_inner()
 }
+
+/// The cover's width and height.
+const COVER: u32 = 600;
 
 /// A pad of a program, as saved.
 struct Pad {
@@ -498,6 +493,8 @@ mod tests {
         let names = entries(&path);
         assert!(names.contains(&"Expansion.xml".to_string()));
         assert!(names.contains(&"cover.png".to_string()));
+        let cover = image::load_from_memory(&read(&path, "cover.png")).unwrap();
+        assert_eq!((cover.width(), cover.height()), (COVER, COVER));
         // The kick on pad 1, as on the sample pads.
         assert!(
             names.contains(&"Mystic Invasion A01 Drum - Kick.wav".to_string()),

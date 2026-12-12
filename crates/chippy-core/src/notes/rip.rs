@@ -43,7 +43,10 @@ pub const RATES: [u32; 5] = [22_050, 32_000, 44_100, 48_000, 96_000];
 
 /// Whether samples can be ripped from a file with this name: the formats
 /// whose sound chips (or modules) play samples, and whose samples Chippy
-/// reads. For VGM, only the YM2610's ADPCM-A samples (Neo Geo) are read.
+/// reads. For VGM and GYM: the samples of the YM2612's DAC (Genesis), the
+/// YM2610's ADPCM-A and ADPCM-B (Neo Geo), the YM2608's ADPCM (PC-98),
+/// SegaPCM, the OKIM6295, the RF5C68 and RF5C164 (FM Towns, Sega CD) and
+/// the NES APU's DPCM.
 pub fn supported(name: &str) -> bool {
     let ext = crate::formats::extension(name);
     let e = ext.as_str();
@@ -61,6 +64,7 @@ pub fn supported(name: &str) -> bool {
             | "nds"
             | "vgm"
             | "vgz"
+            | "gym"
     ) || super::PLAYSTATION.contains(&e)
         || crate::formats::MODULES.contains(&e)
 }

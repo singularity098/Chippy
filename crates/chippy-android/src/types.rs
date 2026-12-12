@@ -287,6 +287,15 @@ pub struct ExportState {
     pub xpn_into: String,
     /// What the export to an expansion does.
     pub xpn_detail: String,
+    /// A new expansion's name (its file's and title), as typed; "" for
+    /// `xpn_name_default`.
+    pub xpn_name: String,
+    pub xpn_name_default: String,
+    /// One track is exported: its program can be named.
+    pub xpn_one: bool,
+    /// Its program's name, as typed; "" for `xpn_program_default`.
+    pub xpn_program: String,
+    pub xpn_program_default: String,
     /// The sample pads, while they are open.
     pub pads: Option<PadsState>,
 }

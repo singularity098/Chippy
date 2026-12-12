@@ -22,9 +22,14 @@ pub(crate) trait Chip {
     fn finish(self: Box<Self>, end: f64) -> Vec<Part>;
     /// The samples it played, from the file's sample ROMs (by data block
     /// type), for chips that play samples.
-    fn samples(&self, _roms: &std::collections::HashMap<u8, Vec<u8>>) -> Vec<super::SampleInfo> {
+    fn samples(
+        &mut self,
+        _roms: &std::collections::HashMap<u8, Vec<u8>>,
+    ) -> Vec<super::SampleInfo> {
         Vec::new()
     }
+    /// A data block of RAM for it, written at `at`.
+    fn ram(&mut self, _at: usize, _data: &[u8]) {}
 }
 
 pub(crate) fn velocity(vol: u8, max: u8) -> u8 {
@@ -825,6 +830,8 @@ pub(crate) struct Opn {
     samples: Vec<u16>,
     /// And each one's end address, and how many times it was played.
     sample_ends: Vec<(u16, usize)>,
+    /// The YM2608's ADPCM, the YM2610's ADPCM-B.
+    delta_t: Option<super::pcm::DeltaT>,
 }
 
 impl Opn {
@@ -855,6 +862,8 @@ impl Opn {
             drums: Drums::default(),
             samples: Vec::new(),
             sample_ends: Vec::new(),
+            delta_t: (channels == 6)
+                .then(|| super::pcm::DeltaT::new(fs, extra == OpnExtra::AdpcmA)),
         }
     }
 
@@ -871,6 +880,16 @@ impl Chip for Opn {
         self.regs[port][reg as usize] = data;
         match (port, reg) {
             (0, 0x00..=0x0F) => self.ssg.write(t, reg as u16, data),
+            (0, 0x10..=0x1C) if self.extra == OpnExtra::AdpcmA => {
+                if let Some(d) = &mut self.delta_t {
+                    d.write(reg - 0x10, data);
+                }
+            }
+            (1, 0x00..=0x10) if self.extra == OpnExtra::Rhythm => {
+                if let Some(d) = &mut self.delta_t {
+                    d.write(reg, data);
+                }
+            }
             (0, 0x28) => {
                 let c = (data & 3) as usize;
                 if c == 3 {
@@ -940,7 +959,32 @@ impl Chip for Opn {
         }
     }
 
-    fn samples(&self, roms: &std::collections::HashMap<u8, Vec<u8>>) -> Vec<super::SampleInfo> {
+    fn samples(&mut self, roms: &std::collections::HashMap<u8, Vec<u8>>) -> Vec<super::SampleInfo> {
+        let mut out = self.adpcm_a(roms);
+        if let Some(d) = &self.delta_t {
+            // Data block $83: the YM2610's ADPCM-B ROM; $81: the YM2608's
+            // ADPCM RAM.
+            let kind = if self.extra == OpnExtra::AdpcmA {
+                0x83
+            } else {
+                0x81
+            };
+            let n = out.len();
+            out.extend(d.samples(roms.get(&kind)).into_iter().map(|mut s| {
+                s.srcn = (s.srcn as usize + n).min(255) as u8;
+                s
+            }));
+        }
+        out
+    }
+
+    fn finish(self: Box<Self>, end: f64) -> Vec<Part> {
+        self.finish_parts(end)
+    }
+}
+
+impl Opn {
+    fn adpcm_a(&self, roms: &std::collections::HashMap<u8, Vec<u8>>) -> Vec<super::SampleInfo> {
         let Some(rom) = roms.get(&0x82).filter(|_| self.extra == OpnExtra::AdpcmA) else {
             return Vec::new();
         };
@@ -988,7 +1032,7 @@ impl Chip for Opn {
             .collect()
     }
 
-    fn finish(self: Box<Self>, end: f64) -> Vec<Part> {
+    fn finish_parts(self: Box<Self>, end: f64) -> Vec<Part> {
         let mut parts: Vec<Part> = self
             .voices
             .into_iter()

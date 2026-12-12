@@ -324,6 +324,15 @@ impl Engine {
     pub fn set_export_xpn_into(&self, name: String) {
         self.act(|c| c.set_export_xpn_into(&name));
     }
+    /// The name typed for a new MPC expansion (its file's and title); ""
+    /// for the default.
+    pub fn set_export_xpn_name(&self, name: String) {
+        self.act(|c| c.set_export_xpn_name(&name, false));
+    }
+    /// The name typed for the one track's program; "" for the default.
+    pub fn set_export_xpn_program(&self, name: String) {
+        self.act(|c| c.set_export_xpn_name(&name, true));
+    }
     pub fn set_export_dir(&self, path: String) {
         self.act(|c| c.set_export_dir(PathBuf::from(path)));
     }

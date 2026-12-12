@@ -188,8 +188,14 @@ info, PSF tags, vgmstream stream names).
   SNES (SPC, BRR decoded as the S-DSP does, to the bit), NES DPCM (as the
   DMC fetched them, bank switching and all), PlayStation 1 and 2 (PSF,
   PSF2, SPU), Nintendo DS (2SF, SDAT and DS ROMs), Game Boy Advance (GSF
-  and m4a ROMs), the Neo Geo's YM2610 ADPCM-A drums in VGMs, and tracker
-  modules. Each file is numbered and named for what it sounds like (`03
+  and m4a ROMs), tracker modules, and the sample chips of VGM and GYM
+  files: the Genesis's YM2612 DAC (from the file's PCM bank, its DAC
+  streams, or bytes written one by one, as GYMs have them), the Neo Geo's
+  YM2610 (ADPCM-A drums and ADPCM-B), the PC-98's YM2608 ADPCM (also
+  when the tune writes it into the chip's RAM), Sega's SegaPCM (Out Run,
+  After Burner...), OKI's MSM6295 (arcade boards), Ricoh's RF5C68 and
+  RF5C164 (FM Towns, Sega CD) and the NES APU's DPCM. The Genesis DAC's
+  drums also show as a part of the tab view (muted with the DAC). Each file is numbered and named for what it sounds like (`03
   Drum - Acoustic Snare.wav`, `05 Instrument - Strings (A4).wav`), with a
   `smpl` chunk giving its loop and root note (a drum's General MIDI key),
   so samplers map it at once. Saved at its native rate (the rate the tune
@@ -203,7 +209,10 @@ info, PSF tags, vgmstream stream names).
   per track, its pads laid out as on the sample pads (drums where an MPC
   has them, 44.1 kHz WAVs, loops kept, the hi-hats choking each other).
   *Add to…* adds the tracks as new programs to an expansion made before,
-  so one expansion can grow game by game.
+  so one expansion can grow game by game. A new expansion's *File name*
+  (its name on the MPC too) and, for one track, its *Program name* can be
+  typed (left blank, the game's and the track's names are used). Its cover
+  is Chippy's artwork.
 * **Sample pads** (*Pads…* beside Samples when exporting one track): the
   track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the
   bottom left, drawn as Kaia draws its pads (the pad's number, its key,

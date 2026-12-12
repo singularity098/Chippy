@@ -640,6 +640,49 @@ pub fn classify(name: &str, f: &Features, pitched: bool, median_key: Option<u8>)
     }
 }
 
+/// What is known of a sample, for finding a kick drum hidden among the
+/// instruments (see [`hidden_kick`]).
+pub struct KickClue<'a> {
+    /// What it was taken for.
+    pub kind: Option<Kind>,
+    pub looped: bool,
+    /// The keys its notes were played at.
+    pub keys: &'a [u8],
+    /// How long it sounds at the rate it is played at, ms.
+    pub length_ms: f64,
+}
+
+/// A kick drum taken for an instrument, in a tune whose samples have no
+/// kick: drivers often play the kick as a note of a pitched sample (a low
+/// thump with a clear pitch, a "bass" to the pitch detector), but always at
+/// the same pitch, as drums are. So: a short one-shot sample played low, at
+/// (nearly) one key only, at least a few times. The busiest such sample, if
+/// any. A tune that has a kick already keeps its instruments.
+pub fn hidden_kick(clues: &[KickClue]) -> Option<usize> {
+    let has_kick = clues
+        .iter()
+        .any(|c| matches!(c.kind, Some(Kind::Drum(35 | 36))));
+    if has_kick {
+        return None;
+    }
+    clues
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| matches!(c.kind, Some(Kind::Melodic(_))) && !c.looped)
+        .filter(|(_, c)| c.length_ms > 0.0 && c.length_ms <= 700.0 && c.keys.len() >= 4)
+        .filter_map(|(i, c)| {
+            let mut counts = [0usize; 128];
+            for &k in c.keys {
+                counts[k.min(127) as usize] += 1;
+            }
+            let (key, &most) = counts.iter().enumerate().max_by_key(|&(_, n)| *n)?;
+            // One pitch (allowing a stray note or two), and low.
+            (most * 10 >= c.keys.len() * 9 && key <= 55).then_some((i, c.keys.len()))
+        })
+        .max_by_key(|&(_, uses)| uses)
+        .map(|(i, _)| i)
+}
+
 /// The SNES DSP's envelope rates: samples (at 32 kHz) between steps, by
 /// rate number (0 never steps).
 const SNES_RATES: [u32; 32] = [
@@ -725,6 +768,37 @@ mod tests {
     use super::*;
 
     const RATE: f64 = 32_000.0;
+
+    #[test]
+    fn finds_a_kick_played_as_a_bass_note() {
+        let one_key = [37u8; 130];
+        let bass_line = [36u8, 38, 40, 41, 43, 45, 40, 41];
+        let clue = |kind, looped, keys: &'static [u8], length_ms| KickClue {
+            kind: Some(kind),
+            looped,
+            keys,
+            length_ms,
+        };
+        let one_key: &'static [u8] = Box::leak(Box::new(one_key));
+        let bass_line: &'static [u8] = Box::leak(Box::new(bass_line));
+        let mut clues = vec![
+            clue(Kind::Melodic(33), false, bass_line, 120.0),
+            clue(Kind::Drum(38), false, &[], 250.0),
+            clue(Kind::Melodic(33), false, one_key, 116.0),
+            clue(Kind::Melodic(73), true, one_key, 370.0),
+        ];
+        assert_eq!(hidden_kick(&clues), Some(2));
+        // Not when held (a drone), or long, or high.
+        clues[2].length_ms = 2000.0;
+        assert_eq!(hidden_kick(&clues), None);
+        clues[2].length_ms = 116.0;
+        clues[2].keys = Box::leak(Box::new([72u8; 20]));
+        assert_eq!(hidden_kick(&clues), None);
+        // Nor when there's a kick already.
+        clues[2].keys = one_key;
+        clues[1].kind = Some(Kind::Drum(36));
+        assert_eq!(hidden_kick(&clues), None);
+    }
 
     fn wave(hz: f64, len: usize, harmonics: &[f64], decay: Option<f64>) -> Vec<f32> {
         (0..len)

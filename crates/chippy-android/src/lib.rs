@@ -319,6 +319,11 @@ impl Engine {
     pub fn set_export_sample_rate(&self, index: u32) {
         self.act(|c| c.set_export_sample_rate(index as usize));
     }
+    /// Adds the export to the MPC expansion `name` (one of the export
+    /// state's `xpn_files`); "" for a new expansion.
+    pub fn set_export_xpn_into(&self, name: String) {
+        self.act(|c| c.set_export_xpn_into(&name));
+    }
     pub fn set_export_dir(&self, path: String) {
         self.act(|c| c.set_export_dir(PathBuf::from(path)));
     }

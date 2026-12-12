@@ -153,6 +153,8 @@ pub struct GmeDecoder {
     buf: Vec<i16>,
     /// The voices silenced (see [`Decoder::set_muted_voices`]).
     muted: u64,
+    /// The samples silenced, by voice (see [`Decoder::set_muted_samples`]).
+    muted_samples: Vec<u8>,
 }
 
 impl GmeDecoder {
@@ -175,6 +177,7 @@ impl GmeDecoder {
             duration: start + fade,
             buf: Vec::new(),
             muted: 0,
+            muted_samples: Vec::new(),
         };
         d.restart()?;
         Ok(d)
@@ -188,7 +191,17 @@ impl GmeDecoder {
             ffi::gme_set_fade_msecs(self.emu.0, self.start as i32, self.fade as i32);
             ffi::gme_mute_voices(self.emu.0, self.muted as u32 as i32);
         }
+        self.apply_muted_samples();
         Ok(())
+    }
+
+    fn apply_muted_samples(&self) {
+        let table = if self.muted_samples.len() == SAMPLE_TABLE {
+            self.muted_samples.as_ptr()
+        } else {
+            std::ptr::null()
+        };
+        unsafe { ffi::chippy_gme_spc_mute_samples(self.emu.0, table) };
     }
 }
 
@@ -230,7 +243,14 @@ impl Decoder for GmeDecoder {
         self.muted = voices;
         unsafe { ffi::gme_mute_voices(self.emu.0, voices as u32 as i32) };
     }
+    fn set_muted_samples(&mut self, table: &[u8]) {
+        self.muted_samples = table.to_vec();
+        self.apply_muted_samples();
+    }
 }
+
+/// The size of an SPC's muted-samples table: 8 voices × 33 bytes.
+pub const SAMPLE_TABLE: usize = 8 * 33;
 
 /// A sound-chip register write seen by [`capture`]; see gme-sys's
 /// `hooks/config.h`. `kind` 0 is an APU write, 1 a call of the play

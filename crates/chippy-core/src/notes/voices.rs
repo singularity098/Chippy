@@ -22,6 +22,26 @@ type NameMap = Box<dyn Fn(&str) -> u64>;
 pub struct Voices {
     pub parts: Vec<u64>,
     pub all: u64,
+    /// SPC: the drums go quiet by their samples instead, voice by voice
+    /// (see [`muted_samples`]).
+    pub samples: Option<DrumSamples>,
+}
+
+/// The drum part of an SPC, and the samples that are drums: the S-DSP
+/// plays them on any voice, between the other parts' notes, so they are
+/// muted by sample number wherever they play.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DrumSamples {
+    /// The drum part's index among the parts.
+    pub part: usize,
+    /// A bit per sample number (SRCN), bit 256 for the noise.
+    pub bits: [u64; 5],
+}
+
+impl DrumSamples {
+    fn has(&self, n: usize) -> bool {
+        self.bits[n / 64] >> (n % 64) & 1 != 0
+    }
 }
 
 /// Whether the parts of a file with this name can be muted as the chip
@@ -136,10 +156,51 @@ pub fn of(loc: &Location, t: &Transcription) -> Option<Voices> {
     } else {
         (1u64 << count) - 1
     };
+    let samples = (ext == "spc").then(|| spc_drums(t)).flatten();
     Some(Voices {
         parts: names.iter().map(|n| map(n) & all).collect(),
         all,
+        samples,
     })
+}
+
+/// An SPC's drum part and its samples: the unpitched ones, and the noise.
+fn spc_drums(t: &Transcription) -> Option<DrumSamples> {
+    let part = t.parts.iter().position(|p| p.drums)?;
+    let mut bits = [0u64; 5];
+    bits[4] |= 1; // The noise (256).
+    for s in t.samples.iter().filter(|s| s.drum_key.is_some()) {
+        let n = s.srcn as usize;
+        bits[n / 64] |= 1 << (n % 64);
+    }
+    Some(DrumSamples { part, bits })
+}
+
+/// The SPC's muted samples, voice by voice, for
+/// [`crate::Decoder::set_muted_samples`] (empty when nothing is muted, or
+/// the file isn't an SPC): the drum samples on every voice when the drums
+/// are muted (or left out of a solo); every other sample on the voices
+/// [`muted`] silences.
+pub fn muted_samples(v: &Voices, heard: impl Fn(usize) -> bool, soloing: bool) -> Vec<u8> {
+    let Some(d) = &v.samples else {
+        return Vec::new();
+    };
+    let voices = muted(v, &heard, soloing);
+    let drums_off = !heard(d.part);
+    if voices == 0 && !drums_off {
+        return Vec::new();
+    }
+    let mut table = vec![0u8; 8 * 33];
+    for voice in 0..8 {
+        let voice_off = voices >> voice & 1 != 0;
+        for n in 0..=256 {
+            let off = if d.has(n) { drums_off } else { voice_off };
+            if off {
+                table[voice * 33 + n / 8] |= 1 << (n % 8);
+            }
+        }
+    }
+    table
 }
 
 /// "Voice 3 · Strings" with `prefix` "Voice ": voice 3's bit (bit 2), if
@@ -304,11 +365,42 @@ mod tests {
         let v = Voices {
             parts: vec![1, 1, 2, 0],
             all: 0b111,
+            samples: None,
         };
         assert_eq!(muted(&v, |i| i != 0, false), 0);
         assert_eq!(muted(&v, |i| i > 1, false), 1);
         assert_eq!(muted(&v, |i| i == 2, true), 0b101);
         assert_eq!(muted(&v, |_| true, false), 0);
+    }
+
+    #[test]
+    fn mutes_an_spcs_drums_by_their_samples() {
+        // Voice parts on voices 1 and 2, drums (sample 5, and the noise).
+        let mut bits = [0u64; 5];
+        bits[0] = 1 << 5;
+        bits[4] = 1;
+        let v = Voices {
+            parts: vec![1, 2, 0],
+            all: 0xFF,
+            samples: Some(DrumSamples { part: 2, bits }),
+        };
+        let off = |t: &[u8], voice: usize, n: usize| t[voice * 33 + n / 8] >> (n % 8) & 1 != 0;
+        assert!(muted_samples(&v, |_| true, false).is_empty());
+        // Drums muted: their samples on every voice, nothing else.
+        let t = muted_samples(&v, |i| i != 2, false);
+        for voice in 0..8 {
+            assert!(off(&t, voice, 5) && off(&t, voice, 256));
+            assert!(!off(&t, voice, 4));
+        }
+        // Drums soloed: every other sample, on every voice.
+        let t = muted_samples(&v, |i| i == 2, true);
+        for voice in 0..8 {
+            assert!(!off(&t, voice, 5) && !off(&t, voice, 256));
+            assert!(off(&t, voice, 4) && off(&t, voice, 200));
+        }
+        // Voice 2's part muted: voice 2's pitched samples only.
+        let t = muted_samples(&v, |i| i != 1, false);
+        assert!(off(&t, 1, 4) && !off(&t, 1, 5) && !off(&t, 0, 4));
     }
 
     #[test]

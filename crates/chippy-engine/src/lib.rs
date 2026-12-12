@@ -14,6 +14,7 @@ pub mod pads;
 pub mod player;
 pub mod spectrum;
 pub mod tabs;
+pub mod xpn;
 
 /// Lowers the calling thread's priority, for work in the background
 /// (reading tags, which can mean running a whole track through its

@@ -1,5 +1,6 @@
 package io.github.singularity098.chippy.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -61,7 +64,10 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         ExportFormat.MIDI to "MIDI", ExportFormat.MUSIC_XML to "MusicXML",
                         ExportFormat.GUITAR_PRO to "Guitar Pro",
                     ),
-                    listOf(ExportFormat.SAMPLES to stringResource(R.string.export_samples)),
+                    listOf(
+                        ExportFormat.SAMPLES to stringResource(R.string.export_samples),
+                        ExportFormat.XPN to stringResource(R.string.export_xpn),
+                    ),
                 )
                 for (formats in rows) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -71,7 +77,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                                 onClick = { store.send { setExportFormat(f) } },
                                 shape = SegmentedButtonDefaults.itemShape(i, formats.size),
                                 enabled = !s.running && (f !in notes || s.midiOk) &&
-                                    (f != ExportFormat.SAMPLES || s.samplesOk),
+                                    (f != ExportFormat.SAMPLES && f != ExportFormat.XPN || s.samplesOk),
                                 icon = {},
                             ) { Text(label, maxLines = 1) }
                         }
@@ -85,7 +91,35 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (s.format == ExportFormat.SAMPLES) {
+                if (s.format == ExportFormat.XPN) {
+                    // A new expansion, or one in the folder to add to.
+                    Text(stringResource(R.string.export_xpn_into))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = s.xpnInto.isEmpty(),
+                            onClick = { store.send { setExportXpnInto("") } },
+                            enabled = !s.running,
+                            label = { Text(stringResource(R.string.export_xpn_new)) },
+                        )
+                        for (name in s.xpnFiles) {
+                            FilterChip(
+                                selected = s.xpnInto == name,
+                                onClick = { store.send { setExportXpnInto(name) } },
+                                enabled = !s.running,
+                                label = { Text(name, maxLines = 1) },
+                            )
+                        }
+                    }
+                    Text(
+                        s.xpnDetail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (s.format == ExportFormat.SAMPLES || s.format == ExportFormat.XPN) {
                     if (s.samplesNote.isNotEmpty()) {
                         Text(
                             s.samplesNote,
@@ -93,6 +127,8 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+                if (s.format == ExportFormat.SAMPLES) {
                     Text(stringResource(R.string.sample_rate))
                     // Native, then the standard rates, two rows of three.
                     for (row in s.sampleRates.withIndex().chunked(3)) {
@@ -115,6 +151,8 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (s.format == ExportFormat.SAMPLES || s.format == ExportFormat.XPN) {
                     // The pads: play the samples, arrange them and choose which to export.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

@@ -486,6 +486,10 @@ impl Decoder for Mixer {
         self.chip.set_muted_voices(voices);
     }
 
+    fn set_muted_samples(&mut self, table: &[u8]) {
+        self.chip.set_muted_samples(table);
+    }
+
     fn set_muted(&mut self, channels: u16) {
         self.muted = channels;
         self.chip.set_muted(channels);

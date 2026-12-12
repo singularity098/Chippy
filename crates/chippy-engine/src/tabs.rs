@@ -1533,6 +1533,7 @@ impl TabView {
             self.mutes.remove(&t);
             crate::mutes::set(&t, 0);
             crate::mutes::set_voices(&t, 0);
+            crate::mutes::set_samples(&t, Vec::new());
         }
     }
 
@@ -1557,6 +1558,7 @@ impl TabView {
         }
         let channels = self.muted_channels(&m);
         let voices = self.muted_voices(&m);
+        let samples = self.muted_samples(&m);
         if m.is_empty() {
             self.mutes.remove(&track);
         } else {
@@ -1564,6 +1566,7 @@ impl TabView {
         }
         crate::mutes::set(&track, channels);
         crate::mutes::set_voices(&track, voices);
+        crate::mutes::set_samples(&track, samples);
     }
 
     /// The MIDI channels to silence for `m`: those whose parts are all
@@ -1594,8 +1597,22 @@ impl TabView {
         let Some(v) = &self.voices else {
             return 0;
         };
+        // (An SPC's are muted by sample instead.)
+        if v.samples.is_some() {
+            return 0;
+        }
         let soloing = m.solo.iter().any(|&s| s);
         voices::muted(v, |i| m.audible(i), soloing)
+    }
+
+    /// An SPC's samples to silence for `m`, voice by voice (see
+    /// [`voices::muted_samples`]).
+    fn muted_samples(&self, m: &Mutes) -> Vec<u8> {
+        let Some(v) = &self.voices else {
+            return Vec::new();
+        };
+        let soloing = m.solo.iter().any(|&s| s);
+        voices::muted_samples(v, |i| m.audible(i), soloing)
     }
 
     /// The track plays through the SoundFont (a MIDI or tab file, or a
@@ -1617,9 +1634,10 @@ impl TabView {
     fn can_mute_parts(&self, sources: &[usize]) -> bool {
         self.through_soundfont()
             || self.voices.as_ref().is_some_and(|v| {
-                sources
-                    .iter()
-                    .any(|&i| v.parts.get(i).is_some_and(|&b| b != 0))
+                sources.iter().any(|&i| {
+                    v.parts.get(i).is_some_and(|&b| b != 0)
+                        || v.samples.as_ref().is_some_and(|d| d.part == i)
+                })
             })
     }
 
@@ -1934,6 +1952,7 @@ mod tests {
         let voices = voices::Voices {
             parts: vec![1, 2, 0],
             all: 0xFF,
+            samples: None,
         };
         v.tx.send((v.request, Ok((t, None, Some(voices))))).unwrap();
         assert!(v.poll());
@@ -1947,6 +1966,41 @@ mod tests {
         assert_eq!(crate::mutes::voices(&track), 0xFE);
         v.clear_mutes();
         assert_eq!(crate::mutes::voices(&track), 0);
+    }
+
+    #[test]
+    fn mutes_an_spcs_drums_by_their_samples() {
+        let t = Transcription {
+            parts: vec![
+                Part::new("Voice 1 · Strings", 48, vec![note(0.0, 64)]),
+                Part::drums("Drums (unpitched samples)", vec![note(0.0, 36)]),
+            ],
+            ..Default::default()
+        };
+        let mut v = TabView::default();
+        let track = TrackRef::file(chippy_core::Location::Fs("/x/drum-mutes.spc".into()));
+        v.track = Some(track.clone());
+        let voices = voices::Voices {
+            parts: vec![1, 0],
+            all: 0xFF,
+            samples: Some(voices::DrumSamples {
+                part: 1,
+                bits: [1 << 3, 0, 0, 0, 1],
+            }),
+        };
+        v.tx.send((v.request, Ok((t, None, Some(voices))))).unwrap();
+        assert!(v.poll());
+        let mix = v.mix_parts();
+        assert!(mix[0].can_mute && mix[1].can_mute);
+        // Soloing the drums keeps every voice, without its other samples.
+        v.toggle_solo(1);
+        assert_eq!(crate::mutes::voices(&track), 0);
+        let table = crate::mutes::samples(&track);
+        assert_eq!(table.len(), 8 * 33);
+        assert_eq!(table[0] & 1 << 3, 0, "the drum sample plays");
+        assert_ne!(table[0] & 1 << 2, 0, "another doesn't");
+        v.clear_mutes();
+        assert!(crate::mutes::samples(&track).is_empty());
     }
 
     #[test]

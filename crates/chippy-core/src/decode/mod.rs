@@ -95,6 +95,12 @@ pub trait Decoder: Send {
     /// others play: for the emulators that can (Game Music Emu, libxmp,
     /// libsidplayfp). The others play everything.
     fn set_muted_voices(&mut self, _voices: u64) {}
+    /// Silences samples voice by voice (see
+    /// [`crate::notes::voices::Voices::samples`]): for the SPC, whose drums
+    /// play on any voice between other notes. `table` is 8 voices × 33
+    /// bytes, a bit per sample number (bit 256 the noise); empty lets every
+    /// sample play. The others play everything.
+    fn set_muted_samples(&mut self, _table: &[u8]) {}
 }
 
 /// How much of the song a [`Decoder::seek_step`] plays through at most.

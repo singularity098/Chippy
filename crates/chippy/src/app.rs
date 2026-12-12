@@ -563,6 +563,8 @@ impl App {
         on!(app, ex, on_set_sample_rate, |a, i: i32| a
             .set_export_sample_rate(i));
         on!(app, ex, on_choose_folder, |a| a.choose_dir("export"));
+        on!(app, ex, on_choose_xpn, |a| a.choose_xpn());
+        on!(app, ex, on_xpn_new, |a| a.xpn_new());
         on!(app, ex, on_start, |a| a.start_export());
         on!(app, ex, on_cancel, |a| a.cancel_export());
         on!(app, ex, on_close, |a| a.close_export());

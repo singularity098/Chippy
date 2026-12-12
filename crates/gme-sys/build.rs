@@ -221,6 +221,46 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "\tunsigned bank = addr - bank_select_addr;\n",
         "\tif ( fds_mode )\n\t{\n\t\tif ( addr >= 0x8000 )\n\t\t{\n\t\t\tfds_ram [addr - 0x8000] = data;\n\t\t\treturn;\n\t\t}\n\t\tunsigned slot = addr - (bank_select_addr - 2);\n\t\tif ( slot < 10 )\n\t\t{\n\t\t\tfds_load_bank( slot, data );\n\t\t\treturn;\n\t\t}\n\t}\n\n\tunsigned bank = addr - bank_select_addr;\n",
     ),
+    // SPC: muting samples rather than whole voices, each voice on its own
+    // (`chippy_gme_spc_mute_samples`): a table of 8 voices × 33 bytes, a
+    // bit per sample number (SRCN), bit 256 for the noise. A drum part
+    // plays on any voice, between the notes of others: its samples go
+    // quiet wherever they play, the voice's other notes don't.
+    (
+        "Spc_Dsp.h",
+        "\tvoid mute_voices( int mask );",
+        "\tvoid mute_voices( int mask );\n\t// Chippy: mutes samples per voice (8 x 33 bytes, see Spc_Emu.cpp).\n\tvoid mute_samples( unsigned char const* table );",
+    ),
+    (
+        "Spc_Dsp.h",
+        "\t\tint mute_mask;\n",
+        "\t\tint mute_mask;\n\t\tunsigned char muted_samples [8] [33];\n",
+    ),
+    (
+        "Spc_Dsp.cpp",
+        "void Spc_Dsp::mute_voices( int mask )\n{",
+        "void Spc_Dsp::mute_samples( unsigned char const* table )\n{\n\tif ( table )\n\t\tmemcpy( m.muted_samples, table, sizeof m.muted_samples );\n\telse\n\t\tmemset( m.muted_samples, 0, sizeof m.muted_samples );\n}\n\nvoid Spc_Dsp::mute_voices( int mask )\n{",
+    ),
+    (
+        "Spc_Dsp.cpp",
+        "\t\t\t\t\t// Output\n\t\t\t\t\tint l = output * v->volume [0];",
+        "\t\t\t\t\t// Output\n\t\t\t\t\t{\n\t\t\t\t\t\tint const which = (REG(non) & vbit) ? 256 : VREG(v_regs,srcn);\n\t\t\t\t\t\tif ( m.muted_samples [v - m.voices] [which >> 3] >> (which & 7) & 1 )\n\t\t\t\t\t\t\toutput = 0;\n\t\t\t\t\t}\n\t\t\t\t\tint l = output * v->volume [0];",
+    ),
+    (
+        "Snes_Spc.h",
+        "\tvoid mute_voices( int mask );",
+        "\tvoid mute_voices( int mask );\n\tvoid mute_samples( unsigned char const* table ) { dsp.mute_samples( table ); }",
+    ),
+    (
+        "Spc_Emu.h",
+        "class Spc_Emu : public Music_Emu {\npublic:\n",
+        "class Spc_Emu : public Music_Emu {\npublic:\n\tvoid chippy_mute_samples( unsigned char const* table ) { apu.mute_samples( table ); }\n",
+    ),
+    (
+        "Spc_Emu.cpp",
+        "void Spc_Emu::enable_accuracy_( bool b )",
+        "extern \"C\" void chippy_gme_spc_mute_samples( Music_Emu* emu, unsigned char const* table )\n{\n\tif ( emu && emu->type() == gme_spc_type )\n\t\tstatic_cast<Spc_Emu*>( emu )->chippy_mute_samples( table );\n}\n\nvoid Spc_Emu::enable_accuracy_( bool b )",
+    ),
 ];
 
 /// Copies `from` to `to` (leaving out `.git`).

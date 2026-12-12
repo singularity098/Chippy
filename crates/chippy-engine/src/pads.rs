@@ -78,10 +78,25 @@ pub fn load(track: TrackRef, rate: u32) -> Receiver<Result<Kit>> {
 pub struct PadView {
     /// "A13": its bank and number.
     pub label: String,
-    /// The sample on it: its index among the kit's, its name without its
-    /// number or kind ("Acoustic Snare (A4)"), whether it is a drum, and
-    /// whether it is chosen for export.
-    pub sample: Option<(usize, String, bool, bool)>,
+    /// The sample on it, if any.
+    pub sample: Option<PadSample>,
+}
+
+/// A sample as a pad shows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PadSample {
+    /// Its index among the kit's.
+    pub index: usize,
+    /// Its name without its number, kind or root note ("Acoustic Snare").
+    pub name: String,
+    /// A drum (or a sound), not an instrument.
+    pub drum: bool,
+    /// Chosen for export.
+    pub chosen: bool,
+    /// An instrument's root note ("C#2"), "" for a drum.
+    pub note: String,
+    /// It loops (plays while held).
+    pub looped: bool,
 }
 
 /// A kit laid out on pads: which sample each pad holds, and which samples
@@ -125,7 +140,22 @@ impl Board {
                 let slot = bank * BANK + pad;
                 let sample = self.sample_at(slot).map(|s| {
                     let r = &self.kit.ripped[s];
-                    (s, short_name(&r.name), r.drum, self.chosen[s])
+                    let note = r
+                        .root_key
+                        .map(|k| chippy_core::notes::key_name(k.round().clamp(0.0, 127.0) as u8))
+                        .unwrap_or_default();
+                    let mut name = short_name(&r.name);
+                    if let Some(n) = name.strip_suffix(&format!(" ({note})")) {
+                        name = n.to_string();
+                    }
+                    PadSample {
+                        index: s,
+                        name,
+                        drum: r.drum,
+                        chosen: self.chosen[s],
+                        note,
+                        looped: r.sound.loop_start.is_some(),
+                    }
                 });
                 (
                     slot,
@@ -168,6 +198,15 @@ impl Board {
     /// The samples chosen, in pad order, each with the name to save it
     /// under: its pad, then its name ("A01 Drum - Acoustic Snare").
     pub fn picked(&self) -> Vec<(Ripped, String)> {
+        self.picked_pads()
+            .into_iter()
+            .map(|(r, _, name)| (r, name))
+            .collect()
+    }
+
+    /// The samples chosen, in pad order, each with its pad and the name
+    /// to save it under.
+    pub fn picked_pads(&self) -> Vec<(Ripped, usize, String)> {
         self.slots
             .iter()
             .enumerate()
@@ -175,13 +214,7 @@ impl Board {
                 let s = (*s)?;
                 self.chosen[s].then(|| {
                     let r = &self.kit.ripped[s];
-                    let name = format!(
-                        "{}{:02} {}",
-                        bank_name(slot / BANK),
-                        slot % BANK + 1,
-                        unnumbered(&r.name)
-                    );
-                    (r.clone(), name)
+                    (r.clone(), slot, pad_file_name(slot, &r.name))
                 })
             })
             .collect()
@@ -232,6 +265,23 @@ fn layout(ripped: &[Ripped]) -> Vec<Option<usize>> {
         }
     }
     slots
+}
+
+/// Where a track's samples go on the pads to begin with (see [`layout`]):
+/// for each pad, bank after bank, the index of its sample.
+pub fn arrange(ripped: &[Ripped]) -> Vec<Option<usize>> {
+    layout(ripped)
+}
+
+/// The name a sample is saved under from pad `slot`: its pad, then its
+/// name without its number ("A01 Drum - Acoustic Snare").
+pub fn pad_file_name(slot: usize, name: &str) -> String {
+    format!(
+        "{}{:02} {}",
+        bank_name(slot / BANK),
+        slot % BANK + 1,
+        unnumbered(name)
+    )
 }
 
 /// "A", "B"... "Z", then "AA"...
@@ -473,15 +523,16 @@ mod tests {
         // The bottom left is pad 1, holding the first sample.
         assert_eq!(shown[12].0, 0);
         assert_eq!(shown[12].1.label, "A01");
+        let s = shown[12].1.sample.as_ref().unwrap();
         assert_eq!(
-            shown[12].1.sample,
-            Some((0, "Snare 0".to_string(), true, true))
+            (s.index, s.name.as_str(), s.drum, s.chosen),
+            (0, "Snare 0", true, true)
         );
         // The top right is pad 16.
         assert_eq!(shown[3].1.label, "A16");
         let b2 = b.shown(1);
         assert_eq!(b2[12].1.label, "B01");
-        assert_eq!(b2[12].1.sample.as_ref().unwrap().0, 16);
+        assert_eq!(b2[12].1.sample.as_ref().unwrap().index, 16);
         // Bank B's pad 5 onwards is empty.
         assert_eq!(b2[8].1.sample, None);
     }

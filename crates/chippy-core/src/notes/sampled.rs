@@ -121,6 +121,34 @@ impl Sampler {
         }
     }
 
+    /// A kick hidden among the instruments (see
+    /// [`instrument::hidden_kick`]), made a drum: its index.
+    fn hidden_kick(&mut self) -> Option<usize> {
+        let clues: Vec<instrument::KickClue> = self
+            .list
+            .iter()
+            .map(|s| instrument::KickClue {
+                kind: match (s.info.program, s.info.drum_key) {
+                    (_, Some(k)) => Some(instrument::Kind::Drum(k)),
+                    (Some(p), _) => Some(instrument::Kind::Melodic(p)),
+                    _ => None,
+                },
+                looped: s.info.looped,
+                keys: &s.keys,
+                length_ms: match (&s.info.pcm, s.info.play_rate) {
+                    (Some(pcm), Some(r)) if r > 0.0 => pcm.pcm.len() as f64 * 1000.0 / r,
+                    (Some(pcm), _) if pcm.rate > 0.0 => pcm.pcm.len() as f64 * 1000.0 / pcm.rate,
+                    _ => 0.0,
+                },
+            })
+            .collect();
+        let k = instrument::hidden_kick(&clues)?;
+        let s = &mut self.list[k].info;
+        s.program = None;
+        s.drum_key = Some(36);
+        Some(k)
+    }
+
     pub fn sounding(&self, v: usize) -> bool {
         self.playing[v].is_some()
     }
@@ -135,24 +163,37 @@ impl Sampler {
                 instrument::Kind::Drum(k) => s.info.drum_key = Some(k),
             }
         }
+        let kick = self.hidden_kick();
         let list = &self.list;
-        let mut parts: Vec<Part> = self
-            .voices
-            .into_iter()
-            .zip(self.uses)
-            .enumerate()
-            .map(|(i, (v, uses))| {
-                let progs: Vec<(f64, u8)> = uses
-                    .iter()
-                    .map(|&(t, s)| (t, list[s].info.program.unwrap_or(0)))
-                    .collect();
-                let mut p = Part::new("", 0, v.finish(end)).with_programs(&progs);
-                p.name = format!("{name} {} · {}", i + 1, super::gm::program_name(p.program));
-                p
-            })
-            .collect();
+        let hits = &mut self.hits;
+        let mut parts: Vec<Part> =
+            self.voices
+                .into_iter()
+                .zip(self.uses)
+                .enumerate()
+                .map(|(i, (v, mut uses))| {
+                    let mut notes = v.finish(end);
+                    if let Some(k) = kick {
+                        // Its notes are drum hits.
+                        let times: Vec<f64> =
+                            uses.iter().filter(|u| u.1 == k).map(|u| u.0).collect();
+                        let velocities = super::take_notes_at(&mut notes, &times);
+                        hits.extend(times.iter().enumerate().map(|(j, &t)| {
+                            (t, Some(k), velocities.get(j).copied().unwrap_or(100))
+                        }));
+                        uses.retain(|u| u.1 != k);
+                    }
+                    let progs: Vec<(f64, u8)> = uses
+                        .iter()
+                        .map(|&(t, s)| (t, list[s].info.program.unwrap_or(0)))
+                        .collect();
+                    let mut p = Part::new("", 0, notes).with_programs(&progs);
+                    p.name = format!("{name} {} · {}", i + 1, super::gm::program_name(p.program));
+                    p
+                })
+                .collect();
         let mut drums = Drums::default();
-        for (t, s, vel) in self.hits {
+        for (t, s, vel) in std::mem::take(hits) {
             let key = match s {
                 Some(s) => list[s].info.drum_key.unwrap_or(38),
                 None => 42,

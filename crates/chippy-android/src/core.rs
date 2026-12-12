@@ -90,6 +90,8 @@ struct ExportJob {
     status: String,
     /// The export running is of samples (a folder a track).
     samples: bool,
+    /// To an MPC expansion.
+    xpn: bool,
 }
 
 pub struct Core {
@@ -667,6 +669,7 @@ impl Core {
                 Format::MusicXml => ExportFormat::MusicXml,
                 Format::GuitarPro => ExportFormat::GuitarPro,
                 Format::Samples => ExportFormat::Samples,
+                Format::Xpn => ExportFormat::Xpn,
             },
             format_detail: format.detail().into(),
             bitrate: match format {
@@ -680,7 +683,62 @@ impl Core {
             pads_ok: self.pads_track().is_some(),
             pads_note: self.pads_note(),
             pads: self.pads_state(),
+            xpn_files: self.xpn_files(),
+            xpn_into: self
+                .xpn_into()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                .unwrap_or_default(),
+            xpn_detail: match self.xpn_into() {
+                Some(p) => {
+                    let n = chippy_engine::xpn::programs_in(&p).map_or(0, |v| v.len());
+                    format!(
+                        "Adds a program per track to {}, which holds {n} program{}.",
+                        chippy_engine::xpn::title_of(&p).unwrap_or_else(|| pretty(&p)),
+                        if n == 1 { "" } else { "s" }
+                    )
+                }
+                None => {
+                    "A new expansion in the folder, named by the game, a program per track.".into()
+                }
+            },
         }
+    }
+
+    /// The MPC expansions in the export folder, by name.
+    fn xpn_files(&self) -> Vec<String> {
+        let Some(dir) = &self.settings.export_dir else {
+            return Vec::new();
+        };
+        let mut v: Vec<String> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                (name.to_lowercase().ends_with(".xpn") && e.path().is_file()).then_some(name)
+            })
+            .collect();
+        v.sort_by_key(|n| n.to_lowercase());
+        v
+    }
+
+    /// The expansion chosen to add to, if it is still there.
+    fn xpn_into(&self) -> Option<PathBuf> {
+        self.settings
+            .export_xpn_into
+            .clone()
+            .filter(|p| p.is_file())
+    }
+
+    /// Adds the export to the expansion `name` in the export folder; ""
+    /// for a new one.
+    pub fn set_export_xpn_into(&mut self, name: &str) {
+        self.settings.export_xpn_into = match (&self.settings.export_dir, name) {
+            (Some(dir), n) if !n.is_empty() => Some(dir.join(n)),
+            _ => None,
+        };
+        self.mark_dirty();
+        self.dirty.export = true;
     }
 
     // ---------------------------------------------------- lyrics and tabs
@@ -2437,6 +2495,7 @@ impl Core {
         }
         let opts = self.decode_options();
         let format = self.export_format();
+        let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
         let tracks: Vec<(TrackRef, TrackMeta)> = self
             .export
             .rows
@@ -2472,17 +2531,18 @@ impl Core {
         let pads = match &tracks[..] {
             [(t, _)] if format.is_samples() => self.pads.board(t).map(|b| export::PadPick {
                 track: t.clone(),
-                samples: b.picked(),
+                pads: b.picked_pads(),
             }),
             _ => None,
         };
-        if pads.as_ref().is_some_and(|p| p.samples.is_empty()) {
+        if pads.as_ref().is_some_and(|p| p.pads.is_empty()) {
             self.toast("No samples are chosen on the pads", true);
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
+        self.export.xpn = format == Format::Xpn;
         self.export.total = tracks.len();
         self.export.index = 0;
         self.export.progress = 0.0;
@@ -2497,6 +2557,7 @@ impl Core {
                 opts,
                 shown,
                 pads,
+                xpn_into,
             },
             cancel,
             self.export_tx.clone(),
@@ -2530,7 +2591,10 @@ impl Core {
                 self.export.cancel = None;
                 self.export.progress = if cancelled { 0.0 } else { 1.0 };
                 let folders = self.export.samples;
+                let xpn = self.export.xpn;
                 let files = |n: usize| match (folders, n == 1) {
+                    _ if xpn && n == 1 => "program to the MPC expansion",
+                    _ if xpn => "programs to the MPC expansion",
                     (true, true) => "folder of samples",
                     (true, false) => "folders of samples",
                     (false, true) => "file",

@@ -14,6 +14,7 @@ use std::sync::Mutex;
 
 static MUTES: Mutex<Option<HashMap<TrackRef, u16>>> = Mutex::new(None);
 static VOICES: Mutex<Option<HashMap<TrackRef, u64>>> = Mutex::new(None);
+static SAMPLES: Mutex<Option<HashMap<TrackRef, Vec<u8>>>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Plays `track` without the MIDI channels set in `channels` (a bit each,
@@ -65,6 +66,37 @@ pub fn voices(track: &TrackRef) -> u64 {
         .as_ref()
         .and_then(|m| m.get(track).copied())
         .unwrap_or(0)
+}
+
+/// Plays `track` without the samples set in `table`, voice by voice (see
+/// [`chippy_core::Decoder::set_muted_samples`]); empty for none.
+pub fn set_samples(track: &TrackRef, table: Vec<u8>) {
+    let mut m = SAMPLES.lock().unwrap();
+    let m = m.get_or_insert_with(HashMap::new);
+    let before = m.get(track).cloned().unwrap_or_default();
+    let table = if table.iter().all(|&b| b == 0) {
+        Vec::new()
+    } else {
+        table
+    };
+    if table.is_empty() {
+        m.remove(track);
+    } else {
+        m.insert(track.clone(), table.clone());
+    }
+    if before != table {
+        GENERATION.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+/// The samples `track` plays without, voice by voice (empty for none).
+pub fn samples(track: &TrackRef) -> Vec<u8> {
+    SAMPLES
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|m| m.get(track).cloned())
+        .unwrap_or_default()
 }
 
 /// Bumped each time something is muted or let back in.

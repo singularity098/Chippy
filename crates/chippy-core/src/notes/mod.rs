@@ -295,6 +295,26 @@ impl Voice {
     }
 }
 
+/// Takes the notes that start at `times` (ms, in order) out of `notes`,
+/// with the notes slid to from them: a sample found to be a drum after all
+/// (see [`instrument::hidden_kick`]). Their velocities, in order.
+pub(crate) fn take_notes_at(notes: &mut Vec<Note>, times: &[f64]) -> Vec<u8> {
+    let mut taken = Vec::new();
+    let mut taking = false;
+    notes.retain(|n| {
+        if times.iter().any(|&t| (t - n.start_ms).abs() < 0.5) {
+            taken.push(n.velocity);
+            taking = true;
+            return false;
+        }
+        if !(taking && n.legato) {
+            taking = false;
+        }
+        !taking
+    });
+    taken
+}
+
 /// Drum hits, from noise channels and samples.
 #[derive(Default)]
 pub(crate) struct Drums {
@@ -360,6 +380,27 @@ pub(crate) fn keys_at(p: &Part) -> Vec<(u8, i64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn takes_a_drums_notes_out_with_their_slides() {
+        let n = |t: f64, key: u8, legato: bool| Note {
+            start_ms: t,
+            dur_ms: 10.0,
+            key,
+            velocity: 90,
+            legato,
+        };
+        let mut notes = vec![
+            n(0.0, 40, false),
+            n(10.0, 37, false),
+            n(20.0, 38, true),
+            n(30.0, 41, false),
+        ];
+        let taken = take_notes_at(&mut notes, &[10.0]);
+        assert_eq!(taken, vec![90]);
+        let keys: Vec<u8> = notes.iter().map(|n| n.key).collect();
+        assert_eq!(keys, vec![40, 41]);
+    }
 
     #[test]
     fn voice_turns_changes_into_notes() {

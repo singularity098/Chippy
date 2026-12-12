@@ -177,7 +177,9 @@ info, PSF tags, vgmstream stream names).
   m4a (Sappy) engine, whose notes are read from the engine itself.
   Sampled instruments (SNES, PlayStation, DS, GBA, modules) are measured
   and named to pick each one's General MIDI instrument, and unpitched
-  samples become drums. MIDI is greyed out for tracks whose notes can't be
+  samples become drums. When no sample is taken for a kick drum, a short
+  one-shot "bass" sample played over and over on one low note is taken for
+  the kick it really is (as in many SNES tunes). MIDI is greyed out for tracks whose notes can't be
   found: recorded audio (MP3, FLAC, vgmstream's formats, CD audio) and the N64,
   Saturn, Dreamcast and QSound.
 * **Export samples**: the instrument and drum samples a track plays,
@@ -196,9 +198,16 @@ info, PSF tags, vgmstream stream names).
   or echo, and the chips' own noise channels aren't samples. From the
   command line: `cargo run -p chippy-core --example samples -- TUNE.spc
   OUT_DIR [RATE]`.
+* **MPC expansion** (*MPC* beside WAV under Samples): the samples as an
+  MPC expansion (`.xpn`) that plays on an MPC or in Kaia: a drum program
+  per track, its pads laid out as on the sample pads (drums where an MPC
+  has them, 44.1 kHz WAVs, loops kept, the hi-hats choking each other).
+  *Add to…* adds the tracks as new programs to an expansion made before,
+  so one expansion can grow game by game.
 * **Sample pads** (*Pads…* beside Samples when exporting one track): the
   track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the
-  bottom left. The drums start where an MPC has them: kicks on the two
+  bottom left, drawn as Kaia draws its pads (the pad's number, its key,
+  the sample's name and note, a flash when it plays). The drums start where an MPC has them: kicks on the two
   left pads of the bottom two rows, snares on the next two, closed hi-hats
   next, open hi-hats on the right (the most used of each on the bottom
   row, the next above it), the other samples on the pads above and then
@@ -206,8 +215,10 @@ info, PSF tags, vgmstream stream names).
   `1`–`4`, `Q`–`R`, `A`–`F`, `Z`–`V`, laid out as the pads are, several at
   once), to play it at once over whatever is playing: a sample plays through,
   a looped one sounds while held. Drag a pad onto another to swap them, or
-  onto a bank's button and then a pad to move it to another bank. The ✓ on
-  each pad chooses whether it is exported (*All*, *None*); the export then
+  onto a bank's button and then a pad to move it to another bank. Pads only
+  play while drumming: *Select* switches to choosing which pads are
+  exported (a tap then ticks or unticks a pad; *All*, *None*), so a pad
+  isn't unticked by drumming on it. The export then
   saves only those, in pad order, named by pad (`A01 Drum - Acoustic
   Snare.wav`, `B03 Instrument - Strings (A4).wav`), so a sampler can load
   them as a kit. The layout is kept while Chippy runs. On Android, tap
@@ -258,7 +269,9 @@ info, PSF tags, vgmstream stream names).
   in the chip's own sound for NSF, SPC, GBS, VGM/VGZ, GYM, HES, AY, KSS,
   SAP, modules and SID, by silencing the chip's voices (a voice goes quiet
   once every part played on it is muted; drums spread over several voices
-  can't be muted on their own and are dimmed; a change is heard after
+  can't be muted on their own and are dimmed, except an SPC's, which are
+  silenced by their samples, so the drums mute and solo apart from the
+  instruments on the same voices; a change is heard after
   about a second, as the sound already made plays out), for each track
   until Chippy closes. The fretboard button shows a guitar's neck under the
   controls (hidden at first): the notes of the bar playing, each named

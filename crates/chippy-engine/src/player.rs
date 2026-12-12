@@ -168,6 +168,7 @@ fn run(
                 p.voices = voices;
                 p.dec.set_muted_voices(voices);
             }
+            p.dec.set_muted_samples(&crate::mutes::samples(&p.track));
             let channels = crate::mutes::get(&p.track);
             if channels != p.muted {
                 p.muted = channels;
@@ -241,6 +242,7 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
     dec.set_muted(muted);
     let voices = crate::mutes::voices(track);
     dec.set_muted_voices(voices);
+    dec.set_muted_samples(&crate::mutes::samples(track));
     let resampler = (dec.sample_rate() != rate)
         .then(|| Resample::new(dec.sample_rate(), rate))
         .transpose()?;

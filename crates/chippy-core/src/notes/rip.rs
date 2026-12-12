@@ -182,6 +182,15 @@ pub fn render(r: &Ripped, rate: Option<u32>) -> (Vec<f32>, u32, Option<usize>) {
 /// native rate), with a `smpl` chunk: its root key (a drum's General MIDI
 /// key) and its loop.
 pub fn write_wav(path: &Path, r: &Ripped, rate: Option<u32>) -> Result<()> {
+    let f = wav_bytes(r, rate);
+    let mut file =
+        std::fs::File::create(path).with_context(|| format!("creating {}", path.display()))?;
+    file.write_all(&f)?;
+    Ok(())
+}
+
+/// A ripped sample as [`write_wav`] saves it, in memory.
+pub fn wav_bytes(r: &Ripped, rate: Option<u32>) -> Vec<u8> {
     let (pcm, rate, loop_start) = render(r, rate);
     let mut data = Vec::with_capacity(pcm.len() * 2);
     for x in &pcm {
@@ -238,10 +247,7 @@ pub fn write_wav(path: &Path, r: &Ripped, rate: Option<u32>) -> Result<()> {
     f.extend_from_slice(b"smpl");
     f.extend_from_slice(&(smpl.len() as u32).to_le_bytes());
     f.extend_from_slice(&smpl);
-    let mut file =
-        std::fs::File::create(path).with_context(|| format!("creating {}", path.display()))?;
-    file.write_all(&f)?;
-    Ok(())
+    f
 }
 
 /// Resamples a sample from `from` Hz to `to` Hz, through a windowed sinc

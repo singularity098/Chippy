@@ -86,6 +86,7 @@ impl App {
         let g = ui.global::<Pads>();
         g.set_title(ss(title));
         g.set_status(ss("Ripping the samples…"));
+        g.set_selecting(false);
         self.sync_pads();
         g.set_shown(true);
     }
@@ -137,9 +138,15 @@ impl App {
             .into_iter()
             .enumerate()
             .map(|(i, (slot, v))| {
-                let (name, kind, chosen) = match &v.sample {
-                    Some((_, name, drum, chosen)) => (ss(name), if *drum { 1 } else { 2 }, *chosen),
-                    None => (SharedString::new(), 0, false),
+                let (name, kind, chosen, note, looped) = match &v.sample {
+                    Some(s) => (
+                        ss(&s.name),
+                        if s.drum { 1 } else { 2 },
+                        s.chosen,
+                        ss(&s.note),
+                        s.looped,
+                    ),
+                    None => (SharedString::new(), 0, false, SharedString::new(), false),
                 };
                 PadItem {
                     slot: slot as i32,
@@ -149,6 +156,8 @@ impl App {
                     chosen,
                     lit: kind != 0 && self.pads.held.contains(&slot),
                     key: ss(pads::KEYS[i].to_ascii_uppercase().to_string()),
+                    note,
+                    looped,
                 }
             })
             .collect();
@@ -266,7 +275,10 @@ impl App {
         if self.pads_track().is_none() {
             return;
         }
-        self.set_export_format(Format::Samples.index() as i32);
+        // (To the folder of WAV files, unless an expansion is chosen.)
+        if !Format::from_index(self.settings.export_format).is_samples() {
+            self.set_export_format(Format::Samples.index() as i32);
+        }
         self.start_export();
     }
 

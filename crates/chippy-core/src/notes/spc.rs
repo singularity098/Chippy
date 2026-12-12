@@ -179,6 +179,29 @@ fn classify(list: &mut [Sample]) {
     }
 }
 
+/// A kick hidden among the instruments (see [`instrument::hidden_kick`]),
+/// made a drum: its index.
+fn find_hidden_kick(list: &mut [Sample]) -> Option<usize> {
+    let clues: Vec<instrument::KickClue> = list
+        .iter()
+        .map(|s| instrument::KickClue {
+            kind: match (s.info.program, s.info.drum_key) {
+                (_, Some(k)) => Some(instrument::Kind::Drum(k)),
+                (Some(p), _) => Some(instrument::Kind::Melodic(p)),
+                _ => None,
+            },
+            looped: s.info.looped,
+            keys: &s.keys,
+            length_ms: s.info.len as f64 * 1000.0 / s.info.play_rate.unwrap_or(brr::RATE),
+        })
+        .collect();
+    let k = instrument::hidden_kick(&clues)?;
+    let s = &mut list[k].info;
+    s.program = None;
+    s.drum_key = Some(36);
+    Some(k)
+}
+
 pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> {
     let data = crate::decode::gme::load(loc)?;
     let spc = parse(&data)?;
@@ -266,18 +289,26 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
     })?;
     let end = (cap.frames as f64 * 1000.0 / RATE as f64).max(last_t);
     classify(&mut samples.list);
+    let kick = find_hidden_kick(&mut samples.list);
     let list = &samples.list;
     let mut parts: Vec<Part> = voices
         .into_iter()
         .zip(uses)
         .enumerate()
-        .map(|(i, (v, uses))| {
+        .map(|(i, (v, mut uses))| {
+            let mut notes = v.finish(end);
+            if let Some(k) = kick {
+                // Its notes are drum hits.
+                let times: Vec<f64> = uses.iter().filter(|u| u.1 == k).map(|u| u.0).collect();
+                super::take_notes_at(&mut notes, &times);
+                hits.extend(times.iter().map(|&t| (t, Some(k))));
+                uses.retain(|u| u.1 != k);
+            }
             let progs: Vec<(f64, u8)> = uses
                 .iter()
                 .map(|&(t, s)| (t, list[s].info.program.unwrap_or(0)))
                 .collect();
-            let mut p =
-                Part::new(format!("Voice {}", i + 1), 0, v.finish(end)).with_programs(&progs);
+            let mut p = Part::new(format!("Voice {}", i + 1), 0, notes).with_programs(&progs);
             p.name = format!("Voice {} · {}", i + 1, super::gm::program_name(p.program));
             p
         })
@@ -426,6 +457,46 @@ mod tests {
         crate::notes::rip::write_wav(&out, drum, Some(44_100)).unwrap();
         let f = std::fs::read(&out).unwrap();
         assert_eq!(u32::from_le_bytes(f[24..28].try_into().unwrap()), 44_100);
+    }
+
+    #[test]
+    fn mutes_samples_voice_by_voice() {
+        // Voice 0 holds the sine (sample 0), voice 1 hits the noise drum
+        // (sample 1).
+        let spc = synth_spc(&[(3, Some(72.0), 40, false)]);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mutes.spc");
+        std::fs::write(&path, spc).unwrap();
+        let track = crate::TrackRef::file(Location::Fs(path));
+        let play = |voices: u64, table: &[u8]| -> Vec<f32> {
+            let mut d = crate::open_decoder(&track, &crate::DecodeOptions::default()).unwrap();
+            d.set_muted_voices(voices);
+            d.set_muted_samples(table);
+            let mut out = vec![0f32; 2 * 9600];
+            let n = d.read(&mut out).unwrap();
+            out.truncate(n * 2);
+            out
+        };
+        let energy = |v: &[f32]| v.iter().map(|x| (*x as f64).powi(2)).sum::<f64>();
+        let all = play(0, &[]);
+        let without_voice_1 = play(0b10, &[]);
+        // Sample 1 muted on every voice.
+        let mut table = vec![0u8; 8 * 33];
+        for v in 0..8 {
+            table[v * 33] = 0b10;
+        }
+        let without_drum = play(0, &table);
+        assert!(energy(&without_drum) < energy(&all) * 0.995);
+        let diff: f64 = without_drum
+            .iter()
+            .zip(&without_voice_1)
+            .map(|(a, b)| (a - b).abs() as f64)
+            .fold(0.0, f64::max);
+        assert!(diff < 1e-3, "{diff}");
+        // Muted on another voice only: still heard.
+        let mut table = vec![0u8; 8 * 33];
+        table[0] = 0b10;
+        assert_eq!(play(0, &table), all);
     }
 
     #[test]

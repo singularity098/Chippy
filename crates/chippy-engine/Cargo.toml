@@ -24,6 +24,8 @@ mp3lame-encoder = "0.2"
 opus = "0.3"
 ogg = "0.9"
 lofty = "0.22"
+# MPC expansions (.xpn) are zips.
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # Background threads run at a lower priority than playback.
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]

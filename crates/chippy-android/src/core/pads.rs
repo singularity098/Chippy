@@ -90,9 +90,15 @@ impl Core {
             .shown(bank)
             .into_iter()
             .map(|(slot, v)| {
-                let (name, kind, chosen) = match v.sample {
-                    Some((_, name, drum, chosen)) => (name, if drum { 1 } else { 2 }, chosen),
-                    None => (String::new(), 0, false),
+                let (name, kind, chosen, note, looped) = match v.sample {
+                    Some(s) => (
+                        s.name,
+                        if s.drum { 1 } else { 2 },
+                        s.chosen,
+                        s.note,
+                        s.looped,
+                    ),
+                    None => (String::new(), 0, false, String::new(), false),
                 };
                 PadItem {
                     slot: slot as u32,
@@ -100,6 +106,8 @@ impl Core {
                     name,
                     kind,
                     chosen,
+                    note,
+                    looped,
                 }
             })
             .collect();
@@ -221,7 +229,10 @@ impl Core {
         if self.pads_track().is_none() {
             return;
         }
-        self.set_export_format(crate::types::ExportFormat::Samples);
+        // (To the folder of WAV files, unless an expansion is chosen.)
+        if !Format::from_index(self.settings.export_format).is_samples() {
+            self.set_export_format(crate::types::ExportFormat::Samples);
+        }
         self.start_export();
     }
 }

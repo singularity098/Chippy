@@ -74,6 +74,9 @@
     <string name="export_title">Export %1$s</string>
     <string name="bitrate">Bitrate</string>
     <string name="export_samples">Samples (WAV)</string>
+    <string name="export_xpn">MPC (.xpn)</string>
+    <string name="export_xpn_into">Expansion</string>
+    <string name="export_xpn_new">New</string>
     <string name="sample_rate">Sample rate (kHz)</string>
     <string name="sample_rate_native">Each sample at the rate the tune plays it: as it sounds there. A folder per track.</string>
     <string name="pads_open">Pads…</string>
@@ -87,7 +90,9 @@
     <string name="pads_done">Done</string>
     <string name="pads_choose">Export this sample</string>
     <string name="pads_leave_out">Leave this sample out of the export</string>
-    <string name="pads_hint">Tap a pad to play it (a looped sample plays while held). Hold a pad, then drag it onto another to swap them, or onto a bank and then a pad. The ✓ chooses the samples to export, saved in pad order and named by pad.</string>
+    <string name="pads_hint">Tap a pad to play it (a looped sample plays while held). Hold a pad, then drag it onto another to swap them, or onto a bank and then a pad. Select chooses the samples to export.</string>
+    <string name="pads_select">Select</string>
+    <string name="pads_select_hint">Tap the pads to choose the samples to export (greyed out: left out). They are saved in pad order, named by pad. Select again to go back to playing.</string>
     <string name="sample_rate_resampled">Each sample resampled to this rate. A folder per track.</string>
     <string name="export_folder">To the folder</string>
     <string name="hide">Hide</string>

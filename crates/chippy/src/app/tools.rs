@@ -56,6 +56,8 @@ pub enum Picked {
     MusicDir(PathBuf),
     SoundfontDir(PathBuf),
     ExportDir(PathBuf),
+    /// An MPC expansion to add the export's programs to.
+    XpnInto(PathBuf),
     Open(Vec<PathBuf>),
     /// Where to save the guitar tab.
     SaveTab(PathBuf),
@@ -74,6 +76,8 @@ pub struct ExportState {
     pub name: String,
     /// The export running is of samples (a folder a track).
     pub samples: bool,
+    /// To an MPC expansion: a program a track.
+    pub xpn: bool,
 }
 
 #[cfg(not(target_os = "android"))]
@@ -160,6 +164,52 @@ impl App {
         }
     }
 
+    /// Picks an MPC expansion made before, to add the export's programs to.
+    pub(super) fn choose_xpn(&mut self) {
+        if self.picker_open {
+            return;
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let start = self
+                .settings
+                .export_xpn_into
+                .as_ref()
+                .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+                .or_else(|| self.settings.export_dir.clone())
+                .filter(|d| d.is_dir())
+                .or_else(|| self.picker_start());
+            self.picker_open = true;
+            spawn_picker(self.pick_tx.clone(), move || {
+                let mut d = rfd::FileDialog::new()
+                    .set_title("Add to an MPC expansion")
+                    .add_filter("MPC expansion", &["xpn", "XPN"]);
+                if let Some(s) = start {
+                    d = d.set_directory(s);
+                }
+                match d.pick_file() {
+                    Some(p) => Picked::XpnInto(p),
+                    None => Picked::Nothing(None),
+                }
+            });
+        }
+    }
+
+    /// Exports to a new MPC expansion rather than adding to one.
+    pub(super) fn xpn_new(&mut self) {
+        self.settings.export_xpn_into = None;
+        self.mark_dirty();
+        self.sync_export();
+    }
+
+    /// The expansion chosen to add to, if it is still there.
+    fn xpn_into(&self) -> Option<PathBuf> {
+        self.settings
+            .export_xpn_into
+            .clone()
+            .filter(|p| p.is_file())
+    }
+
     /// Where pickers open: the browser's folder on disk, else the music
     /// folder.
     fn picker_start(&self) -> Option<PathBuf> {
@@ -180,6 +230,11 @@ impl App {
             Picked::SoundfontDir(d) => self.set_soundfont_dir(d),
             Picked::ExportDir(d) => {
                 self.settings.export_dir = Some(d);
+                self.mark_dirty();
+                self.sync_export();
+            }
+            Picked::XpnInto(p) => {
+                self.settings.export_xpn_into = Some(p);
                 self.mark_dirty();
                 self.sync_export();
             }
@@ -390,13 +445,39 @@ impl App {
             .as_deref()
             .map(super::tilde)
             .unwrap_or_default()));
+        match self.xpn_into() {
+            Some(p) => {
+                let name = p
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let n = export_xpn_programs(&p);
+                e.set_xpn_into(ss(&name));
+                e.set_xpn_detail(ss(format!(
+                    "Adds a program per track to {}{} ({}).",
+                    export::xpn_title_of(&p).unwrap_or(name),
+                    match n {
+                        Some(1) => ", which holds 1 program".to_string(),
+                        Some(n) => format!(", which holds {n} programs"),
+                        None => String::new(),
+                    },
+                    super::tilde(&p)
+                )));
+            }
+            None => {
+                e.set_xpn_into(SharedString::new());
+                e.set_xpn_detail(ss(
+                    "A new expansion in the folder, named by the game, a program per track.",
+                ));
+            }
+        }
     }
 
     pub(super) fn set_export_format(&mut self, i: i32) {
         if self.possible_count(Format::from_index(i.max(0) as u32)).0 == 0 {
             return;
         }
-        self.settings.export_format = i.clamp(0, 7) as u32;
+        self.settings.export_format = i.clamp(0, 8) as u32;
         self.mark_dirty();
         self.sync_export();
     }
@@ -429,7 +510,14 @@ impl App {
         if self.export.cancel.is_some() {
             return;
         }
-        let Some(folder) = self.settings.export_dir.clone() else {
+        let format = self.export_format();
+        // Added to an expansion: the folder is the expansion's.
+        let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
+        let folder = match &xpn_into {
+            Some(p) => p.parent().map(|d| d.to_path_buf()),
+            None => self.settings.export_dir.clone(),
+        };
+        let Some(folder) = folder else {
             self.toast("Choose a folder first", true);
             return;
         };
@@ -438,7 +526,6 @@ impl App {
             return;
         }
         let opts = self.decode_options();
-        let format = self.export_format();
         let tracks: Vec<(TrackRef, TrackMeta)> = self
             .export
             .rows
@@ -474,17 +561,18 @@ impl App {
         let pads = match &tracks[..] {
             [(t, _)] if format.is_samples() => self.pads.board(t).map(|b| export::PadPick {
                 track: t.clone(),
-                samples: b.picked(),
+                pads: b.picked_pads(),
             }),
             _ => None,
         };
-        if pads.as_ref().is_some_and(|p| p.samples.is_empty()) {
+        if pads.as_ref().is_some_and(|p| p.pads.is_empty()) {
             self.toast("No samples are chosen on the pads", true);
             return;
         }
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
+        self.export.xpn = format == Format::Xpn;
         self.export.total = tracks.len();
         self.export.index = 0;
         export::spawn(
@@ -497,6 +585,7 @@ impl App {
                 opts,
                 shown,
                 pads,
+                xpn_into,
             },
             cancel,
             self.export_tx.clone(),
@@ -549,7 +638,10 @@ impl App {
                 e.set_running(false);
                 e.set_progress(if cancelled { 0.0 } else { 1.0 });
                 let folders = self.export.samples;
+                let xpn = self.export.xpn;
                 let files = |n: usize| match (folders, n == 1) {
+                    _ if xpn && n == 1 => "program to the MPC expansion",
+                    _ if xpn => "programs to the MPC expansion",
                     (true, true) => "folder of samples",
                     (true, false) => "folders of samples",
                     (false, true) => "file",
@@ -1340,4 +1432,9 @@ fn human_size(b: u64) -> String {
     } else {
         format!("{v:.1} {} ({b} bytes)", UNITS[u])
     }
+}
+
+/// How many programs an MPC expansion holds, if it can be read.
+fn export_xpn_programs(path: &std::path::Path) -> Option<usize> {
+    crate::xpn::programs_in(path).ok().map(|p| p.len())
 }

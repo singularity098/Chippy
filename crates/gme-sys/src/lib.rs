@@ -69,6 +69,11 @@ extern "C" {
     /// clocks a second). Kinds 0 and 3 have `time` in clocks from the start
     /// of their block, or -1 if unknown.
     pub fn chippy_gme_set_hook(f: Option<chippy_gme_hook_fn>, user: *mut c_void);
+    /// SPC only (others ignore it): silences samples voice by voice, so a
+    /// part made of some samples goes quiet wherever it plays. `table` is 8
+    /// voices × 33 bytes, a bit per sample number (bit `n` of byte `n / 8`),
+    /// bit 256 for the noise; null lets everything back in.
+    pub fn chippy_gme_spc_mute_samples(emu: *mut Music_Emu, table: *const u8);
 }
 
 pub type chippy_gme_hook_fn =

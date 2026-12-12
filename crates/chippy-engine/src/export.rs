@@ -7,7 +7,9 @@
 //! out as it shows it (its bars and fingering as put right by hand). Or to
 //! the instrument and drum samples the track plays, for the formats that
 //! hold them (see `chippy_core::notes::rip`): a folder of WAV files a
-//! track, at the rate the tune plays each or a standard one.
+//! track, at the rate the tune plays each or a standard one. Or to an MPC
+//! expansion (`.xpn`, see [`crate::xpn`]): a drum program of each track's
+//! samples, in a new expansion or added to one made before.
 
 use anyhow::{anyhow, bail, Context, Result};
 use chippy_core::decode::{open_decoder, DecodeOptions, Decoder};
@@ -36,6 +38,9 @@ pub enum Format {
     GuitarPro,
     /// The samples the track plays, as WAV files in a folder.
     Samples,
+    /// The samples as drum programs of an MPC expansion (see
+    /// [`crate::xpn`]), one for the whole export.
+    Xpn,
 }
 
 impl Format {
@@ -48,6 +53,7 @@ impl Format {
             5 => Format::MusicXml,
             6 => Format::GuitarPro,
             7 => Format::Samples,
+            8 => Format::Xpn,
             _ => Format::Flac,
         }
     }
@@ -61,6 +67,7 @@ impl Format {
             Format::MusicXml => 5,
             Format::GuitarPro => 6,
             Format::Samples => 7,
+            Format::Xpn => 8,
         }
     }
     /// The notes rather than the sound: only for tracks whose notes can be
@@ -70,7 +77,7 @@ impl Format {
     }
     /// The samples rather than the sound: only for tracks that hold them.
     pub fn is_samples(self) -> bool {
-        self == Format::Samples
+        matches!(self, Format::Samples | Format::Xpn)
     }
     /// Whether `track` can be exported to this format.
     pub fn possible(self, track: &TrackRef) -> bool {
@@ -97,6 +104,9 @@ impl Format {
             Format::Samples => {
                 "The instrument and drum samples, as 16-bit WAV files with their loops and root notes."
             }
+            Format::Xpn => {
+                "The samples as MPC drum programs, a track each, in an expansion for an MPC or Kaia."
+            }
         }
     }
     pub fn extension(self) -> &'static str {
@@ -110,6 +120,7 @@ impl Format {
             Format::GuitarPro => "gp5",
             // A folder.
             Format::Samples => "",
+            Format::Xpn => "xpn",
         }
     }
 }
@@ -129,13 +140,16 @@ pub struct Job {
     /// ([`crate::pads::Board::picked`]): only those chosen are saved, in
     /// pad order, named by pad.
     pub pads: Option<PadPick>,
+    /// `Format::Xpn`: the expansion to add the tracks' programs to, rather
+    /// than a new one in `folder`.
+    pub xpn_into: Option<PathBuf>,
 }
 
-/// The samples chosen on the pads for one track, with their file names
-/// (no extension).
+/// The samples chosen on the pads for one track, with their pads and file
+/// names (no extension).
 pub struct PadPick {
     pub track: TrackRef,
-    pub samples: Vec<(notes::rip::Ripped, String)>,
+    pub pads: Vec<(notes::rip::Ripped, usize, String)>,
 }
 
 /// A track as the guitar tab view shows it.
@@ -186,6 +200,9 @@ fn one_at_a_time(track: &TrackRef) -> bool {
 }
 
 fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
+    if job.format == Format::Xpn {
+        return run_xpn(job, cancel, tx);
+    }
     use std::sync::atomic::{AtomicU32, AtomicUsize};
     use std::sync::Mutex;
     let total = job.tracks.len();
@@ -511,9 +528,13 @@ fn write_samples(
     cancel: &AtomicBool,
     progress: &Fraction,
 ) -> Result<()> {
-    let ripped = match picked {
-        Some(p) if p.samples.is_empty() => bail!("no samples are chosen on the pads"),
-        Some(p) => p.samples.clone(),
+    let ripped: Vec<(notes::rip::Ripped, String)> = match picked {
+        Some(p) if p.pads.is_empty() => bail!("no samples are chosen on the pads"),
+        Some(p) => p
+            .pads
+            .iter()
+            .map(|(r, _, name)| (r.clone(), name.clone()))
+            .collect(),
         None => notes::rip::rip(&track.loc, track.sub)?
             .into_iter()
             .map(|r| {
@@ -540,6 +561,135 @@ fn write_samples(
         let _ = std::fs::remove_dir_all(dir);
     }
     result
+}
+
+/// The expansion a new export of `tracks` is saved as, in `folder`: named
+/// by their game (album), or the first one's title, never over a file
+/// there already. And its title.
+pub fn xpn_path(folder: &Path, tracks: &[(TrackRef, TrackMeta)]) -> (PathBuf, String) {
+    let title = xpn_title(tracks);
+    let base = match safe_name(&title) {
+        s if s.is_empty() => "Samples".to_string(),
+        s => s,
+    };
+    let mut path = folder.join(format!("{base}.xpn"));
+    let mut n = 2;
+    while path.exists() {
+        path = folder.join(format!("{base} ({n}).xpn"));
+        n += 1;
+    }
+    (path, title)
+}
+
+/// The title of the expansion at `path`.
+pub fn xpn_title_of(path: &Path) -> Option<String> {
+    crate::xpn::title_of(path)
+}
+
+fn xpn_title(tracks: &[(TrackRef, TrackMeta)]) -> String {
+    let albums: std::collections::HashSet<&str> = tracks
+        .iter()
+        .map(|(_, m)| m.album.trim())
+        .filter(|a| !a.is_empty())
+        .collect();
+    let first = tracks.first().map(|(t, m)| {
+        if m.title.trim().is_empty() {
+            t.loc.name()
+        } else {
+            m.title.trim().to_string()
+        }
+    });
+    match (albums.len(), tracks.first()) {
+        (1, Some((_, m))) => m.album.trim().to_string(),
+        _ => first.unwrap_or_else(|| "Samples".into()),
+    }
+}
+
+/// A track's program name: its title, after its game when the export holds
+/// more than one game ("Mystic Invasion" or "Game - Title").
+fn program_name(track: &TrackRef, meta: &TrackMeta, games: usize) -> String {
+    let title = if meta.title.trim().is_empty() {
+        track.loc.name()
+    } else {
+        meta.title.trim().to_string()
+    };
+    let album = meta.album.trim();
+    if games > 1 && !album.is_empty() && album != title {
+        format!("{album} - {title}")
+    } else {
+        title
+    }
+}
+
+/// An export to an MPC expansion: every track's samples ripped (or taken
+/// as laid out on the pads), then saved as one expansion, a program each.
+fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
+    crate::background_thread();
+    let total = job.tracks.len();
+    let games = job
+        .tracks
+        .iter()
+        .map(|(_, m)| m.album.trim().to_lowercase())
+        .collect::<std::collections::HashSet<_>>()
+        .len();
+    let mut programs = Vec::new();
+    let mut failed = Vec::new();
+    for (i, (track, meta)) in job.tracks.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        let _ = tx.send(Progress::Track {
+            index: i,
+            total,
+            name: meta.title.clone(),
+        });
+        let name = program_name(track, meta, games);
+        let picked = job.pads.as_ref().filter(|p| &p.track == track);
+        let program = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match picked {
+            Some(p) if p.pads.is_empty() => Err(anyhow!("no samples are chosen on the pads")),
+            Some(p) => Ok(crate::xpn::Program {
+                name: name.clone(),
+                pads: p.pads.clone(),
+            }),
+            None => notes::rip::rip(&track.loc, track.sub)
+                .map(|r| crate::xpn::Program::from_ripped(&name, r)),
+        }))
+        .unwrap_or_else(|_| Err(anyhow!("ripping the samples crashed")));
+        match program {
+            Ok(p) => programs.push(p),
+            Err(e) => {
+                log::warn!("samples of {} not ripped: {e:#}", meta.title);
+                failed.push(format!("{}: {e:#}", meta.title));
+            }
+        }
+        let _ = tx.send(Progress::Fraction(
+            0.9 * (i + 1) as f32 / total.max(1) as f32,
+        ));
+    }
+    let cancelled = cancel.load(Ordering::Relaxed);
+    let mut written = 0;
+    if !cancelled && !programs.is_empty() {
+        let (path, title, merge) = match &job.xpn_into {
+            Some(p) => (p.clone(), xpn_title(&job.tracks), true),
+            None => {
+                let (p, t) = xpn_path(&job.folder, &job.tracks);
+                (p, t, false)
+            }
+        };
+        match crate::xpn::write(&path, &title, &programs, merge) {
+            Ok(_) => written = programs.len(),
+            Err(e) => {
+                log::warn!("saving {} failed: {e:#}", path.display());
+                failed.push(format!("{}: {e:#}", path.display()));
+            }
+        }
+    }
+    let _ = tx.send(Progress::Fraction(1.0));
+    let _ = tx.send(Progress::Finished {
+        written,
+        failed,
+        cancelled,
+    });
 }
 
 /// Whether a track's notes can be exported as MIDI.
@@ -1183,6 +1333,7 @@ mod tests {
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
                 pads: None,
+                xpn_into: None,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1239,6 +1390,7 @@ mod tests {
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
                 pads: None,
+                xpn_into: None,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1262,6 +1414,56 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn exports_samples_to_an_expansion_and_adds_to_it() {
+        let src = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../third_party/libxmp/test-dev/data/Gaffeltruck.mod");
+        let track = TrackRef::file(chippy_core::Location::Fs(src));
+        assert!(Format::Xpn.possible(&track));
+        let dir = tempfile::tempdir().unwrap();
+        let meta = TrackMeta {
+            title: "Gaffeltruck".into(),
+            ..Default::default()
+        };
+        let job = |into: Option<PathBuf>| Job {
+            tracks: vec![(track.clone(), meta.clone())],
+            folder: dir.path().to_path_buf(),
+            format: Format::Xpn,
+            kbps: 160,
+            sample_rate: 0,
+            opts: DecodeOptions::default(),
+            shown: Vec::new(),
+            pads: None,
+            xpn_into: into,
+        };
+        let finished = |rx: crossbeam_channel::Receiver<Progress>| {
+            rx.try_iter().find_map(|p| match p {
+                Progress::Finished {
+                    written, failed, ..
+                } => Some((written, failed)),
+                _ => None,
+            })
+        };
+        let (tx, rx) = crossbeam_channel::unbounded();
+        run(job(None), &AtomicBool::new(false), &tx);
+        assert_eq!(finished(rx), Some((1, vec![])));
+        let path = dir.path().join("Gaffeltruck.xpn");
+        assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Gaffeltruck"]);
+        // Again into the same expansion: a second program.
+        let (tx, rx) = crossbeam_channel::unbounded();
+        run(job(Some(path.clone())), &AtomicBool::new(false), &tx);
+        assert_eq!(finished(rx), Some((1, vec![])));
+        assert_eq!(
+            crate::xpn::programs_in(&path).unwrap(),
+            ["Gaffeltruck", "Gaffeltruck (2)"]
+        );
+        // A new export doesn't overwrite it.
+        assert_eq!(
+            xpn_path(dir.path(), &[(track.clone(), meta.clone())]).0,
+            dir.path().join("Gaffeltruck (2).xpn")
+        );
     }
 
     #[test]

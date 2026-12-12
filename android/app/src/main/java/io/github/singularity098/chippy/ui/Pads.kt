@@ -1,5 +1,8 @@
 package io.github.singularity098.chippy.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -61,19 +66,21 @@ import io.github.singularity098.chippy.core.PadItem
 import io.github.singularity098.chippy.core.PadsState
 import kotlin.math.roundToInt
 
-private val DrumPad = Color(0xFF3A2A1A)
-private val DrumLit = Color(0xFFF0A040)
-private val InstrumentPad = Color(0xFF1A2A3A)
-private val InstrumentLit = Color(0xFF50B0F0)
+// Kaia's pads: dark tiles with a hairline, lit with the theme's paint when hit.
+private val PadLoaded = Color.White.copy(alpha = 0.055f)
+private val PadEmpty = Color.White.copy(alpha = 0.02f)
+private val PadLine = Color.White.copy(alpha = 0.10f)
+private val PadShape = RoundedCornerShape(8.dp)
 
 /** A sample being dragged to another pad: from where, and where the finger is (in the dialog). */
 private data class Drag(val slot: UInt, val name: String, val kind: UByte, val at: Offset)
 
 /**
  * The sample pads: the samples of the track being exported on banks of 4×4 pads, as on a drum
- * machine (pad 1 at the bottom left). A tap plays a pad at once, several fingers several pads;
- * holding a pad and then dragging it moves its sample to another pad (or, over a bank, to that
- * bank); the ✓ chooses whether it is exported.
+ * machine (pad 1 at the bottom left), drawn as Kaia draws its pads. A tap plays a pad at once,
+ * several fingers several pads; holding a pad and then dragging it moves its sample to another pad
+ * (or, over a bank, to that bank). Select switches to choosing the samples to export: taps then
+ * pick pads instead of playing them, so drumming never picks by mistake.
  */
 @Composable
 fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
@@ -93,6 +100,7 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
             val bankRects = remember { mutableStateMapOf<Int, Rect>() }
             var origin by remember { mutableStateOf(Offset.Zero) }
             var drag by remember { mutableStateOf<Drag?>(null) }
+            var selecting by remember { mutableStateOf(false) }
             val state by rememberUpdatedState(s)
 
             fun dragTo(at: Offset) {
@@ -148,22 +156,28 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             s.banks.forEachIndexed { i, b ->
-                                FilterChip(
+                                BankButton(
+                                    name = b,
                                     selected = i == s.bank.toInt(),
                                     onClick = { store.send { padBank(i.toUInt()) } },
-                                    label = { Text(b) },
-                                    modifier = Modifier
-                                        .semantics { contentDescription = "Bank $b" }
-                                        .onGloballyPositioned { bankRects[i] = it.boundsInRoot() },
+                                    modifier = Modifier.onGloballyPositioned { bankRects[i] = it.boundsInRoot() },
                                 )
                             }
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { store.send { padsChooseAll(true) } }) {
-                                Text(stringResource(R.string.pads_all))
+                            if (selecting) {
+                                TextButton(onClick = { store.send { padsChooseAll(true) } }) {
+                                    Text(stringResource(R.string.pads_all))
+                                }
+                                TextButton(onClick = { store.send { padsChooseAll(false) } }) {
+                                    Text(stringResource(R.string.pads_none))
+                                }
                             }
-                            TextButton(onClick = { store.send { padsChooseAll(false) } }) {
-                                Text(stringResource(R.string.pads_none))
-                            }
+                            FilterChip(
+                                selected = selecting,
+                                onClick = { selecting = !selecting },
+                                label = { Text(stringResource(R.string.pads_select)) },
+                                leadingIcon = { Icon(ChippyIcons.Check, null, Modifier.size(16.dp)) },
+                            )
                         }
                         BoxWithConstraints(
                             Modifier
@@ -189,6 +203,7 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                                                         store = store,
                                                         index = i,
                                                         item = item,
+                                                        selecting = selecting,
                                                         dragging = drag?.slot == item.slot,
                                                         target = drag != null && drag?.slot != item.slot &&
                                                             padRects[item.slot]?.contains(drag!!.at) == true,
@@ -205,7 +220,7 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                             }
                         }
                         Text(
-                            stringResource(R.string.pads_hint),
+                            stringResource(if (selecting) R.string.pads_select_hint else R.string.pads_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -236,10 +251,10 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                                 )
                             }
                             .size(with(density) { size.first.toDp() }, with(density) { size.second.toDp() })
-                            .alpha(0.85f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (d.kind == 1.toUByte()) DrumPad else InstrumentPad)
-                            .border(2.dp, LocalLook.current.accent, RoundedCornerShape(12.dp))
+                            .alpha(0.9f)
+                            .clip(PadShape)
+                            .background(Color(0xFF1C1D24))
+                            .border(1.5.dp, LocalLook.current.paintA, PadShape)
                             .padding(6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -251,12 +266,41 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
     }
 }
 
-/** One pad: plays on touch, lit while held; held and then dragged, it moves. */
+/** A bank button, as an MPC's (and Kaia's): a small square, filled with the paint when shown. */
+@Composable
+private fun BankButton(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    val shape = RoundedCornerShape(5.dp)
+    Box(
+        modifier
+            .size(width = 40.dp, height = 34.dp)
+            .clip(shape)
+            .then(if (selected) Modifier.background(look.paint()) else Modifier.background(Color.White.copy(alpha = 0.04f)))
+            .then(if (selected) Modifier else Modifier.border(1.dp, PadLine, shape))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Bank $name" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            name,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * One pad, as Kaia draws it: its name (A01) at the top left, the sample in the middle, a footer with
+ * its root note or loop; a flash of the paint when hit, and a bar along the bottom while held. Plays
+ * on touch; held and then dragged, it moves. While selecting, a tap chooses it instead.
+ */
 @Composable
 private fun Pad(
     store: Store,
     index: Int,
     item: PadItem,
+    selecting: Boolean,
     dragging: Boolean,
     target: Boolean,
     onPlaced: (Rect) -> Unit,
@@ -265,18 +309,23 @@ private fun Pad(
     onDrop: (Offset) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val look = LocalLook.current
     var lit by remember(item.slot) { mutableStateOf(false) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
     // The gesture outlives a change of bank mid-drag (it is keyed by the pad's place), so it reads
     // what it needs through these.
     val current by rememberUpdatedState(item)
+    val choosing by rememberUpdatedState(selecting)
     val place by rememberUpdatedState(bounds)
     val start by rememberUpdatedState(onDragStart)
     val move by rememberUpdatedState(onDrag)
     val end by rememberUpdatedState(onDrop)
     val empty = item.kind == 0.toUByte()
-    val drum = item.kind == 1.toUByte()
-    val shape = RoundedCornerShape(12.dp)
+    val flash by animateFloatAsState(
+        targetValue = if (lit) 0.32f else 0f,
+        animationSpec = if (lit) snap() else tween(320),
+        label = "flash",
+    )
     Box(
         Modifier
             .fillMaxSize()
@@ -284,34 +333,20 @@ private fun Pad(
                 bounds = it.boundsInRoot()
                 onPlaced(bounds)
             }
-            .alpha(if (dragging) 0.35f else if (!empty && !item.chosen) 0.45f else 1f)
-            .clip(shape)
-            .background(
-                when {
-                    empty -> Color.White.copy(alpha = 0.04f)
-                    lit -> if (drum) DrumLit else InstrumentLit
-                    else -> if (drum) DrumPad else InstrumentPad
-                },
-            )
-            .border(
-                if (target) 2.dp else 1.dp,
-                when {
-                    target -> LocalLook.current.accent
-                    empty -> Color.White.copy(alpha = 0.1f)
-                    drum -> DrumLit.copy(alpha = 0.4f)
-                    else -> InstrumentLit.copy(alpha = 0.4f)
-                },
-                shape,
-            )
+            .alpha(if (dragging) 0.35f else 1f)
+            .clip(PadShape)
+            .background(if (empty) PadEmpty else PadLoaded)
             .pointerInput(index) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val p = current
                     if (p.kind == 0.toUByte()) return@awaitEachGesture
-                    // The ✓ in the corner chooses, rather than plays.
-                    val corner = 40.dp.toPx()
-                    if (down.position.x > size.width - corner && down.position.y < corner) return@awaitEachGesture
                     val slot = p.slot
+                    if (choosing) {
+                        store.send { padToggle(slot) }
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        return@awaitEachGesture
+                    }
                     store.send { padHit(slot) }
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     lit = true
@@ -339,19 +374,40 @@ private fun Pad(
                 }
             },
     ) {
+        // The hit flash, fading once let go.
+        if (flash > 0f) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .alpha(flash)
+                    .background(look.paint()),
+            )
+        }
+        if (lit) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 10.dp, end = 10.dp, bottom = 2.dp)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(look.paintHorizontal),
+            )
+        }
         Text(
             item.label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (lit) Color.Black.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            color = if (empty) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else look.paintB,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(8.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
         )
         if (!empty) {
             Text(
                 item.name,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (lit) Color.Black else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -359,29 +415,53 @@ private fun Pad(
                     .align(Alignment.Center)
                     .padding(horizontal = 6.dp),
             )
-            // Chosen for export, or not (on top of the pad, so a tap here doesn't play it).
-            val tip = stringResource(if (item.chosen) R.string.pads_leave_out else R.string.pads_choose)
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp)
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable { store.send { padToggle(item.slot) } }
-                    .semantics { contentDescription = tip },
-                contentAlignment = Alignment.Center,
-            ) {
+            if (!selecting) {
                 Box(
                     Modifier
-                        .size(22.dp)
+                        .align(Alignment.BottomStart)
+                        .padding(start = 9.dp, bottom = 9.dp)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
+                )
+                val tags = listOfNotNull(item.note.ifEmpty { null }, if (item.looped) "LOOP" else null).joinToString("  ")
+                if (tags.isNotEmpty()) {
+                    Text(
+                        tags,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = look.paintB,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                    )
+                }
+            }
+            // Left out of the export: greyed out (still played).
+            if (!item.chosen) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.62f)),
+                )
+            }
+            // Selecting: every pad shows whether it is chosen.
+            if (selecting) {
+                val tip = stringResource(if (item.chosen) R.string.pads_leave_out else R.string.pads_choose)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 8.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .then(
                             if (item.chosen) {
-                                Modifier.background(LocalLook.current.accent)
+                                Modifier.background(look.paint())
                             } else {
                                 Modifier.border(1.5.dp, Color.White.copy(alpha = 0.3f), CircleShape)
                             },
-                        ),
+                        )
+                        .semantics { contentDescription = tip },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (item.chosen) {
@@ -390,5 +470,18 @@ private fun Pad(
                 }
             }
         }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .border(
+                    if (target) 2.dp else 1.dp,
+                    when {
+                        target -> look.paintA
+                        lit -> Color.White.copy(alpha = 0.3f)
+                        else -> PadLine
+                    },
+                    PadShape,
+                ),
+        )
     }
 }

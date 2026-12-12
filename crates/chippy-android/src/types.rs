@@ -246,6 +246,8 @@ pub enum ExportFormat {
     GuitarPro,
     /// The samples the tracks play, as WAV files (a folder a track).
     Samples,
+    /// The samples as an MPC expansion (.xpn), a drum program a track.
+    Xpn,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -279,6 +281,12 @@ pub struct ExportState {
     pub pads_ok: bool,
     /// "12 of 20 chosen" once the pads were opened for it; else "".
     pub pads_note: String,
+    /// The MPC expansions in the export folder, to add to (file names).
+    pub xpn_files: Vec<String>,
+    /// The one chosen to add to; "" for a new expansion.
+    pub xpn_into: String,
+    /// What the export to an expansion does.
+    pub xpn_detail: String,
     /// The sample pads, while they are open.
     pub pads: Option<PadsState>,
 }
@@ -314,6 +322,10 @@ pub struct PadItem {
     /// 0 empty, 1 a drum (or sound), 2 an instrument.
     pub kind: u8,
     pub chosen: bool,
+    /// An instrument's root note ("C#2"), "" for a drum.
+    pub note: String,
+    /// It loops (plays while held).
+    pub looped: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

@@ -92,6 +92,9 @@ export struct TabPart {
     muted: bool,
     soloed: bool,
     audible: bool,
+    // Muting it is heard (not drums found across a chip's voices, as the
+    // chip plays them).
+    can-mute: bool,
 }
 
 // A note on the fretboard: playing now, or (dimmed) elsewhere in the bar.
@@ -1280,7 +1283,10 @@ component MixToggle inherits Rectangle {
     in property <bool> on;
     in property <color> lit;
     in property <string> tip;
+    // Muting it is heard (else it is dimmed).
+    in property <bool> heard: true;
     callback clicked;
+    opacity: root.heard ? 1 : 0.4;
     width: 28px;
     height: 24px;
     border-radius: 6px;
@@ -1431,7 +1437,8 @@ component PartDropdown inherits Rectangle {
                                     letter: "M";
                                     on: p.muted;
                                     lit: Theme.danger;
-                                    tip: p.muted ? "Let this part back in" : "Mute this part";
+                                    heard: p.can-mute;
+                                    tip: !p.can-mute ? "Played across the chip's voices: it goes quiet with them (or mute it in MIDI mode)" : p.muted ? "Let this part back in" : "Mute this part";
                                     clicked => { Tabs.toggle-mute(i); }
                                 }
                                 MixToggle {
@@ -1439,6 +1446,7 @@ component PartDropdown inherits Rectangle {
                                     letter: "S";
                                     on: p.soloed;
                                     lit: Theme.warn;
+                                    heard: p.can-mute;
                                     tip: p.soloed ? "Take this part out of the solo" : "Solo this part (with any others soloed)";
                                     clicked => { Tabs.toggle-solo(i); }
                                 }
@@ -1453,7 +1461,7 @@ component PartDropdown inherits Rectangle {
                     spacing: 8px;
                     Text {
                         horizontal-stretch: 1;
-                        text: Tabs.can-mute ? "M mutes a part, S plays only the parts soloed." : "Muting is heard in MIDI mode (the keyboard button), or for MIDI and tab files.";
+                        text: Tabs.can-mute ? "M mutes a part, S plays only the parts soloed." : "Muting is heard in MIDI mode (the keyboard button), for MIDI and tab files, and as the chip plays NSF, SPC, Game Boy, VGM, PC Engine, AY, KSS, SAP, SID and module files.";
                         color: Tabs.can-mute ? Theme.text-faint : Theme.warn;
                         font-size: Theme.font-small - 1px;
                         vertical-alignment: center;

@@ -274,6 +274,46 @@ pub struct ExportState {
     /// 0..1.
     pub progress: f32,
     pub status: String,
+    /// One track is being exported and its samples can be ripped: they can
+    /// be played on the sample pads.
+    pub pads_ok: bool,
+    /// "12 of 20 chosen" once the pads were opened for it; else "".
+    pub pads_note: String,
+    /// The sample pads, while they are open.
+    pub pads: Option<PadsState>,
+}
+
+/// The sample pads: the samples of the track being exported on banks of
+/// 4×4 pads, to play, move about and choose for export.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct PadsState {
+    pub title: String,
+    /// "Ripping the samples…" or what went wrong; "" once they are ready.
+    pub status: String,
+    pub ready: bool,
+    /// "A", "B"...
+    pub banks: Vec<String>,
+    pub bank: u32,
+    /// The bank shown: its 16 pads, the top row first.
+    pub pads: Vec<PadItem>,
+    pub chosen: u32,
+    /// "12 of 20 samples chosen".
+    pub chosen_text: String,
+}
+
+/// A pad, as shown.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct PadItem {
+    /// Its place among all the pads (bank after bank), for the engine's
+    /// pad calls.
+    pub slot: u32,
+    /// "A13": its bank and number (pad 1 at the bottom left).
+    pub label: String,
+    /// The sample on it ("Acoustic Snare (A4)"); "" for an empty pad.
+    pub name: String,
+    /// 0 empty, 1 a drum (or sound), 2 an instrument.
+    pub kind: u8,
+    pub chosen: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -470,6 +510,9 @@ pub struct TabPart {
     pub soloed: bool,
     /// Heard, as muting and soloing leave it.
     pub audible: bool,
+    /// Muting it is heard (not drums found across a chip's voices, as the
+    /// chip plays them).
+    pub can_mute: bool,
 }
 
 /// The shown part's notes on the neck, each in a group (a bar, or a line

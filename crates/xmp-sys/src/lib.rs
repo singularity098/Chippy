@@ -34,6 +34,7 @@ extern "C" {
     );
     pub fn cxmp_render(c: Context, out: *mut i16, frames: c_int) -> c_int;
     pub fn cxmp_seek(c: Context, ms: c_int);
+    pub fn cxmp_mute(c: Context, ch: c_int, mute: c_int);
     pub fn cxmp_close(c: Context, started: c_int);
     pub fn cxmp_scan(
         c: Context,

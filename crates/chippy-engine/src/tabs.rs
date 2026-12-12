@@ -10,14 +10,17 @@ use chippy_core::meta::format_ms;
 use chippy_core::notes::meter::{self, Meter, MeterAdjust};
 use chippy_core::notes::score::{self, Score};
 use chippy_core::notes::staff::{self, Clef};
-use chippy_core::notes::{self, gm, tab, Part, Transcription};
+use chippy_core::notes::{self, gm, tab, voices, Part, Transcription};
 use chippy_core::TrackRef;
 use crossbeam_channel::{Receiver, Sender};
 use std::collections::HashMap;
 
 /// The notes of a track and its bars, found in the background: (request,
 /// result).
-type Found = (u64, Result<(Transcription, Option<Meter>), String>);
+type Found = (
+    u64,
+    Result<(Transcription, Option<Meter>, Option<voices::Voices>), String>,
+);
 
 /// A line of tab, ready to draw.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,6 +101,9 @@ pub struct TabView {
     /// Parts muted and soloed, per track, by index among the parts as
     /// found (for as long as the app runs).
     mutes: HashMap<TrackRef, Mutes>,
+    /// The sound chip's voices each part as found is played on, where the
+    /// emulator can silence them (muting heard as the chip plays).
+    voices: Option<voices::Voices>,
     /// The shown part's notes on the fretboard, cut into bars.
     fretboard: Option<Fretboard>,
     /// A tuning of the player's own (open strings, as listed, lowest
@@ -154,6 +160,9 @@ pub struct MixPart {
     pub soloed: bool,
     /// Heard, as muting and soloing leave it.
     pub audible: bool,
+    /// Muting it is heard: it plays through the SoundFont, or on voices of
+    /// the chip of its own (not drums found across them).
+    pub can_mute: bool,
 }
 
 /// The shown part's notes laid out on the neck, through the song: each
@@ -255,6 +264,7 @@ impl Default for TabView {
             merges: HashMap::new(),
             found_parts: 0,
             mutes: HashMap::new(),
+            voices: None,
             fretboard: None,
             custom: Vec::new(),
             clef: (Clef::Treble, 12),
@@ -497,6 +507,7 @@ impl TabView {
         self.track = Some(track.clone());
         self.request += 1;
         self.found = None;
+        self.voices = None;
         self.tab = None;
         self.fretboard = None;
         self.lines.clear();
@@ -514,7 +525,8 @@ impl TabView {
                 let r = crate::midimode::cached(&track, length_ms).map(|t| {
                     let end = t.end_ms().max(length_ms.unwrap_or(0) as f64);
                     let m = meter::find(&t, end);
-                    ((*t).clone(), m)
+                    let v = voices::of(&track.loc, &t);
+                    ((*t).clone(), m, v)
                 });
                 let _ = tx.send((id, r));
             })
@@ -526,6 +538,7 @@ impl TabView {
         self.track = None;
         self.request += 1;
         self.found = None;
+        self.voices = None;
         self.tab = None;
         self.fretboard = None;
         self.lines.clear();
@@ -542,8 +555,9 @@ impl TabView {
             if id != self.request {
                 continue;
             }
-            let r = r.map(|(t, m)| {
+            let r = r.map(|(t, m, v)| {
                 self.found_meter = m;
+                self.voices = v;
                 t
             });
             if let Ok(t) = &r {
@@ -1493,6 +1507,7 @@ impl TabView {
                     name,
                     kind: instrument::kind_of(part),
                     pick: (row < self.parts.len()).then_some(row),
+                    can_mute: self.can_mute_parts(&sources),
                     muted: all(&|i| Mutes::get(&m.muted, i)),
                     soloed: all(&|i| Mutes::get(&m.solo, i)),
                     audible: sources.iter().any(|&i| m.audible(i)),
@@ -1517,6 +1532,7 @@ impl TabView {
         if let Some(t) = self.track.clone() {
             self.mutes.remove(&t);
             crate::mutes::set(&t, 0);
+            crate::mutes::set_voices(&t, 0);
         }
     }
 
@@ -1540,12 +1556,14 @@ impl TabView {
             Mutes::set(v, i, on);
         }
         let channels = self.muted_channels(&m);
+        let voices = self.muted_voices(&m);
         if m.is_empty() {
             self.mutes.remove(&track);
         } else {
             self.mutes.insert(track.clone(), m);
         }
         crate::mutes::set(&track, channels);
+        crate::mutes::set_voices(&track, voices);
     }
 
     /// The MIDI channels to silence for `m`: those whose parts are all
@@ -1570,13 +1588,39 @@ impl TabView {
         used & !heard
     }
 
-    /// Whether muting is heard on this track: it plays through the
-    /// SoundFont (a MIDI or tab file, or a chiptune in MIDI mode).
-    pub fn can_mute(&self) -> bool {
+    /// The sound chip's voices to silence for `m`: those whose parts
+    /// are all muted (or left out of a solo).
+    fn muted_voices(&self, m: &Mutes) -> u64 {
+        let Some(v) = &self.voices else {
+            return 0;
+        };
+        let soloing = m.solo.iter().any(|&s| s);
+        voices::muted(v, |i| m.audible(i), soloing)
+    }
+
+    /// The track plays through the SoundFont (a MIDI or tab file, or a
+    /// chiptune in MIDI mode).
+    fn through_soundfont(&self) -> bool {
         self.track.as_ref().is_some_and(|t| {
             chippy_core::decode::plays_through_soundfont(&t.loc)
                 || (crate::midimode::get().is_some() && crate::midimode::possible(t))
         })
+    }
+
+    /// Whether muting is heard on this track: it plays through the
+    /// SoundFont, or its emulator can silence the chip's voices.
+    pub fn can_mute(&self) -> bool {
+        self.through_soundfont() || self.voices.is_some()
+    }
+
+    /// Whether muting parts `sources` (of the parts as found) is heard.
+    fn can_mute_parts(&self, sources: &[usize]) -> bool {
+        self.through_soundfont()
+            || self.voices.as_ref().is_some_and(|v| {
+                sources
+                    .iter()
+                    .any(|&i| v.parts.get(i).is_some_and(|&b| b != 0))
+            })
     }
 
     /// The track shown, as set up here, for an export of `tracks` to
@@ -1868,9 +1912,41 @@ mod tests {
         let mut v = TabView::default();
         let track = TrackRef::file(chippy_core::Location::Fs(name.into()));
         v.track = Some(track);
-        v.tx.send((v.request, Ok((t, None)))).unwrap();
+        v.tx.send((v.request, Ok((t, None, None)))).unwrap();
         assert!(v.poll());
         v
+    }
+
+    #[test]
+    fn mutes_the_chips_voices() {
+        // An SPC's parts: two voices, and drums found across them.
+        let t = Transcription {
+            parts: vec![
+                Part::new("Voice 1 · Strings", 48, vec![note(0.0, 64)]),
+                Part::new("Voice 2 · Bass", 33, vec![note(0.0, 40)]),
+                Part::drums("Drums (unpitched samples)", vec![note(0.0, 36)]),
+            ],
+            ..Default::default()
+        };
+        let mut v = TabView::default();
+        let track = TrackRef::file(chippy_core::Location::Fs("/x/chip-mutes.spc".into()));
+        v.track = Some(track.clone());
+        let voices = voices::Voices {
+            parts: vec![1, 2, 0],
+            all: 0xFF,
+        };
+        v.tx.send((v.request, Ok((t, None, Some(voices))))).unwrap();
+        assert!(v.poll());
+        assert!(v.can_mute());
+        let mix = v.mix_parts();
+        assert!(mix[0].can_mute && mix[1].can_mute && !mix[2].can_mute);
+        v.toggle_mute(1);
+        assert_eq!(crate::mutes::voices(&track), 0b10);
+        // Soloing voice 1 silences every other voice.
+        v.toggle_solo(0);
+        assert_eq!(crate::mutes::voices(&track), 0xFE);
+        v.clear_mutes();
+        assert_eq!(crate::mutes::voices(&track), 0);
     }
 
     #[test]

@@ -196,9 +196,13 @@ info, PSF tags, vgmstream stream names).
   or echo, and the chips' own noise channels aren't samples. From the
   command line: `cargo run -p chippy-core --example samples -- TUNE.spc
   OUT_DIR [RATE]`.
-* **Sample pads** (desktop; *Pads…* beside Samples when exporting one
-  track): the track's samples on banks of 4×4 pads, as on a drum machine,
-  pad 1 at the bottom left. Click a pad, or press its key (the 4×4 block
+* **Sample pads** (*Pads…* beside Samples when exporting one track): the
+  track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the
+  bottom left. The drums start where an MPC has them: kicks on the two
+  left pads of the bottom two rows, snares on the next two, closed hi-hats
+  next, open hi-hats on the right (the most used of each on the bottom
+  row, the next above it), the other samples on the pads above and then
+  further banks. Click a pad, or press its key (the 4×4 block
   `1`–`4`, `Q`–`R`, `A`–`F`, `Z`–`V`, laid out as the pads are, several at
   once), to play it at once over whatever is playing: a sample plays through,
   a looped one sounds while held. Drag a pad onto another to swap them, or
@@ -206,7 +210,9 @@ info, PSF tags, vgmstream stream names).
   each pad chooses whether it is exported (*All*, *None*); the export then
   saves only those, in pad order, named by pad (`A01 Drum - Acoustic
   Snare.wav`, `B03 Instrument - Strings (A4).wav`), so a sampler can load
-  them as a kit. The layout is kept while Chippy runs.
+  them as a kit. The layout is kept while Chippy runs. On Android, tap
+  pads (several fingers play several), and hold a pad, then drag it, to
+  move it.
 * **Lyrics** (`L`, or the speech-bubble button by the volume): from an
   `.lrc` file beside the track (timed: the line being sung is marked and
   kept in view, a faint `[1:23]` beside each line says when it is sung,
@@ -248,9 +254,13 @@ info, PSF tags, vgmstream stream names).
   sticks on a snare for the drums, a square, saw, triangle or sine wave
   for a chip's channels, a keyboard, a violin, a trumpet...), and lists
   the drums too. **M** mutes a part and **S** solos it (with any others
-  soloed): heard for MIDI files, tab files, and chiptunes in MIDI mode
-  (the chip's own sound can't leave a channel out), for each track until
-  Chippy closes. The fretboard button shows a guitar's neck under the
+  soloed): heard for MIDI files, tab files and chiptunes in MIDI mode, and
+  in the chip's own sound for NSF, SPC, GBS, VGM/VGZ, GYM, HES, AY, KSS,
+  SAP, modules and SID, by silencing the chip's voices (a voice goes quiet
+  once every part played on it is muted; drums spread over several voices
+  can't be muted on their own and are dimmed; a change is heard after
+  about a second, as the sound already made plays out), for each track
+  until Chippy closes. The fretboard button shows a guitar's neck under the
   controls (hidden at first): the notes of the bar playing, each named
   (`Bb`), the ones sounding lit in the theme's colours and the rest of the
   bar's greyed out.

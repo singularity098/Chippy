@@ -111,6 +111,11 @@ impl Decoder for XmpDecoder {
         self.done = false;
         Ok(())
     }
+    fn set_muted_voices(&mut self, voices: u64) {
+        for ch in 0..64 {
+            unsafe { ffi::cxmp_mute(self.ctx.c, ch, (voices >> ch & 1) as c_int) };
+        }
+    }
 }
 
 /// A module's sample, as mono floats.

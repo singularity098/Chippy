@@ -90,6 +90,11 @@ pub trait Decoder: Send {
     /// is channel 1), and lets the others play: for decoders that play
     /// notes through the SoundFont. The others play everything.
     fn set_muted(&mut self, _channels: u16) {}
+    /// Silences the sound chip's voices whose bits are set in `voices`,
+    /// numbered as [`crate::notes::voices`] numbers them, and lets the
+    /// others play: for the emulators that can (Game Music Emu, libxmp,
+    /// libsidplayfp). The others play everything.
+    fn set_muted_voices(&mut self, _voices: u64) {}
 }
 
 /// How much of the song a [`Decoder::seek_step`] plays through at most.
@@ -202,6 +207,11 @@ fn codec_of(loc: &Location) -> Option<Codec> {
         return Some(Codec::YmVgm);
     }
     Some(codec)
+}
+
+/// The decoder that plays the file at `loc` (see [`codec_of`]).
+pub(crate) fn codec_for(loc: &Location) -> Option<Codec> {
+    codec_of(loc)
 }
 
 /// Whether the file at `loc` plays through the SoundFont: MIDI files, and

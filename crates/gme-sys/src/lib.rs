@@ -42,6 +42,8 @@ extern "C" {
     pub fn gme_delete(emu: *mut Music_Emu);
     pub fn gme_set_fade_msecs(emu: *mut Music_Emu, start_msec: c_int, length_msecs: c_int);
     pub fn gme_set_autoload_playback_limit(emu: *mut Music_Emu, do_autoload_limit: c_int);
+    /// Silences the voices whose bits are set, and lets the others play.
+    pub fn gme_mute_voices(emu: *mut Music_Emu, muting_mask: c_int);
     pub fn gme_track_ended(emu: *const Music_Emu) -> c_int;
     pub fn gme_tell(emu: *const Music_Emu) -> c_int;
     pub fn gme_seek(emu: *mut Music_Emu, msec: c_int) -> gme_err_t;

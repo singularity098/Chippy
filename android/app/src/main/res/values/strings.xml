@@ -76,6 +76,18 @@
     <string name="export_samples">Samples (WAV)</string>
     <string name="sample_rate">Sample rate (kHz)</string>
     <string name="sample_rate_native">Each sample at the rate the tune plays it: as it sounds there. A folder per track.</string>
+    <string name="pads_open">Pads…</string>
+    <string name="pads_open_hint">Play the samples on 4×4 pads, arrange them and choose which to export</string>
+    <string name="pads_needs_one">Export one track to play its samples on pads.</string>
+    <string name="pads_note">As arranged on the pads: %1$s, named by pad.</string>
+    <string name="pads_title">Sample pads · %1$s</string>
+    <string name="pads_bank">Bank %1$s</string>
+    <string name="pads_all">All</string>
+    <string name="pads_none">None</string>
+    <string name="pads_done">Done</string>
+    <string name="pads_choose">Export this sample</string>
+    <string name="pads_leave_out">Leave this sample out of the export</string>
+    <string name="pads_hint">Tap a pad to play it (a looped sample plays while held). Hold a pad, then drag it onto another to swap them, or onto a bank and then a pad. The ✓ chooses the samples to export, saved in pad order and named by pad.</string>
     <string name="sample_rate_resampled">Each sample resampled to this rate. A folder per track.</string>
     <string name="export_folder">To the folder</string>
     <string name="hide">Hide</string>
@@ -96,7 +108,7 @@
     <string name="tab_solo">Solo %1$s</string>
     <string name="tab_no_tab">%1$s (no tab)</string>
     <string name="tab_mute_hint">M mutes a part, S plays only the parts soloed.</string>
-    <string name="tab_mute_needs_midi">Muting is heard in MIDI mode (the keyboard button), or for MIDI and tab files.</string>
+    <string name="tab_mute_needs_midi">Muting is heard in MIDI mode (the keyboard button), for MIDI and tab files, and as the chip plays NSF, SPC, Game Boy, VGM, PC Engine, AY, KSS, SAP, SID and module files.</string>
     <string name="tab_clear_mutes">Clear all</string>
     <string name="tab_fretboard_show">Show the fretboard</string>
     <string name="tab_fretboard_hide">Hide the fretboard</string>

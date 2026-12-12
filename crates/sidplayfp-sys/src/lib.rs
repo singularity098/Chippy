@@ -21,6 +21,7 @@ extern "C" {
     /// The C64's ROMs (8 KB, 8 KB, 4 KB; each may be null), copied.
     pub fn csid_set_roms(s: *mut csid, kernal: *const u8, basic: *const u8, chargen: *const u8);
     pub fn csid_play(s: *mut csid, buf: *mut i16, frames: u32) -> u32;
+    pub fn csid_mute(s: *mut csid, sid: u32, voice: u32, mute: c_int);
     /// The registers last written to SID chip `sid`: fills 32 bytes;
     /// returns 0 if there is no such chip.
     pub fn csid_regs(s: *mut csid, sid: u32, out: *mut u8) -> c_int;

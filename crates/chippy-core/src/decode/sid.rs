@@ -6,7 +6,7 @@
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
 use std::ffi::CStr;
-use std::os::raw::c_char;
+use std::os::raw::{c_char, c_int};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -186,6 +186,18 @@ pub struct SidEngine {
     tune: Tune,
     song: u32,
     rate: u32,
+    /// The voices silenced, three to a SID chip.
+    muted: u64,
+}
+
+impl SidEngine {
+    fn apply_mutes(&mut self) {
+        let chips = unsafe { ffi::csid_sid_chips(self.tune.p) }.clamp(1, 3);
+        for v in 0..chips * 3 {
+            let mute = (self.muted >> v & 1) as c_int;
+            unsafe { ffi::csid_mute(self.tune.p, v / 3, v % 3, mute) };
+        }
+    }
 }
 
 impl Engine for SidEngine {
@@ -213,7 +225,13 @@ impl Engine for SidEngine {
         Ok(())
     }
     fn restart(&mut self) -> Result<()> {
-        self.tune.start(self.song, self.rate)
+        self.tune.start(self.song, self.rate)?;
+        self.apply_mutes();
+        Ok(())
+    }
+    fn set_muted_voices(&mut self, voices: u64) {
+        self.muted = voices;
+        self.apply_mutes();
     }
 }
 
@@ -234,6 +252,7 @@ pub fn open(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<Ti
             tune,
             song,
             rate: opts.sample_rate,
+            muted: 0,
         },
         length,
         fade,

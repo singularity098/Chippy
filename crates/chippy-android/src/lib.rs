@@ -329,6 +329,43 @@ impl Engine {
         self.act(|c| c.cancel_export());
     }
 
+    // -------------------------------------------------------- sample pads
+
+    /// Opens the sample pads for the one track being exported (shown in
+    /// the export state's `pads`).
+    pub fn open_pads(&self) {
+        self.act(|c| c.open_pads());
+    }
+    pub fn close_pads(&self) {
+        self.act(|c| c.close_pads());
+    }
+    /// Plays pad `slot` (a pad's `slot`): at once, over whatever plays.
+    pub fn pad_hit(&self, slot: u32) {
+        self.act(|c| c.pad_hit(slot as usize));
+    }
+    /// Lets go of pad `slot`: a looped sample on it fades out.
+    pub fn pad_release(&self, slot: u32) {
+        self.act(|c| c.pad_release(slot as usize));
+    }
+    /// Moves the sample on pad `from` to pad `to` (and the one there back).
+    pub fn pad_swap(&self, from: u32, to: u32) {
+        self.act(|c| c.pad_swap(from as usize, to as usize));
+    }
+    pub fn pad_bank(&self, bank: u32) {
+        self.act(|c| c.pad_bank(bank as usize));
+    }
+    /// Chooses the sample on pad `slot` for export, or leaves it out.
+    pub fn pad_toggle(&self, slot: u32) {
+        self.act(|c| c.pad_toggle(slot as usize));
+    }
+    pub fn pads_choose_all(&self, on: bool) {
+        self.act(|c| c.pads_choose_all(on));
+    }
+    /// Exports the samples chosen on the pads, in pad order.
+    pub fn export_pads(&self) {
+        self.act(|c| c.export_pads());
+    }
+
     // ---------------------------------------------------- lyrics and tabs
 
     /// The playing track's lyrics (None: nothing is playing).

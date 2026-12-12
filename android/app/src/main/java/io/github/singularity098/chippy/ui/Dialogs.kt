@@ -115,6 +115,23 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // The pads: play the samples, arrange them and choose which to export.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (s.padsOk) {
+                                if (s.padsNote.isEmpty()) stringResource(R.string.pads_open_hint) else stringResource(R.string.pads_note, s.padsNote)
+                            } else {
+                                stringResource(R.string.pads_needs_one)
+                            },
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(onClick = { store.send { openPads() } }, enabled = s.padsOk && !s.running) {
+                            Text(stringResource(R.string.pads_open))
+                        }
+                    }
                 }
                 if (s.format == ExportFormat.MP3 || s.format == ExportFormat.OPUS) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

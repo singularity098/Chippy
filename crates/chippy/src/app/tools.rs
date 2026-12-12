@@ -819,6 +819,7 @@ impl App {
                     muted: p.muted,
                     soloed: p.soloed,
                     audible: p.audible,
+                    can_mute: p.can_mute,
                 }
             })
             .collect();

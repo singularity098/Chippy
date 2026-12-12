@@ -29,6 +29,8 @@ use chippy_engine::tabs::{Available, TabView};
 use crate::paths::{self, file_name, found_in, human_size, pretty, short};
 use crate::types::*;
 
+mod pads;
+
 /// At most this many search results are listed.
 const SEARCH_LIMIT: usize = 5000;
 /// While tags stream in, the playlist is sent at most this often.
@@ -167,6 +169,7 @@ pub struct Core {
 
     // ---- export
     export: ExportJob,
+    pads: pads::PadsJob,
     export_tx: Sender<Progress>,
     export_rx: Receiver<Progress>,
 
@@ -254,6 +257,7 @@ impl Core {
             tabs: TabView::default(),
             avail: Available::default(),
             export: ExportJob::default(),
+            pads: Default::default(),
             export_tx,
             export_rx,
             dirty: Dirty {
@@ -673,6 +677,9 @@ impl Core {
             running: self.export.cancel.is_some(),
             progress: self.export.progress,
             status: self.export.status.clone(),
+            pads_ok: self.pads_track().is_some(),
+            pads_note: self.pads_note(),
+            pads: self.pads_state(),
         }
     }
 
@@ -1075,6 +1082,7 @@ impl Core {
                         muted: p.muted,
                         soloed: p.soloed,
                         audible: p.audible,
+                        can_mute: p.can_mute,
                     }
                 })
                 .collect(),
@@ -2460,6 +2468,18 @@ impl Core {
             _ => self.settings.export_mp3_kbps,
         };
         let shown = self.tabs.shown_for_export(&tracks, format);
+        // One track's samples, as laid out on the pads.
+        let pads = match &tracks[..] {
+            [(t, _)] if format.is_samples() => self.pads.board(t).map(|b| export::PadPick {
+                track: t.clone(),
+                samples: b.picked(),
+            }),
+            _ => None,
+        };
+        if pads.as_ref().is_some_and(|p| p.samples.is_empty()) {
+            self.toast("No samples are chosen on the pads", true);
+            return;
+        }
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
@@ -2476,7 +2496,7 @@ impl Core {
                 sample_rate: self.settings.export_sample_rate,
                 opts,
                 shown,
-                pads: None,
+                pads,
             },
             cancel,
             self.export_tx.clone(),
@@ -2626,6 +2646,7 @@ impl Core {
         while let Ok(p) = self.export_rx.try_recv() {
             self.export_progress(p);
         }
+        self.pads_tick();
         while let Ok(f) = self.font_rx.try_recv() {
             self.font_loaded(f);
         }

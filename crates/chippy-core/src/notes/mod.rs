@@ -35,6 +35,7 @@ pub mod smf;
 mod spc;
 pub mod style;
 mod vgm;
+pub mod voices;
 mod wsr;
 
 pub mod rip;

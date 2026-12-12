@@ -1,9 +1,11 @@
 //! Parts muted (or soloed) in the guitar tab's list of parts: which MIDI
-//! channels each track plays without, for as long as the app runs (never
-//! saved). The tab view sets them; the player hands them to the playing
-//! track's decoder ([`chippy_core::Decoder::set_muted`]), which only
-//! decoders playing through the SoundFont act on: MIDI files, tab files,
-//! and chiptunes in MIDI mode.
+//! channels each track plays without, and which of its sound chip's
+//! voices, for as long as the app runs (never saved). The tab view sets
+//! them; the player hands them to the playing track's decoder: the MIDI
+//! channels ([`chippy_core::Decoder::set_muted`]) to those playing through
+//! the SoundFont (MIDI files, tab files, and chiptunes in MIDI mode), the
+//! voices ([`chippy_core::Decoder::set_muted_voices`]) to the emulators
+//! that can silence them.
 
 use chippy_core::TrackRef;
 use std::collections::HashMap;
@@ -11,6 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 static MUTES: Mutex<Option<HashMap<TrackRef, u16>>> = Mutex::new(None);
+static VOICES: Mutex<Option<HashMap<TrackRef, u64>>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Plays `track` without the MIDI channels set in `channels` (a bit each,
@@ -32,6 +35,31 @@ pub fn set(track: &TrackRef, channels: u16) {
 /// The MIDI channels `track` plays without.
 pub fn get(track: &TrackRef) -> u16 {
     MUTES
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|m| m.get(track).copied())
+        .unwrap_or(0)
+}
+
+/// Plays `track` without its sound chip's voices set in `voices`.
+pub fn set_voices(track: &TrackRef, voices: u64) {
+    let mut m = VOICES.lock().unwrap();
+    let m = m.get_or_insert_with(HashMap::new);
+    let before = m.get(track).copied().unwrap_or(0);
+    if voices == 0 {
+        m.remove(track);
+    } else {
+        m.insert(track.clone(), voices);
+    }
+    if before != voices {
+        GENERATION.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+/// The sound chip's voices `track` plays without.
+pub fn voices(track: &TrackRef) -> u64 {
+    VOICES
         .lock()
         .unwrap()
         .as_ref()

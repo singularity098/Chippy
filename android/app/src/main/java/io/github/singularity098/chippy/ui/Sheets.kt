@@ -50,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -557,7 +558,11 @@ private fun PartRow(state: TabsState, p: TabPart, i: Int, store: Store, onPick: 
             }
         },
         trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Dimmed where muting isn't heard (drums found across a chip's voices).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.alpha(if (p.canMute) 1f else 0.4f),
+            ) {
                 MixToggle("M", p.muted, Color(0xFFE5484D), stringResource(R.string.tab_mute, p.name)) {
                     store.send { toggleTabMute(i.toUInt()) }
                 }

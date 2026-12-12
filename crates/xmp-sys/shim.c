@@ -41,6 +41,9 @@ int cxmp_render(xmp_context c, short *out, int frames) {
 
 void cxmp_seek(xmp_context c, int ms) { xmp_seek_time(c, ms); }
 
+/* Silences channel `ch` (mute 1) or lets it play (0). */
+void cxmp_mute(xmp_context c, int ch, int mute) { xmp_channel_mute(c, ch, mute); }
+
 void cxmp_close(xmp_context c, int started) {
     if (started) xmp_end_player(c);
     xmp_release_module(c);

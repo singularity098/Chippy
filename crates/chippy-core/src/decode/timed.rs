@@ -12,6 +12,9 @@ pub trait Engine: Send {
     fn render(&mut self, out: &mut [i16]) -> Result<()>;
     /// Back to the start of the song.
     fn restart(&mut self) -> Result<()>;
+    /// Silences the voices set in `voices` (see
+    /// [`Decoder::set_muted_voices`]).
+    fn set_muted_voices(&mut self, _voices: u64) {}
     /// Runs ahead `frames` frames, throwing the sound away.
     fn skip(&mut self, frames: usize, scratch: &mut Vec<i16>) -> Result<()> {
         let mut left = frames;
@@ -95,5 +98,8 @@ impl<E: Engine> Decoder for Timed<E> {
         self.engine.skip(n as usize, &mut self.buf)?;
         self.pos += n;
         Ok(self.pos == target)
+    }
+    fn set_muted_voices(&mut self, voices: u64) {
+        self.engine.set_muted_voices(voices);
     }
 }

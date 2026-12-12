@@ -151,6 +151,8 @@ pub struct GmeDecoder {
     fade: u64,
     duration: u64,
     buf: Vec<i16>,
+    /// The voices silenced (see [`Decoder::set_muted_voices`]).
+    muted: u64,
 }
 
 impl GmeDecoder {
@@ -172,6 +174,7 @@ impl GmeDecoder {
             fade,
             duration: start + fade,
             buf: Vec::new(),
+            muted: 0,
         };
         d.restart()?;
         Ok(d)
@@ -181,7 +184,10 @@ impl GmeDecoder {
     /// so it is set again every time (GME's own backward seek does not).
     fn restart(&mut self) -> Result<()> {
         check(unsafe { ffi::gme_start_track(self.emu.0, self.track) })?;
-        unsafe { ffi::gme_set_fade_msecs(self.emu.0, self.start as i32, self.fade as i32) };
+        unsafe {
+            ffi::gme_set_fade_msecs(self.emu.0, self.start as i32, self.fade as i32);
+            ffi::gme_mute_voices(self.emu.0, self.muted as u32 as i32);
+        }
         Ok(())
     }
 }
@@ -219,6 +225,10 @@ impl Decoder for GmeDecoder {
         let next = ms.min(now + super::SEEK_STEP_MS);
         check(unsafe { ffi::gme_seek(self.emu.0, next as i32) })?;
         Ok(next == ms)
+    }
+    fn set_muted_voices(&mut self, voices: u64) {
+        self.muted = voices;
+        unsafe { ffi::gme_mute_voices(self.emu.0, voices as u32 as i32) };
     }
 }
 

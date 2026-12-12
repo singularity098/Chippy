@@ -97,8 +97,7 @@ pub struct Board {
 impl Board {
     pub fn new(track: TrackRef, kit: Kit) -> Board {
         let n = kit.ripped.len();
-        let banks = n.div_ceil(BANK).max(1);
-        let slots = (0..banks * BANK).map(|i| (i < n).then_some(i)).collect();
+        let slots = layout(&kit.ripped);
         Board {
             track,
             kit,
@@ -194,6 +193,45 @@ impl Board {
             hit(slot, &self.kit.sounds[s]);
         }
     }
+}
+
+/// The drums an MPC kit keeps in the bottom rows, a column each, left to
+/// right: kick, snare, closed hi-hat, open hi-hat (General MIDI keys).
+const COLUMNS: [&[u8]; 4] = [&[35, 36], &[38, 40], &[42, 44], &[46]];
+
+/// Where the samples go to begin with, as on an MPC: in bank A's bottom
+/// row the kick (pad 1), snare, closed and open hi-hat, the most used of
+/// each; a second of each on the row above. The other samples follow, in
+/// their order, from pad 9 on, then on the bottom rows' pads left empty,
+/// then on the next banks (from pad 1 on, in a kit without those drums).
+fn layout(ripped: &[Ripped]) -> Vec<Option<usize>> {
+    let n = ripped.len();
+    let banks = n.div_ceil(BANK).max(1);
+    let mut slots = vec![None; banks * BANK];
+    let mut placed = vec![false; n];
+    for (col, keys) in COLUMNS.iter().enumerate() {
+        let mut these: Vec<usize> = (0..n)
+            .filter(|&i| ripped[i].drum_key.is_some_and(|k| keys.contains(&k)))
+            .collect();
+        these.sort_by_key(|&i| std::cmp::Reverse(ripped[i].uses));
+        for (row, &i) in these.iter().take(2).enumerate() {
+            slots[row * 4 + col] = Some(i);
+            placed[i] = true;
+        }
+    }
+    // (No such drums: everything from pad 1 on.)
+    let start = if placed.contains(&true) { 8 } else { 0 };
+    let mut free = (start..slots.len())
+        .chain(0..start)
+        .filter(|&s| s >= 8 || slots[s].is_none())
+        .collect::<Vec<_>>()
+        .into_iter();
+    for i in (0..n).filter(|&i| !placed[i]) {
+        if let Some(s) = free.next() {
+            slots[s] = Some(i);
+        }
+    }
+    slots
 }
 
 /// "A", "B"... "Z", then "AA"...
@@ -353,6 +391,57 @@ mod tests {
             drum_key: None,
             uses: 1,
         }
+    }
+
+    fn drum(key: u8, uses: usize) -> Ripped {
+        let mut r = ripped("01 Drum - x", true);
+        r.drum_key = Some(key);
+        r.uses = uses;
+        r
+    }
+
+    #[test]
+    fn lays_drums_out_as_on_an_mpc() {
+        let r = vec![
+            ripped("01 Instrument - Bass", false),
+            drum(38, 5),
+            drum(36, 2),
+            drum(42, 9),
+            drum(36, 7),
+            drum(36, 1),
+            drum(46, 3),
+            ripped("08 Instrument - Lead", false),
+        ];
+        let s = layout(&r);
+        assert_eq!(s.len(), 16);
+        // The busier kick on pad 1, the other above it; snare, hats.
+        assert_eq!(
+            &s[..8],
+            &[
+                Some(4),
+                Some(1),
+                Some(3),
+                Some(6),
+                Some(2),
+                None,
+                None,
+                None
+            ]
+        );
+        // The rest from pad 9 on.
+        assert_eq!(&s[8..11], &[Some(0), Some(5), Some(7)]);
+    }
+
+    #[test]
+    fn fills_the_bottom_rows_when_the_banks_are_full() {
+        let mut r: Vec<Ripped> = (0..15)
+            .map(|_| ripped("01 Instrument - x", false))
+            .collect();
+        r.push(drum(36, 1));
+        let s = layout(&r);
+        assert_eq!(s.len(), 16);
+        assert_eq!(s[0], Some(15));
+        assert!(s.iter().all(|x| x.is_some()));
     }
 
     fn kit(n: usize) -> Kit {

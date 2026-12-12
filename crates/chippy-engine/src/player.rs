@@ -71,6 +71,8 @@ struct Playing {
     /// and the channels it was told to mute.
     mutes: u64,
     muted: u16,
+    /// The sound chip's voices it was told to silence.
+    voices: u64,
     /// It seeks at once (a MIDI or tab file, not an emulator).
     cheap_seek: bool,
     resampler: Option<Resample>,
@@ -160,6 +162,12 @@ fn run(
         let mutes = crate::mutes::generation();
         if mutes != p.mutes {
             p.mutes = mutes;
+            // (Heard once the sound queued ahead has played.)
+            let voices = crate::mutes::voices(&p.track);
+            if voices != p.voices {
+                p.voices = voices;
+                p.dec.set_muted_voices(voices);
+            }
             let channels = crate::mutes::get(&p.track);
             if channels != p.muted {
                 p.muted = channels;
@@ -231,6 +239,8 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
     let mutes = crate::mutes::generation();
     let muted = crate::mutes::get(track);
     dec.set_muted(muted);
+    let voices = crate::mutes::voices(track);
+    dec.set_muted_voices(voices);
     let resampler = (dec.sample_rate() != rate)
         .then(|| Resample::new(dec.sample_rate(), rate))
         .transpose()?;
@@ -239,6 +249,7 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
         track: track.clone(),
         mutes,
         muted,
+        voices,
         cheap_seek: chippy_core::decode::plays_through_soundfont(&track.loc),
         resampler,
         done: false,

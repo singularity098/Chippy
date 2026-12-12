@@ -117,6 +117,15 @@ int csid_regs(csid *s, unsigned sid, uint8_t *out) {
 }
 
 // Fills `buf` with `frames` stereo frames; returns the frames made.
+// Silences voice `voice` (0-2) of SID chip `sid` (mute 1), or lets it play
+// (0). Call after csid_start, which lets every voice play again.
+void csid_mute(csid *s, unsigned sid, unsigned voice, int mute) {
+    // (`enable` mutes, whatever sidplayfp.h says: reSIDfp's voice() takes
+    // it as "mute". The voice goes quiet at its next control register
+    // write, which tunes make on every note.)
+    s->player.mute(sid, voice, mute != 0);
+}
+
 uint32_t csid_play(csid *s, int16_t *buf, uint32_t frames) {
     return s->player.play(buf, frames * 2) / 2;
 }

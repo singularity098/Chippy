@@ -261,6 +261,7 @@ fun ChippyRoot(store: Store, host: Host) {
 
         if (showExport) {
             ExportDialog(store, export, onPickFolder = { host.pickFolder("export") }, onClose = { showExport = false })
+            export?.pads?.let { PadsDialog(store, it, onExport = { store.send { exportPads() } }) }
         }
         info?.let { InfoSheet(it, onClose = { info = null }) }
         // The lyrics follow the playlist to the next track.

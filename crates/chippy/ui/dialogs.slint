@@ -254,6 +254,11 @@ export global Export {
     // "Only 3 of the 12 tracks..." when only some can.
     in property <bool> samples-ok: true;
     in property <string> samples-note;
+    // One track is being exported and its samples can be ripped: they can
+    // be played on the sample pads, arranged and chosen there.
+    in property <bool> pads-ok;
+    // How the pads have them ("12 of 20 chosen on the pads"), once opened.
+    in property <string> pads-note;
     // The rates samples can be saved at ("Native", "44.1 kHz"...), and the
     // one chosen.
     in property <[string]> sample-rates;
@@ -268,9 +273,59 @@ export global Export {
     callback set-format(int);
     callback step-bitrate(int);
     callback set-sample-rate(int);
+    callback open-pads;
     callback choose-folder;
     callback start;
     callback cancel;
+    callback close;
+}
+
+// A pad of the sample pads, as shown.
+export struct PadItem {
+    // Its place among all the pads (bank after bank), for the callbacks.
+    slot: int,
+    // "A13": its bank and number (pad 1 at the bottom left).
+    label: string,
+    // The sample on it ("Acoustic Snare (A4)"), "" for an empty pad.
+    name: string,
+    // 0 empty, 1 a drum (or sound), 2 an instrument.
+    kind: int,
+    // Chosen for export.
+    chosen: bool,
+    // Being played (held down).
+    lit: bool,
+    // The key that plays it ("Q").
+    key: string,
+}
+
+// The sample pads: the samples of the track being exported, on banks of
+// 4×4 pads, to play, move about (dragged onto another pad, or onto a bank
+// and then a pad) and choose for export.
+export global Pads {
+    in property <bool> shown;
+    in property <string> title;
+    // "Ripping the samples…" or what went wrong; "" once they are ready.
+    in property <string> status;
+    in property <bool> ready;
+    // The bank shown: its 16 pads, the top row first.
+    in property <[PadItem]> pads;
+    // "A", "B"...
+    in property <[string]> banks;
+    in property <int> bank;
+    // "12 of 20 samples chosen", and how many.
+    in property <string> chosen-text;
+    in property <int> chosen;
+    callback hit(int);
+    callback release(int);
+    // Moves the sample on one pad to another (and the other's back).
+    callback swap(int, int);
+    callback set-bank(int);
+    callback toggle(int);
+    callback choose-all(bool);
+    // A key down or up: whether it plays a pad.
+    callback key-down(string) -> bool;
+    callback key-up(string) -> bool;
+    callback export;
     callback close;
 }
 
@@ -282,13 +337,17 @@ component Modal inherits Rectangle {
     in property <string> heading;
     in property <string> icon;
     in property <bool> closable: true;
+    // What it holds takes the keyboard itself (Esc included).
+    in property <bool> own-keys;
     callback close;
     background: #000000a0;
     TouchArea {
         clicked => { if root.closable { root.close(); } }
     }
-    FocusScope {
-        init => { self.focus(); }
+    // Takes the keyboard back (after a dialog over this one).
+    public function refocus() { modal-keys.focus(); }
+    modal-keys := FocusScope {
+        init => { if !root.own-keys { self.focus(); } }
         key-pressed(e) => {
             if e.text == Key.Escape && root.closable { root.close(); return accept; }
             reject
@@ -416,6 +475,9 @@ export component ExportDialog inherits Modal {
     card-height: 600px;
     closable: !Export.running;
     close => { Export.close(); }
+    // The keyboard back from the sample pads.
+    property <bool> pads-up: Pads.shown;
+    changed pads-up => { if !self.pads-up { root.refocus(); } }
     VerticalLayout {
         spacing: 12px;
         vertical-stretch: 1;
@@ -460,6 +522,13 @@ export component ExportDialog inherits Modal {
                     tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A folder of WAV files for each track";
                     clicked => { if !Export.running { Export.set-format(7); } }
                 }
+                Chip {
+                    text: "Pads…";
+                    icon: Icons.pads-line;
+                    enabled: Export.pads-ok && !Export.running;
+                    tip: !Export.pads-ok ? "Export one track to play its samples on pads" : "Play the samples on 4×4 pads, arrange them and choose which to export";
+                    clicked => { Export.open-pads(); }
+                }
             }
         }
         if Export.format == 7: SettingRow {
@@ -498,7 +567,9 @@ export component ExportDialog inherits Modal {
         }
         Text {
             text: Export.format == 7
-                ? "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                ? (Export.pads-note != ""
+                    ? "A folder named by track number and title, holding the samples chosen on the pads (" + Export.pads-note + "), named by pad (\"A01 Drum - Acoustic Snare\"). They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers."
+                    : "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note))
                 : Export.format == 4
                 ? "One file per track, named by track number and title. The notes are worked out from what the tune does to its sound chip, or from a module's patterns, one MIDI track per channel, with instruments guessed from the samples, in bars (as the file has them, or worked out from the notes). MIDI files are copied as they are." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
                 : Export.format > 4
@@ -549,6 +620,263 @@ export component ExportDialog inherits Modal {
             primary: true;
             enabled: !Export.running && Export.folder != "";
             clicked => { Export.start(); }
+        }
+    }
+}
+
+export component PadsDialog inherits Modal {
+    heading: "Sample pads · " + Pads.title;
+    icon: Icons.pads-line;
+    card-width: 640px;
+    card-height: 800px;
+    own-keys: true;
+    close => { Pads.close(); }
+    // The pads' keys, and Esc.
+    FocusScope {
+        height: 0px;
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { Pads.close(); return accept; }
+            if e.modifiers.control || e.modifiers.alt || e.modifiers.meta { return reject; }
+            if Pads.key-down(e.text) { return accept; }
+            reject
+        }
+        key-released(e) => {
+            if Pads.key-up(e.text) { return accept; }
+            reject
+        }
+    }
+    area := Rectangle {
+        vertical-stretch: 1;
+        property <length> bank-w: 64px;
+        property <length> top: 48px;
+        property <length> side: max(0px, min(self.width, self.height - self.top));
+        property <length> cell: self.side / 4;
+        property <length> gx: (self.width - self.side) / 2;
+        // Dragging a sample from pad `drag-slot` (its name and kind for the
+        // pad that follows the pointer), and the pad under the pointer.
+        property <int> from: -1;
+        property <int> drag-slot: -1;
+        property <bool> dragging;
+        property <int> over: -1;
+        property <string> drag-name;
+        property <int> drag-kind;
+        property <length> px;
+        property <length> py;
+        function at(x: length, y: length) -> int {
+            if x < 0 || y < 0 || x >= self.side || y >= self.side { return -1; }
+            return floor(y / self.cell) * 4 + floor(x / self.cell);
+        }
+        if !Pads.ready: Text {
+            y: area.top;
+            height: 60px;
+            text: Pads.status;
+            color: Theme.text-dim;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        // The banks, and choosing all or none. Held over a bank while
+        // dragging, it is shown, to drop the sample on one of its pads.
+        for b[i] in Pads.banks: Chip {
+            x: i * area.bank-w;
+            y: 0;
+            width: area.bank-w - 8px;
+            text: b;
+            selected: i == Pads.bank;
+            tip: "Bank " + b;
+            clicked => { Pads.set-bank(i); }
+        }
+        if Pads.ready: Chip {
+            x: area.width - 2 * 76px - 8px;
+            y: 0;
+            width: 76px;
+            text: "All";
+            tip: "Choose every sample for export";
+            clicked => { Pads.choose-all(true); }
+        }
+        if Pads.ready: Chip {
+            x: area.width - 76px;
+            y: 0;
+            width: 76px;
+            text: "None";
+            tip: "Choose no samples (then pick some with the ✓ on their pads)";
+            clicked => { Pads.choose-all(false); }
+        }
+        grid := Rectangle {
+            x: area.gx;
+            y: area.top;
+            width: area.side;
+            height: area.side;
+            visible: Pads.ready;
+            touch := TouchArea {
+                mouse-cursor: area.dragging ? move : pointer;
+                pointer-event(e) => {
+                    if e.button != PointerEventButton.left { return; }
+                    if e.kind == PointerEventKind.down {
+                        area.dragging = false;
+                        area.from = area.at(self.mouse-x, self.mouse-y);
+                        if area.from >= 0 {
+                            area.drag-slot = Pads.pads[area.from].slot;
+                            area.drag-name = Pads.pads[area.from].name;
+                            area.drag-kind = Pads.pads[area.from].kind;
+                            Pads.hit(area.drag-slot);
+                        }
+                    } else if e.kind == PointerEventKind.up {
+                        if area.from >= 0 {
+                            Pads.release(area.drag-slot);
+                            if area.dragging {
+                                let to = area.at(self.mouse-x, self.mouse-y);
+                                if to >= 0 && Pads.pads[to].slot != area.drag-slot {
+                                    Pads.swap(area.drag-slot, Pads.pads[to].slot);
+                                }
+                            }
+                        }
+                        area.from = -1;
+                        area.dragging = false;
+                        area.over = -1;
+                    }
+                }
+                moved => {
+                    if area.from < 0 { return; }
+                    if !area.dragging && area.drag-kind != 0
+                        && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) {
+                        area.dragging = true;
+                    }
+                    if !area.dragging { return; }
+                    area.px = self.mouse-x;
+                    area.py = self.mouse-y;
+                    area.over = area.at(self.mouse-x, self.mouse-y);
+                    // Over a bank: show it.
+                    if self.mouse-y < 38px - area.top && self.mouse-y >= -area.top {
+                        let b = floor((self.mouse-x + area.gx) / area.bank-w);
+                        if b >= 0 && b < Pads.banks.length && b != Pads.bank {
+                            Pads.set-bank(b);
+                        }
+                    }
+                }
+            }
+            for p[i] in Pads.pads: Rectangle {
+                property <bool> target: area.dragging && area.over == i && p.slot != area.drag-slot;
+                property <bool> source: area.dragging && p.slot == area.drag-slot;
+                x: mod(i, 4) * area.cell + 5px;
+                y: floor(i / 4) * area.cell + 5px;
+                width: area.cell - 10px;
+                height: area.cell - 10px;
+                border-radius: 12px;
+                background: p.kind == 0 ? #ffffff08
+                    : p.lit ? (p.kind == 1 ? #f0a040 : #50b0f0)
+                    : (p.kind == 1 ? #3a2a1a : #1a2a3a);
+                animate background { duration: p.lit ? 0ms : 180ms; }
+                border-width: self.target ? 2px : 1px;
+                border-color: self.target ? Theme.paint-a : p.kind == 0 ? Theme.border : p.kind == 1 ? #f0a04060 : #50b0f060;
+                opacity: self.source ? 0.35 : p.kind != 0 && !p.chosen ? 0.45 : 1;
+                Text {
+                    x: 10px;
+                    y: 6px;
+                    text: p.label;
+                    font-size: Theme.font-small - 2px;
+                    color: p.lit ? #000000c0 : Theme.text-dim;
+                }
+                Text {
+                    x: 10px;
+                    y: parent.height - self.height - 6px;
+                    text: p.key;
+                    font-size: Theme.font-small - 2px;
+                    color: p.lit ? #00000080 : Theme.text-dim;
+                }
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    y: (parent.height - self.height) / 2;
+                    text: p.name;
+                    font-size: Theme.font-small;
+                    color: p.lit ? #000000 : Theme.text;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    max-height: parent.height - 44px;
+                }
+                // Chosen for export, or not.
+                if p.kind != 0: Rectangle {
+                    x: parent.width - self.width - 6px;
+                    y: 6px;
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 13px;
+                    background: p.chosen ? Theme.paint : check.has-hover ? Theme.pressed : transparent;
+                    border-width: p.chosen ? 0 : 1.5px;
+                    border-color: Theme.border-hover;
+                    if p.chosen: Icon {
+                        x: 5px;
+                        y: 5px;
+                        width: 16px;
+                        height: 16px;
+                        line: "M 5 12.5 L 10 17.5 L 19 7";
+                        weight: 2.6;
+                        tint: Theme.on-paint;
+                    }
+                    check := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Pads.toggle(p.slot); }
+                    }
+                    Tip { text: p.chosen ? "Leave this sample out of the export" : "Export this sample"; hover: check.has-hover; pressed: check.pressed; }
+                }
+            }
+            // The sample being dragged, under the pointer.
+            if area.dragging: Rectangle {
+                x: area.px - self.width / 2;
+                y: area.py - self.height / 2;
+                width: area.cell - 10px;
+                height: area.cell - 10px;
+                border-radius: 12px;
+                background: area.drag-kind == 1 ? #3a2a1ae0 : #1a2a3ae0;
+                border-width: 2px;
+                border-color: Theme.paint-a;
+                drop-shadow-blur: 16px;
+                drop-shadow-color: #000000c0;
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    y: (parent.height - self.height) / 2;
+                    text: area.drag-name;
+                    font-size: Theme.font-small;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    Text {
+        text: Pads.ready
+            ? "Click a pad, or press its key, to play it (a looped sample plays while held). Drag a pad onto another to swap them, or onto a bank and then a pad. The ✓ chooses the samples to export, saved in pad order and named by pad."
+            : "";
+        color: Theme.text-faint;
+        font-size: Theme.font-small;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Text {
+            text: Pads.ready ? Pads.chosen-text : "";
+            color: Theme.text-dim;
+            font-size: Theme.font-small;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        BigButton {
+            text: "Done";
+            tip: "Back to the export, keeping the pads as they are";
+            clicked => { Pads.close(); }
+        }
+        BigButton {
+            text: "Export";
+            icon-line: Icons.export-line;
+            primary: true;
+            enabled: Pads.ready && Pads.chosen > 0;
+            tip: "Export the samples chosen, in pad order";
+            clicked => { Pads.export(); }
         }
     }
 }

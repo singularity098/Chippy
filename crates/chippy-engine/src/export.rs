@@ -125,6 +125,17 @@ pub struct Job {
     pub opts: DecodeOptions,
     /// Tracks set up by hand in the tab view: their bars, and their tab.
     pub shown: Vec<Shown>,
+    /// A track's samples as laid out on the sample pads
+    /// ([`crate::pads::Board::picked`]): only those chosen are saved, in
+    /// pad order, named by pad.
+    pub pads: Option<PadPick>,
+}
+
+/// The samples chosen on the pads for one track, with their file names
+/// (no extension).
+pub struct PadPick {
+    pub track: TrackRef,
+    pub samples: Vec<(notes::rip::Ripped, String)>,
 }
 
 /// A track as the guitar tab view shows it.
@@ -416,7 +427,10 @@ fn export_track(
     match job.format {
         Format::Midi => write_midi(track, meta, path, shown),
         Format::MusicXml | Format::GuitarPro => write_tab(track, meta, path, job.format, shown),
-        Format::Samples => write_samples(track, path, job.sample_rate, cancel, progress),
+        Format::Samples => {
+            let picked = job.pads.as_ref().filter(|p| &p.track == track);
+            write_samples(track, path, job.sample_rate, picked, cancel, progress)
+        }
         _ => export_audio(track, meta, path, job, cancel, progress),
     }
 }
@@ -488,24 +502,35 @@ pub fn sample_rate_label(rate: u32) -> String {
 }
 
 /// The samples a track plays, ripped into the folder `dir` as WAV files at
-/// `rate` (0: each at its own).
+/// `rate` (0: each at its own); or those chosen on the pads (`picked`).
 fn write_samples(
     track: &TrackRef,
     dir: &Path,
     rate: u32,
+    picked: Option<&PadPick>,
     cancel: &AtomicBool,
     progress: &Fraction,
 ) -> Result<()> {
-    let ripped = notes::rip::rip(&track.loc, track.sub)?;
+    let ripped = match picked {
+        Some(p) if p.samples.is_empty() => bail!("no samples are chosen on the pads"),
+        Some(p) => p.samples.clone(),
+        None => notes::rip::rip(&track.loc, track.sub)?
+            .into_iter()
+            .map(|r| {
+                let name = r.name.clone();
+                (r, name)
+            })
+            .collect(),
+    };
     progress(0.5);
     let made = !dir.exists();
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let result = (|| {
-        for (i, r) in ripped.iter().enumerate() {
+        for (i, (r, name)) in ripped.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) {
                 bail!("cancelled");
             }
-            let path = dir.join(format!("{}.wav", r.name));
+            let path = dir.join(format!("{name}.wav"));
             notes::rip::write_wav(&path, r, (rate > 0).then_some(rate))?;
             progress(0.5 + 0.5 * (i + 1) as f32 / ripped.len() as f32);
         }
@@ -1157,6 +1182,7 @@ mod tests {
                 sample_rate: 0,
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
+                pads: None,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1212,6 +1238,7 @@ mod tests {
                 sample_rate: rate,
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
+                pads: None,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {

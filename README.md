@@ -196,6 +196,17 @@ info, PSF tags, vgmstream stream names).
   or echo, and the chips' own noise channels aren't samples. From the
   command line: `cargo run -p chippy-core --example samples -- TUNE.spc
   OUT_DIR [RATE]`.
+* **Sample pads** (desktop; *Pads…* beside Samples when exporting one
+  track): the track's samples on banks of 4×4 pads, as on a drum machine,
+  pad 1 at the bottom left. Click a pad, or press its key (the 4×4 block
+  `1`–`4`, `Q`–`R`, `A`–`F`, `Z`–`V`, laid out as the pads are, several at
+  once), to play it at once over whatever is playing: a sample plays through,
+  a looped one sounds while held. Drag a pad onto another to swap them, or
+  onto a bank's button and then a pad to move it to another bank. The ✓ on
+  each pad chooses whether it is exported (*All*, *None*); the export then
+  saves only those, in pad order, named by pad (`A01 Drum - Acoustic
+  Snare.wav`, `B03 Instrument - Strings (A4).wav`), so a sampler can load
+  them as a kit. The layout is kept while Chippy runs.
 * **Lyrics** (`L`, or the speech-bubble button by the volume): from an
   `.lrc` file beside the track (timed: the line being sung is marked and
   kept in view, a faint `[1:23]` beside each line says when it is sung,

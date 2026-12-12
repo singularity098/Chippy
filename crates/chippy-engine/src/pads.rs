@@ -1,0 +1,451 @@
+//! Sample pads: the samples ripped from a track (see
+//! [`chippy_core::notes::rip`]) laid out on banks of 4×4 pads, as on a
+//! drum machine, to be played live, moved about, and chosen for export.
+//!
+//! The pads play straight into the sound output ([`mix`], from its
+//! callback), not through the second of sound the player queues ahead, so
+//! a pad sounds the moment it is hit, over whatever is playing (or
+//! nothing). A sample without a loop plays through once; a looped one
+//! keeps playing while its pad is held, then fades. Hitting a pad again
+//! starts it over.
+//!
+//! Pads are numbered as on an MPC: pad 1 at the bottom left, pad 16 at the
+//! top right, banks A, B, C... of 16 each.
+
+use anyhow::Result;
+use chippy_core::notes::rip::{self, Ripped};
+use chippy_core::TrackRef;
+use crossbeam_channel::Receiver;
+use std::sync::{Arc, Mutex};
+
+/// Pads in a bank.
+pub const BANK: usize = 16;
+
+/// The keys that play the pads, in the order the pads are shown (top row
+/// first, left to right): the 4×4 block at the left of a keyboard, laid
+/// out as the pads are.
+pub const KEYS: [char; BANK] = [
+    '1', '2', '3', '4', 'q', 'w', 'e', 'r', 'a', 's', 'd', 'f', 'z', 'x', 'c', 'v',
+];
+
+/// A sample ready to play at the output's rate.
+pub struct Sound {
+    pcm: Arc<Vec<f32>>,
+    loop_start: Option<usize>,
+}
+
+/// The samples of a track, as ripped and as they play.
+pub struct Kit {
+    pub ripped: Vec<Ripped>,
+    sounds: Vec<Sound>,
+}
+
+/// Rips the samples of `track` in the background and makes them ready to
+/// play at `rate` Hz.
+pub fn load(track: TrackRef, rate: u32) -> Receiver<Result<Kit>> {
+    let (tx, rx) = crossbeam_channel::bounded(1);
+    let spawned = std::thread::Builder::new()
+        .name("pads".into())
+        .spawn(move || {
+            crate::background_thread();
+            let kit = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<Kit> {
+                let ripped = rip::rip(&track.loc, track.sub)?;
+                let sounds = ripped
+                    .iter()
+                    .map(|r| {
+                        let (pcm, _, loop_start) = rip::render(r, Some(rate));
+                        Sound {
+                            pcm: Arc::new(pcm),
+                            loop_start,
+                        }
+                    })
+                    .collect();
+                Ok(Kit { ripped, sounds })
+            }))
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("ripping the samples crashed")));
+            let _ = tx.send(kit);
+        });
+    if let Err(e) = spawned {
+        let (tx, rx2) = crossbeam_channel::bounded(1);
+        let _ = tx.send(Err(e.into()));
+        return rx2;
+    }
+    rx
+}
+
+/// What a pad holds, for showing it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PadView {
+    /// "A13": its bank and number.
+    pub label: String,
+    /// The sample on it: its index among the kit's, its name without its
+    /// number or kind ("Acoustic Snare (A4)"), whether it is a drum, and
+    /// whether it is chosen for export.
+    pub sample: Option<(usize, String, bool, bool)>,
+}
+
+/// A kit laid out on pads: which sample each pad holds, and which samples
+/// are chosen for export (all of them, to begin with).
+pub struct Board {
+    pub track: TrackRef,
+    pub kit: Kit,
+    /// For each pad (bank after bank, pad 1 first in each), its sample.
+    slots: Vec<Option<usize>>,
+    chosen: Vec<bool>,
+}
+
+impl Board {
+    pub fn new(track: TrackRef, kit: Kit) -> Board {
+        let n = kit.ripped.len();
+        let banks = n.div_ceil(BANK).max(1);
+        let slots = (0..banks * BANK).map(|i| (i < n).then_some(i)).collect();
+        Board {
+            track,
+            kit,
+            slots,
+            chosen: vec![true; n],
+        }
+    }
+
+    pub fn banks(&self) -> usize {
+        self.slots.len() / BANK
+    }
+
+    /// The sample on pad `slot`, if any.
+    pub fn sample_at(&self, slot: usize) -> Option<usize> {
+        self.slots.get(slot).copied().flatten()
+    }
+
+    /// Bank `bank`'s pads in the order they are shown: the top row first
+    /// (pads 13 to 16), left to right. Each comes with its slot.
+    pub fn shown(&self, bank: usize) -> Vec<(usize, PadView)> {
+        let letter = bank_name(bank);
+        (0..BANK)
+            .map(|i| {
+                let pad = shown_pad(i);
+                let slot = bank * BANK + pad;
+                let sample = self.sample_at(slot).map(|s| {
+                    let r = &self.kit.ripped[s];
+                    (s, short_name(&r.name), r.drum, self.chosen[s])
+                });
+                (
+                    slot,
+                    PadView {
+                        label: format!("{letter}{:02}", pad + 1),
+                        sample,
+                    },
+                )
+            })
+            .collect()
+    }
+
+    /// Moves the sample on pad `from` to pad `to`, and the one there (if
+    /// any) to `from`.
+    pub fn swap(&mut self, from: usize, to: usize) {
+        if from < self.slots.len() && to < self.slots.len() {
+            self.slots.swap(from, to);
+        }
+    }
+
+    /// Chooses sample `s` for export, or leaves it out.
+    pub fn toggle(&mut self, s: usize) {
+        if let Some(c) = self.chosen.get_mut(s) {
+            *c = !*c;
+        }
+    }
+
+    pub fn choose_all(&mut self, on: bool) {
+        self.chosen.fill(on);
+    }
+
+    /// How many samples are chosen, of how many.
+    pub fn chosen_count(&self) -> (usize, usize) {
+        (
+            self.chosen.iter().filter(|&&c| c).count(),
+            self.chosen.len(),
+        )
+    }
+
+    /// The samples chosen, in pad order, each with the name to save it
+    /// under: its pad, then its name ("A01 Drum - Acoustic Snare").
+    pub fn picked(&self) -> Vec<(Ripped, String)> {
+        self.slots
+            .iter()
+            .enumerate()
+            .filter_map(|(slot, s)| {
+                let s = (*s)?;
+                self.chosen[s].then(|| {
+                    let r = &self.kit.ripped[s];
+                    let name = format!(
+                        "{}{:02} {}",
+                        bank_name(slot / BANK),
+                        slot % BANK + 1,
+                        unnumbered(&r.name)
+                    );
+                    (r.clone(), name)
+                })
+            })
+            .collect()
+    }
+
+    /// Plays the sample on pad `slot`.
+    pub fn hit(&self, slot: usize) {
+        if let Some(s) = self.sample_at(slot) {
+            hit(slot, &self.kit.sounds[s]);
+        }
+    }
+}
+
+/// "A", "B"... "Z", then "AA"...
+pub fn bank_name(bank: usize) -> String {
+    let letter = |i: usize| char::from(b'A' + (i % 26) as u8);
+    if bank < 26 {
+        letter(bank).to_string()
+    } else {
+        format!("{}{}", letter(bank / 26 - 1), letter(bank))
+    }
+}
+
+/// The pad (0 for pad 1) shown at place `i` of a bank, counted from the
+/// top left: pad 1 is at the bottom left.
+pub fn shown_pad(i: usize) -> usize {
+    (3 - i / 4) * 4 + i % 4
+}
+
+/// A ripped sample's name without its number: "Drum - Acoustic Snare".
+fn unnumbered(name: &str) -> &str {
+    match name.split_once(' ') {
+        Some((n, rest)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => rest,
+        _ => name,
+    }
+}
+
+/// A ripped sample's name without its number or kind: "Acoustic Snare".
+fn short_name(name: &str) -> String {
+    let name = unnumbered(name);
+    name.split_once(" - ")
+        .map_or(name, |(_, rest)| rest)
+        .to_string()
+}
+
+// ------------------------------------------------------------- playing
+
+/// How long a pad takes to fade when let go (or cut off), in seconds.
+const FADE_S: f32 = 0.03;
+/// A looped sample plays at least this long, however briefly it is hit.
+const MIN_HOLD_S: f32 = 0.25;
+/// Pads sounding at once, at most (the oldest gives way).
+const VOICES: usize = 32;
+/// The pads' level against the music.
+const LEVEL: f32 = 0.7;
+
+struct Voice {
+    pad: usize,
+    pcm: Arc<Vec<f32>>,
+    loop_start: Option<usize>,
+    pos: usize,
+    /// Frames played.
+    age: usize,
+    held: bool,
+    /// 1 while sounding, falling to 0 as it fades.
+    level: f32,
+    fading: bool,
+}
+
+static PLAYING: Mutex<Vec<Voice>> = Mutex::new(Vec::new());
+
+fn hit(pad: usize, sound: &Sound) {
+    let mut v = PLAYING.lock().unwrap();
+    for old in v.iter_mut().filter(|o| o.pad == pad) {
+        old.fading = true;
+    }
+    if v.len() >= VOICES {
+        v.remove(0);
+    }
+    v.push(Voice {
+        pad,
+        pcm: sound.pcm.clone(),
+        loop_start: sound.loop_start,
+        pos: 0,
+        age: 0,
+        held: true,
+        level: 1.0,
+        fading: false,
+    });
+}
+
+/// Lets go of pad `slot`: a looped sample on it fades out.
+pub fn release(slot: usize) {
+    for v in PLAYING.lock().unwrap().iter_mut().filter(|v| v.pad == slot) {
+        v.held = false;
+    }
+}
+
+/// Fades out every pad.
+pub fn stop_all() {
+    for v in PLAYING.lock().unwrap().iter_mut() {
+        v.held = false;
+        v.fading = true;
+    }
+}
+
+/// Adds the pads sounding to `out` (interleaved stereo at `rate` Hz), at
+/// `gain`. Called by the sound output: it never waits for the lock (the
+/// pads are left out of a block, rather than the block late).
+pub(crate) fn mix(out: &mut [f32], rate: u32, gain: f32) -> bool {
+    let Ok(mut voices) = PLAYING.try_lock() else {
+        return false;
+    };
+    if voices.is_empty() {
+        return false;
+    }
+    let step = 1.0 / (FADE_S * rate as f32).max(1.0);
+    let min_hold = (MIN_HOLD_S * rate as f32) as usize;
+    let gain = gain * LEVEL;
+    for v in voices.iter_mut() {
+        for f in out.as_chunks_mut::<2>().0 {
+            if v.loop_start.is_some() && !v.held && v.age >= min_hold {
+                v.fading = true;
+            }
+            if v.fading {
+                v.level -= step;
+                if v.level <= 0.0 {
+                    v.level = 0.0;
+                    break;
+                }
+            }
+            let Some(&x) = v.pcm.get(v.pos) else {
+                v.level = 0.0;
+                break;
+            };
+            let x = x * v.level * gain;
+            f[0] += x;
+            f[1] += x;
+            v.pos += 1;
+            v.age += 1;
+            if v.pos >= v.pcm.len() {
+                if let Some(l) = v.loop_start.filter(|&l| l < v.pcm.len()) {
+                    v.pos = l;
+                }
+            }
+        }
+    }
+    voices.retain(|v| v.level > 0.0);
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chippy_core::notes::SamplePcm;
+
+    fn ripped(name: &str, drum: bool) -> Ripped {
+        Ripped {
+            name: name.into(),
+            drum,
+            sound: Arc::new(SamplePcm {
+                pcm: vec![0.5; 100],
+                loop_start: None,
+                rate: 8000.0,
+            }),
+            rate: 8000.0,
+            root_key: None,
+            drum_key: None,
+            uses: 1,
+        }
+    }
+
+    fn kit(n: usize) -> Kit {
+        let ripped: Vec<Ripped> = (0..n)
+            .map(|i| ripped(&format!("{:02} Drum - Snare {i}", i + 1), true))
+            .collect();
+        let sounds = ripped
+            .iter()
+            .map(|_| Sound {
+                pcm: Arc::new(vec![0.5; 100]),
+                loop_start: None,
+            })
+            .collect();
+        Kit { ripped, sounds }
+    }
+
+    fn track() -> TrackRef {
+        TrackRef {
+            loc: chippy_core::vfs::Location::Fs("/x/tune.spc".into()),
+            sub: None,
+        }
+    }
+
+    #[test]
+    fn lays_samples_out_from_pad_one() {
+        let b = Board::new(track(), kit(20));
+        assert_eq!(b.banks(), 2);
+        let shown = b.shown(0);
+        // The bottom left is pad 1, holding the first sample.
+        assert_eq!(shown[12].0, 0);
+        assert_eq!(shown[12].1.label, "A01");
+        assert_eq!(
+            shown[12].1.sample,
+            Some((0, "Snare 0".to_string(), true, true))
+        );
+        // The top right is pad 16.
+        assert_eq!(shown[3].1.label, "A16");
+        let b2 = b.shown(1);
+        assert_eq!(b2[12].1.label, "B01");
+        assert_eq!(b2[12].1.sample.as_ref().unwrap().0, 16);
+        // Bank B's pad 5 onwards is empty.
+        assert_eq!(b2[8].1.sample, None);
+    }
+
+    #[test]
+    fn exports_what_is_chosen_named_by_pad() {
+        let mut b = Board::new(track(), kit(3));
+        b.swap(0, 5);
+        b.toggle(1);
+        assert_eq!(b.chosen_count(), (2, 3));
+        let names: Vec<String> = b.picked().into_iter().map(|(_, n)| n).collect();
+        assert_eq!(names, ["A03 Drum - Snare 2", "A06 Drum - Snare 0"]);
+        b.choose_all(false);
+        assert!(b.picked().is_empty());
+    }
+
+    #[test]
+    fn names_banks() {
+        assert_eq!(bank_name(0), "A");
+        assert_eq!(bank_name(25), "Z");
+        assert_eq!(bank_name(26), "AA");
+        assert_eq!(unnumbered("07 Drum - Kick"), "Drum - Kick");
+        assert_eq!(unnumbered("Kick"), "Kick");
+    }
+
+    #[test]
+    fn plays_once_and_loops_while_held() {
+        let pcm = Arc::new(vec![1.0f32; 10]);
+        let one = Sound {
+            pcm: pcm.clone(),
+            loop_start: None,
+        };
+        let looped = Sound {
+            pcm,
+            loop_start: Some(5),
+        };
+        // (Shares the lock with any other test that plays pads.)
+        PLAYING.lock().unwrap().clear();
+        hit(1000, &one);
+        let mut out = vec![0f32; 40];
+        assert!(mix(&mut out, 48_000, 1.0));
+        assert!(out[..20].iter().all(|&x| x > 0.0));
+        assert!(out[20..].iter().all(|&x| x == 0.0));
+        assert!(PLAYING.lock().unwrap().iter().all(|v| v.pad != 1000));
+
+        hit(1001, &looped);
+        let mut out = vec![0f32; 400];
+        mix(&mut out, 48_000, 1.0);
+        assert!(out.iter().all(|&x| x > 0.0));
+        release(1001);
+        // Fades once let go (after the shortest hold).
+        let mut out = vec![0f32; 48_000];
+        mix(&mut out, 48_000, 1.0);
+        assert!(PLAYING.lock().unwrap().iter().all(|v| v.pad != 1001));
+    }
+}

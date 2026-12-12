@@ -10,6 +10,7 @@ pub mod export;
 pub mod instrument;
 pub mod midimode;
 pub mod mutes;
+pub mod pads;
 pub mod player;
 pub mod spectrum;
 pub mod tabs;

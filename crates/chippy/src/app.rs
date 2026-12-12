@@ -30,10 +30,11 @@ use crate::media::{Media, Playback, Request};
 use crate::player::{Cmd, Event, Player};
 use crate::spectrum::{Spectrum, FFT_LEN};
 use crate::{
-    Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now, PlRow,
-    Playlist, Prefs, RomRow, Tabs, Theme,
+    Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now, Pads,
+    PlRow, Playlist, Prefs, RomRow, Tabs, Theme,
 };
 
+mod pads;
 mod pills;
 mod selection;
 mod tools;
@@ -177,6 +178,7 @@ pub struct App {
     export_rx: Receiver<crate::export::Progress>,
     lyrics: tools::LyricsState,
     tabs: tools::TabsState,
+    pads: pads::PadsState,
 }
 
 /// A SoundFont finished loading (or failed to).
@@ -300,6 +302,7 @@ impl App {
             export: ExportState::default(),
             lyrics: Default::default(),
             tabs: Default::default(),
+            pads: Default::default(),
             export_tx,
             export_rx,
         };
@@ -563,6 +566,30 @@ impl App {
         on!(app, ex, on_start, |a| a.start_export());
         on!(app, ex, on_cancel, |a| a.cancel_export());
         on!(app, ex, on_close, |a| a.close_export());
+        on!(app, ex, on_open_pads, |a| a.open_pads());
+        let pd = ui.global::<Pads>();
+        on!(app, pd, on_hit, |a, slot: i32| a.pad_hit(slot));
+        on!(app, pd, on_release, |a, slot: i32| a.pad_release(slot));
+        on!(app, pd, on_swap, |a, from: i32, to: i32| a
+            .pad_swap(from, to));
+        on!(app, pd, on_set_bank, |a, b: i32| a.pad_bank(b));
+        on!(app, pd, on_toggle, |a, slot: i32| a.pad_toggle(slot));
+        on!(app, pd, on_choose_all, |a, on: bool| a.pads_choose_all(on));
+        on!(app, pd, on_export, |a| a.export_pads());
+        on!(app, pd, on_close, |a| a.close_pads());
+        // (These answer whether the key plays a pad.)
+        let weak = Rc::downgrade(app);
+        pd.on_key_down(move |t| {
+            weak.upgrade()
+                .and_then(|a| a.try_borrow_mut().ok().map(|mut a| a.pad_key_down(&t)))
+                .unwrap_or(false)
+        });
+        let weak = Rc::downgrade(app);
+        pd.on_key_up(move |t| {
+            weak.upgrade()
+                .and_then(|a| a.try_borrow_mut().ok().map(|mut a| a.pad_key_up(&t)))
+                .unwrap_or(false)
+        });
         on!(app, n, on_cycle_soundfont, |a, d: i32| a.cycle_soundfont(d));
         on!(app, n, on_show_lyrics, |a| a.show_lyrics());
         on!(app, n, on_show_tabs, |a| a.show_tabs());
@@ -2717,6 +2744,7 @@ impl App {
         while let Ok(p) = self.export_rx.try_recv() {
             self.export_progress(p);
         }
+        self.pads_tick();
 
         while let Ok(f) = self.font_rx.try_recv() {
             self.font_loaded(f);

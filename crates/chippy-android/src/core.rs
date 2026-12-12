@@ -2476,6 +2476,7 @@ impl Core {
                 sample_rate: self.settings.export_sample_rate,
                 opts,
                 shown,
+                pads: None,
             },
             cancel,
             self.export_tx.clone(),

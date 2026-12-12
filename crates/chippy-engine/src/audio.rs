@@ -508,6 +508,12 @@ where
             stereo.resize(frames * 2, 0.0);
             // Never waits for the lock (see the top of this file).
             feed.fill(&shared, &mut stereo);
+            // The sample pads, over the music (at its volume).
+            if crate::pads::mix(&mut stereo, rate, feed.target) {
+                for x in &mut stereo {
+                    *x = soft_clip(*x);
+                }
+            }
             for (i, f) in data.chunks_mut(channels.max(1)).enumerate() {
                 let (l, r) = (stereo[2 * i], stereo[2 * i + 1]);
                 match f.len() {

@@ -364,6 +364,8 @@ impl App {
         let samples = self.possible_count(Format::Samples);
         e.set_samples_ok(samples.0 > 0);
         e.set_samples_note(only(samples));
+        e.set_pads_ok(self.pads_track().is_some());
+        e.set_pads_note(ss(self.pads_note()));
         let rates = export::sample_rates();
         let labels: Vec<SharedString> = rates
             .iter()
@@ -468,6 +470,18 @@ impl App {
             _ => self.settings.export_mp3_kbps,
         };
         let shown = self.tabs.view.shown_for_export(&tracks, format);
+        // One track's samples, as laid out on the pads.
+        let pads = match &tracks[..] {
+            [(t, _)] if format.is_samples() => self.pads.board(t).map(|b| export::PadPick {
+                track: t.clone(),
+                samples: b.picked(),
+            }),
+            _ => None,
+        };
+        if pads.as_ref().is_some_and(|p| p.samples.is_empty()) {
+            self.toast("No samples are chosen on the pads", true);
+            return;
+        }
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
@@ -482,6 +496,7 @@ impl App {
                 sample_rate: self.settings.export_sample_rate,
                 opts,
                 shown,
+                pads,
             },
             cancel,
             self.export_tx.clone(),

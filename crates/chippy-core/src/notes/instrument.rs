@@ -754,6 +754,62 @@ pub fn snes_envelope(adsr1: u8, adsr2: u8, gain: u8) -> Envelope {
     }
 }
 
+/// A voice's envelope as a sampler's: attack, decay to the sustain level,
+/// sustain while held, release when let go. Times in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Adsr {
+    pub attack_ms: f64,
+    pub decay_ms: f64,
+    /// 0 to 1 (0: the note dies away while held).
+    pub sustain: f64,
+    pub release_ms: f64,
+}
+
+/// The SNES voice's ADSR1/ADSR2/GAIN registers as a sampler's envelope
+/// ([`Adsr`]), as near as one comes: the DSP keeps falling at the sustain
+/// rate while a note is held, which a sampler's sustain can't, so a quick
+/// fall plays as a decay to silence and a slow one as a held level.
+pub fn snes_adsr(adsr1: u8, adsr2: u8, gain: u8) -> Adsr {
+    // Let go, the DSP falls by 1/256 a sample at 32 kHz: 8 ms.
+    const RELEASE_MS: f64 = 8.0;
+    let env = snes_envelope(adsr1, adsr2, gain);
+    let finite = |ms: f64| if ms.is_finite() { ms } else { 0.0 };
+    let attack_ms = finite(env.attack_ms);
+    if adsr1 & 0x80 != 0 {
+        let dr = ((adsr1 >> 4) & 7) as usize;
+        let level = ((adsr2 >> 5) as f64 + 1.0) / 8.0;
+        let to_sustain = match SNES_RATES[(dr * 2 + 16).min(31)] {
+            0 => 0.0,
+            r => 256.0 * (1.0 / level).ln() * r as f64 / 32.0,
+        };
+        if env.sustained {
+            return Adsr {
+                attack_ms,
+                decay_ms: to_sustain,
+                sustain: level,
+                release_ms: RELEASE_MS,
+            };
+        }
+        Adsr {
+            attack_ms,
+            decay_ms: finite(env.decay_ms).max(to_sustain),
+            sustain: 0.0,
+            release_ms: RELEASE_MS,
+        }
+    } else {
+        Adsr {
+            attack_ms,
+            decay_ms: if env.sustained {
+                0.0
+            } else {
+                finite(env.decay_ms)
+            },
+            sustain: if env.sustained { 1.0 } else { 0.0 },
+            release_ms: RELEASE_MS,
+        }
+    }
+}
+
 /// The median of some keys.
 pub fn median(keys: &mut [u8]) -> Option<u8> {
     if keys.is_empty() {
@@ -891,5 +947,23 @@ mod tests {
         let e = snes_envelope(0x84, 0xE0, 0);
         assert!(e.sustained && e.attack_ms > 100.0, "{e:?}");
         assert!(snes_envelope(0, 0, 0x7F).sustained);
+    }
+
+    #[test]
+    fn snes_envelopes_as_a_samplers() {
+        // A pluck dies away while held.
+        let a = snes_adsr(0x8F, 0x0A, 0);
+        assert_eq!((a.attack_ms, a.sustain), (0.0, 0.0), "{a:?}");
+        assert!(a.decay_ms > 0.0 && a.decay_ms.is_finite(), "{a:?}");
+        // A pad swells in and holds at full.
+        let a = snes_adsr(0x84, 0xE0, 0);
+        assert!(a.attack_ms > 100.0 && a.sustain == 1.0, "{a:?}");
+        // Held at 4/8 (sustain level 3), not falling: a decay to half.
+        let a = snes_adsr(0x8F, 0x60, 0);
+        assert_eq!(a.sustain, 0.5, "{a:?}");
+        assert!(a.decay_ms > 0.0, "{a:?}");
+        // A fixed GAIN holds at full; let go, the DSP's 8 ms release.
+        let a = snes_adsr(0, 0, 0x7F);
+        assert_eq!((a.sustain, a.release_ms), (1.0, 8.0));
     }
 }

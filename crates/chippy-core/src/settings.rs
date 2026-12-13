@@ -118,6 +118,9 @@ pub struct Settings {
     pub export_sample_rate: u32,
     pub export_dir: Option<PathBuf>,
     pub export_xpn_into: Option<PathBuf>,
+    /// MPC expansions: instruments stay on the drum programs' pads, as well
+    /// as becoming keygroup programs.
+    pub export_xpn_instrument_pads: bool,
     /// A folder of ROM files ([`crate::roms`]) for all of the music.
     pub rom_dir: Option<PathBuf>,
 }
@@ -186,6 +189,7 @@ impl Default for Settings {
             export_sample_rate: 0,
             export_dir: None,
             export_xpn_into: None,
+            export_xpn_instrument_pads: true,
             rom_dir: None,
             gme_accuracy: true,
             spectrum_bars: 32,

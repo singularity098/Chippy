@@ -79,6 +79,9 @@
     <string name="export_xpn_new">New</string>
     <string name="export_xpn_name">File name</string>
     <string name="export_xpn_program">Program name</string>
+    <string name="export_xpn_instrument_pads">Instruments on the drum pads</string>
+    <string name="export_xpn_instrument_pads_on">Each instrument is a keygroup program to play across the keys, and on a pad of the drum program too.</string>
+    <string name="export_xpn_instrument_pads_off">Each instrument is a keygroup program to play across the keys; the drum program holds only the drums.</string>
     <string name="sample_rate">Sample rate (kHz)</string>
     <string name="sample_rate_native">Each sample at the rate the tune plays it: as it sounds there. A folder per track.</string>
     <string name="pads_open">Pads…</string>

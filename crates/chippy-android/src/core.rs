@@ -661,6 +661,7 @@ impl Core {
             xpn_one: programs.len() == 1,
             xpn_program: self.export.xpn_program.clone(),
             xpn_program_default: programs.into_iter().next().unwrap_or_default(),
+            xpn_instrument_pads: s.export_xpn_instrument_pads,
             midi_ok: midi.0 > 0,
             midi_note: only(midi),
             samples_ok: samples.0 > 0,
@@ -749,6 +750,13 @@ impl Core {
             (Some(dir), n) if !n.is_empty() => Some(dir.join(n)),
             _ => None,
         };
+        self.mark_dirty();
+        self.dirty.export = true;
+    }
+
+    /// Whether instruments stay on the drum programs' pads too.
+    pub fn set_export_xpn_instrument_pads(&mut self, on: bool) {
+        self.settings.export_xpn_instrument_pads = on;
         self.mark_dirty();
         self.dirty.export = true;
     }
@@ -2592,6 +2600,7 @@ impl Core {
                 xpn_into,
                 xpn_name: Some(self.export.xpn_name.clone()),
                 xpn_program: Some(self.export.xpn_program.clone()),
+                xpn_instrument_pads: self.settings.export_xpn_instrument_pads,
             },
             cancel,
             self.export_tx.clone(),

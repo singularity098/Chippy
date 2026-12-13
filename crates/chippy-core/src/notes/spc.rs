@@ -53,6 +53,9 @@ pub struct SampleInfo {
     /// The rate the tune plays it at most often, Hz, where that isn't
     /// `pcm`'s own rate (the SNES's and PlayStation's pitch registers).
     pub play_rate: Option<f64>,
+    /// The envelope the tune's voices give its notes, if the chip has one
+    /// Chippy reads (the SNES's), for samplers.
+    pub adsr: Option<super::instrument::Adsr>,
 }
 
 /// A sample's sound: what [`SampleInfo::hz`] was measured on, played at
@@ -171,6 +174,7 @@ fn classify(list: &mut [Sample]) {
             });
         }
         s.info.play_rate = super::sampled::typical_rate(&mut s.rates);
+        s.info.adsr = s.adsr.map(|(a1, a2, g)| instrument::snes_adsr(a1, a2, g));
         let median = instrument::median(&mut s.keys);
         match instrument::classify("", &s.features, s.info.hz.is_some(), median) {
             instrument::Kind::Melodic(p) => s.info.program = Some(p),

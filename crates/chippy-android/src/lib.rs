@@ -333,6 +333,11 @@ impl Engine {
     pub fn set_export_xpn_program(&self, name: String) {
         self.act(|c| c.set_export_xpn_name(&name, true));
     }
+    /// Whether instruments stay on the drum programs' pads, as well as
+    /// becoming keygroup programs of their own.
+    pub fn set_export_xpn_instrument_pads(&self, on: bool) {
+        self.act(|c| c.set_export_xpn_instrument_pads(on));
+    }
     pub fn set_export_dir(&self, path: String) {
         self.act(|c| c.set_export_dir(PathBuf::from(path)));
     }

@@ -208,6 +208,12 @@ info, PSF tags, vgmstream stream names).
   MPC expansion (`.xpn`) that plays on an MPC or in Kaia: a drum program
   per track, its pads laid out as on the sample pads (drums where an MPC
   has them, 44.1 kHz WAVs, loops kept, the hi-hats choking each other).
+  Each instrument also becomes a keygroup program ("Game - Track - Flute")
+  to play across the keys as the sound chip does: its one sample pitched
+  to each note from its root note, tuned to the cent, looped while held,
+  with the envelope the tune gives it (SNES tunes' ADSR) as the program's.
+  *Instruments on the drum pads* chooses whether they stay on the drum
+  program's pads too or leave it to the drums.
   *Add to…* adds the tracks as new programs to an expansion made before,
   so one expansion can grow game by game. A new expansion's *File name*
   (its name on the MPC too) and, for one track, its *Program name* can be

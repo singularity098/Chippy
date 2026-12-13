@@ -149,6 +149,9 @@ pub struct Job {
     /// `Format::Xpn`, one track: its program's name, as typed; `None` (or
     /// blank) for its title.
     pub xpn_program: Option<String>,
+    /// `Format::Xpn`: whether instruments stay on the drum programs' pads
+    /// as well as becoming keygroup programs of their own.
+    pub xpn_instrument_pads: bool,
 }
 
 /// The samples chosen on the pads for one track, with their pads and file
@@ -595,10 +598,7 @@ pub fn xpn_path(folder: &Path, name: &str) -> PathBuf {
 pub fn xpn_defaults(tracks: &[(TrackRef, TrackMeta)]) -> (String, Vec<String>) {
     (
         xpn_title(tracks),
-        tracks
-            .iter()
-            .map(|(t, m)| program_name(t, m))
-            .collect(),
+        tracks.iter().map(|(t, m)| program_name(t, m)).collect(),
     )
 }
 
@@ -671,12 +671,13 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
         let picked = job.pads.as_ref().filter(|p| &p.track == track);
         let program = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match picked {
             Some(p) if p.pads.is_empty() => Err(anyhow!("no samples are chosen on the pads")),
-            Some(p) => Ok(crate::xpn::Program {
-                name: name.clone(),
-                pads: p.pads.clone(),
-            }),
+            Some(p) => Ok(crate::xpn::Program::from_pads(
+                &name,
+                p.pads.clone(),
+                job.xpn_instrument_pads,
+            )),
             None => notes::rip::rip(&track.loc, track.sub)
-                .map(|r| crate::xpn::Program::from_ripped(&name, r)),
+                .map(|r| crate::xpn::Program::from_ripped(&name, r, job.xpn_instrument_pads)),
         }))
         .unwrap_or_else(|_| Err(anyhow!("ripping the samples crashed")));
         match program {
@@ -1360,6 +1361,7 @@ mod tests {
                 xpn_into: None,
                 xpn_name: None,
                 xpn_program: None,
+                xpn_instrument_pads: true,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1419,6 +1421,7 @@ mod tests {
                 xpn_into: None,
                 xpn_name: None,
                 xpn_program: None,
+                xpn_instrument_pads: true,
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1467,6 +1470,7 @@ mod tests {
             xpn_into: into,
             xpn_name: None,
             xpn_program: None,
+            xpn_instrument_pads: true,
         };
         let finished = |rx: crossbeam_channel::Receiver<Progress>| {
             rx.try_iter().find_map(|p| match p {
@@ -1480,15 +1484,25 @@ mod tests {
         run(job(None), &AtomicBool::new(false), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
         let path = dir.path().join("Gaffeltruck.xpn");
-        assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Gaffeltruck"]);
+        // The drum program, and a keygroup program per instrument.
+        let drums = |path: &Path| -> Vec<String> {
+            crate::xpn::programs_in(path)
+                .unwrap()
+                .into_iter()
+                .filter(|p| !p.contains(" - "))
+                .collect()
+        };
+        assert_eq!(drums(&path), ["Gaffeltruck"]);
+        let all = crate::xpn::programs_in(&path).unwrap();
+        assert!(
+            all.contains(&"Gaffeltruck - Xylophone".to_string()),
+            "{all:?}"
+        );
         // Again into the same expansion: a second program.
         let (tx, rx) = crossbeam_channel::unbounded();
         run(job(Some(path.clone())), &AtomicBool::new(false), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
-        assert_eq!(
-            crate::xpn::programs_in(&path).unwrap(),
-            ["Gaffeltruck", "Gaffeltruck (2)"]
-        );
+        assert_eq!(drums(&path), ["Gaffeltruck", "Gaffeltruck (2)"]);
         // A new export doesn't overwrite it.
         assert_eq!(
             xpn_path(
@@ -1518,7 +1532,7 @@ mod tests {
         run(named, &AtomicBool::new(false), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
         let path = dir.path().join("My Kits.xpn");
-        assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Truck kit"]);
+        assert_eq!(drums(&path), ["Truck kit"]);
         assert_eq!(crate::xpn::title_of(&path).as_deref(), Some("My Kits"));
     }
 

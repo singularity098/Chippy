@@ -36,6 +36,9 @@ pub struct Ripped {
     pub drum_key: Option<u8>,
     /// How many notes play it.
     pub uses: usize,
+    /// The envelope the tune plays it with, where the chip has one Chippy
+    /// reads (the SNES's).
+    pub adsr: Option<super::instrument::Adsr>,
 }
 
 /// The standard rates samples can be saved at, besides their native rate.
@@ -120,6 +123,7 @@ pub fn rip(loc: &Location, sub: Option<u32>) -> Result<Vec<Ripped>> {
             root_key,
             drum_key: s.drum_key,
             uses: s.uses,
+            adsr: s.adsr,
         });
     }
     if out.is_empty() {
@@ -351,6 +355,7 @@ mod tests {
             root_key: Some(super::super::hz_to_key(500.0)),
             drum_key: None,
             uses: 1,
+            adsr: None,
         };
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("a.wav");

@@ -9,6 +9,13 @@
 //! H16, laid out as on the sample pads ([`crate::pads`]), each pad playing
 //! its sample at the pitch the tune plays it at.
 //!
+//! Each instrument (a pitched sample) also becomes a keygroup program of
+//! its own ("Mystic Invasion - Flute"), to be played across the keys as the
+//! sound chip plays it: the one sample, pitched to each note, tuned to the
+//! cent, looped while held, with the envelope the tune gives it (the
+//! SNES's) as the program's. Instruments can stay on the drum program's
+//! pads too, or leave it to the drums.
+//!
 //! An export can also add its programs to an expansion made before
 //! ([`write`] with `merge`): everything in it is kept, and each new track is
 //! one more program, so one expansion can grow to hold many games' kits.
@@ -34,12 +41,26 @@ pub struct Program {
     /// Its samples, each with the pad it goes on (0 for A01, 16 for B01...)
     /// and its name ("A01 Kick").
     pub pads: Vec<(Ripped, usize, String)>,
+    /// Its instruments, each made a keygroup program of its own.
+    pub instruments: Vec<Ripped>,
 }
 
 impl Program {
     /// A track's samples, laid out as the sample pads lay them out at
-    /// first ([`crate::pads::arrange`]), named by pad.
-    pub fn from_ripped(name: &str, ripped: Vec<Ripped>) -> Program {
+    /// first ([`crate::pads::arrange`]), named by pad; its instruments
+    /// each a keygroup program too, and left off the pads unless
+    /// `instrument_pads`.
+    pub fn from_ripped(name: &str, ripped: Vec<Ripped>, instrument_pads: bool) -> Program {
+        let instruments: Vec<Ripped> = ripped
+            .iter()
+            .filter(|r| is_instrument(r))
+            .cloned()
+            .collect();
+        let ripped: Vec<Ripped> = if instrument_pads {
+            ripped
+        } else {
+            ripped.into_iter().filter(|r| !is_instrument(r)).collect()
+        };
         let slots = crate::pads::arrange(&ripped);
         let mut pads = Vec::new();
         for (slot, s) in slots.iter().enumerate() {
@@ -52,7 +73,53 @@ impl Program {
         Program {
             name: name.to_string(),
             pads,
+            instruments,
         }
+    }
+
+    /// Samples chosen on the pads, as laid out there; the instruments among
+    /// them each a keygroup program too, and left off the pads unless
+    /// `instrument_pads`.
+    pub fn from_pads(
+        name: &str,
+        mut pads: Vec<(Ripped, usize, String)>,
+        instrument_pads: bool,
+    ) -> Program {
+        let instruments = pads
+            .iter()
+            .map(|(r, _, _)| r)
+            .filter(|r| is_instrument(r))
+            .cloned()
+            .collect();
+        if !instrument_pads {
+            pads.retain(|(r, _, _)| !is_instrument(r));
+        }
+        Program {
+            name: name.to_string(),
+            pads,
+            instruments,
+        }
+    }
+}
+
+/// Whether a sample is played as an instrument: pitched, with a root key.
+fn is_instrument(r: &Ripped) -> bool {
+    !r.drum && r.root_key.is_some()
+}
+
+/// An instrument's name for its keygroup program: without its number, kind
+/// or note ("Flute").
+fn instrument_name(r: &Ripped) -> String {
+    let name = crate::pads::short_name(&r.name);
+    let note = r.root_key.map(|k| {
+        format!(
+            " ({})",
+            chippy_core::notes::key_name(k.round().clamp(0.0, 127.0) as u8)
+        )
+    });
+    match note.as_deref().and_then(|n| name.strip_suffix(n)) {
+        Some(n) => n.to_string(),
+        None => name,
     }
 }
 
@@ -117,6 +184,9 @@ pub fn write(path: &Path, title: &str, programs: &[Program], merge: bool) -> Res
         };
         for p in programs {
             let name = unique(&safe(&p.name), &mut used, |n| format!("{n}.xpm"));
+            // The samples saved for this program, by sound: an instrument on
+            // the pads and in its keygroup program is saved once.
+            let mut saved: Vec<(*const chippy_core::notes::SamplePcm, String)> = Vec::new();
             let mut pads: Vec<Pad> = Vec::new();
             for (r, slot, label) in &p.pads {
                 if *slot >= PADS {
@@ -130,6 +200,7 @@ pub fn write(path: &Path, title: &str, programs: &[Program], merge: bool) -> Res
                 zip.start_file(format!("{sample}.wav"), deflate)?;
                 zip.write_all(&wav)?;
                 let (pcm, _, loop_start) = rip::render(r, Some(RATE));
+                saved.push((std::sync::Arc::as_ptr(&r.sound), sample.clone()));
                 pads.push(Pad {
                     slot: *slot,
                     sample,
@@ -139,9 +210,44 @@ pub fn write(path: &Path, title: &str, programs: &[Program], merge: bool) -> Res
                     hat: r.drum_key.is_some_and(|k| matches!(k, 42 | 44 | 46)),
                 });
             }
-            zip.start_file(format!("{name}.xpm"), deflate)?;
-            zip.write_all(program_xml(&name, &pads).as_bytes())?;
-            written.programs.push(name);
+            if !pads.is_empty() {
+                zip.start_file(format!("{name}.xpm"), deflate)?;
+                zip.write_all(program_xml(&name, &pads).as_bytes())?;
+                written.programs.push(name.clone());
+            }
+            for r in &p.instruments {
+                let Some(root_key) = r.root_key else { continue };
+                let program = unique(
+                    &safe(&format!("{name} - {}", instrument_name(r))),
+                    &mut used,
+                    |n| format!("{n}.xpm"),
+                );
+                let (pcm, _, loop_start) = rip::render(r, Some(RATE));
+                let ptr = std::sync::Arc::as_ptr(&r.sound);
+                let sample = match saved.iter().find(|(s, _)| *s == ptr) {
+                    Some((_, sample)) => sample.clone(),
+                    None => {
+                        // Named as on a pad, less the pad (a sample's name
+                        // can't be a program's): "Mana Instrument - Flute (A2)".
+                        let base = safe(&format!("{name} {}", crate::pads::unnumbered(&r.name)));
+                        let sample = unique(&base, &mut used, |n| format!("{n}.wav"));
+                        zip.start_file(format!("{sample}.wav"), deflate)?;
+                        zip.write_all(&rip::wav_bytes(r, Some(RATE)))?;
+                        saved.push((ptr, sample.clone()));
+                        sample
+                    }
+                };
+                let kg = Keygroup {
+                    sample,
+                    frames: pcm.len(),
+                    loop_start,
+                    root_key,
+                    adsr: r.adsr,
+                };
+                zip.start_file(format!("{program}.xpm"), deflate)?;
+                zip.write_all(keygroup_xml(&program, &kg).as_bytes())?;
+                written.programs.push(program);
+            }
         }
         zip.finish()?.flush()?;
         Ok(written)
@@ -398,6 +504,179 @@ fn program_xml(name: &str, pads: &[Pad]) -> String {
     out
 }
 
+/// An instrument as a keygroup program saves it.
+struct Keygroup {
+    /// Its sample's name (its file's, without `.wav`).
+    sample: String,
+    /// Its length at [`RATE`], and where its loop starts.
+    frames: usize,
+    loop_start: Option<usize>,
+    /// The key it sounds at as saved (fractional).
+    root_key: f64,
+    adsr: Option<chippy_core::notes::instrument::Adsr>,
+}
+
+/// An envelope time as the MPC keeps it: 0 to 1 for 1 ms to 100 s, on a
+/// log scale (as ConvertWithMoss found it to be).
+fn env_time(ms: f64) -> f64 {
+    let s = (ms / 1000.0).clamp(0.001, 100.0);
+    (s / 0.001).ln() / (100.0f64 / 0.001).ln()
+}
+
+/// The root note and the tuning, in cents, that make the MPC play a sample
+/// sounding at `key` (fractional) at its pitch: the nearest key, then the
+/// cents between.
+fn root_and_cents(key: f64) -> (u8, i32) {
+    let k = key.clamp(0.0, 127.0);
+    let root = k.round();
+    (root as u8, ((root - k) * 100.0).round() as i32)
+}
+
+/// A keygroup program in the MPC 2.x XML format: one keygroup across all
+/// the keys, its sample pitched to each (key tracked from its root note),
+/// with the instrument's envelope; held notes sound while held.
+fn keygroup_xml(name: &str, kg: &Keygroup) -> String {
+    let (root, cents) = root_and_cents(kg.root_key);
+    // The SNES's envelope where there is one; a plain held note otherwise.
+    let (attack, decay, sustain, release) = match kg.adsr {
+        Some(a) => (
+            if a.attack_ms <= 0.0 {
+                0.0
+            } else {
+                env_time(a.attack_ms)
+            },
+            env_time(a.decay_ms.max(1.0)),
+            a.sustain.clamp(0.0, 1.0),
+            env_time(a.release_ms),
+        ),
+        None => (0.0, env_time(1.0), 1.0, env_time(30.0)),
+    };
+    let looped = kg.loop_start.is_some();
+    let mut out = String::with_capacity(64 * 1024);
+    out += &format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+
+<MPCVObject>
+  <Version>
+    <File_Version>2.1</File_Version>
+    <Application>MPC-V</Application>
+    <Application_Version>2.10.1.0</Application_Version>
+    <Platform>Linux</Platform>
+  </Version>
+  <Program type="Keygroup">
+    <ProgramName>{}</ProgramName>
+    <Volume>0.707946</Volume>
+    <Pan>0.500000</Pan>
+    <Pitch>0.000000</Pitch>
+    <TuneCoarse>0</TuneCoarse>
+    <TuneFine>0</TuneFine>
+    <Mono>False</Mono>
+    <Program_Polyphony>0</Program_Polyphony>
+    <Instruments>
+      <Instrument number="1">
+        <Volume>0.707946</Volume>
+        <Mute>False</Mute>
+        <Pan>0.500000</Pan>
+        <TuneCoarse>0</TuneCoarse>
+        <TuneFine>0</TuneFine>
+        <Mono>False</Mono>
+        <Polyphony>0</Polyphony>
+        <LowNote>0</LowNote>
+        <HighNote>127</HighNote>
+        <IgnoreBaseNote>False</IgnoreBaseNote>
+        <ZonePlay>1</ZonePlay>
+        <MuteGroup>0</MuteGroup>
+        <MuteTarget1>0</MuteTarget1>
+        <TriggerMode>2</TriggerMode>
+        <OneShot>False</OneShot>
+        <FilterType>0</FilterType>
+        <Cutoff>1.000000</Cutoff>
+        <Resonance>0.000000</Resonance>
+        <VolumeHold>0.000000</VolumeHold>
+        <VolumeDecayType>True</VolumeDecayType>
+        <VolumeADEnvelope>False</VolumeADEnvelope>
+        <VolumeAttack>{attack:.6}</VolumeAttack>
+        <VolumeDecay>{decay:.6}</VolumeDecay>
+        <VolumeSustain>{sustain:.6}</VolumeSustain>
+        <VolumeRelease>{release:.6}</VolumeRelease>
+        <VelocitySensitivity>1.000000</VelocitySensitivity>
+        <LFO>
+          <Type>Sine</Type>
+          <Rate>0.500000</Rate>
+          <Sync>0</Sync>
+          <Reset>False</Reset>
+        </LFO>
+        <LfoPitch>0.000000</LfoPitch>
+        <LfoCutoff>0.000000</LfoCutoff>
+        <LfoVolume>0.000000</LfoVolume>
+        <LfoPan>0.000000</LfoPan>
+        <Layers>
+          <Layer number="1">
+            <Active>True</Active>
+            <Volume>1.000000</Volume>
+            <Pan>0.500000</Pan>
+            <Pitch>{pitch:.6}</Pitch>
+            <TuneCoarse>0</TuneCoarse>
+            <TuneFine>{cents}</TuneFine>
+            <VelStart>0</VelStart>
+            <VelEnd>127</VelEnd>
+            <SampleStart>0</SampleStart>
+            <SampleEnd>{end}</SampleEnd>
+            <Loop>{loop_on}</Loop>
+            <LoopStart>{loop_start}</LoopStart>
+            <LoopEnd>{loop_end}</LoopEnd>
+            <LoopTune>0</LoopTune>
+            <Mute>False</Mute>
+            <RootNote>{root_note}</RootNote>
+            <KeyTrack>True</KeyTrack>
+            <SampleName>{sample}</SampleName>
+            <SampleFile></SampleFile>
+            <SliceIndex>128</SliceIndex>
+            <Direction>0</Direction>
+            <Offset>0</Offset>
+            <SliceStart>0</SliceStart>
+            <SliceEnd>{end}</SliceEnd>
+            <SliceLoopStart>{loop_start}</SliceLoopStart>
+            <SliceLoop>{slice_loop}</SliceLoop>
+          </Layer>
+"#,
+        escape(name),
+        pitch = cents as f64 / 100.0,
+        end = kg.frames,
+        loop_on = if looped { "True" } else { "False" },
+        loop_start = kg.loop_start.unwrap_or(0),
+        loop_end = if looped {
+            kg.frames.saturating_sub(1)
+        } else {
+            0
+        },
+        // Stored as the MIDI note + 1.
+        root_note = root as u32 + 1,
+        sample = escape(&kg.sample),
+        slice_loop = if looped { 1 } else { 0 },
+    );
+    for layer in 2..=4 {
+        out += &layer_xml(layer, None);
+    }
+    out += "        </Layers>\n      </Instrument>\n    </Instruments>\n    <PadNoteMap>\n";
+    for number in 1..=PADS {
+        out += &format!(
+            "      <PadNote number=\"{number}\">\n        <Note>{}</Note>\n      </PadNote>\n",
+            number - 1
+        );
+    }
+    out += r#"    </PadNoteMap>
+    <KeygroupMasterTranspose>0.500000</KeygroupMasterTranspose>
+    <KeygroupNumKeygroups>1</KeygroupNumKeygroups>
+    <KeygroupPitchBendRange>0.166667</KeygroupPitchBendRange>
+    <KeygroupWheelToLfo>1.000000</KeygroupWheelToLfo>
+    <KeygroupAftertouchToFilter>0.000000</KeygroupAftertouchToFilter>
+  </Program>
+</MPCVObject>
+"#;
+    out
+}
+
 fn layer_xml(number: usize, pad: Option<&Pad>) -> String {
     let (name, end, loop_start, looped, root) = match pad {
         Some(p) => (
@@ -459,6 +738,7 @@ mod tests {
             root_key: drum_key.is_none().then_some(45.0),
             drum_key,
             uses: 3,
+            adsr: None,
         }
     }
 
@@ -483,13 +763,14 @@ mod tests {
         let kit = Program::from_ripped(
             "Mystic Invasion",
             vec![
-                ripped("01 Instrument - Flute (D4)", None, true),
+                ripped("01 Instrument - Flute (A2)", None, true),
                 ripped("02 Drum - Kick", Some(36), false),
                 ripped("03 Drum - Hi-hat", Some(42), false),
             ],
+            true,
         );
         let w = write(&path, "Game kits", &[kit], false).unwrap();
-        assert_eq!(w.programs, ["Mystic Invasion"]);
+        assert_eq!(w.programs, ["Mystic Invasion", "Mystic Invasion - Flute"]);
         let names = entries(&path);
         assert!(names.contains(&"Expansion.xml".to_string()));
         assert!(names.contains(&"cover.png".to_string()));
@@ -518,16 +799,23 @@ mod tests {
         let again = Program::from_ripped(
             "Mystic Invasion",
             vec![ripped("01 Drum - Snare", Some(38), false)],
+            true,
         );
         let other = Program::from_ripped(
             "Hyper Zone",
             vec![ripped("01 Drum - Snare", Some(38), false)],
+            true,
         );
         let w = write(&path, "ignored", &[again, other], true).unwrap();
         assert_eq!(w.programs, ["Mystic Invasion (2)", "Hyper Zone"]);
         assert_eq!(
             programs_in(&path).unwrap(),
-            ["Hyper Zone", "Mystic Invasion", "Mystic Invasion (2)"]
+            [
+                "Hyper Zone",
+                "Mystic Invasion",
+                "Mystic Invasion (2)",
+                "Mystic Invasion - Flute"
+            ]
         );
         assert_eq!(title_of(&path).as_deref(), Some("Game kits"));
         let names = entries(&path);
@@ -544,6 +832,93 @@ mod tests {
             "{names:?}"
         );
         assert!(!dir.path().join("Games.xpn.part").exists());
+    }
+
+    #[test]
+    fn instruments_become_keygroup_programs() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Kits.xpn");
+        let mut flute = ripped("01 Instrument - Flute (A2)", None, true);
+        // A third of a semitone sharp of A2: rooted at A2, played 33 cents
+        // down.
+        flute.root_key = Some(45.33);
+        flute.adsr = Some(chippy_core::notes::instrument::Adsr {
+            attack_ms: 0.0,
+            decay_ms: 100.0,
+            sustain: 0.5,
+            release_ms: 8.0,
+        });
+        let samples = vec![flute, ripped("02 Drum - Kick", Some(36), false)];
+        let kit = Program::from_ripped("Mana", samples.clone(), true);
+        assert_eq!(kit.instruments.len(), 1);
+        let w = write(&path, "Kits", &[kit], false).unwrap();
+        assert_eq!(w.programs, ["Mana", "Mana - Flute"]);
+        let names = entries(&path);
+        // The flute is saved once, for its pad and its keygroup program.
+        assert_eq!(
+            names
+                .iter()
+                .filter(|n| n.contains("Flute") && n.ends_with(".wav"))
+                .count(),
+            1
+        );
+        let kg = String::from_utf8(read(&path, "Mana - Flute.xpm")).unwrap();
+        assert!(kg.contains(r#"<Program type="Keygroup">"#));
+        assert!(kg.contains("<KeygroupNumKeygroups>1</KeygroupNumKeygroups>"));
+        assert!(
+            kg.contains("<RootNote>46</RootNote>"),
+            "A2 (45), stored + 1"
+        );
+        assert!(kg.contains("<TuneFine>-33</TuneFine>"));
+        assert!(kg.contains("<KeyTrack>True</KeyTrack>"));
+        assert!(kg.contains("<LowNote>0</LowNote>") && kg.contains("<HighNote>127</HighNote>"));
+        assert!(kg.contains("<SliceLoop>1</SliceLoop>"));
+        assert!(kg.contains("<VolumeSustain>0.500000</VolumeSustain>"));
+        assert!(kg.contains(&format!(
+            "<VolumeDecay>{:.6}</VolumeDecay>",
+            env_time(100.0)
+        )));
+        assert!(
+            kg.contains("<SampleName>Mana A09 Instrument - Flute (A2)</SampleName>"),
+            "{kg}"
+        );
+
+        // Instruments off the pads: the drum program holds only the kick,
+        // on pad 1; the flute is saved for its keygroup program.
+        let path = dir.path().join("Drums.xpn");
+        let kit = Program::from_ripped("Mana", samples, false);
+        write(&path, "Drums", &[kit], false).unwrap();
+        let names = entries(&path);
+        assert!(
+            names.contains(&"Mana A01 Drum - Kick.wav".to_string()),
+            "{names:?}"
+        );
+        assert!(
+            names.contains(&"Mana Instrument - Flute (A2).wav".to_string()),
+            "{names:?}"
+        );
+        let drums = String::from_utf8(read(&path, "Mana.xpm")).unwrap();
+        assert!(!drums.contains("Flute"));
+        // An expansion of instruments only: no drum program.
+        let path = dir.path().join("Lead.xpn");
+        let only = Program::from_ripped(
+            "Lead",
+            vec![ripped("01 Instrument - Lead (A2)", None, false)],
+            false,
+        );
+        let w = write(&path, "Lead", &[only], false).unwrap();
+        assert_eq!(w.programs, ["Lead - Lead"]);
+    }
+
+    #[test]
+    fn envelope_times_are_on_the_mpcs_scale() {
+        assert!(env_time(1.0).abs() < 1e-9);
+        assert!((env_time(100_000.0) - 1.0).abs() < 1e-9);
+        // 100 ms: 2/5 of the way, on a log scale.
+        assert!((env_time(100.0) - 0.4).abs() < 1e-9);
+        assert_eq!(root_and_cents(60.0), (60, 0));
+        // A flat sample is played sharper.
+        assert_eq!(root_and_cents(59.8), (60, 20));
     }
 
     #[test]

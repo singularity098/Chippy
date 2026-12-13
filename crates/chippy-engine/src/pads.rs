@@ -301,7 +301,7 @@ pub fn shown_pad(i: usize) -> usize {
 }
 
 /// A ripped sample's name without its number: "Drum - Acoustic Snare".
-fn unnumbered(name: &str) -> &str {
+pub(crate) fn unnumbered(name: &str) -> &str {
     match name.split_once(' ') {
         Some((n, rest)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => rest,
         _ => name,
@@ -309,7 +309,7 @@ fn unnumbered(name: &str) -> &str {
 }
 
 /// A ripped sample's name without its number or kind: "Acoustic Snare".
-fn short_name(name: &str) -> String {
+pub(crate) fn short_name(name: &str) -> String {
     let name = unnumbered(name);
     name.split_once(" - ")
         .map_or(name, |(_, rest)| rest)
@@ -440,6 +440,7 @@ mod tests {
             root_key: None,
             drum_key: None,
             uses: 1,
+            adsr: None,
         }
     }
 

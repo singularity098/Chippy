@@ -232,37 +232,85 @@ impl Board {
 /// right: kick, snare, closed hi-hat, open hi-hat (General MIDI keys).
 const COLUMNS: [&[u8]; 4] = [&[35, 36], &[38, 40], &[42, 44], &[46]];
 
-/// Where the samples go to begin with, as on an MPC: in bank A's bottom
-/// row the kick (pad 1), snare, closed and open hi-hat, the most used of
-/// each; a second of each on the row above. The other samples follow, in
-/// their order, from pad 9 on, then on the bottom rows' pads left empty,
-/// then on the next banks (from pad 1 on, in a kit without those drums).
+/// Where the samples go to begin with, as on an MPC: the drums from the
+/// bottom up, the instruments (the samples that aren't drums) on the top
+/// rows, to play in a keys mode.
+///
+/// In bank A's bottom row go the kick (pad 1), snare, closed and open
+/// hi-hat, the most used of each; a second of each on the row above. The
+/// other drums follow, in their order, from pad 9 on, then on the bottom
+/// rows' pads left empty, then on the next banks (from pad 1 on, in a kit
+/// without those drums). The instruments take bank A's top row, left to
+/// right, then the rows below it, as many as they need, if the drums leave
+/// room for them there; if not, they start on the top row of a bank of
+/// their own after the drums'.
 fn layout(ripped: &[Ripped]) -> Vec<Option<usize>> {
-    let n = ripped.len();
-    let banks = n.div_ceil(BANK).max(1);
+    let (instruments, drums): (Vec<usize>, Vec<usize>) =
+        (0..ripped.len()).partition(|&i| !ripped[i].drum);
+    let rows = instruments.len().div_ceil(4);
+    // Room in bank A above the drums, or a bank of their own.
+    let (mut slots, start) = match (rows <= 4)
+        .then(|| drum_slots(ripped, &drums, rows * 4))
+        .filter(|s| s.len() == BANK)
+    {
+        Some(s) => (s, 0),
+        None => {
+            let s = drum_slots(ripped, &drums, 0);
+            let start = if drums.is_empty() { 0 } else { s.len() };
+            (s, start)
+        }
+    };
+    for (k, &i) in instruments.iter().enumerate() {
+        // Top row first, left to right, bank after bank.
+        let (bank, at) = (k / BANK, k % BANK);
+        let slot = start + bank * BANK + (3 - at / 4) * 4 + at % 4;
+        if slots.len() <= slot {
+            slots.resize((slot / BANK + 1) * BANK, None);
+        }
+        slots[slot] = Some(i);
+    }
+    slots
+}
+
+/// Where the drums `drums` (indices into `ripped`) go (see [`layout`]),
+/// keeping bank A's top `keep` pads free: a bank's pads for each bank
+/// they take, at least one.
+fn drum_slots(ripped: &[Ripped], drums: &[usize], keep: usize) -> Vec<Option<usize>> {
+    let banks = (drums.len() + keep).div_ceil(BANK).max(1);
     let mut slots = vec![None; banks * BANK];
-    let mut placed = vec![false; n];
+    let kept = |s: usize| s < BANK && s + keep >= BANK;
+    let mut placed = vec![false; ripped.len()];
     for (col, keys) in COLUMNS.iter().enumerate() {
-        let mut these: Vec<usize> = (0..n)
+        let mut these: Vec<usize> = drums
+            .iter()
+            .copied()
             .filter(|&i| ripped[i].drum_key.is_some_and(|k| keys.contains(&k)))
             .collect();
         these.sort_by_key(|&i| std::cmp::Reverse(ripped[i].uses));
         for (row, &i) in these.iter().take(2).enumerate() {
-            slots[row * 4 + col] = Some(i);
-            placed[i] = true;
+            let s = row * 4 + col;
+            if !kept(s) {
+                slots[s] = Some(i);
+                placed[i] = true;
+            }
         }
     }
     // (No such drums: everything from pad 1 on.)
     let start = if placed.contains(&true) { 8 } else { 0 };
-    let mut free = (start..slots.len())
+    let free: Vec<usize> = (start..BANK)
         .chain(0..start)
-        .filter(|&s| s >= 8 || slots[s].is_none())
-        .collect::<Vec<_>>()
-        .into_iter();
-    for i in (0..n).filter(|&i| !placed[i]) {
+        .chain(BANK..slots.len())
+        .filter(|&s| !kept(s) && slots[s].is_none())
+        .collect();
+    let mut free = free.into_iter();
+    for &i in drums.iter().filter(|&&i| !placed[i]) {
         if let Some(s) = free.next() {
             slots[s] = Some(i);
         }
+    }
+    // Banks left empty dropped.
+    while slots.len() > BANK && slots[slots.len() - BANK..].iter().all(|s| s.is_none()) {
+        slots.truncate(slots.len() - BANK);
     }
     slots
 }
@@ -479,20 +527,44 @@ mod tests {
                 None
             ]
         );
-        // The rest from pad 9 on.
-        assert_eq!(&s[8..11], &[Some(0), Some(5), Some(7)]);
+        // The other drum from pad 9 on; the instruments on the top row.
+        assert_eq!(&s[8..10], &[Some(5), None]);
+        assert_eq!(&s[12..], &[Some(0), Some(7), None, None]);
     }
 
     #[test]
-    fn fills_the_bottom_rows_when_the_banks_are_full() {
-        let mut r: Vec<Ripped> = (0..15)
+    fn puts_the_instruments_on_the_top_rows() {
+        // A kick and twelve instruments: the kick on pad 1, the instruments
+        // on the three rows above, top row first.
+        let mut r: Vec<Ripped> = (0..12)
             .map(|_| ripped("01 Instrument - x", false))
             .collect();
         r.push(drum(36, 1));
         let s = layout(&r);
         assert_eq!(s.len(), 16);
+        assert_eq!(&s[..4], &[Some(12), None, None, None]);
+        assert_eq!(&s[12..], &[Some(0), Some(1), Some(2), Some(3)]);
+        assert_eq!(&s[4..8], &[Some(8), Some(9), Some(10), Some(11)]);
+        // Instruments alone: from bank A's top row down.
+        let s = layout(&r[..5]);
+        assert_eq!(s.len(), 16);
+        assert_eq!(&s[12..], &[Some(0), Some(1), Some(2), Some(3)]);
+        assert_eq!(s[8], Some(4));
+    }
+
+    #[test]
+    fn gives_the_instruments_a_bank_of_their_own_when_bank_a_is_full() {
+        let mut r: Vec<Ripped> = (0..15)
+            .map(|_| ripped("01 Instrument - x", false))
+            .collect();
+        r.push(drum(36, 1));
+        let s = layout(&r);
+        assert_eq!(s.len(), 32);
         assert_eq!(s[0], Some(15));
-        assert!(s.iter().all(|x| x.is_some()));
+        assert!(s[1..16].iter().all(|x| x.is_none()));
+        // Bank B's top row first.
+        assert_eq!(&s[28..], &[Some(0), Some(1), Some(2), Some(3)]);
+        assert_eq!(s[16..].iter().filter(|x| x.is_some()).count(), 15);
     }
 
     fn kit(n: usize) -> Kit {

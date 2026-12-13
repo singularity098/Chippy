@@ -4,7 +4,7 @@
 // view below them.
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
-import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField, Toggle } from "widgets.slint";
+import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { InfoField } from "types.slint";
 import { Now } from "nowplaying.slint";
@@ -261,9 +261,6 @@ export global Export {
     in property <string> xpn-program-default;
     // One track is exported: its program can be named.
     in property <bool> xpn-one;
-    // Instruments stay on the drum programs' pads, as well as becoming
-    // keygroup programs of their own.
-    in property <bool> xpn-instrument-pads: true;
     // Some track's notes can be found (else the notes are greyed out).
     in property <bool> midi-ok: true;
     // "MIDI: 3 of 12 tracks" and the like, when only some can.
@@ -296,7 +293,6 @@ export global Export {
     callback xpn-new;
     callback xpn-name-edited(string);
     callback xpn-program-edited(string);
-    callback set-xpn-instrument-pads(bool);
     callback choose-folder;
     callback start;
     callback cancel;
@@ -557,7 +553,7 @@ export component ExportDialog inherits Modal {
                     text: "MPC";
                     selected: Export.format == 8;
                     enabled: Export.samples-ok;
-                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "An MPC expansion (.xpn) with a drum program for each track and a keygroup program for each instrument, for an MPC or Kaia";
+                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "An MPC expansion (.xpn) with a drum program for each track, for an MPC or Kaia";
                     clicked => { if !Export.running { Export.set-format(8); } }
                 }
                 Chip {
@@ -626,19 +622,6 @@ export component ExportDialog inherits Modal {
                 edited(t) => { Export.xpn-program-edited(t); }
             }
         }
-        if Export.format == 8: SettingRow {
-            label: "Instruments on the drum pads";
-            detail: Export.xpn-instrument-pads
-                ? "Each instrument is a keygroup program to play across the keys, and on a pad of the drum program too."
-                : "Each instrument is a keygroup program to play across the keys; the drum program holds only the drums.";
-            Toggle {
-                y: (parent.height - self.height) / 2;
-                checked: Export.xpn-instrument-pads;
-                enabled: !Export.running;
-                tip: "Keep the instruments on the drum program's pads too";
-                toggled(v) => { Export.set-xpn-instrument-pads(v); }
-            }
-        }
         if Export.format == 2 || Export.format == 3: SettingRow {
             label: "Bitrate";
             detail: Export.format == 2 ? "Constant bitrate." : "Variable bitrate; 128 kbps is transparent for most music.";
@@ -662,7 +645,7 @@ export component ExportDialog inherits Modal {
         }
         Text {
             text: Export.format == 8
-                ? "Each track becomes a drum program of the expansion, its samples on pads A01 to H16 as the sample pads lay them out (or as you arranged and chose them there" + (Export.pads-note != "" ? ": " + Export.pads-note : "") + "), each playing its sample at the pitch the tune plays it at, looped ones while held. Each instrument also becomes a keygroup program (\"Track - Flute\") to play across the keys as the chip does: its one sample pitched to each note, tuned to the cent, looped while held, with the tune's envelope (on the SNES). Samples are saved at 44.1 kHz with their loops. Add later exports to the same expansion to grow it, a program per track." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                ? "Each track becomes a drum program of the expansion, its samples on pads A01 to H16 as the sample pads lay them out (or as you arranged and chose them there" + (Export.pads-note != "" ? ": " + Export.pads-note : "") + "): the drums on the bottom rows, the instruments on the top rows to play in a keys mode, each playing its sample at the pitch the tune plays it at, looped ones while held. Samples are named for what they are, then their program (\"Kick (Game - Track)\"), and saved at 44.1 kHz with their loops. Add later exports to the same expansion to grow it, a program per track." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
                 : Export.format == 7
                 ? (Export.pads-note != ""
                     ? "A folder named by track number and title, holding the samples chosen on the pads (" + Export.pads-note + "), named by pad (\"A01 Drum - Acoustic Snare\"). They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers."

@@ -206,14 +206,12 @@ info, PSF tags, vgmstream stream names).
   OUT_DIR [RATE]`.
 * **MPC expansion** (*MPC* beside WAV under Samples): the samples as an
   MPC expansion (`.xpn`) that plays on an MPC or in Kaia: a drum program
-  per track, its pads laid out as on the sample pads (drums where an MPC
-  has them, 44.1 kHz WAVs, loops kept, the hi-hats choking each other).
-  Each instrument also becomes a keygroup program ("Game - Track - Flute")
-  to play across the keys as the sound chip does: its one sample pitched
-  to each note from its root note, tuned to the cent, looped while held,
-  with the envelope the tune gives it (SNES tunes' ADSR) as the program's.
-  *Instruments on the drum pads* chooses whether they stay on the drum
-  program's pads too or leave it to the drums.
+  per track, its pads laid out as on the sample pads (drums on the bottom
+  rows where an MPC has them, instruments on the top rows to play in a
+  keys mode, 44.1 kHz WAVs, loops kept, the hi-hats choking each other).
+  Samples are named for what they are first, then their program
+  (`Kick (Secret of Mana - Mystic Invasion).wav`, `Kick 2 (…)`), so they
+  can be told apart on the MPC's screen.
   *Add to…* adds the tracks as new programs to an expansion made before,
   so one expansion can grow game by game. A new expansion's *File name*
   (its name on the MPC too) and, for one track, its *Program name* can be
@@ -226,8 +224,10 @@ info, PSF tags, vgmstream stream names).
   the sample's name and note, a flash when it plays). The drums start where an MPC has them: kicks on the two
   left pads of the bottom two rows, snares on the next two, closed hi-hats
   next, open hi-hats on the right (the most used of each on the bottom
-  row, the next above it), the other samples on the pads above and then
-  further banks. Click a pad, or press its key (the 4×4 block
+  row, the next above it), the other drums on the pads above them; the
+  instruments (the samples that aren't drums) go on the top rows, top row
+  first, or on a bank of their own after the drums' when bank A has no
+  room for them. Click a pad, or press its key (the 4×4 block
   `1`–`4`, `Q`–`R`, `A`–`F`, `Z`–`V`, laid out as the pads are, several at
   once), to play it at once over whatever is playing: a sample plays through,
   a looped one sounds while held. Drag a pad onto another to swap them, or

@@ -25,7 +25,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -154,25 +153,6 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                             singleLine = true,
                             label = { Text(stringResource(R.string.export_xpn_program)) },
                             placeholder = { Text(s.xpnProgramDefault, maxLines = 1) },
-                        )
-                    }
-                    // Instruments become keygroup programs; on the drum pads too, or not.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.export_xpn_instrument_pads))
-                            Text(
-                                stringResource(
-                                    if (s.xpnInstrumentPads) R.string.export_xpn_instrument_pads_on else R.string.export_xpn_instrument_pads_off,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Switch(
-                            checked = s.xpnInstrumentPads,
-                            onCheckedChange = { on -> store.send { setExportXpnInstrumentPads(on) } },
-                            enabled = !s.running,
                         )
                     }
                 }

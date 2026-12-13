@@ -569,8 +569,6 @@ impl App {
             .set_xpn_name(&t, false));
         on!(app, ex, on_xpn_program_edited, |a, t: SharedString| a
             .set_xpn_name(&t, true));
-        on!(app, ex, on_set_xpn_instrument_pads, |a, v: bool| a
-            .set_xpn_instrument_pads(v));
         on!(app, ex, on_start, |a| a.start_export());
         on!(app, ex, on_cancel, |a| a.cancel_export());
         on!(app, ex, on_close, |a| a.close_export());

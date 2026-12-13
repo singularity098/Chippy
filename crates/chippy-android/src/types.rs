@@ -296,9 +296,6 @@ pub struct ExportState {
     /// Its program's name, as typed; "" for `xpn_program_default`.
     pub xpn_program: String,
     pub xpn_program_default: String,
-    /// Instruments stay on the drum programs' pads, as well as becoming
-    /// keygroup programs of their own.
-    pub xpn_instrument_pads: bool,
     /// The sample pads, while they are open.
     pub pads: Option<PadsState>,
 }

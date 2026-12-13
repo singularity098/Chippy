@@ -462,7 +462,6 @@ impl App {
         };
         e.set_xpn_name_default(ss(name));
         e.set_xpn_one(programs.len() == 1);
-        e.set_xpn_instrument_pads(self.settings.export_xpn_instrument_pads);
         e.set_xpn_program_default(ss(programs.into_iter().next().unwrap_or_default()));
         match self.xpn_into() {
             Some(p) => {
@@ -515,13 +514,6 @@ impl App {
         } else {
             self.export.xpn_name = name.to_string();
         }
-    }
-
-    /// Whether instruments stay on the drum programs' pads too.
-    pub(super) fn set_xpn_instrument_pads(&mut self, on: bool) {
-        self.settings.export_xpn_instrument_pads = on;
-        self.mark_dirty();
-        self.sync_export();
     }
 
     pub(super) fn set_export_format(&mut self, i: i32) {
@@ -626,7 +618,6 @@ impl App {
                 xpn_into,
                 xpn_name: Some(self.export.xpn_name.clone()),
                 xpn_program: Some(self.export.xpn_program.clone()),
-                xpn_instrument_pads: self.settings.export_xpn_instrument_pads,
             },
             cancel,
             self.export_tx.clone(),

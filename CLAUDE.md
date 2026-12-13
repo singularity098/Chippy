@@ -11,6 +11,23 @@ Notes for Claude working on Chippy. See `README.md` for what the project is.
   (`git push origin HEAD:main`). Don't push the session branch.
 - This is a solo project: branches and PRs add very little here and create unwanted overhead.
 
+## Android and desktop parity
+
+- The desktop app (`crates/chippy`, Slint) and the Android app (`android/`, Compose over
+  `crates/chippy-android`) keep feature parity unless the owner asks otherwise. When you add or
+  change a feature in one, do the same in the other in the same piece of work, without being
+  asked, adapted to that platform's way of working (touch instead of mouse, a menu button
+  instead of a right-click, and so on). A request that names one platform ("on Android, ...")
+  still means both, unless it says the other shouldn't change.
+- Leave a feature out of one only where that platform can't have it or the owner said so, and
+  record the exception below (and in the README) so it isn't taken for a gap later. If it's
+  unclear whether something belongs on both, ask.
+- When finishing, say which platforms the change covers.
+- Known, intended differences: desktop-only window things (window size/place, zoom, fullscreen,
+  single instance, native Wayland, MPRIS/media keys, playlist columns); Android-only system
+  things (media session and notification, All files access, audio focus). Network (`smb://`)
+  shares are desktop-only for now, but that is a gap, not a decision.
+
 ## Keeping Chippy and Tabby in step
 
 Chippy uses code from Tabby: the `tablature` crate (tab files, fingering, notation), fetched by Cargo from Tabby's `main`

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,7 +58,12 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
         icon = { PaintedIcon(ChippyIcons.Export) },
         title = { Text(stringResource(R.string.export_title, s.what)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Scrolls, so the fields lower down can be reached (and stay in
+            // view above the keyboard) on a short screen.
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 // The sound, or the notes (MIDI, sheet music or tab).
                 val notes = listOf(ExportFormat.MIDI, ExportFormat.MUSIC_XML, ExportFormat.GUITAR_PRO)
                 val rows = listOf(

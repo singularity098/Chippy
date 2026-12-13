@@ -593,22 +593,13 @@ pub fn xpn_path(folder: &Path, name: &str) -> PathBuf {
 /// are typed: the expansion's (the game, or the first track's title), and
 /// each track's program's.
 pub fn xpn_defaults(tracks: &[(TrackRef, TrackMeta)]) -> (String, Vec<String>) {
-    let games = games(tracks);
     (
         xpn_title(tracks),
         tracks
             .iter()
-            .map(|(t, m)| program_name(t, m, games))
+            .map(|(t, m)| program_name(t, m))
             .collect(),
     )
-}
-
-fn games(tracks: &[(TrackRef, TrackMeta)]) -> usize {
-    tracks
-        .iter()
-        .map(|(_, m)| m.album.trim().to_lowercase())
-        .collect::<std::collections::HashSet<_>>()
-        .len()
 }
 
 /// The title of the expansion at `path`.
@@ -635,16 +626,16 @@ fn xpn_title(tracks: &[(TrackRef, TrackMeta)]) -> String {
     }
 }
 
-/// A track's program name: its title, after its game when the export holds
-/// more than one game ("Mystic Invasion" or "Game - Title").
-fn program_name(track: &TrackRef, meta: &TrackMeta, games: usize) -> String {
+/// A track's program name: its game, then its title ("Secret of Mana -
+/// Mystic Invasion"), or only its title when the game isn't known.
+fn program_name(track: &TrackRef, meta: &TrackMeta) -> String {
     let title = if meta.title.trim().is_empty() {
         track.loc.name()
     } else {
         meta.title.trim().to_string()
     };
     let album = meta.album.trim();
-    if games > 1 && !album.is_empty() && album != title {
+    if !album.is_empty() && album != title {
         format!("{album} - {title}")
     } else {
         title
@@ -656,7 +647,6 @@ fn program_name(track: &TrackRef, meta: &TrackMeta, games: usize) -> String {
 fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     crate::background_thread();
     let total = job.tracks.len();
-    let games = games(&job.tracks);
     let typed = |s: &Option<String>| {
         s.as_deref()
             .map(str::trim)
@@ -676,7 +666,7 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
         });
         let name = match typed(&job.xpn_program) {
             Some(n) if total == 1 => n,
-            _ => program_name(track, meta, games),
+            _ => program_name(track, meta),
         };
         let picked = job.pads.as_ref().filter(|p| &p.track == track);
         let program = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match picked {
@@ -1506,6 +1496,19 @@ mod tests {
                 &xpn_defaults(&[(track.clone(), meta.clone())]).0
             ),
             dir.path().join("Gaffeltruck (2).xpn")
+        );
+        // A track of a known game: "Game - Track".
+        let mana = TrackMeta {
+            title: "Mystic Invasion".into(),
+            album: "Secret of Mana".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            xpn_defaults(&[(track.clone(), mana)]),
+            (
+                "Secret of Mana".to_string(),
+                vec!["Secret of Mana - Mystic Invasion".to_string()]
+            )
         );
         // Names typed for the expansion and the program.
         let (tx, rx) = crossbeam_channel::unbounded();

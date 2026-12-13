@@ -211,7 +211,8 @@ info, PSF tags, vgmstream stream names).
   *Add to…* adds the tracks as new programs to an expansion made before,
   so one expansion can grow game by game. A new expansion's *File name*
   (its name on the MPC too) and, for one track, its *Program name* can be
-  typed (left blank, the game's and the track's names are used). Its cover
+  typed (left blank, the game's name is used for the file and "Game -
+  Track", such as "Secret of Mana - Mystic Invasion", for each program). Its cover
   is Chippy's artwork.
 * **Sample pads** (*Pads…* beside Samples when exporting one track): the
   track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the

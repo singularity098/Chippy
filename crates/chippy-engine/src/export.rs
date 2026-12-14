@@ -9,7 +9,11 @@
 //! hold them (see `chippy_core::notes::rip`): a folder of WAV files a
 //! track, at the rate the tune plays each or a standard one. Or to an MPC
 //! expansion (`.xpn`, see [`crate::xpn`]): a drum program of each track's
-//! samples, in a new expansion or added to one made before.
+//! samples, in a new expansion or added to one made before. Or to a
+//! SoundFont (`.sf2`, see [`crate::sf2`]): every track's samples, each
+//! once, as instruments and drum kits, a SoundFont a game (or one for
+//! them all, or added to one made before), with each track as MIDI
+//! playing on it.
 
 use anyhow::{anyhow, bail, Context, Result};
 use chippy_core::decode::{open_decoder, DecodeOptions, Decoder};
@@ -41,6 +45,8 @@ pub enum Format {
     /// The samples as drum programs of an MPC expansion (see
     /// [`crate::xpn`]), one for the whole export.
     Xpn,
+    /// The samples as a SoundFont (see [`crate::sf2`]), one a game.
+    Sf2,
 }
 
 impl Format {
@@ -54,6 +60,7 @@ impl Format {
             6 => Format::GuitarPro,
             7 => Format::Samples,
             8 => Format::Xpn,
+            9 => Format::Sf2,
             _ => Format::Flac,
         }
     }
@@ -68,6 +75,7 @@ impl Format {
             Format::GuitarPro => 6,
             Format::Samples => 7,
             Format::Xpn => 8,
+            Format::Sf2 => 9,
         }
     }
     /// The notes rather than the sound: only for tracks whose notes can be
@@ -77,7 +85,7 @@ impl Format {
     }
     /// The samples rather than the sound: only for tracks that hold them.
     pub fn is_samples(self) -> bool {
-        matches!(self, Format::Samples | Format::Xpn)
+        matches!(self, Format::Samples | Format::Xpn | Format::Sf2)
     }
     /// Whether `track` can be exported to this format.
     pub fn possible(self, track: &TrackRef) -> bool {
@@ -107,6 +115,9 @@ impl Format {
             Format::Xpn => {
                 "The samples as MPC drum programs, a track each, in an expansion for an MPC or Kaia."
             }
+            Format::Sf2 => {
+                "The samples as a SoundFont: each instrument and drum once, however many tracks play it."
+            }
         }
     }
     pub fn extension(self) -> &'static str {
@@ -121,6 +132,7 @@ impl Format {
             // A folder.
             Format::Samples => "",
             Format::Xpn => "xpn",
+            Format::Sf2 => "sf2",
         }
     }
 }
@@ -149,6 +161,34 @@ pub struct Job {
     /// `Format::Xpn`, one track: its program's name, as typed; `None` (or
     /// blank) for its title.
     pub xpn_program: Option<String>,
+    /// `Format::Sf2`: how to make the SoundFont.
+    pub sf2: Sf2Options,
+}
+
+/// How an export to a SoundFont goes.
+#[derive(Clone, Debug)]
+pub struct Sf2Options {
+    /// The SoundFont to add to, rather than a new one in the folder.
+    pub into: Option<PathBuf>,
+    /// A new one's name, as typed (blank: the game's).
+    pub name: String,
+    /// Each track as a MIDI file too, playing on the SoundFont.
+    pub midi: bool,
+    pub kits: crate::sf2::Kits,
+    /// Several games' tracks in one SoundFont, rather than one a game.
+    pub combine: bool,
+}
+
+impl Default for Sf2Options {
+    fn default() -> Self {
+        Sf2Options {
+            into: None,
+            name: String::new(),
+            midi: true,
+            kits: crate::sf2::Kits::One,
+            combine: false,
+        }
+    }
 }
 
 /// The samples chosen on the pads for one track, with their pads and file
@@ -174,6 +214,9 @@ pub enum Progress {
     },
     /// How far through the whole export (0..1).
     Fraction(f32),
+    /// What came of it, to show with the result ("Secret of Mana.sf2: 30
+    /// tracks · 96 samples..."), when there is more to say than the count.
+    Summary(String),
     Finished {
         written: usize,
         failed: Vec<String>,
@@ -208,6 +251,9 @@ fn one_at_a_time(track: &TrackRef) -> bool {
 fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     if job.format == Format::Xpn {
         return run_xpn(job, cancel, tx);
+    }
+    if job.format == Format::Sf2 {
+        return run_sf2(job, cancel, tx);
     }
     use std::sync::atomic::{AtomicU32, AtomicUsize};
     use std::sync::Mutex;
@@ -704,6 +750,255 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
                 failed.push(format!("{}: {e:#}", path.display()));
             }
         }
+    }
+    let _ = tx.send(Progress::Fraction(1.0));
+    let _ = tx.send(Progress::Finished {
+        written,
+        failed,
+        cancelled,
+    });
+}
+
+/// The SoundFont named `name` in `folder`, never over a file there
+/// already ("Name (2).sf2").
+pub fn sf2_path(folder: &Path, name: &str) -> PathBuf {
+    let base = match safe_name(
+        name.trim()
+            .trim_end_matches(".sf2")
+            .trim_end_matches(".SF2"),
+    ) {
+        s if s.is_empty() => "Samples".to_string(),
+        s => s,
+    };
+    let mut path = folder.join(format!("{base}.sf2"));
+    let mut n = 2;
+    while path.exists() {
+        path = folder.join(format!("{base} ({n}).sf2"));
+        n += 1;
+    }
+    path
+}
+
+/// The name a SoundFont made of `tracks` gets unless another is typed:
+/// their game's, or the first track's title.
+pub fn sf2_default_name(tracks: &[(TrackRef, TrackMeta)]) -> String {
+    xpn_title(tracks)
+}
+
+/// How many games `tracks` are from (by their game tags; those without
+/// one count as one more): the SoundFonts an export makes unless they are
+/// combined.
+pub fn sf2_games(tracks: &[(TrackRef, TrackMeta)]) -> usize {
+    sf2_groups(tracks).len()
+}
+
+/// The tracks by game, in the order the games first come: their indices.
+fn sf2_groups(tracks: &[(TrackRef, TrackMeta)]) -> Vec<Vec<usize>> {
+    let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
+    for (i, (_, m)) in tracks.iter().enumerate() {
+        let game = m.album.trim().to_lowercase();
+        match groups.iter_mut().find(|(g, _)| *g == game) {
+            Some((_, v)) => v.push(i),
+            None => groups.push((game, vec![i])),
+        }
+    }
+    groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// What the SoundFont at `path` holds: its name, presets and drums.
+pub fn sf2_describe(path: &Path) -> Option<(String, usize, usize)> {
+    crate::sf2::describe(path)
+}
+
+/// A file named `name`.`ext` in `folder` that isn't there yet.
+fn fresh_path(folder: &Path, name: &str, ext: &str) -> PathBuf {
+    let base = match safe_name(name) {
+        s if s.is_empty() => "Track".to_string(),
+        s => s,
+    };
+    let mut path = folder.join(format!("{base}.{ext}"));
+    let mut n = 2;
+    while path.exists() {
+        path = folder.join(format!("{base} ({n}).{ext}"));
+        n += 1;
+    }
+    path
+}
+
+/// A track ripped for a SoundFont: its samples, and its notes for MIDI.
+struct Sf2Track {
+    song: crate::sf2::Song,
+    notes: Option<notes::Transcription>,
+}
+
+/// One track's samples (or those chosen on the pads), with its notes
+/// when they are to be MIDI too.
+fn sf2_rip(track: &TrackRef, meta: &TrackMeta, job: &Job) -> Result<Sf2Track> {
+    let name = if meta.title.trim().is_empty() {
+        track.loc.name()
+    } else {
+        meta.title.trim().to_string()
+    };
+    let picked = job.pads.as_ref().filter(|p| &p.track == track);
+    if let Some(p) = picked {
+        if p.pads.is_empty() {
+            bail!("no samples are chosen on the pads");
+        }
+    }
+    if !notes::rip::supported(&track.loc.name()) {
+        bail!(
+            "samples can't be ripped from .{} files",
+            track.loc.extension()
+        );
+    }
+    let t = notes::transcribe(&track.loc, track.sub, meta.length_ms)?;
+    let ripped = match picked {
+        Some(p) => p.pads.iter().map(|(r, _, _)| r.clone()).collect(),
+        None => notes::rip::rip_transcribed(&t)?.0,
+    };
+    Ok(Sf2Track {
+        song: crate::sf2::Song { name, ripped },
+        notes: (job.sf2.midi && !t.parts.is_empty()).then_some(t),
+    })
+}
+
+/// An export to SoundFonts: every track's samples ripped (several at
+/// once), then a SoundFont a game (or one for all, or the one added to),
+/// and each track as MIDI playing on it.
+fn run_sf2(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
+    use std::sync::atomic::AtomicUsize;
+    use std::sync::Mutex;
+    let total = job.tracks.len();
+    let next = AtomicUsize::new(0);
+    let finished = AtomicUsize::new(0);
+    let results: Mutex<Vec<(usize, Result<Sf2Track>)>> = Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..workers(total) {
+            s.spawn(|| {
+                crate::background_thread();
+                loop {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some((track, meta)) = job.tracks.get(i) else {
+                        break;
+                    };
+                    let _ = tx.send(Progress::Track {
+                        index: i,
+                        total,
+                        name: meta.title.clone(),
+                    });
+                    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        sf2_rip(track, meta, &job)
+                    }))
+                    .unwrap_or_else(|_| Err(anyhow!("ripping the samples crashed")));
+                    let done = finished.fetch_add(1, Ordering::Relaxed) + 1;
+                    let _ = tx.send(Progress::Fraction(0.9 * done as f32 / total.max(1) as f32));
+                    results.lock().unwrap().push((i, r));
+                }
+            });
+        }
+    });
+    let cancelled = cancel.load(Ordering::Relaxed);
+    let mut results = results.into_inner().unwrap();
+    results.sort_by_key(|(i, _)| *i);
+    let mut failed = Vec::new();
+    let mut ripped: Vec<Option<Sf2Track>> = (0..total).map(|_| None).collect();
+    for (i, r) in results {
+        match r {
+            Ok(t) => ripped[i] = Some(t),
+            Err(e) if !cancelled => {
+                let title = &job.tracks[i].1.title;
+                log::warn!("samples of {title} not ripped: {e:#}");
+                failed.push(format!("{title}: {e:#}"));
+            }
+            Err(_) => {}
+        }
+    }
+    let mut written = 0;
+    let mut summaries = Vec::new();
+    if !cancelled {
+        let _ = tx.send(Progress::Track {
+            index: total.saturating_sub(1),
+            total,
+            name: "Building the SoundFont…".into(),
+        });
+        // One SoundFont a game, unless they go in one.
+        let groups = if job.sf2.into.is_some() || job.sf2.combine {
+            vec![(0..total).collect()]
+        } else {
+            sf2_groups(&job.tracks)
+        };
+        let one = groups.len() == 1;
+        for group in groups {
+            let members: Vec<usize> = group.into_iter().filter(|&i| ripped[i].is_some()).collect();
+            if members.is_empty() {
+                continue;
+            }
+            let tracks: Vec<(TrackRef, TrackMeta)> =
+                members.iter().map(|&i| job.tracks[i].clone()).collect();
+            let typed = job.sf2.name.trim();
+            let name = if one && !typed.is_empty() {
+                typed.trim_end_matches(".sf2").to_string()
+            } else {
+                sf2_default_name(&tracks)
+            };
+            let (path, into) = match &job.sf2.into {
+                Some(p) => (p.clone(), Some(p.as_path())),
+                None => (sf2_path(&job.folder, &name), None),
+            };
+            let songs: Vec<crate::sf2::Song> = members
+                .iter()
+                .map(|&i| {
+                    let t = ripped[i].as_mut().unwrap();
+                    crate::sf2::Song {
+                        name: t.song.name.clone(),
+                        ripped: std::mem::take(&mut t.song.ripped),
+                    }
+                })
+                .collect();
+            let added = match crate::sf2::save(&path, into, &name, &songs, job.sf2.kits) {
+                Ok(a) => a,
+                Err(e) => {
+                    log::warn!("saving {} failed: {e:#}", path.display());
+                    failed.push(format!("{}: {e:#}", path.display()));
+                    continue;
+                }
+            };
+            written += members.len();
+            let file = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            summaries.push(format!("{file}: {}", added.summary(members.len())));
+            if !job.sf2.midi {
+                continue;
+            }
+            // Each track as MIDI beside it, playing on it.
+            let folder = path.parent().unwrap_or(&job.folder).to_path_buf();
+            for (k, &i) in members.iter().enumerate() {
+                let Some(t) = ripped[i].as_ref().and_then(|t| t.notes.as_ref()) else {
+                    continue;
+                };
+                let (_, meta) = &job.tracks[i];
+                let end = t.end_ms().max(meta.length_ms.unwrap_or(0) as f64);
+                let m = meter::find(t, end);
+                let bytes =
+                    notes::midi::write_mapped(t, &meta.title, m.as_ref(), Some(&added.remaps[k]));
+                let title = ripped[i]
+                    .as_ref()
+                    .map(|t| t.song.name.clone())
+                    .unwrap_or_default();
+                let mid = fresh_path(&folder, &title, "mid");
+                if let Err(e) = std::fs::write(&mid, bytes) {
+                    failed.push(format!("{}: {e}", mid.display()));
+                }
+            }
+        }
+    }
+    if !summaries.is_empty() {
+        let _ = tx.send(Progress::Summary(summaries.join("; ")));
     }
     let _ = tx.send(Progress::Fraction(1.0));
     let _ = tx.send(Progress::Finished {
@@ -1357,6 +1652,7 @@ mod tests {
                 xpn_into: None,
                 xpn_name: None,
                 xpn_program: None,
+                sf2: Sf2Options::default(),
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1416,6 +1712,7 @@ mod tests {
                 xpn_into: None,
                 xpn_name: None,
                 xpn_program: None,
+                sf2: Sf2Options::default(),
             };
             run(job, &AtomicBool::new(false), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1464,6 +1761,7 @@ mod tests {
             xpn_into: into,
             xpn_name: None,
             xpn_program: None,
+            sf2: Sf2Options::default(),
         };
         let finished = |rx: crossbeam_channel::Receiver<Progress>| {
             rx.try_iter().find_map(|p| match p {
@@ -1517,6 +1815,94 @@ mod tests {
         let path = dir.path().join("My Kits.xpn");
         assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Truck kit"]);
         assert_eq!(crate::xpn::title_of(&path).as_deref(), Some("My Kits"));
+    }
+
+    #[test]
+    fn exports_a_games_samples_to_one_soundfont_with_midi() {
+        let src = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../third_party/libxmp/test-dev/data/Gaffeltruck.mod");
+        let track = TrackRef::file(chippy_core::Location::Fs(src));
+        assert!(Format::Sf2.possible(&track));
+        let dir = tempfile::tempdir().unwrap();
+        let meta = |title: &str| TrackMeta {
+            title: title.into(),
+            album: "Truck Game".into(),
+            ..Default::default()
+        };
+        // The same tune twice: its samples are kept once.
+        let job = |into: Option<PathBuf>, titles: &[&str]| Job {
+            tracks: titles.iter().map(|t| (track.clone(), meta(t))).collect(),
+            folder: dir.path().to_path_buf(),
+            format: Format::Sf2,
+            kbps: 160,
+            sample_rate: 0,
+            opts: DecodeOptions::default(),
+            shown: Vec::new(),
+            pads: None,
+            xpn_into: None,
+            xpn_name: None,
+            xpn_program: None,
+            sf2: Sf2Options {
+                into,
+                ..Default::default()
+            },
+        };
+        let (tx, rx) = crossbeam_channel::unbounded();
+        run(
+            job(None, &["Title", "Title again"]),
+            &AtomicBool::new(false),
+            &tx,
+        );
+        let progress: Vec<Progress> = rx.try_iter().collect();
+        let summary = progress.iter().find_map(|p| match p {
+            Progress::Summary(s) => Some(s.clone()),
+            _ => None,
+        });
+        let finished = progress.iter().find_map(|p| match p {
+            Progress::Finished {
+                written, failed, ..
+            } => Some((*written, failed.clone())),
+            _ => None,
+        });
+        assert_eq!(finished, Some((2, vec![])));
+        let path = dir.path().join("Truck Game.sf2");
+        let font = crate::sf2::Font::read(&path).unwrap();
+        let once = font.samples.len();
+        assert!(once > 0);
+        let summary = summary.unwrap();
+        assert!(summary.starts_with("Truck Game.sf2: 2 tracks"), "{summary}");
+        assert!(summary.contains(&format!("{once} new")), "{summary}");
+        // The MIDI files beside it play on it.
+        for name in ["Title.mid", "Title again.mid"] {
+            let bytes = std::fs::read(dir.path().join(name)).unwrap();
+            let mut cur = std::io::Cursor::new(bytes);
+            assert!(rustysynth::MidiFile::new(&mut cur).is_ok());
+        }
+        let bytes = std::fs::read(&path).unwrap();
+        let mut cur = std::io::Cursor::new(bytes);
+        assert!(rustysynth::SoundFont::new(&mut cur).is_ok());
+        // Added to again: nothing new, and the MIDI files don't overwrite.
+        let (tx, rx) = crossbeam_channel::unbounded();
+        run(
+            job(Some(path.clone()), &["Title"]),
+            &AtomicBool::new(false),
+            &tx,
+        );
+        let summary = rx.try_iter().find_map(|p| match p {
+            Progress::Summary(s) => Some(s),
+            _ => None,
+        });
+        assert!(summary.unwrap().contains("0 new"));
+        assert_eq!(crate::sf2::Font::read(&path).unwrap().samples.len(), once);
+        assert!(dir.path().join("Title (2).mid").exists());
+        // Two games: a SoundFont each, unless combined.
+        let other = TrackMeta {
+            title: "Other".into(),
+            album: "Other Game".into(),
+            ..Default::default()
+        };
+        let both = [(track.clone(), meta("Title")), (track.clone(), other)];
+        assert_eq!(sf2_games(&both), 2);
     }
 
     #[test]

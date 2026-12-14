@@ -799,6 +799,107 @@ pub fn search(root: &Node, query: &str, show_all: bool, found: &mut dyn FnMut(Ve
     }
 }
 
+/// The tracks of an entry, for exporting them: a music file's (each
+/// track of one that holds several: a game's songs, an NSF's), and all the
+/// music below a folder or archive, its own files first, then its folders'
+/// in turn; a playlist's tracks. At most `max` of them. CD images and game
+/// ROMs below a folder are left out (as when playing a folder: reading
+/// each to list its songs would be slow); one exported itself is not.
+pub fn tracks_for_export(e: &Entry, opts: &DecodeOptions, max: usize) -> Vec<TrackRef> {
+    let mut out = Vec::new();
+    match e.kind {
+        EntryKind::Track => out.extend(e.track.clone()),
+        EntryKind::Audio => file_tracks(e, opts, &mut out),
+        EntryKind::Playlist => {
+            if let Some(t) = &e.track {
+                if let Ok(l) = list(&Node::Tracks(t.loc.clone()), false, opts) {
+                    out.extend(l.into_iter().filter_map(|x| x.track));
+                }
+            } else if let Ok(n) = resolve(&e.vpath) {
+                if let Ok(l) = list(&n, false, opts) {
+                    out.extend(l.into_iter().filter_map(|x| x.track));
+                }
+            }
+        }
+        EntryKind::Dir | EntryKind::Archive => {
+            if let Ok(n) = resolve(&e.vpath) {
+                let mut seen = std::collections::HashSet::new();
+                walk_for_export(&n, opts, max, &mut seen, &mut out);
+            }
+        }
+        _ => {}
+    }
+    out.truncate(max);
+    out
+}
+
+/// A music file's tracks: each of a multi-track file's, else the file.
+fn file_tracks(e: &Entry, opts: &DecodeOptions, out: &mut Vec<TrackRef>) {
+    let Some(t) = &e.track else { return };
+    if e.may_hold_tracks {
+        if let Ok(l) = list_tracks(&t.loc, opts) {
+            let tracks: Vec<TrackRef> = l
+                .into_iter()
+                .filter(|x| x.kind == EntryKind::Track)
+                .filter_map(|x| x.track)
+                .collect();
+            if !tracks.is_empty() {
+                out.extend(tracks);
+                return;
+            }
+        }
+    }
+    out.push(t.clone());
+}
+
+fn walk_for_export(
+    node: &Node,
+    opts: &DecodeOptions,
+    max: usize,
+    seen: &mut std::collections::HashSet<PathBuf>,
+    out: &mut Vec<TrackRef>,
+) {
+    if out.len() >= max {
+        return;
+    }
+    if let Node::Dir(d) = node {
+        // Symlinked folders can loop.
+        if !seen.insert(std::fs::canonicalize(d).unwrap_or_else(|_| d.clone())) {
+            return;
+        }
+    }
+    let Ok(entries) = list(node, false, opts) else {
+        return;
+    };
+    let mut below = Vec::new();
+    for e in &entries {
+        if out.len() >= max {
+            return;
+        }
+        match e.kind {
+            EntryKind::Audio => {
+                let game = e
+                    .track
+                    .as_ref()
+                    .is_some_and(|t| formats::is_game_image_ext(&t.loc.extension()));
+                if !game {
+                    file_tracks(e, opts, out);
+                }
+            }
+            EntryKind::Track => out.extend(e.track.clone()),
+            EntryKind::Dir | EntryKind::Archive => {
+                if let Ok(n) = resolve(&e.vpath) {
+                    below.push(n);
+                }
+            }
+            _ => {}
+        }
+    }
+    for n in below {
+        walk_for_export(&n, opts, max, seen, out);
+    }
+}
+
 fn list_unsorted(node: &Node, show_all: bool) -> Result<Vec<Entry>> {
     match node {
         Node::Dir(dir) => list_dir(dir, show_all),

@@ -4,7 +4,7 @@
 // view below them.
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
-import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField } from "widgets.slint";
+import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField, Toggle } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { InfoField } from "types.slint";
 import { Now } from "nowplaying.slint";
@@ -248,8 +248,20 @@ export global Export {
     in property <string> what;
     // 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 5 MusicXML, 6
     // Guitar Pro; 7 the samples (WAV files), 8 the samples as an MPC
-    // expansion (.xpn).
+    // expansion (.xpn), 9 the samples as a SoundFont (.sf2).
     in property <int> format;
+    // The SoundFont to add to ("" for a new one), and what that does; a
+    // new one's name, as typed, and the default; how many games the
+    // tracks are from (a SoundFont each, unless combined); the MIDI files
+    // too, a drum kit a track, the games combined.
+    in property <string> sf2-into;
+    in property <string> sf2-detail;
+    in-out property <string> sf2-name;
+    in property <string> sf2-name-default;
+    in property <int> sf2-games: 1;
+    in property <bool> sf2-midi;
+    in property <bool> sf2-kit-per-track;
+    in property <bool> sf2-combine;
     // The MPC expansion to add to ("" for a new one), and what that does.
     in property <string> xpn-into;
     in property <string> xpn-detail;
@@ -293,6 +305,12 @@ export global Export {
     callback xpn-new;
     callback xpn-name-edited(string);
     callback xpn-program-edited(string);
+    callback choose-sf2;
+    callback sf2-new;
+    callback sf2-name-edited(string);
+    callback set-sf2-midi(bool);
+    callback set-sf2-kit-per-track(bool);
+    callback set-sf2-combine(bool);
     callback choose-folder;
     callback start;
     callback cancel;
@@ -499,7 +517,7 @@ export component ExportDialog inherits Modal {
     heading: "Export " + Export.what;
     icon: Icons.export-line;
     card-width: 680px;
-    card-height: 600px;
+    card-height: Export.format == 9 ? 720px : 600px;
     closable: !Export.running;
     close => { Export.close(); }
     // The keyboard back from the sample pads.
@@ -555,6 +573,13 @@ export component ExportDialog inherits Modal {
                     enabled: Export.samples-ok;
                     tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "An MPC expansion (.xpn) with a drum program for each track, for an MPC or Kaia";
                     clicked => { if !Export.running { Export.set-format(8); } }
+                }
+                Chip {
+                    text: "SF2";
+                    selected: Export.format == 9;
+                    enabled: Export.samples-ok;
+                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A SoundFont (.sf2) of every instrument and drum the tracks play, each once";
+                    clicked => { if !Export.running { Export.set-format(9); } }
                 }
                 Chip {
                     text: "Pads…";
@@ -622,6 +647,85 @@ export component ExportDialog inherits Modal {
                 edited(t) => { Export.xpn-program-edited(t); }
             }
         }
+        if Export.format == 9: SettingRow {
+            label: "SoundFont";
+            detail: Export.sf2-detail;
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                Chip {
+                    text: "New";
+                    selected: Export.sf2-into == "";
+                    tip: "Save a new SoundFont in the folder";
+                    clicked => { if !Export.running { Export.sf2-new(); } }
+                }
+                Chip {
+                    text: Export.sf2-into == "" ? "Add to…" : Export.sf2-into;
+                    icon: Icons.folder-line;
+                    selected: Export.sf2-into != "";
+                    max-width: 260px;
+                    tip: "Add the tracks' samples to a SoundFont made before (only what it doesn't hold yet; everything in it is kept)";
+                    clicked => { if !Export.running { Export.choose-sf2(); } }
+                }
+            }
+        }
+        if Export.format == 9 && Export.sf2-into == "" && Export.sf2-games > 1: SettingRow {
+            label: "Games";
+            detail: Export.sf2-combine ? "All " + Export.sf2-games + " games in one SoundFont." : "A SoundFont for each of the " + Export.sf2-games + " games (by their game tags).";
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                Chip {
+                    text: "One each";
+                    selected: !Export.sf2-combine;
+                    clicked => { if !Export.running { Export.set-sf2-combine(false); } }
+                }
+                Chip {
+                    text: "Combine";
+                    selected: Export.sf2-combine;
+                    clicked => { if !Export.running { Export.set-sf2-combine(true); } }
+                }
+            }
+        }
+        if Export.format == 9 && Export.sf2-into == "" && (Export.sf2-games <= 1 || Export.sf2-combine): SettingRow {
+            label: "File name";
+            detail: "The SoundFont's name, and its file's (.sf2).";
+            TextField {
+                y: (parent.height - self.height) / 2;
+                width: 260px;
+                text <=> Export.sf2-name;
+                placeholder: Export.sf2-name-default;
+                edited(t) => { Export.sf2-name-edited(t); }
+            }
+        }
+        if Export.format == 9: SettingRow {
+            label: "Drums";
+            detail: Export.sf2-kit-per-track ? "A drum kit for each track, named for it." : "One drum kit for every track: a drum another has the key of goes on the nearest free key.";
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                Chip {
+                    text: "One kit";
+                    selected: !Export.sf2-kit-per-track;
+                    clicked => { if !Export.running { Export.set-sf2-kit-per-track(false); } }
+                }
+                Chip {
+                    text: "A kit per track";
+                    selected: Export.sf2-kit-per-track;
+                    clicked => { if !Export.running { Export.set-sf2-kit-per-track(true); } }
+                }
+            }
+        }
+        if Export.format == 9: SettingRow {
+            label: "MIDI files too";
+            detail: "Each track as MIDI beside the SoundFont, playing on its instruments.";
+            Toggle {
+                y: (parent.height - self.height) / 2;
+                checked: Export.sf2-midi;
+                enabled: Export.midi-ok && !Export.running;
+                toggled(v) => { Export.set-sf2-midi(v); }
+            }
+        }
         if Export.format == 2 || Export.format == 3: SettingRow {
             label: "Bitrate";
             detail: Export.format == 2 ? "Constant bitrate." : "Variable bitrate; 128 kbps is transparent for most music.";
@@ -631,7 +735,7 @@ export component ExportDialog inherits Modal {
                 step(d) => { if !Export.running { Export.step-bitrate(d); } }
             }
         }
-        if Export.format != 8 || Export.xpn-into == "": SettingRow {
+        if (Export.format != 8 || Export.xpn-into == "") && (Export.format != 9 || Export.sf2-into == ""): SettingRow {
             label: "Folder";
             detail: Export.folder == "" ? "Choose where the files go." : Export.folder;
             BigButton {
@@ -644,7 +748,9 @@ export component ExportDialog inherits Modal {
             }
         }
         Text {
-            text: Export.format == 8
+            text: Export.format == 9
+                ? "Every sample the tracks play, kept once however many play it (told apart by their sound), at the rate the tunes play it, with its loop and envelope. Each pitched instrument is a preset on the General MIDI program it sounds like (the most played on bank 0, the next on bank 1...), the drums a kit on bank 128 on their General MIDI keys. With MIDI files too, each track's MIDI picks the SoundFont's own instruments, so the two play the tune together in any player or sequencer. Add later exports to the same SoundFont to grow it: only what it doesn't hold yet is added." + (Export.pads-note != "" ? " Only the samples chosen on the pads go in (" + Export.pads-note + ")." : "") + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                : Export.format == 8
                 ? "Each track becomes a drum program of the expansion, its samples on pads A01 to H16 as the sample pads lay them out (or as you arranged and chose them there" + (Export.pads-note != "" ? ": " + Export.pads-note : "") + "): the drums on the bottom rows, the instruments on the top rows to play in a keys mode, each playing its sample at the pitch the tune plays it at, looped ones while held. Samples are named for what they are, then their program (\"Kick (Game - Track)\"), and saved at 44.1 kHz with their loops. Add later exports to the same expansion to grow it, a program per track." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
                 : Export.format == 7
                 ? (Export.pads-note != ""

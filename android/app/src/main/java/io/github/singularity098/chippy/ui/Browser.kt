@@ -84,7 +84,7 @@ private val FileKind.opens: Boolean
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
+fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExport: (List<Int>) -> Unit) {
     // Folders opened since the browser came in: Back retraces them, then
     // closes the browser.
     var depth by rememberSaveable { mutableIntStateOf(0) }
@@ -177,6 +177,15 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit) {
                             store.send { addManyToPlaylist(rows) }
                         }) {
                             Icon(ChippyIcons.Queue, stringResource(R.string.add_to_playlist))
+                        }
+                        // A folder's music (below it too), a game's songs:
+                        // to audio files, the notes, a SoundFont...
+                        IconButton(onClick = {
+                            val rows = picked.sorted()
+                            picked = emptySet()
+                            onExport(rows)
+                        }) {
+                            Icon(ChippyIcons.Export, stringResource(R.string.export))
                         }
                     },
                 )

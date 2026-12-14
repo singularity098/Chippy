@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -66,6 +67,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
             ) {
                 // The sound, or the notes (MIDI, sheet music or tab).
                 val notes = listOf(ExportFormat.MIDI, ExportFormat.MUSIC_XML, ExportFormat.GUITAR_PRO)
+                val sampleFormats = listOf(ExportFormat.SAMPLES, ExportFormat.XPN, ExportFormat.SF2)
                 val rows = listOf(
                     listOf(
                         ExportFormat.WAV to "WAV", ExportFormat.FLAC to "FLAC",
@@ -78,6 +80,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                     listOf(
                         ExportFormat.SAMPLES to stringResource(R.string.export_samples),
                         ExportFormat.XPN to stringResource(R.string.export_xpn),
+                        ExportFormat.SF2 to stringResource(R.string.export_sf2),
                     ),
                 )
                 for (formats in rows) {
@@ -88,7 +91,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                                 onClick = { store.send { setExportFormat(f) } },
                                 shape = SegmentedButtonDefaults.itemShape(i, formats.size),
                                 enabled = !s.running && (f !in notes || s.midiOk) &&
-                                    (f != ExportFormat.SAMPLES && f != ExportFormat.XPN || s.samplesOk),
+                                    (f !in sampleFormats || s.samplesOk),
                                 icon = {},
                             ) { Text(label, maxLines = 1) }
                         }
@@ -156,7 +159,74 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         )
                     }
                 }
-                if (s.format == ExportFormat.SAMPLES || s.format == ExportFormat.XPN) {
+                if (s.format == ExportFormat.SF2) {
+                    // A new SoundFont, or one in the folder to add to.
+                    Text(stringResource(R.string.export_sf2_into))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = s.sf2Into.isEmpty(),
+                            onClick = { store.send { setExportSf2Into("") } },
+                            enabled = !s.running,
+                            label = { Text(stringResource(R.string.export_xpn_new)) },
+                        )
+                        for (name in s.sf2Files) {
+                            FilterChip(
+                                selected = s.sf2Into == name,
+                                onClick = { store.send { setExportSf2Into(name) } },
+                                enabled = !s.running,
+                                label = { Text(name, maxLines = 1) },
+                            )
+                        }
+                    }
+                    Text(
+                        s.sf2Detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (s.sf2Into.isEmpty() && s.sf2Games > 1u) {
+                        SwitchRow(
+                            stringResource(R.string.export_sf2_combine),
+                            if (s.sf2Combine) {
+                                stringResource(R.string.export_sf2_combined, s.sf2Games.toInt())
+                            } else {
+                                stringResource(R.string.export_sf2_each, s.sf2Games.toInt())
+                            },
+                            s.sf2Combine, !s.running,
+                        ) { v -> store.send { setExportSf2Option("combine", v) } }
+                    }
+                    if (s.sf2Into.isEmpty() && (s.sf2Games <= 1u || s.sf2Combine)) {
+                        var name by remember(s.what) { mutableStateOf(s.sf2Name) }
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it; store.send { setExportSf2Name(it) } },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !s.running,
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.export_xpn_name)) },
+                            placeholder = { Text(s.sf2NameDefault, maxLines = 1) },
+                            suffix = { Text(".sf2") },
+                        )
+                    }
+                    SwitchRow(
+                        stringResource(R.string.export_sf2_kits),
+                        stringResource(if (s.sf2KitPerTrack) R.string.export_sf2_kits_on else R.string.export_sf2_kits_off),
+                        s.sf2KitPerTrack, !s.running,
+                    ) { v -> store.send { setExportSf2Option("kits", v) } }
+                    SwitchRow(
+                        stringResource(R.string.export_sf2_midi),
+                        stringResource(R.string.export_sf2_midi_detail),
+                        s.sf2Midi, !s.running && s.midiOk,
+                    ) { v -> store.send { setExportSf2Option("midi", v) } }
+                    Text(
+                        stringResource(R.string.export_sf2_about),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (s.format in sampleFormats) {
                     if (s.samplesNote.isNotEmpty()) {
                         Text(
                             s.samplesNote,
@@ -189,7 +259,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (s.format == ExportFormat.SAMPLES || s.format == ExportFormat.XPN) {
+                if (s.format in sampleFormats) {
                     // The pads: play the samples, arrange them and choose which to export.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -214,7 +284,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         Stepper("${s.bitrate} kbps", { d -> store.send { stepExportBitrate(d) } }, stringResource(R.string.bitrate))
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (s.format != ExportFormat.SF2 || s.sf2Into.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.export_folder))
                         Text(
@@ -252,6 +322,23 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
             }
         },
     )
+}
+
+/** A switch with what it does, and what it does now, beside it. */
+@Composable
+private fun SwitchRow(label: String, detail: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(checked = on, onCheckedChange = onChange, enabled = enabled)
+    }
 }
 
 /** A track's properties, from its tags and its file. */

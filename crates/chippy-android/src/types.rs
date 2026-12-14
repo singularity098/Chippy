@@ -248,6 +248,8 @@ pub enum ExportFormat {
     Samples,
     /// The samples as an MPC expansion (.xpn), a drum program a track.
     Xpn,
+    /// The samples as a SoundFont (.sf2): each instrument and drum once.
+    Sf2,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -298,6 +300,21 @@ pub struct ExportState {
     pub xpn_program_default: String,
     /// The sample pads, while they are open.
     pub pads: Option<PadsState>,
+    /// The SoundFonts in the export folder, to add to (file names); the
+    /// one chosen ("" for a new one), and what that does.
+    pub sf2_files: Vec<String>,
+    pub sf2_into: String,
+    pub sf2_detail: String,
+    /// A new SoundFont's name, as typed; "" for `sf2_name_default`.
+    pub sf2_name: String,
+    pub sf2_name_default: String,
+    /// How many games the tracks are from (a SoundFont each, unless
+    /// combined).
+    pub sf2_games: u32,
+    /// Each track as MIDI too; a drum kit a track; the games in one.
+    pub sf2_midi: bool,
+    pub sf2_kit_per_track: bool,
+    pub sf2_combine: bool,
 }
 
 /// The sample pads: the samples of the track being exported on banks of

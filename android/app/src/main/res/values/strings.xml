@@ -79,6 +79,17 @@
     <string name="export_xpn_new">New</string>
     <string name="export_xpn_name">File name</string>
     <string name="export_xpn_program">Program name</string>
+    <string name="export_sf2">SoundFont</string>
+    <string name="export_sf2_into">SoundFont</string>
+    <string name="export_sf2_combine">All games in one</string>
+    <string name="export_sf2_combined">The tracks of all %1$d games in one SoundFont.</string>
+    <string name="export_sf2_each">A SoundFont for each of the %1$d games (by their game tags).</string>
+    <string name="export_sf2_kits">A drum kit for each track</string>
+    <string name="export_sf2_kits_on">Each track\'s drums in a kit of their own, named for it.</string>
+    <string name="export_sf2_kits_off">One kit for every track: a drum another has the key of goes on the nearest free key.</string>
+    <string name="export_sf2_midi">MIDI files too</string>
+    <string name="export_sf2_midi_detail">Each track as MIDI beside the SoundFont, playing on its instruments.</string>
+    <string name="export_sf2_about">Every sample the tracks play, kept once however many play it, at the rate the tunes play it, with its loop and envelope. Each instrument is a preset on the General MIDI program it sounds like (the most played on bank 0, the next on bank 1…), the drums a kit on bank 128. Add later exports to the same SoundFont to grow it: only what it doesn\'t hold yet is added.</string>
     <string name="sample_rate">Sample rate (kHz)</string>
     <string name="sample_rate_native">Each sample at the rate the tune plays it: as it sounds there. A folder per track.</string>
     <string name="pads_open">Pads…</string>

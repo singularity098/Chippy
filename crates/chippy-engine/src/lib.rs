@@ -12,6 +12,7 @@ pub mod midimode;
 pub mod mutes;
 pub mod pads;
 pub mod player;
+pub mod sf2;
 pub mod spectrum;
 pub mod tabs;
 pub mod xpn;

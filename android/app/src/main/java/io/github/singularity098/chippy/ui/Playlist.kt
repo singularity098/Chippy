@@ -64,6 +64,7 @@ fun PlaylistScreen(
     onOpenBrowser: () -> Unit,
     onInfo: (Int) -> Unit,
     onExport: (Int?) -> Unit,
+    onExportRows: (List<Int>) -> Unit,
 ) {
     var confirmClear by remember { mutableStateOf(false) }
     val rows = state?.rows.orEmpty()
@@ -105,6 +106,13 @@ fun PlaylistScreen(
                     actions = {
                         IconButton(onClick = { picked = rows.indices.toSet() }) {
                             Icon(ChippyIcons.Check, stringResource(R.string.select_all))
+                        }
+                        IconButton(onClick = {
+                            val rows = picked.sorted()
+                            picked = emptySet()
+                            onExportRows(rows)
+                        }) {
+                            Icon(ChippyIcons.Export, stringResource(R.string.export))
                         }
                         IconButton(onClick = {
                             val gone = picked.sorted().map { it.toUInt() }

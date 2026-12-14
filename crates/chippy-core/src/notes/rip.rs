@@ -34,6 +34,8 @@ pub struct Ripped {
     pub root_key: Option<f64>,
     /// The General MIDI drum it was taken for, if a drum.
     pub drum_key: Option<u8>,
+    /// The General MIDI program it was taken for, if pitched.
+    pub program: Option<u8>,
     /// How many notes play it.
     pub uses: usize,
     /// The envelope the tune plays it with, where the chip has one Chippy
@@ -79,17 +81,32 @@ pub fn rip(loc: &Location, sub: Option<u32>) -> Result<Vec<Ripped>> {
         bail!("samples can't be ripped from .{} files", loc.extension());
     }
     let t = super::transcribe(loc, sub, None)?;
-    let mut seen = std::collections::HashSet::new();
+    Ok(rip_transcribed(&t)?.0)
+}
+
+/// The samples of a tune already transcribed, as [`rip`] takes them; and
+/// for each of `t.samples`, the one of them it is (`None` for those left
+/// out: no sound, or too short).
+pub fn rip_transcribed(t: &super::Transcription) -> Result<(Vec<Ripped>, Vec<Option<usize>>)> {
+    let mut seen = std::collections::HashMap::new();
     let mut out = Vec::new();
+    let mut which = Vec::with_capacity(t.samples.len());
     for s in &t.samples {
-        let Some(sound) = &s.pcm else { continue };
+        let Some(sound) = &s.pcm else {
+            which.push(None);
+            continue;
+        };
         let sound = trimmed(sound);
         if sound.pcm.len() < 16 || sound.rate <= 0.0 {
+            which.push(None);
             continue;
         }
-        if !seen.insert(fingerprint(&sound)) {
+        if let Some(&i) = seen.get(&fingerprint(&sound)) {
+            which.push(Some(i));
             continue;
         }
+        seen.insert(fingerprint(&sound), out.len());
+        which.push(Some(out.len()));
         let rate = s.play_rate.filter(|&r| r > 0.0).unwrap_or(sound.rate);
         let root_key =
             s.hz.filter(|_| s.drum_key.is_none())
@@ -122,6 +139,7 @@ pub fn rip(loc: &Location, sub: Option<u32>) -> Result<Vec<Ripped>> {
             rate,
             root_key,
             drum_key: s.drum_key,
+            program: s.program.filter(|_| !drum),
             uses: s.uses,
             adsr: s.adsr,
         });
@@ -129,7 +147,7 @@ pub fn rip(loc: &Location, sub: Option<u32>) -> Result<Vec<Ripped>> {
     if out.is_empty() {
         bail!("no samples found");
     }
-    Ok(out)
+    Ok((out, which))
 }
 
 /// A one-shot sample without the silence some end with (padding).
@@ -354,6 +372,7 @@ mod tests {
             rate: 32_000.0,
             root_key: Some(super::super::hz_to_key(500.0)),
             drum_key: None,
+            program: None,
             uses: 1,
             adsr: None,
         };

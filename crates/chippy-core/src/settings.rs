@@ -110,14 +110,22 @@ pub struct Settings {
     pub single_instance: bool,
     /// Export: 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 5
     /// MusicXML, 6 Guitar Pro; 7 the samples, 8 the samples as an MPC
-    /// expansion. Bitrates in kbps; the rate to save samples at (0: each
-    /// one's own); the folder; the expansion to add to (none: a new one).
+    /// expansion, 9 the samples as a SoundFont. Bitrates in kbps; the rate
+    /// to save samples at (0: each one's own); the folder; the expansion
+    /// and the SoundFont to add to (none: a new one).
     pub export_format: u32,
     pub export_mp3_kbps: u32,
     pub export_opus_kbps: u32,
     pub export_sample_rate: u32,
     pub export_dir: Option<PathBuf>,
     pub export_xpn_into: Option<PathBuf>,
+    pub export_sf2_into: Option<PathBuf>,
+    /// A SoundFont export: also each track as MIDI playing on it; a drum
+    /// kit for each track (else one for them all); the tracks of several
+    /// games in one SoundFont (else one a game).
+    pub export_sf2_midi: bool,
+    pub export_sf2_kit_per_track: bool,
+    pub export_sf2_combine: bool,
     /// A folder of ROM files ([`crate::roms`]) for all of the music.
     pub rom_dir: Option<PathBuf>,
 }
@@ -186,6 +194,10 @@ impl Default for Settings {
             export_sample_rate: 0,
             export_dir: None,
             export_xpn_into: None,
+            export_sf2_into: None,
+            export_sf2_midi: true,
+            export_sf2_kit_per_track: false,
+            export_sf2_combine: false,
             rom_dir: None,
             gme_accuracy: true,
             spectrum_bars: 32,

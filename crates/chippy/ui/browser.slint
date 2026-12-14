@@ -44,6 +44,9 @@ export global Browser {
     // Open (play) or add row i: every row picked, when i is one of them.
     callback activate(int);
     callback add(int);
+    // The export dialog for row i (every row picked, when i is one of
+    // them): a folder's music, below it too; a game's songs; a file.
+    callback export(int);
     // Picking rows: a click (with Ctrl, Shift), the keyboard moving to a
     // row (Ctrl moves without picking), Ctrl+Space, Ctrl+A, a right-click.
     callback pick(int, bool, bool);
@@ -526,6 +529,10 @@ export component BrowserPanel inherits Rectangle {
                 MenuItem {
                     text: Browser.picked-count > 1 ? "Add these " + Browser.picked-count + " to playlist" : "Add to playlist";
                     clicked => { file-menu.close(); Browser.add(root.menu-index); }
+                }
+                MenuItem {
+                    text: Browser.picked-count > 1 ? "Export these " + Browser.picked-count + "…" : "Export…";
+                    clicked => { file-menu.close(); Browser.export(root.menu-index); }
                 }
             }
         }

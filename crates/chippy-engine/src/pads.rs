@@ -487,6 +487,7 @@ mod tests {
             rate: 8000.0,
             root_key: None,
             drum_key: None,
+            program: None,
             uses: 1,
             adsr: None,
         }

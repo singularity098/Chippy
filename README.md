@@ -97,7 +97,11 @@ info, PSF tags, vgmstream stream names).
   several files and folders with `Ctrl`+click, `Shift`+click, `Shift` and
   the arrow keys or `Ctrl+A` (`Ctrl` and the arrows move without picking,
   `Ctrl+Space` picks), then add them all at once, or play them (`Enter`)
-  as the playlist.
+  as the playlist. *Export…* (also in the right-click menu) exports
+  without touching the playlist: a folder's or archive's music, its
+  folders' below it too (up to 2000 tracks), a game's songs (a ROM, an
+  SDAT, an NSF), a music file, or every row picked, to anything the
+  export dialog makes, a game's SoundFont among them.
 * **Files too big to be music** are not opened: a file far bigger than
   any of its format (a 40 GB genome alignment called `.bam` is not Bob's
   AdLib Music) is listed as not music, and refused if opened another way,
@@ -157,7 +161,7 @@ info, PSF tags, vgmstream stream names).
   (`Ctrl`+click, `Shift`+click, `Shift` and the arrows, `Ctrl+A`), to
   remove them together.
   Right-click a track for *Properties…* (every tag and detail, with *Copy
-  all*) and *Export…*.
+  all*) and *Export…* (the tracks picked, when it is one of them).
 * **Export** the playlist (or one track) to WAV, FLAC, MP3 or Opus: the
   button above the playlist. One tagged file per track; looping chiptunes
   end as they play, at their length with the fade. Several tracks are
@@ -218,6 +222,33 @@ info, PSF tags, vgmstream stream names).
   typed (left blank, the game's name is used for the file and "Game -
   Track", such as "Secret of Mana - Mystic Invasion", for each program). Its cover
   is Chippy's artwork.
+* **SoundFont** (*SF2* beside WAV and MPC under Samples): every
+  instrument and drum the tracks play in one SoundFont (`.sf2`), for any
+  SoundFont player, sampler or sequencer. A sample heard in many tracks
+  is kept once: samples are told apart by their sound (and loop), so a
+  soundtrack's thirty tracks sharing a piano, a bass and a kit give a
+  piano, a bass and a kit. Each is kept at the rate the tunes play it,
+  with its loop and (on the SNES) its envelope; the same sample played
+  with another envelope or tuning is one more instrument over it. Each
+  pitched instrument is a preset on the General MIDI program it sounds
+  like, the most played on bank 0, the next on bank 1 and so on (as GS
+  "variations" are), so General MIDI files play on it as near as they
+  can; the drums are a kit on bank 128, each on its General MIDI key, or
+  the nearest free one when another drum has it (the hi-hats choke each
+  other). *Drums* makes one kit for every track, or one per track, named
+  for it. Tracks from several games (by their game tags) make a
+  SoundFont each, unless *Combine* puts them in one; a new one's *File
+  name* can be typed (left blank, the game's). *MIDI files too* (on at
+  first) saves each track as MIDI beside the SoundFont, picking the
+  SoundFont's own instruments (bank and program) and drum keys, so the
+  two play the tune together: in Chippy, choose the folder in Settings
+  as the SoundFont folder and the SoundFont. *Add to…* adds to a
+  SoundFont made before: what it holds already is reused and only new
+  samples and instruments are added, so one SoundFont grows track by
+  track. The parts a chip plays itself (FM, square waves, noise) have no
+  samples, and keep their General MIDI programs. When the export is done
+  it says what it made ("30 tracks · 412 samples heard · 96 new · 58
+  instruments · 40 drums").
 * **Sample pads** (*Pads…* beside Samples when exporting one track): the
   track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the
   bottom left, drawn as Kaia draws its pads (the pad's number, its key,
@@ -496,10 +527,12 @@ the back button or gesture closes them. In the browser, back retraces the
 folders you opened first. A tap opens a folder or plays a track with the rest of
 its folder (a setting makes it play alone). A long press picks a row,
 and taps then pick more (the bar at the top counts them, picks them all,
-or lets them go): play them all as the playlist, or add them to it. The field above
+or lets them go): play them all as the playlist, add them to it, or
+export them (a folder's music, below it too; a game's songs), to a
+SoundFont as on the desktop, for one. The field above
 the listing filters the folder, or searches everything below it (*Below*).
 In the playlist, swipe a track away to remove it, or pick several with a
-long press and remove them together; a track's menu shows it in the
+long press and remove or export them together; a track's menu shows it in the
 browser, its properties, or exports it. The buttons at the top of the
 player show the playing track's lyrics and guitar tab (greyed out when
 there are none), over the player with a small transport below them; the

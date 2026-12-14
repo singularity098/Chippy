@@ -192,6 +192,11 @@ fun ChippyRoot(store: Store, host: Host) {
                                         if (store.ask { prepareExport(row?.toUInt()) } == true) showExport = true
                                     }
                                 },
+                                onExportRows = { rows ->
+                                    scope.launch {
+                                        if (store.ask { prepareExportRows(rows.map { it.toUInt() }) } == true) showExport = true
+                                    }
+                                },
                             )
                             else -> PlayerScreen(
                                 store, now,
@@ -231,7 +236,15 @@ fun ChippyRoot(store: Store, host: Host) {
                         offsetPx = -(1f - shown.coerceAtLeast(0f)) * widthPx,
                         drag = Modifier.pullPanels(pull, panel to widthPx, dragOpen, { widthPx }, ::letGo),
                     ) {
-                        BrowserScreen(store, browser, onClose = { panel = null })
+                        BrowserScreen(
+                            store, browser, onClose = { panel = null },
+                            onExport = { rows ->
+                                scope.launch {
+                                    val ok = store.ask { prepareExportEntries(rows.map { it.toUInt() }) }
+                                    if (ok == true) showExport = true
+                                }
+                            },
+                        )
                     }
                 }
                 if (shown < -0.001f || panel == Page.Settings) {

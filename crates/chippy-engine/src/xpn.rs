@@ -487,6 +487,7 @@ mod tests {
             rate: 22_050.0,
             root_key: drum_key.is_none().then_some(45.0),
             drum_key,
+            program: None,
             uses: 3,
             adsr: None,
         }

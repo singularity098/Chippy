@@ -12,7 +12,7 @@ mod single;
 
 // The playback engine, shared with the Android app.
 pub(crate) use chippy_engine::{
-    art, audio, background_thread, export, midimode, pads, player, spectrum, tabs, xpn,
+    art, audio, background_thread, export, midimode, pads, player, sf2, spectrum, tabs, xpn,
 };
 
 slint::include_modules!();

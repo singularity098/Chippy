@@ -58,6 +58,8 @@ pub enum Picked {
     ExportDir(PathBuf),
     /// An MPC expansion to add the export's programs to.
     XpnInto(PathBuf),
+    /// A SoundFont to add the export's samples to.
+    Sf2Into(PathBuf),
     Open(Vec<PathBuf>),
     /// Where to save the guitar tab.
     SaveTab(PathBuf),
@@ -70,6 +72,9 @@ pub enum Picked {
 pub struct ExportState {
     /// Playlist rows to export.
     pub rows: Vec<usize>,
+    /// Or tracks from the file browser (a folder's, a game's), with their
+    /// tags.
+    pub browsed: Option<Vec<(TrackRef, TrackMeta)>>,
     pub cancel: Option<Arc<AtomicBool>>,
     pub total: usize,
     pub index: usize,
@@ -82,6 +87,10 @@ pub struct ExportState {
     /// ("" for the defaults).
     pub xpn_name: String,
     pub xpn_program: String,
+    /// To a SoundFont; the name typed for a new one; what came of it.
+    pub sf2: bool,
+    pub sf2_name: String,
+    pub summary: Option<String>,
 }
 
 #[cfg(not(target_os = "android"))]
@@ -206,6 +215,70 @@ impl App {
         self.sync_export();
     }
 
+    /// Picks a SoundFont made before, to add the export's samples to.
+    pub(super) fn choose_sf2(&mut self) {
+        if self.picker_open {
+            return;
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let start = self
+                .settings
+                .export_sf2_into
+                .as_ref()
+                .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+                .or_else(|| self.settings.export_dir.clone())
+                .filter(|d| d.is_dir())
+                .or_else(|| self.picker_start());
+            self.picker_open = true;
+            spawn_picker(self.pick_tx.clone(), move || {
+                let mut d = rfd::FileDialog::new()
+                    .set_title("Add to a SoundFont")
+                    .add_filter("SoundFont", &["sf2", "SF2"]);
+                if let Some(s) = start {
+                    d = d.set_directory(s);
+                }
+                match d.pick_file() {
+                    Some(p) => Picked::Sf2Into(p),
+                    None => Picked::Nothing(None),
+                }
+            });
+        }
+    }
+
+    /// Exports to a new SoundFont rather than adding to one.
+    pub(super) fn sf2_new(&mut self) {
+        self.settings.export_sf2_into = None;
+        self.mark_dirty();
+        self.sync_export();
+    }
+
+    /// The SoundFont chosen to add to, if it is still there.
+    fn sf2_into(&self) -> Option<PathBuf> {
+        self.settings
+            .export_sf2_into
+            .clone()
+            .filter(|p| p.is_file())
+    }
+
+    /// The SoundFont export's switches: MIDI files too, a kit a track,
+    /// the games in one.
+    pub(super) fn set_sf2_option(&mut self, which: &str, v: bool) {
+        let s = &mut self.settings;
+        match which {
+            "midi" => s.export_sf2_midi = v,
+            "kits" => s.export_sf2_kit_per_track = v,
+            _ => s.export_sf2_combine = v,
+        }
+        self.mark_dirty();
+        self.sync_export();
+    }
+
+    /// The name typed for a new SoundFont.
+    pub(super) fn set_sf2_name(&mut self, name: &str) {
+        self.export.sf2_name = name.to_string();
+    }
+
     /// The expansion chosen to add to, if it is still there.
     fn xpn_into(&self) -> Option<PathBuf> {
         self.settings
@@ -239,6 +312,18 @@ impl App {
             }
             Picked::XpnInto(p) => {
                 self.settings.export_xpn_into = Some(p);
+                self.mark_dirty();
+                self.sync_export();
+            }
+            Picked::Sf2Into(p) => {
+                if crate::sf2::Font::read(&p).is_err() {
+                    self.toast(
+                        &format!("{} is not a SoundFont Chippy can read", super::tilde(&p)),
+                        true,
+                    );
+                    return;
+                }
+                self.settings.export_sf2_into = Some(p);
                 self.mark_dirty();
                 self.sync_export();
             }
@@ -342,7 +427,8 @@ impl App {
 
     // -------------------------------------------------------------- export
 
-    /// Opens the export dialog for one playlist row, or all (-1).
+    /// Opens the export dialog for one playlist row (all those picked, when
+    /// it is one of several picked), or all (-1).
     pub(super) fn open_export(&mut self, row: i32) {
         if self.export.cancel.is_some() {
             self.ui().global::<Export>().set_shown(true);
@@ -351,7 +437,15 @@ impl App {
         let rows: Vec<usize> = if row < 0 {
             (0..self.queue.len()).collect()
         } else if (row as usize) < self.queue.len() {
-            vec![row as usize]
+            if self.row_sel.len() > 1 && self.row_sel.contains(row as usize) {
+                self.row_sel
+                    .rows()
+                    .into_iter()
+                    .filter(|&r| r < self.queue.len())
+                    .collect()
+            } else {
+                vec![row as usize]
+            }
         } else {
             Vec::new()
         };
@@ -371,15 +465,69 @@ impl App {
         } else {
             format!("{} tracks", rows.len())
         };
-        if self.export.rows != rows {
-            self.export.xpn_name.clear();
-            self.export.xpn_program.clear();
+        if self.export.rows != rows || self.export.browsed.is_some() {
+            self.forget_export_names();
         }
         self.export.rows = rows;
+        self.export.browsed = None;
+        self.show_export(&what);
+    }
+
+    /// Opens the export dialog for tracks from the file browser: `name`'s
+    /// (a folder's, a game's), or `name` itself, when it is one track.
+    pub(super) fn open_export_tracks(&mut self, tracks: Vec<TrackRef>, name: &str) {
+        if self.export.cancel.is_some() {
+            self.ui().global::<Export>().set_shown(true);
+            return;
+        }
+        if tracks.is_empty() {
+            self.toast("Nothing to export there", true);
+            return;
+        }
+        let opts = self.decode_options();
+        let tracks: Vec<(TrackRef, TrackMeta)> = tracks
+            .into_iter()
+            .map(|t| {
+                let m = self
+                    .queue
+                    .items
+                    .iter()
+                    .find(|i| i.track == t)
+                    .and_then(|i| i.meta.clone())
+                    .unwrap_or_else(|| meta::read(&t, &opts));
+                (t, m)
+            })
+            .collect();
+        let what = match &tracks[..] {
+            [(t, m)] => format!(
+                "“{}”",
+                if m.title.is_empty() {
+                    t.loc.name()
+                } else {
+                    m.title.clone()
+                }
+            ),
+            _ => format!("“{name}” ({} tracks)", tracks.len()),
+        };
+        self.forget_export_names();
+        self.export.rows.clear();
+        self.export.browsed = Some(tracks);
+        self.show_export(&what);
+    }
+
+    /// Another set of tracks: the names typed for the last are let go.
+    fn forget_export_names(&mut self) {
+        self.export.xpn_name.clear();
+        self.export.xpn_program.clear();
+        self.export.sf2_name.clear();
+    }
+
+    fn show_export(&mut self, what: &str) {
         let ui = self.ui();
         let e = ui.global::<Export>();
         e.set_xpn_name(ss(&self.export.xpn_name));
         e.set_xpn_program(ss(&self.export.xpn_program));
+        e.set_sf2_name(ss(&self.export.sf2_name));
         e.set_what(ss(what));
         e.set_status(SharedString::new());
         e.set_progress(0.0);
@@ -389,6 +537,12 @@ impl App {
 
     /// How many of the rows to export can go to `format`, of how many.
     fn possible_count(&self, format: Format) -> (usize, usize) {
+        if let Some(b) = &self.export.browsed {
+            return (
+                b.iter().filter(|(t, _)| format.possible(t)).count(),
+                b.len(),
+            );
+        }
         let rows = &self.export.rows;
         let ok = rows
             .iter()
@@ -463,6 +617,7 @@ impl App {
         e.set_xpn_name_default(ss(name));
         e.set_xpn_one(programs.len() == 1);
         e.set_xpn_program_default(ss(programs.into_iter().next().unwrap_or_default()));
+        self.sync_sf2(format);
         match self.xpn_into() {
             Some(p) => {
                 let name = p
@@ -489,8 +644,65 @@ impl App {
         }
     }
 
+    /// The SoundFont export's settings, as the dialog shows them.
+    fn sync_sf2(&self, format: Format) {
+        let ui = self.ui();
+        let e = ui.global::<Export>();
+        let s = &self.settings;
+        e.set_sf2_midi(s.export_sf2_midi);
+        e.set_sf2_kit_per_track(s.export_sf2_kit_per_track);
+        e.set_sf2_combine(s.export_sf2_combine);
+        // Tags read only for the SoundFont, which needs them for its name.
+        let tracks = match format {
+            Format::Sf2 => self.export_tracks(Format::Sf2),
+            _ => Vec::new(),
+        };
+        e.set_sf2_name_default(ss(export::sf2_default_name(&tracks)));
+        e.set_sf2_games(export::sf2_games(&tracks).max(1) as i32);
+        match self.sf2_into() {
+            Some(p) => {
+                let name = p
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                e.set_sf2_into(ss(&name));
+                let what = match (format == Format::Sf2)
+                    .then(|| export::sf2_describe(&p))
+                    .flatten()
+                {
+                    Some((title, presets, drums)) => format!(
+                        "{} ({} instruments, {} drums)",
+                        if title.is_empty() {
+                            name.clone()
+                        } else {
+                            title
+                        },
+                        presets,
+                        drums
+                    ),
+                    None => name.clone(),
+                };
+                e.set_sf2_detail(ss(format!(
+                    "Adds what isn't in {what} yet ({}).",
+                    super::tilde(&p)
+                )));
+            }
+            None => {
+                e.set_sf2_into(SharedString::new());
+                e.set_sf2_detail(ss("A new SoundFont in the folder."));
+            }
+        }
+    }
+
     /// The rows to export that can go to `format`, with their tags.
     fn export_tracks(&self, format: Format) -> Vec<(TrackRef, TrackMeta)> {
+        if let Some(b) = &self.export.browsed {
+            return b
+                .iter()
+                .filter(|(t, _)| format.possible(t))
+                .cloned()
+                .collect();
+        }
         let opts = self.decode_options();
         self.export
             .rows
@@ -520,7 +732,7 @@ impl App {
         if self.possible_count(Format::from_index(i.max(0) as u32)).0 == 0 {
             return;
         }
-        self.settings.export_format = i.clamp(0, 8) as u32;
+        self.settings.export_format = i.clamp(0, 9) as u32;
         self.mark_dirty();
         self.sync_export();
     }
@@ -556,7 +768,8 @@ impl App {
         let format = self.export_format();
         // Added to an expansion: the folder is the expansion's.
         let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
-        let folder = match &xpn_into {
+        let sf2_into = (format == Format::Sf2).then(|| self.sf2_into()).flatten();
+        let folder = match xpn_into.as_ref().or(sf2_into.as_ref()) {
             Some(p) => p.parent().map(|d| d.to_path_buf()),
             None => self.settings.export_dir.clone(),
         };
@@ -603,6 +816,8 @@ impl App {
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
         self.export.xpn = format == Format::Xpn;
+        self.export.sf2 = format == Format::Sf2;
+        self.export.summary = None;
         self.export.total = tracks.len();
         self.export.index = 0;
         export::spawn(
@@ -618,6 +833,17 @@ impl App {
                 xpn_into,
                 xpn_name: Some(self.export.xpn_name.clone()),
                 xpn_program: Some(self.export.xpn_program.clone()),
+                sf2: export::Sf2Options {
+                    into: sf2_into,
+                    name: self.export.sf2_name.clone(),
+                    midi: self.settings.export_sf2_midi,
+                    kits: if self.settings.export_sf2_kit_per_track {
+                        crate::sf2::Kits::PerSong
+                    } else {
+                        crate::sf2::Kits::One
+                    },
+                    combine: self.settings.export_sf2_combine,
+                },
             },
             cancel,
             self.export_tx.clone(),
@@ -661,6 +887,7 @@ impl App {
                 )));
             }
             Progress::Fraction(f) => e.set_progress(f),
+            Progress::Summary(s) => self.export.summary = Some(s),
             Progress::Finished {
                 written,
                 failed,
@@ -671,7 +898,10 @@ impl App {
                 e.set_progress(if cancelled { 0.0 } else { 1.0 });
                 let folders = self.export.samples;
                 let xpn = self.export.xpn;
+                let sf2 = self.export.sf2;
                 let files = |n: usize| match (folders, n == 1) {
+                    _ if sf2 && n == 1 => "track to the SoundFont",
+                    _ if sf2 => "tracks to the SoundFont",
                     _ if xpn && n == 1 => "program to the MPC expansion",
                     _ if xpn => "programs to the MPC expansion",
                     (true, true) => "folder of samples",
@@ -681,6 +911,8 @@ impl App {
                 };
                 let msg = if cancelled {
                     format!("Cancelled after {written} {}", files(written))
+                } else if let (true, Some(summary)) = (failed.is_empty(), &self.export.summary) {
+                    summary.clone()
                 } else if failed.is_empty() {
                     format!("Exported {written} {}", files(written))
                 } else {

@@ -360,6 +360,7 @@ impl App {
         on!(app, b, on_activate, |a, i: i32| a
             .activate_picked(i as usize));
         on!(app, b, on_add, |a, i: i32| a.add_picked(i as usize));
+        on!(app, b, on_export, |a, i: i32| a.export_picked(i as usize));
         on!(app, b, on_pick, |a, i: i32, ctrl: bool, shift: bool| {
             a.file_sel.click(i as usize, ctrl, shift);
             a.push_file_sel();
@@ -569,6 +570,16 @@ impl App {
             .set_xpn_name(&t, false));
         on!(app, ex, on_xpn_program_edited, |a, t: SharedString| a
             .set_xpn_name(&t, true));
+        on!(app, ex, on_choose_sf2, |a| a.choose_sf2());
+        on!(app, ex, on_sf2_new, |a| a.sf2_new());
+        on!(app, ex, on_sf2_name_edited, |a, t: SharedString| a
+            .set_sf2_name(&t));
+        on!(app, ex, on_set_sf2_midi, |a, v: bool| a
+            .set_sf2_option("midi", v));
+        on!(app, ex, on_set_sf2_kit_per_track, |a, v: bool| a
+            .set_sf2_option("kits", v));
+        on!(app, ex, on_set_sf2_combine, |a, v: bool| a
+            .set_sf2_option("combine", v));
         on!(app, ex, on_start, |a| a.start_export());
         on!(app, ex, on_cancel, |a| a.cancel_export());
         on!(app, ex, on_close, |a| a.close_export());
@@ -1983,6 +1994,41 @@ impl App {
         );
     }
 
+    /// Opens the export dialog for row `shown_index` of the listing (all
+    /// the rows picked, when it is one of them): a folder's music, below it
+    /// too, a game's songs, a music file.
+    fn export_picked(&mut self, shown_index: usize) {
+        let rows = if self.file_sel.contains(shown_index) {
+            self.file_sel.rows()
+        } else {
+            vec![shown_index]
+        };
+        let opts = self.decode_options();
+        let mut tracks: Vec<TrackRef> = Vec::new();
+        for &r in &rows {
+            let Some(&i) = self.shown.get(r) else {
+                continue;
+            };
+            let left = EXPORT_MAX.saturating_sub(tracks.len());
+            tracks.extend(vfs::tracks_for_export(&self.entries[i], &opts, left));
+        }
+        let name = match &rows[..] {
+            [r] => self
+                .shown
+                .get(*r)
+                .map(|&i| self.entries[i].name.clone())
+                .unwrap_or_default(),
+            _ => format!("{} picked", rows.len()),
+        };
+        if tracks.len() >= EXPORT_MAX {
+            self.toast(
+                &format!("Only the first {EXPORT_MAX} tracks are exported"),
+                true,
+            );
+        }
+        self.open_export_tracks(tracks, &name);
+    }
+
     /// Opens row `shown_index` of the listing; when it is one of several
     /// rows picked, plays them all (folders with their music), as the
     /// playlist.
@@ -2940,6 +2986,8 @@ impl App {
 
 /// At most this many search results are listed.
 const SEARCH_LIMIT: usize = 5000;
+/// The most tracks one export from the file browser takes.
+const EXPORT_MAX: usize = 2000;
 
 /// Where a search result is, below the folder searched ("." for right
 /// there).

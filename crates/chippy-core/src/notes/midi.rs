@@ -3,10 +3,25 @@
 //! ([`write`], times as they were played, for playing), or along the
 //! track's bars ([`write_in`]: its tempo and time signatures, so that the
 //! notes fall on the beats in a sequencer or notation program, at the
-//! times they were played).
+//! times they were played). Either with General MIDI's instruments, or
+//! with those of a SoundFont made from the tune's own samples ([`Remap`]).
 
 use super::meter::{compound, Meter};
 use super::{Part, Transcription};
+use std::collections::HashMap;
+
+/// Where a tune's instruments are in a SoundFont made from its samples
+/// (and maybe its game's other tunes'): each General MIDI program the
+/// parts play with is the preset at (bank, program), and each drum key the
+/// key of that drum in the drum kit `kit` (bank 128). Programs and keys
+/// not in it are left as they are (the chip's own voices, which have no
+/// samples).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Remap {
+    pub programs: HashMap<u8, (u8, u8)>,
+    pub drum_keys: HashMap<u8, u8>,
+    pub kit: u8,
+}
 
 const PPQ: u16 = 480;
 /// At 120 BPM a quarter note lasts 500 ms.
@@ -53,22 +68,51 @@ fn text(kind: u8, s: &str) -> Vec<u8> {
 
 /// At 120 BPM in 4/4, times as they were played.
 pub fn write(t: &Transcription, title: &str) -> Vec<u8> {
+    write_mapped(t, title, None, None)
+}
+
+/// Along the bars of `meter` as [`write_in`] does (or at 120 BPM, as
+/// [`write`], without one), its instruments where `remap` says (none: the
+/// General MIDI ones).
+pub fn write_mapped(
+    t: &Transcription,
+    title: &str,
+    meter: Option<&Meter>,
+    remap: Option<&Remap>,
+) -> Vec<u8> {
+    match meter {
+        Some(m) if !m.bars.is_empty() => write_in_mapped(t, title, m, remap),
+        _ => write_fixed(t, title, remap),
+    }
+}
+
+fn write_fixed(t: &Transcription, title: &str, remap: Option<&Remap>) -> Vec<u8> {
     let tempo = vec![
         (0, 1, vec![0xFF, 0x51, 3, 0x07, 0xA1, 0x20]), // 500000 µs per beat
         (0, 2, vec![0xFF, 0x58, 4, 4, 2, 24, 8]),      // 4/4
     ];
-    write_with(t, title, tempo, &|ms| {
-        (ms * TICKS_PER_MS).round().max(0.0) as u32
-    })
+    write_with(
+        t,
+        title,
+        tempo,
+        &|ms| (ms * TICKS_PER_MS).round().max(0.0) as u32,
+        remap,
+    )
 }
 
 /// Along the bars of `meter`: each beat a beat, its tempo changing as the
 /// beats do, and the time signatures as they change. Tick 0 is the start
 /// of the first bar.
 pub fn write_in(t: &Transcription, title: &str, meter: &Meter) -> Vec<u8> {
-    if meter.bars.is_empty() {
-        return write(t, title);
-    }
+    write_mapped(t, title, Some(meter), None)
+}
+
+fn write_in_mapped(
+    t: &Transcription,
+    title: &str,
+    meter: &Meter,
+    remap: Option<&Remap>,
+) -> Vec<u8> {
     let ruler = meter.ruler();
     let ticks = |ms: f64| (ruler.quarters(ms) * PPQ as f64).round().max(0.0) as u32;
     let mut tempo = Vec::new();
@@ -105,7 +149,7 @@ pub fn write_in(t: &Transcription, title: &str, meter: &Meter) -> Vec<u8> {
             }
         }
     }
-    write_with(t, title, tempo, &ticks)
+    write_with(t, title, tempo, &ticks, remap)
 }
 
 /// The MIDI channel each of `parts` plays on: its own, if it was read
@@ -141,6 +185,7 @@ fn write_with(
     title: &str,
     conductor: Vec<(u32, u8, Vec<u8>)>,
     ticks: &dyn Fn(f64) -> u32,
+    remap: Option<&Remap>,
 ) -> Vec<u8> {
     let mut out = Vec::new();
     let parts = t.parts.iter().filter(|p| !p.notes.is_empty()).count();
@@ -162,21 +207,35 @@ fn write_with(
         .filter(|(p, _)| !p.notes.is_empty())
     {
         let mut ev = vec![(0, 0, text(0x03, &p.name))];
-        if !p.drums {
-            ev.push((0, 1, vec![0xC0 | ch, p.program & 0x7F]));
-            for &(t, prog) in &p.programs {
-                ev.push((ticks(t), 1, vec![0xC0 | ch, prog & 0x7F]));
+        // A program change, after choosing its bank when the instruments
+        // are a SoundFont's.
+        let mut change = |tick: u32, prog: u8| match remap {
+            Some(r) => {
+                let (bank, prog) = r.programs.get(&prog).copied().unwrap_or((0, prog));
+                ev.push((tick, 1, vec![0xB0 | ch, 0, bank & 0x7F]));
+                ev.push((tick, 1, vec![0xB0 | ch, 32, 0]));
+                ev.push((tick, 1, vec![0xC0 | ch, prog & 0x7F]));
             }
+            None => ev.push((tick, 1, vec![0xC0 | ch, prog & 0x7F])),
+        };
+        if !p.drums {
+            change(0, p.program);
+            for &(t, prog) in &p.programs {
+                change(ticks(t), prog);
+            }
+        } else if let Some(r) = remap.filter(|r| r.kit > 0) {
+            ev.push((0, 1, vec![0xC0 | ch, r.kit & 0x7F]));
         }
+        let key_of = |k: u8| match remap {
+            Some(r) if p.drums => r.drum_keys.get(&k).copied().unwrap_or(k),
+            _ => k,
+        };
         for n in &p.notes {
             let on = ticks(n.start_ms);
             let off = ticks(n.start_ms + n.dur_ms).max(on + 1);
-            ev.push((
-                on,
-                3,
-                vec![0x90 | ch, n.key & 0x7F, n.velocity.clamp(1, 127)],
-            ));
-            ev.push((off, 2, vec![0x80 | ch, n.key & 0x7F, 0]));
+            let key = key_of(n.key) & 0x7F;
+            ev.push((on, 3, vec![0x90 | ch, key, n.velocity.clamp(1, 127)]));
+            ev.push((off, 2, vec![0x80 | ch, key, 0]));
         }
         chunk(&mut out, b"MTrk", &track(&mut ev));
     }
@@ -226,6 +285,40 @@ mod tests {
         assert_eq!(p.notes.len(), 2);
         assert_eq!((p.program, p.programs.len()), (80, 1));
         assert!((p.notes[1].start_ms - 500.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn plays_a_soundfonts_instruments() {
+        let note = |key: u8| Note {
+            start_ms: 0.0,
+            dur_ms: 100.0,
+            key,
+            velocity: 100,
+            legato: false,
+        };
+        let t = Transcription {
+            parts: vec![
+                Part::new("Strings", 48, vec![note(60)]),
+                Part::drums("Drums", vec![note(38)]),
+            ],
+            ..Default::default()
+        };
+        let remap = Remap {
+            programs: [(48, (2, 48))].into_iter().collect(),
+            drum_keys: [(38, 40)].into_iter().collect(),
+            kit: 3,
+        };
+        let bytes = write_mapped(&t, "Test", None, Some(&remap));
+        let has = |seq: &[u8]| bytes.windows(seq.len()).any(|w| w == seq);
+        // Bank 2, then the program, on the first channel.
+        assert!(has(&[0xB0, 0, 2]));
+        assert!(has(&[0xC0, 48]));
+        // The drums: kit 3, the snare moved to key 40.
+        assert!(has(&[0xC9, 3]));
+        assert!(has(&[0x99, 40, 100]));
+        assert!(!has(&[0x99, 38]));
+        let mut cur = std::io::Cursor::new(bytes);
+        assert!(rustysynth::MidiFile::new(&mut cur).is_ok());
     }
 
     #[test]

@@ -308,6 +308,31 @@ impl Engine {
     pub fn prepare_export(&self, row: Option<u32>) -> bool {
         self.act(|c| c.prepare_export(row.map(|r| r as usize)))
     }
+    /// Gets the export dialog ready for playlist rows (those picked).
+    pub fn prepare_export_rows(&self, rows: Vec<u32>) -> bool {
+        let rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
+        self.act(|c| c.prepare_export_rows(&rows))
+    }
+    /// Gets the export dialog ready for listed entries of the browser
+    /// (those picked): a folder's music, below it too; a game's songs.
+    pub fn prepare_export_entries(&self, rows: Vec<u32>) -> bool {
+        let rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
+        self.act(|c| c.prepare_export_entries(&rows))
+    }
+    /// Adds the export to the SoundFont `name` (one of the export state's
+    /// `sf2_files`); "" for a new one.
+    pub fn set_export_sf2_into(&self, name: String) {
+        self.act(|c| c.set_export_sf2_into(&name));
+    }
+    /// The name typed for a new SoundFont.
+    pub fn set_export_sf2_name(&self, name: String) {
+        self.act(|c| c.set_export_sf2_name(&name));
+    }
+    /// The SoundFont export's switches: "midi", "kits" (a kit a track),
+    /// "combine" (the games in one).
+    pub fn set_export_sf2_option(&self, which: String, on: bool) {
+        self.act(|c| c.set_export_sf2_option(&which, on));
+    }
     pub fn set_export_format(&self, format: ExportFormat) {
         self.act(|c| c.set_export_format(format));
     }

@@ -96,6 +96,13 @@ struct ExportJob {
     /// ("" for the defaults).
     xpn_name: String,
     xpn_program: String,
+    /// Tracks from the file browser (a folder's, a game's), with their
+    /// tags, rather than playlist rows.
+    browsed: Option<Vec<(TrackRef, TrackMeta)>>,
+    /// To a SoundFont; the name typed for a new one; what came of it.
+    sf2: bool,
+    sf2_name: String,
+    summary: Option<String>,
 }
 
 pub struct Core {
@@ -650,10 +657,15 @@ impl Core {
         let midi = self.possible_count(Format::Midi);
         let samples = self.possible_count(Format::Samples);
         let rates = export::sample_rates();
-        // Tags read only for the expansion, which needs them for its names.
+        // Tags read only for the expansion and the SoundFont, which need
+        // them for their names.
         let (xpn_name_default, programs) = match format {
             Format::Xpn => export::xpn_defaults(&self.export_tracks(Format::Xpn)),
             _ => Default::default(),
+        };
+        let sf2_tracks = match format {
+            Format::Sf2 => self.export_tracks(Format::Sf2),
+            _ => Vec::new(),
         };
         ExportState {
             xpn_name: self.export.xpn_name.clone(),
@@ -684,6 +696,7 @@ impl Core {
                 Format::GuitarPro => ExportFormat::GuitarPro,
                 Format::Samples => ExportFormat::Samples,
                 Format::Xpn => ExportFormat::Xpn,
+                Format::Sf2 => ExportFormat::Sf2,
             },
             format_detail: format.detail().into(),
             bitrate: match format {
@@ -713,7 +726,95 @@ impl Core {
                 }
                 None => "A new expansion in the folder, a program per track.".into(),
             },
+            sf2_files: self.files_in_export_dir("sf2"),
+            sf2_into: self
+                .sf2_into()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                .unwrap_or_default(),
+            sf2_detail: match self.sf2_into() {
+                Some(p) => match (format == Format::Sf2)
+                    .then(|| export::sf2_describe(&p))
+                    .flatten()
+                {
+                    Some((title, presets, drums)) => format!(
+                        "Adds what isn't in {} yet ({presets} instruments, {drums} drums).",
+                        if title.is_empty() { pretty(&p) } else { title }
+                    ),
+                    None => format!("Adds what isn't in {} yet.", pretty(&p)),
+                },
+                None => "A new SoundFont in the folder.".into(),
+            },
+            sf2_name: self.export.sf2_name.clone(),
+            sf2_name_default: export::sf2_default_name(&sf2_tracks),
+            sf2_games: export::sf2_games(&sf2_tracks).max(1) as u32,
+            sf2_midi: s.export_sf2_midi,
+            sf2_kit_per_track: s.export_sf2_kit_per_track,
+            sf2_combine: s.export_sf2_combine,
         }
+    }
+
+    /// The files in the export folder ending in `.ext`, by name.
+    fn files_in_export_dir(&self, ext: &str) -> Vec<String> {
+        let Some(dir) = &self.settings.export_dir else {
+            return Vec::new();
+        };
+        let dot = format!(".{ext}");
+        let mut v: Vec<String> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                (name.to_lowercase().ends_with(&dot) && e.path().is_file()).then_some(name)
+            })
+            .collect();
+        v.sort_by_key(|n| n.to_lowercase());
+        v
+    }
+
+    /// The SoundFont chosen to add to, if it is still there.
+    fn sf2_into(&self) -> Option<PathBuf> {
+        self.settings
+            .export_sf2_into
+            .clone()
+            .filter(|p| p.is_file())
+    }
+
+    /// Adds the export to the SoundFont `name` in the export folder; ""
+    /// for a new one.
+    pub fn set_export_sf2_into(&mut self, name: &str) {
+        let path = match (&self.settings.export_dir, name) {
+            (Some(dir), n) if !n.is_empty() => Some(dir.join(n)),
+            _ => None,
+        };
+        if let Some(p) = &path {
+            if chippy_engine::sf2::Font::read(p).is_err() {
+                self.toast(format!("{name} is not a SoundFont Chippy can read"), true);
+                return;
+            }
+        }
+        self.settings.export_sf2_into = path;
+        self.mark_dirty();
+        self.dirty.export = true;
+    }
+
+    /// The name typed for a new SoundFont ("" for the default).
+    pub fn set_export_sf2_name(&mut self, name: &str) {
+        self.export.sf2_name = name.to_string();
+        self.dirty.export = true;
+    }
+
+    /// The SoundFont export's switches: "midi" (MIDI files too), "kits" (a
+    /// drum kit a track), "combine" (the games in one).
+    pub fn set_export_sf2_option(&mut self, which: &str, v: bool) {
+        let s = &mut self.settings;
+        match which {
+            "midi" => s.export_sf2_midi = v,
+            "kits" => s.export_sf2_kit_per_track = v,
+            _ => s.export_sf2_combine = v,
+        }
+        self.mark_dirty();
+        self.dirty.export = true;
     }
 
     /// The MPC expansions in the export folder, by name.
@@ -2402,19 +2503,29 @@ impl Core {
 
     /// Gets the export dialog ready for one playlist row, or all (None).
     pub fn prepare_export(&mut self, row: Option<usize>) -> bool {
+        let rows: Vec<usize> = match row {
+            None => (0..self.queue.len()).collect(),
+            Some(r) => vec![r],
+        };
+        self.prepare_export_rows(&rows)
+    }
+
+    /// Gets the export dialog ready for playlist rows: those picked with a
+    /// long press.
+    pub fn prepare_export_rows(&mut self, rows: &[usize]) -> bool {
         if self.export.cancel.is_some() {
             return true;
         }
-        let rows: Vec<usize> = match row {
-            None => (0..self.queue.len()).collect(),
-            Some(r) if r < self.queue.len() => vec![r],
-            Some(_) => Vec::new(),
-        };
+        let rows: Vec<usize> = rows
+            .iter()
+            .copied()
+            .filter(|&r| r < self.queue.len())
+            .collect();
         if rows.is_empty() {
             self.toast("The playlist is empty", true);
             return false;
         }
-        self.export.what = if rows.len() == 1 {
+        let what = if rows.len() == 1 {
             let item = &self.queue.items[rows[0]];
             format!(
                 "“{}”",
@@ -2427,19 +2538,101 @@ impl Core {
         } else {
             format!("{} tracks", rows.len())
         };
-        if self.export.rows != rows {
-            self.export.xpn_name.clear();
-            self.export.xpn_program.clear();
+        if self.export.rows != rows || self.export.browsed.is_some() {
+            self.forget_export_names();
         }
         self.export.rows = rows;
+        self.export.browsed = None;
+        self.show_export(what);
+        true
+    }
+
+    /// Gets the export dialog ready for listed entries of the browser (the
+    /// rows picked with a long press): a folder's music, below it too; a
+    /// game's songs; a music file.
+    pub fn prepare_export_entries(&mut self, shown: &[usize]) -> bool {
+        if self.export.cancel.is_some() {
+            return true;
+        }
+        const MAX: usize = 2000;
+        let opts = self.decode_options();
+        let mut tracks: Vec<TrackRef> = Vec::new();
+        for &r in shown {
+            let Some(&i) = self.shown.get(r) else {
+                continue;
+            };
+            let left = MAX.saturating_sub(tracks.len());
+            tracks.extend(vfs::tracks_for_export(&self.entries[i], &opts, left));
+        }
+        if tracks.is_empty() {
+            self.toast("Nothing to export there", true);
+            return false;
+        }
+        if tracks.len() >= MAX {
+            self.toast(format!("Only the first {MAX} tracks are exported"), true);
+        }
+        let tracks: Vec<(TrackRef, TrackMeta)> = tracks
+            .into_iter()
+            .map(|t| {
+                let m = self
+                    .queue
+                    .items
+                    .iter()
+                    .find(|i| i.track == t)
+                    .and_then(|i| i.meta.clone())
+                    .unwrap_or_else(|| meta::read(&t, &opts));
+                (t, m)
+            })
+            .collect();
+        let what = match (&tracks[..], shown) {
+            ([(t, m)], _) => format!(
+                "“{}”",
+                if m.title.is_empty() {
+                    t.loc.name()
+                } else {
+                    m.title.clone()
+                }
+            ),
+            (_, [r]) => format!(
+                "“{}” ({} tracks)",
+                self.shown
+                    .get(*r)
+                    .map(|&i| self.entries[i].name.clone())
+                    .unwrap_or_default(),
+                tracks.len()
+            ),
+            _ => format!("{} tracks", tracks.len()),
+        };
+        self.forget_export_names();
+        self.export.rows.clear();
+        self.export.browsed = Some(tracks);
+        self.show_export(what);
+        true
+    }
+
+    /// Another set of tracks: the names typed for the last are let go.
+    fn forget_export_names(&mut self) {
+        self.export.xpn_name.clear();
+        self.export.xpn_program.clear();
+        self.export.sf2_name.clear();
+    }
+
+    fn show_export(&mut self, what: String) {
+        self.export.what = what;
         self.export.status.clear();
         self.export.progress = 0.0;
         self.dirty.export = true;
-        true
     }
 
     /// The rows to export that can go to `format`, with their tags.
     fn export_tracks(&self, format: Format) -> Vec<(TrackRef, TrackMeta)> {
+        if let Some(b) = &self.export.browsed {
+            return b
+                .iter()
+                .filter(|(t, _)| format.possible(t))
+                .cloned()
+                .collect();
+        }
         let opts = self.decode_options();
         self.export
             .rows
@@ -2475,6 +2668,12 @@ impl Core {
 
     /// How many of the rows to export can go to `format`, of how many.
     fn possible_count(&self, format: Format) -> (usize, usize) {
+        if let Some(b) = &self.export.browsed {
+            return (
+                b.iter().filter(|(t, _)| format.possible(t)).count(),
+                b.len(),
+            );
+        }
         let rows = &self.export.rows;
         let ok = rows
             .iter()
@@ -2530,7 +2729,14 @@ impl Core {
         if self.export.cancel.is_some() {
             return;
         }
-        let Some(folder) = self.settings.export_dir.clone() else {
+        let format = self.export_format();
+        let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
+        let sf2_into = (format == Format::Sf2).then(|| self.sf2_into()).flatten();
+        let folder = match sf2_into.as_ref() {
+            Some(p) => p.parent().map(|d| d.to_path_buf()),
+            None => self.settings.export_dir.clone(),
+        };
+        let Some(folder) = folder else {
             self.toast("Choose a folder first", true);
             return;
         };
@@ -2539,8 +2745,6 @@ impl Core {
             return;
         }
         let opts = self.decode_options();
-        let format = self.export_format();
-        let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
         let tracks = self.export_tracks(format);
         if tracks.is_empty() {
             return;
@@ -2575,6 +2779,8 @@ impl Core {
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
         self.export.xpn = format == Format::Xpn;
+        self.export.sf2 = format == Format::Sf2;
+        self.export.summary = None;
         self.export.total = tracks.len();
         self.export.index = 0;
         self.export.progress = 0.0;
@@ -2592,6 +2798,17 @@ impl Core {
                 xpn_into,
                 xpn_name: Some(self.export.xpn_name.clone()),
                 xpn_program: Some(self.export.xpn_program.clone()),
+                sf2: export::Sf2Options {
+                    into: sf2_into,
+                    name: self.export.sf2_name.clone(),
+                    midi: self.settings.export_sf2_midi,
+                    kits: if self.settings.export_sf2_kit_per_track {
+                        chippy_engine::sf2::Kits::PerSong
+                    } else {
+                        chippy_engine::sf2::Kits::One
+                    },
+                    combine: self.settings.export_sf2_combine,
+                },
             },
             cancel,
             self.export_tx.clone(),
@@ -2617,6 +2834,7 @@ impl Core {
                 self.export.name = name;
             }
             Progress::Fraction(f) => self.export.progress = f,
+            Progress::Summary(s) => self.export.summary = Some(s),
             Progress::Finished {
                 written,
                 failed,
@@ -2626,7 +2844,10 @@ impl Core {
                 self.export.progress = if cancelled { 0.0 } else { 1.0 };
                 let folders = self.export.samples;
                 let xpn = self.export.xpn;
+                let sf2 = self.export.sf2;
                 let files = |n: usize| match (folders, n == 1) {
+                    _ if sf2 && n == 1 => "track to the SoundFont",
+                    _ if sf2 => "tracks to the SoundFont",
                     _ if xpn && n == 1 => "program to the MPC expansion",
                     _ if xpn => "programs to the MPC expansion",
                     (true, true) => "folder of samples",
@@ -2636,6 +2857,8 @@ impl Core {
                 };
                 let msg = if cancelled {
                     format!("Cancelled after {written} {}", files(written))
+                } else if let (true, Some(summary)) = (failed.is_empty(), &self.export.summary) {
+                    summary.clone()
                 } else if failed.is_empty() {
                     format!("Exported {written} {}", files(written))
                 } else {

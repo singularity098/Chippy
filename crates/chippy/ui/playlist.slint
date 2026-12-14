@@ -405,7 +405,10 @@ export component PlaylistPanel inherits Rectangle {
                     clicked => { Playlist.remove(Playlist.selected); }
                 }
                 Rectangle { height: 1px; background: Theme.border; }
-                MenuItem { text: "Export this track…"; clicked => { Playlist.export(Playlist.selected); } }
+                MenuItem {
+                    text: Playlist.picked-count > 1 ? "Export these " + Playlist.picked-count + " tracks…" : "Export this track…";
+                    clicked => { Playlist.export(Playlist.selected); }
+                }
                 MenuItem { text: "Export playlist…"; clicked => { Playlist.export(-1); } }
                 MenuItem { text: "Clear playlist"; clicked => { Playlist.clear(); } }
             }

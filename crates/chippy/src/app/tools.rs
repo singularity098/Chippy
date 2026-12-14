@@ -316,7 +316,7 @@ impl App {
                 self.sync_export();
             }
             Picked::Sf2Into(p) => {
-                if crate::sf2::Font::read(&p).is_err() {
+                if crate::sf2::describe(&p).is_none() {
                     self.toast(
                         &format!("{} is not a SoundFont Chippy can read", super::tilde(&p)),
                         true,

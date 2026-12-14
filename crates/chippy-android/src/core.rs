@@ -788,7 +788,7 @@ impl Core {
             _ => None,
         };
         if let Some(p) = &path {
-            if chippy_engine::sf2::Font::read(p).is_err() {
+            if chippy_engine::sf2::describe(p).is_none() {
                 self.toast(format!("{name} is not a SoundFont Chippy can read"), true);
                 return;
             }

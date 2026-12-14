@@ -1074,10 +1074,46 @@ impl Playing {
     }
 }
 
+/// A SoundFont's file without its sound: its INFO and its presets,
+/// instruments and sample headers, read past the sound (which can be
+/// hundreds of megabytes) without reading it.
+fn read_without_sound(path: &Path) -> Result<Font> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path)?;
+    let mut head = [0u8; 12];
+    f.read_exact(&mut head)?;
+    if &head[..4] != b"RIFF" || &head[8..12] != b"sfbk" {
+        bail!("not a SoundFont 2 file");
+    }
+    let end = (le32(&head, 4) as u64 + 8).min(f.metadata()?.len());
+    let mut kept = Vec::new();
+    let mut pos = 12u64;
+    while pos + 12 <= end {
+        let mut h = [0u8; 12];
+        f.seek(SeekFrom::Start(pos))?;
+        f.read_exact(&mut h)?;
+        let len = le32(&h, 4) as u64;
+        if &h[..4] == b"LIST" && &h[8..12] != b"sdta" && (4..64 << 20).contains(&len) {
+            let mut body = vec![0u8; len as usize - 4];
+            f.read_exact(&mut body)?;
+            kept.extend_from_slice(&h);
+            kept.extend_from_slice(&body);
+        }
+        pos += 8 + len + (len & 1);
+    }
+    let mut b = Vec::with_capacity(kept.len() + 12);
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&(kept.len() as u32 + 4).to_le_bytes());
+    b.extend_from_slice(b"sfbk");
+    b.extend_from_slice(&kept);
+    Font::parse(&b)
+}
+
 /// How many presets and drums the SoundFont at `path` holds (for saying
-/// what adding to it adds to), and its name.
+/// what adding to it adds to), and its name; `None` if it isn't one
+/// Chippy reads.
 pub fn describe(path: &Path) -> Option<(String, usize, usize)> {
-    let f = Font::read(path).ok()?;
+    let f = read_without_sound(path).ok()?;
     let drums = f
         .presets
         .iter()
@@ -1315,6 +1351,8 @@ mod tests {
         assert_eq!(b.remaps[0].drum_keys[&38], 38);
         let f = Font::read(&path).unwrap();
         assert_eq!(f.samples.len(), 3);
+        assert_eq!(describe(&path), Some(("Game".to_string(), 2, 1)));
+        assert_eq!(describe(&dir.path().join("none.sf2")), None);
         assert_eq!(f.presets.len(), 3);
         assert!(f.comment.contains("Battle"));
         // What was read is written back the same.

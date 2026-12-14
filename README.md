@@ -355,7 +355,11 @@ info, PSF tags, vgmstream stream names).
   tracks without notes to find play as they are. The notes are worked out
   in the background the first time (the chip plays meanwhile, the button's
   dot pulsing), and the MIDI follows the chip's loudness and its fade.
-  Chippy always starts with it off. A tab file that
+  With a SoundFont Chippy exported from the track's samples (see
+  *SoundFont* under export), the original instruments are the track's
+  own: each part plays its own sample, and each drum its own key in the
+  kit, as the MIDI exported beside it does (the other styles keep the
+  track's own drums). Chippy always starts with it off. A tab file that
   [Tabby](https://github.com/singularity098/Tabby) imported from a
   chiptune or module keeps the original music in it (Guitar Pro 5 after
   the end of the file, compressed MusicXML in its zip): it plays that

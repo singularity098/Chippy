@@ -773,6 +773,116 @@ impl Font {
         added
     }
 
+    /// Where a tune's own samples are in this SoundFont, as the MIDI made
+    /// with it when it was exported has them ([`Added::remaps`]), without
+    /// adding anything: each General MIDI program its pitched samples
+    /// play with is the preset playing that sample (played the same way
+    /// if one does), and its drums are in the kit holding most of them.
+    /// None when the SoundFont holds none of its samples (it wasn't made
+    /// from this tune).
+    pub fn lookup(&self, ripped: &[Ripped]) -> Option<Remap> {
+        let by_sound: HashMap<u64, usize> = self
+            .samples
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (sound_key(&s.pcm, s.loop_.filter(|_| s.looped)), i))
+            .collect();
+        // Each sample of the tune the SoundFont holds: (ripped, sample,
+        // how the tune plays it), the most played first.
+        let mut found: Vec<(&Ripped, usize, Playing)> = ripped
+            .iter()
+            .filter_map(|r| {
+                let (pcm, loop_) = stored_sound(r);
+                let i = *by_sound.get(&sound_key(&pcm, loop_))?;
+                Some((r, i, Playing::of(r, &self.samples[i])))
+            })
+            .collect();
+        if found.is_empty() {
+            return None;
+        }
+        found.sort_by_key(|(r, _, _)| std::cmp::Reverse(r.uses));
+        let sample_of = |z: &Zone| z.get(GEN_SAMPLE_ID).map(|v| u16::from_le_bytes(v) as usize);
+        let is_drum = |r: &Ripped| r.drum || r.root_key.is_none();
+
+        let mut remap = Remap::default();
+        // The pitched: (bank, program) of the presets playing one sample.
+        let mut melodic: Vec<((u16, u16), &Zone)> = Vec::new();
+        for p in &self.presets {
+            if p.bank == DRUM_BANK {
+                continue;
+            }
+            if let Some(inst) = p.instrument().and_then(|i| self.instruments.get(i)) {
+                if let [z] = &inst.zones[..] {
+                    melodic.push(((p.bank, p.program), z));
+                }
+            }
+        }
+        melodic.sort_by_key(|(slot, _)| *slot);
+        for (r, i, playing) in found.iter().filter(|(r, _, _)| !is_drum(r)) {
+            let program = r.program.unwrap_or(0);
+            if remap.programs.contains_key(&program) {
+                continue;
+            }
+            let gens = playing.melodic_zone(*i);
+            let same = melodic.iter().find(|(_, z)| z.gens == gens);
+            // Played otherwise (another envelope): the preset of its
+            // program playing it, or any playing it.
+            let near = || {
+                let plays = |(_, z): &&((u16, u16), &Zone)| sample_of(z) == Some(*i);
+                (melodic.iter().filter(plays))
+                    .min_by_key(|((_, p), _)| (*p != program as u16) as u8)
+            };
+            if let Some(&((bank, prog), _)) = same.or_else(near) {
+                remap.programs.insert(program, (bank as u8, prog as u8));
+            }
+        }
+
+        // The drums: the kit holding most of them (by how much they're
+        // played), and each one's key there.
+        let drums: Vec<&(&Ripped, usize, Playing)> =
+            found.iter().filter(|(r, _, _)| is_drum(r)).collect();
+        if drums.is_empty() {
+            return Some(remap);
+        }
+        let mut best: Option<(usize, u16, HashMap<u8, u8>)> = None;
+        for p in self.presets.iter().filter(|p| p.bank == DRUM_BANK) {
+            let Some(inst) = p.instrument().and_then(|i| self.instruments.get(i)) else {
+                continue;
+            };
+            let mut keys = HashMap::new();
+            let mut score = 0;
+            for (r, i, playing) in &drums {
+                let want = r.drum_key.unwrap_or(38);
+                if keys.contains_key(&want) {
+                    continue;
+                }
+                let single = |z: &&Zone| z.keys().0 == z.keys().1;
+                let same = inst
+                    .zones
+                    .iter()
+                    .filter(single)
+                    .find(|z| z.gens == playing.drum_gens(*i, z.keys().0));
+                let near = || {
+                    (inst.zones.iter().filter(single))
+                        .filter(|z| sample_of(z) == Some(*i))
+                        .min_by_key(|z| (z.keys().0 as i16 - want as i16).abs())
+                };
+                if let Some(z) = same.or_else(near) {
+                    keys.insert(want, z.keys().0);
+                    score += r.uses.max(1);
+                }
+            }
+            if score > best.as_ref().map_or(0, |b| b.0) {
+                best = Some((score, p.program, keys));
+            }
+        }
+        if let Some((_, kit, keys)) = best {
+            remap.kit = kit as u8;
+            remap.drum_keys = keys;
+        }
+        Some(remap)
+    }
+
     /// Puts a drum in kit `program` (bank 128; made if it isn't there),
     /// on its General MIDI key or the nearest free one: its kit and key.
     /// When the kit is full and `spill`, it goes in the next kit.
@@ -1072,6 +1182,29 @@ impl Playing {
         gens.push((GEN_SAMPLE_ID, (sample as u16).to_le_bytes()));
         gens
     }
+}
+
+/// Whether Chippy made the SoundFont at `path` (its software, in its INFO
+/// at the start, says so), read without reading the rest.
+pub fn made_by_chippy(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = Vec::new();
+    let Ok(f) = std::fs::File::open(path) else {
+        return false;
+    };
+    if f.take(16 << 10).read_to_end(&mut head).is_err() {
+        return false;
+    }
+    if head.len() < 12 || &head[..4] != b"RIFF" || &head[8..12] != b"sfbk" {
+        return false;
+    }
+    chunks(&head[12..]).iter().any(|(id, body)| {
+        id == b"LIST"
+            && body.starts_with(b"INFO")
+            && chunks(&body[4..])
+                .iter()
+                .any(|(sub, data)| sub == b"ISFT" && data.starts_with(b"Chippy"))
+    })
 }
 
 /// A SoundFont's file without its sound: its INFO and its presets,
@@ -1411,5 +1544,64 @@ mod tests {
         assert!(b - a >= MIN_LOOP as u32 && b as usize == pcm.len());
         assert_eq!(pcm[24..40], pcm[40..56]);
         assert_eq!(name20("Ünïcode – name that is far too long")[19], 0);
+    }
+
+    #[test]
+    fn finds_each_tunes_instruments_again() {
+        let songs = vec![
+            song(
+                "A",
+                vec![pitched("Strings", 0.05, 48, 3), drum("Snare", 0.3, 38, 2)],
+            ),
+            song(
+                "B",
+                vec![
+                    pitched("Strings", 0.09, 48, 9),
+                    pitched("Flute", 0.07, 73, 4),
+                    drum("Snare", 0.2, 38, 5),
+                    drum("Kick", 0.01, 36, 7),
+                ],
+            ),
+        ];
+        let other = vec![pitched("Organ", 0.11, 19, 3)];
+        for kits in [Kits::One, Kits::PerSong] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("Game.sf2");
+            let a = save(&path, None, "Game", &songs, kits).unwrap();
+            assert!(made_by_chippy(&path));
+            // As saved and read back, each tune's samples are where the
+            // MIDI exported with it has them.
+            let f = Font::read(&path).unwrap();
+            for (song, remap) in songs.iter().zip(&a.remaps) {
+                assert_eq!(f.lookup(&song.ripped).as_ref(), Some(remap), "{kits:?}");
+            }
+            assert_eq!(a.remaps[0].programs[&48], (1, 48));
+            // Another tune's: not in it.
+            assert_eq!(f.lookup(&other), None);
+        }
+    }
+
+    #[test]
+    fn finds_a_sample_played_another_way() {
+        let mut f = Font::new("Game");
+        f.add(
+            &[song("A", vec![pitched("Strings", 0.05, 48, 3)])],
+            Kits::One,
+        );
+        let mut s = pitched("Strings", 0.05, 48, 3);
+        s.adsr = None;
+        assert_eq!(f.lookup(&[s]).unwrap().programs[&48], (0, 48));
+    }
+
+    #[test]
+    fn only_chippys_soundfonts_are_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Other.sf2");
+        let mut bytes = Font::new("Other").to_bytes();
+        let at = bytes.windows(4).position(|w| w == b"ISFT").unwrap();
+        bytes[at + 8..at + 14].copy_from_slice(b"Polyph");
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(!made_by_chippy(&path));
+        assert!(!made_by_chippy(&dir.path().join("missing.sf2")));
     }
 }

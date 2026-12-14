@@ -71,7 +71,10 @@ fn fades_between_chip_and_midi() {
         eprintln!("no test SoundFont; skipped");
         return;
     }
-    set_soundfont(Some(load_soundfont(std::path::Path::new(SF)).unwrap()));
+    set_soundfont(
+        Some(load_soundfont(std::path::Path::new(SF)).unwrap()),
+        Some(std::path::Path::new(SF)),
+    );
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("scale.vgm");
     std::fs::write(&path, scale_vgm(20)).unwrap();

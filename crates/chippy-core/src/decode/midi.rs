@@ -20,11 +20,14 @@ use crate::vfs::Location;
 struct Font {
     generation: u64,
     font: Option<Arc<SoundFont>>,
+    /// The file it was loaded from (none for the built-in one).
+    path: Option<std::path::PathBuf>,
 }
 
 static FONT: RwLock<Font> = RwLock::new(Font {
     generation: 0,
     font: None,
+    path: None,
 });
 static FONT_GENERATION: AtomicU64 = AtomicU64::new(0);
 static FONT_LOADING: AtomicBool = AtomicBool::new(false);
@@ -64,10 +67,16 @@ pub fn load_soundfont(path: &std::path::Path) -> Result<Arc<SoundFont>> {
     Ok(Arc::new(font))
 }
 
-/// The SoundFont MIDI plays with from now on, including the song playing.
-pub fn set_soundfont(font: Option<Arc<SoundFont>>) {
+/// The SoundFont MIDI plays with from now on, including the song playing,
+/// and the file it was loaded from (see [`soundfont_path`]).
+pub fn set_soundfont(font: Option<Arc<SoundFont>>, path: Option<&std::path::Path>) {
     let mut f = FONT.write().unwrap();
     f.generation += 1;
+    f.path = font
+        .as_ref()
+        .and(path)
+        .filter(|p| !is_builtin_soundfont(p))
+        .map(|p| p.to_path_buf());
     f.font = font;
     FONT_GENERATION.store(f.generation, Ordering::Release);
     FONT_LOADING.store(false, Ordering::Release);
@@ -85,6 +94,13 @@ pub fn soundfont_state() -> (u64, bool) {
         FONT_GENERATION.load(Ordering::Acquire),
         FONT_LOADING.load(Ordering::Acquire),
     )
+}
+
+/// The file the SoundFont was loaded from, when it is one, and its
+/// generation (as [`soundfont_state`] counts them).
+pub fn soundfont_path() -> (u64, Option<std::path::PathBuf>) {
+    let f = FONT.read().unwrap();
+    (f.generation, f.path.clone())
 }
 
 fn current_font() -> (u64, Option<Arc<SoundFont>>) {
@@ -368,7 +384,18 @@ impl MidiDecoder {
     /// `rate`, through the SoundFont chosen now (it doesn't wait for one
     /// being loaded).
     pub fn from_notes(t: &crate::notes::Transcription, rate: u32) -> Result<Self> {
-        let song = parse(&crate::notes::midi::write(t, ""))?;
+        Self::from_notes_mapped(t, rate, None)
+    }
+
+    /// As [`from_notes`](Self::from_notes), its instruments and drums
+    /// where `remap` says they are in the SoundFont (one made from the
+    /// tune's own samples).
+    pub fn from_notes_mapped(
+        t: &crate::notes::Transcription,
+        rate: u32,
+        remap: Option<&crate::notes::midi::Remap>,
+    ) -> Result<Self> {
+        let song = parse(&crate::notes::midi::write_mapped(t, "", None, remap))?;
         Self::with_song(song, current_font(), rate)
     }
 
@@ -684,7 +711,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("t.mid");
         std::fs::write(&p, tiny_midi()).unwrap();
-        set_soundfont(Some(load_soundfont(sf).unwrap()));
+        set_soundfont(Some(load_soundfont(sf).unwrap()), Some(sf));
         let mut d = MidiDecoder::open(&Location::Fs(p), None, &DecodeOptions::default()).unwrap();
         let energy = |b: &[f32]| b.iter().map(|s| s * s).sum::<f32>();
         let mut buf = vec![0f32; 4800];
@@ -723,7 +750,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("t.mid");
         std::fs::write(&p, tiny_midi()).unwrap();
-        set_soundfont(Some(load_soundfont(sf).unwrap()));
+        set_soundfont(Some(load_soundfont(sf).unwrap()), Some(sf));
         let loc = Location::Fs(p);
         let mut d = MidiDecoder::open(&loc, None, &DecodeOptions::default()).unwrap();
         assert_eq!(d.duration_ms(), Some(2500));
@@ -732,7 +759,7 @@ mod tests {
         assert_eq!(d.read(&mut buf).unwrap(), 2400);
         assert!(energy(&buf) > 0.0, "silence");
         // A new font while the note sounds: the crossfade keeps it going.
-        set_soundfont(Some(load_soundfont(sf).unwrap()));
+        set_soundfont(Some(load_soundfont(sf).unwrap()), Some(sf));
         let mut total = 0;
         loop {
             let n = d.read(&mut buf).unwrap();

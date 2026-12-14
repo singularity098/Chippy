@@ -10,7 +10,7 @@
 //! the guitar tab too.
 
 use chippy_core::decode::midi::{self, MidiDecoder};
-use chippy_core::notes::{self, style::Style, Transcription};
+use chippy_core::notes::{self, midi::Remap, style::Style, Transcription};
 use chippy_core::{decode, Decoder, TrackRef};
 use crossbeam_channel::Receiver;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -148,6 +148,49 @@ pub fn cached(track: &TrackRef, length_ms: Option<u64>) -> Found {
     .clone()
 }
 
+// ------------------------------------------- a SoundFont of the tune's own
+
+/// The SoundFont last read, by its file and when that changed.
+static FONT_READ: Mutex<
+    Option<(
+        std::path::PathBuf,
+        std::time::SystemTime,
+        Arc<crate::sf2::Font>,
+    )>,
+> = Mutex::new(None);
+
+/// Where the tune's own samples are in the SoundFont at `path`, when it is
+/// one Chippy made with them ([`crate::sf2`]): the MIDI then picks them,
+/// as the MIDI exported beside it does. None for any other SoundFont, and
+/// for tunes without samples.
+fn remap_for(t: &Transcription, path: &std::path::Path) -> Option<Remap> {
+    if t.samples.is_empty() || !crate::sf2::made_by_chippy(path) {
+        return None;
+    }
+    let changed = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
+    let font = {
+        let mut read = FONT_READ.lock().unwrap();
+        match &*read {
+            Some((p, c, f)) if p == path && *c == changed => f.clone(),
+            _ => {
+                let f = Arc::new(crate::sf2::Font::read(path).ok()?);
+                *read = Some((path.to_path_buf(), changed, f.clone()));
+                f
+            }
+        }
+    };
+    let (ripped, _) = notes::rip::rip_transcribed(t).ok()?;
+    font.lookup(&ripped)
+}
+
+/// The tune's instruments in the playing SoundFont, for the SoundFont of
+/// that generation.
+enum Mapping {
+    Idle,
+    Pending(u64, Receiver<Option<Remap>>),
+    Ready(u64, Option<Remap>),
+}
+
 // ------------------------------------------------------------- the mixer
 
 /// How long the mode, or a change of style, crossfades.
@@ -165,6 +208,8 @@ enum NotesState {
 /// The synthesizer of one style.
 struct Synth {
     style: Style,
+    /// Where its instruments are in the SoundFont (none: General MIDI's).
+    remap: Option<Remap>,
     dec: MidiDecoder,
     /// It has played to its end (silence from there).
     ended: bool,
@@ -197,6 +242,7 @@ pub struct Mixer {
     /// Frames played from the start of the track.
     frame: u64,
     notes: NotesState,
+    mapping: Mapping,
     /// The style asked for last, and why its synthesizer can't start (no
     /// SoundFont, say): tried again when the style changes.
     want: Option<Style>,
@@ -232,6 +278,7 @@ impl Mixer {
             fade_ms,
             frame: 0,
             notes: NotesState::Idle,
+            mapping: Mapping::Idle,
             want: None,
             synth_error: None,
             font_generation: 0,
@@ -284,8 +331,76 @@ impl Mixer {
         }
     }
 
+    /// Moves the mapping along: finds where the tune's instruments are in
+    /// the SoundFont playing (again when it changes), and takes it in.
+    fn find_mapping(&mut self) {
+        let NotesState::Ready(t) = &self.notes else {
+            return;
+        };
+        let (generation, path) = midi::soundfont_path();
+        if midi::soundfont_state().1 {
+            return;
+        }
+        let current = match &self.mapping {
+            Mapping::Pending(g, _) | Mapping::Ready(g, _) => *g == generation,
+            Mapping::Idle => false,
+        };
+        if !current {
+            self.mapping = match path {
+                None => Mapping::Ready(generation, None),
+                Some(path) => {
+                    let (tx, rx) = crossbeam_channel::bounded(1);
+                    let t = t.clone();
+                    let spawned = std::thread::Builder::new()
+                        .name("midi-mode-map".into())
+                        .spawn(move || {
+                            crate::background_thread();
+                            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                remap_for(&t, &path)
+                            }));
+                            let _ = tx.send(r.ok().flatten());
+                        });
+                    match spawned {
+                        Ok(_) => Mapping::Pending(generation, rx),
+                        Err(_) => Mapping::Ready(generation, None),
+                    }
+                }
+            };
+        }
+        if let Mapping::Pending(g, rx) = &self.mapping {
+            match rx.try_recv() {
+                Ok(r) => self.mapping = Mapping::Ready(*g, r),
+                Err(crossbeam_channel::TryRecvError::Empty) => {}
+                Err(_) => self.mapping = Mapping::Ready(*g, None),
+            }
+        }
+    }
+
+    /// Where `style`'s instruments are, once that is known (for the
+    /// SoundFont playing, or the one before while that's worked out):
+    /// the tune's own samples, or for another style its own drums only.
+    fn remap(&self, style: Style) -> Option<Option<Remap>> {
+        match &self.mapping {
+            Mapping::Ready(_, r) => Some(r.as_ref().map(|r| match style {
+                Style::Original => r.clone(),
+                _ => Remap {
+                    programs: Default::default(),
+                    ..r.clone()
+                },
+            })),
+            // Worked out again for another SoundFont: what plays stays
+            // meanwhile.
+            Mapping::Pending(..) => self
+                .synth
+                .as_ref()
+                .filter(|s| s.style == style)
+                .map(|s| s.remap.clone()),
+            Mapping::Idle => None,
+        }
+    }
+
     /// Brings the synthesizer to `style` (crossfading from the one before).
-    fn restyle(&mut self, style: Style) {
+    fn restyle(&mut self, style: Style, remap: Option<Remap>) {
         let NotesState::Ready(t) = &self.notes else {
             return;
         };
@@ -295,7 +410,7 @@ impl Mixer {
             return;
         }
         let styled = notes::style::restyle(t, style);
-        let dec = match MidiDecoder::from_notes(&styled, self.rate) {
+        let dec = match MidiDecoder::from_notes_mapped(&styled, self.rate, remap.as_ref()) {
             Ok(d) => d,
             Err(e) => {
                 self.synth_error = Some(format!("{e:#}"));
@@ -305,6 +420,7 @@ impl Mixer {
         };
         let mut synth = Synth {
             style,
+            remap,
             dec,
             ended: false,
         };
@@ -443,10 +559,14 @@ impl Decoder for Mixer {
         }
         if want.is_some() {
             self.find_notes();
+            self.find_mapping();
         }
         if let Some(style) = want.filter(|_| self.synth_error.is_none()) {
-            if self.synth.as_ref().map(|s| s.style) != Some(style) {
-                self.restyle(style);
+            if let Some(remap) = self.remap(style) {
+                let now = self.synth.as_ref().map(|s| (s.style, &s.remap));
+                if now != Some((style, &remap)) {
+                    self.restyle(style, remap);
+                }
             }
         }
         self.update_status(want);

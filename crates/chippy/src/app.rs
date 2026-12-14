@@ -1350,7 +1350,7 @@ impl App {
     fn load_soundfont(&mut self) {
         let id = self.font_request.fetch_add(1, Ordering::SeqCst) + 1;
         let Some(path) = self.soundfont_index().map(|i| self.soundfonts[i].clone()) else {
-            midi::set_soundfont(None);
+            midi::set_soundfont(None, None);
             self.ui()
                 .global::<Prefs>()
                 .set_soundfont_status(SharedString::new());
@@ -1358,7 +1358,7 @@ impl App {
         };
         if let Some(i) = self.font_cache.iter().position(|(p, _)| *p == path) {
             let entry = self.font_cache.remove(i);
-            midi::set_soundfont(Some(entry.1.clone()));
+            midi::set_soundfont(Some(entry.1.clone()), Some(&path));
             self.font_cache.push(entry);
             self.ui()
                 .global::<Prefs>()
@@ -1378,8 +1378,8 @@ impl App {
                 // Only the last SoundFont asked for plays.
                 if latest.load(Ordering::SeqCst) == id {
                     match &result {
-                        Ok(f) => midi::set_soundfont(Some(f.clone())),
-                        Err(_) => midi::set_soundfont(None),
+                        Ok(f) => midi::set_soundfont(Some(f.clone()), Some(&path)),
+                        Err(_) => midi::set_soundfont(None, None),
                     }
                 }
                 let _ = tx.send(FontLoaded { path, result });

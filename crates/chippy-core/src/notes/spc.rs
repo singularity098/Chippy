@@ -28,6 +28,33 @@ const DIR: usize = 0x5D;
 /// drivers often key a voice on and set its volume a moment apart.
 const VOL_SETTLE_MS: f64 = 4.0;
 
+/// The MIDI pan (0 left, 64 the middle, 127 right) that sounds as a voice
+/// at these left and right volumes does: a SoundFont pans keeping the
+/// power (its sides cos and sin of the angle), so the sides keep their
+/// ratio. None when it is silent.
+fn pan_of(l: f64, r: f64) -> Option<u8> {
+    (l > 0.0 || r > 0.0).then(|| {
+        let angle = r.atan2(l) / std::f64::consts::FRAC_PI_2;
+        (angle * 127.0).round().clamp(0.0, 127.0) as u8
+    })
+}
+
+/// Adds a voice's pan at `t` to its pans, when it changes: a change just
+/// after another (its two sides set one after the other) replaces it.
+fn pan_to(pans: &mut Vec<(f64, u8)>, t: f64, l: f64, r: f64) {
+    let Some(pan) = pan_of(l, r) else { return };
+    if let Some(last) = pans.last_mut().filter(|p| t - p.0 < 1.0) {
+        last.1 = pan;
+    } else if pans.last().is_none_or(|p| p.1 != pan) {
+        pans.push((t, pan));
+    }
+    // Replaced back to the one before it: no change after all.
+    let n = pans.len();
+    if n >= 2 && pans[n - 1].1 == pans[n - 2].1 {
+        pans.pop();
+    }
+}
+
 /// A velocity as loud as a voice volume (0..127, an amplitude): a
 /// SoundFont's notes are about as loud as their velocity squared (40 dB
 /// over the range), so a voice at half the volume of another gets 0.71
@@ -236,6 +263,8 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
     let mut uses: [Vec<(f64, usize)>; 8] = Default::default();
     // Unpitched hits: (ms, sample, or None for the DSP's noise, velocity).
     let mut hits: Vec<(f64, Option<usize>, u8)> = Vec::new();
+    // Each pitched voice's pans, as they change: (ms, MIDI pan).
+    let mut pans: [Vec<(f64, u8)>; 8] = Default::default();
     // Each voice's last key-on: (ms, the hit it was, if a drum).
     let mut keyed: [Option<(f64, Option<usize>)>; 8] = [None; 8];
     let mut last_t = 0.0;
@@ -254,11 +283,17 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                 (regs[v * 16 + 2] as u32 | ((regs[v * 16 + 3] & 0x3F) as u32) << 8) as f64
             };
             let key_of = |base: f64, rate: f64| base + 12.0 * (rate / 4096.0).log2();
-            // How loud a voice is: its louder side (the volumes are signed,
-            // a negative one inverting the wave).
+            // A voice's left and right volumes (signed: a negative one
+            // inverts the wave, as loud).
+            let sides = |regs: &[u8; 128], v: usize| {
+                let side = |r: u8| (r as i8 as i32).unsigned_abs().min(127) as f64;
+                (side(regs[v * 16]), side(regs[v * 16 + 1]))
+            };
+            // How loud it is: as loud as a voice in the middle at this
+            // volume on both sides (its power).
             let level_of = |regs: &[u8; 128], v: usize| {
-                let side = |r: u8| (r as i8 as i32).unsigned_abs().min(127);
-                side(regs[v * 16]).max(side(regs[v * 16 + 1])) as f64
+                let (l, r) = sides(regs, v);
+                ((l * l + r * r) / 2.0).sqrt()
             };
             match addr {
                 KON => {
@@ -283,6 +318,8 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                                 let key = key_of(base, rate);
                                 s.keys.push(key.round().clamp(0.0, 127.0) as u8);
                                 voices[v].attack(t, key, vel);
+                                let (l, r) = sides(&regs, v);
+                                pan_to(&mut pans[v], t, l, r);
                                 playing[v] = Some(base);
                                 uses[v].push((t, i));
                                 keyed[v] = Some((t, None));
@@ -303,8 +340,13 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                     }
                 }
                 a if a & 0x0F <= 1 => {
-                    // The volume, set just after the key-on: the note's.
                     let v = a >> 4;
+                    // Panning while it plays.
+                    if playing[v].is_some() {
+                        let (l, r) = sides(&regs, v);
+                        pan_to(&mut pans[v], t, l, r);
+                    }
+                    // The volume, set just after the key-on: the note's.
                     if let Some((on, hit)) = keyed[v].filter(|k| t - k.0 <= VOL_SETTLE_MS) {
                         let vel = velocity(level_of(&regs, v));
                         match hit {
@@ -334,8 +376,9 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
     let mut parts: Vec<Part> = voices
         .into_iter()
         .zip(uses)
+        .zip(pans)
         .enumerate()
-        .map(|(i, (v, mut uses))| {
+        .map(|(i, ((v, mut uses), pans))| {
             let mut notes = v.finish(end);
             if let Some(k) = kick {
                 // Its notes are drum hits.
@@ -358,6 +401,10 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                 .collect();
             let mut p = Part::new(format!("Voice {}", i + 1), 0, notes).with_programs(&progs);
             p.name = format!("Voice {} · {}", i + 1, super::gm::program_name(p.program));
+            // In the middle all through: no pans.
+            if pans.iter().any(|&(_, pan)| pan != 64) {
+                p.pans = pans;
+            }
             p
         })
         .collect();
@@ -395,11 +442,11 @@ mod tests {
     /// voice 1. Each step is (keys to key on, voice 0's note, 10 ms units to
     /// wait, whether to key off after).
     fn synth_spc(steps: &[(u8, Option<f64>, u8, bool)]) -> Vec<u8> {
-        synth_spc_at(steps, [0x60, 0x60])
+        synth_spc_at(steps, [(0x60, 0x60); 2])
     }
 
-    /// As [`synth_spc`], each voice at its volume (both sides).
-    fn synth_spc_at(steps: &[(u8, Option<f64>, u8, bool)], vols: [u8; 2]) -> Vec<u8> {
+    /// As [`synth_spc`], each voice at its volumes (left, right).
+    fn synth_spc_at(steps: &[(u8, Option<f64>, u8, bool)], vols: [(u8, u8); 2]) -> Vec<u8> {
         let mut code: Vec<u8> = vec![0x8F, 80, 0xFA, 0x8F, 0x01, 0xF1]; // timer 0: 10 ms
         let w =
             |code: &mut Vec<u8>, reg: u8, val: u8| code.extend([0x8F, reg, 0xF2, 0x8F, val, 0xF3]);
@@ -407,8 +454,8 @@ mod tests {
             w(&mut code, r, v);
         }
         for v in 0..2u8 {
-            let vol = vols[v as usize];
-            for (r, x) in [(0, vol), (1, vol), (4, v), (5, 0x8F), (6, 0xE0)] {
+            let (l, r) = vols[v as usize];
+            for (r, x) in [(0, l), (1, r), (4, v), (5, 0x8F), (6, 0xE0)] {
                 w(&mut code, v * 16 + r, x);
             }
         }
@@ -519,7 +566,7 @@ mod tests {
         // drum at full.
         let spc = synth_spc_at(
             &[(3, Some(72.0), 30, true), (3, Some(84.0), 30, true)],
-            [0xE0, 0x7F],
+            [(0xE0, 0xE0), (0x7F, 0x7F)],
         );
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("loud.spc");
@@ -536,6 +583,52 @@ mod tests {
         // a SoundFont, (64 / 127)² of it.
         assert_eq!(velocity(32.0), 64);
         assert_eq!(velocity(0.0), 1);
+    }
+
+    #[test]
+    fn notes_are_where_their_voices_are() {
+        // The sine on the left only, as loud as one in the middle at
+        // 0x40 on both sides.
+        let spc = synth_spc_at(
+            &[(3, Some(72.0), 30, true), (3, Some(84.0), 30, true)],
+            [(0x5A, 0), (0x60, 0x60)],
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pan.spc");
+        std::fs::write(&path, spc).unwrap();
+        let t = transcribe(&Location::Fs(path), Some(1000)).unwrap();
+        let sine = t
+            .parts
+            .iter()
+            .find(|p| !p.notes.is_empty() && !p.drums)
+            .unwrap();
+        assert_eq!(sine.pans.len(), 1);
+        assert_eq!(sine.pans[0].1, 0);
+        assert!(sine.notes.iter().all(|n| n.velocity == velocity(63.6)));
+        // Voices in the middle have none.
+        assert!(t
+            .parts
+            .iter()
+            .filter(|p| p.drums)
+            .all(|p| p.pans.is_empty()));
+    }
+
+    #[test]
+    fn pans_as_the_snes_does() {
+        assert_eq!(pan_of(10.0, 10.0), Some(64));
+        assert_eq!(pan_of(0.0, 40.0), Some(127));
+        assert_eq!(pan_of(0.0, 0.0), None);
+        // A third as loud on the right: the angle whose tangent is 1/3.
+        let p = pan_of(30.0, 10.0).unwrap() as f64 / 127.0 * std::f64::consts::FRAC_PI_2;
+        assert!((p.tan() - 1.0 / 3.0).abs() < 0.02, "{}", p.tan());
+        let mut pans = Vec::new();
+        pan_to(&mut pans, 0.0, 10.0, 10.0);
+        // Its sides set a moment apart: one change.
+        pan_to(&mut pans, 100.0, 20.0, 10.0);
+        pan_to(&mut pans, 100.2, 20.0, 20.0);
+        pan_to(&mut pans, 200.0, 0.0, 9.0);
+        pan_to(&mut pans, 300.0, 0.0, 30.0);
+        assert_eq!(pans, [(0.0, 64), (200.0, 127)]);
     }
 
     #[test]

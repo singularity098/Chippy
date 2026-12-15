@@ -178,6 +178,7 @@ impl Transcription {
                 n.dur_ms = n.dur_ms.min(ms - n.start_ms);
             }
             p.programs.retain(|(t, _)| *t < ms);
+            p.pans.retain(|(t, _)| *t < ms);
         }
     }
 

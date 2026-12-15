@@ -21,6 +21,11 @@ enum Ev {
         ch: u8,
         program: u8,
     },
+    /// Controller 10.
+    Pan {
+        ch: u8,
+        pan: u8,
+    },
     Tempo(u32),
     /// A time signature: (beats, note value).
     TimeSig(u8, u8),
@@ -129,6 +134,13 @@ fn parse_track(d: &[u8]) -> Result<Track> {
                         Ev::Program {
                             ch,
                             program: arg(0) & 0x7F,
+                        },
+                    )),
+                    0xB0 if arg(0) == 10 => events.push((
+                        tick,
+                        Ev::Pan {
+                            ch,
+                            pan: arg(1) & 0x7F,
                         },
                     )),
                     _ => {}
@@ -255,6 +267,7 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
     let mut notes: Vec<Vec<Note>> = vec![Vec::new(); 16];
     let mut programs: Vec<Vec<(f64, u8)>> = vec![Vec::new(); 16];
     let mut program = [0u8; 16];
+    let mut pans: Vec<Vec<(f64, u8)>> = vec![Vec::new(); 16];
     let mut open: HashMap<(u8, u8), Vec<(f64, u8)>> = HashMap::new();
     let mut last = 0.0f64;
     let end_tick = events.last().map_or(0, |e| e.0);
@@ -294,6 +307,14 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
                 }
             }
             Ev::Program { ch, program: p } => program[ch as usize] = p,
+            Ev::Pan { ch, pan } => {
+                let pans = &mut pans[ch as usize];
+                match pans.last_mut() {
+                    Some(last) if last.0 == t => last.1 = pan,
+                    Some(last) if last.1 == pan => {}
+                    _ => pans.push((t, pan)),
+                }
+            }
             _ => {}
         }
     }
@@ -325,6 +346,9 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
             Part::new(name, 0, n).with_programs(&programs[ch])
         };
         p.channel = Some(ch as u8);
+        if pans[ch].iter().any(|&(_, pan)| pan != 64) {
+            p.pans = std::mem::take(&mut pans[ch]);
+        }
         parts.push(p);
     }
     Ok(Transcription {

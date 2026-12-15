@@ -223,6 +223,10 @@ fn write_with(
             for &(t, prog) in &p.programs {
                 change(ticks(t), prog);
             }
+            // Its pans (controller 10), as they change.
+            for &(t, pan) in &p.pans {
+                ev.push((ticks(t), 1, vec![0xB0 | ch, 10, pan & 0x7F]));
+            }
         } else if let Some(r) = remap.filter(|r| r.kit > 0) {
             ev.push((0, 1, vec![0xC0 | ch, r.kit & 0x7F]));
         }
@@ -285,6 +289,15 @@ mod tests {
         assert_eq!(p.notes.len(), 2);
         assert_eq!((p.program, p.programs.len()), (80, 1));
         assert!((p.notes[1].start_ms - 500.0).abs() < 1.0);
+        // A part's pans go out as controller 10, and come back.
+        let mut panned = t.clone();
+        panned.parts[0].pans = vec![(0.0, 20), (500.0, 100)];
+        let bytes = write(&panned, "Test");
+        assert!(bytes.windows(3).any(|w| w == [0xB0, 10, 20]));
+        let back = super::super::smf::read(&bytes).unwrap();
+        assert_eq!(back.parts[0].pans.len(), 2);
+        assert_eq!(back.parts[0].pans[1].1, 100);
+        assert!((back.parts[0].pans[1].0 - 500.0).abs() < 1.0);
     }
 
     #[test]

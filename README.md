@@ -359,7 +359,9 @@ info, PSF tags, vgmstream stream names).
   *SoundFont* under export), the original instruments are the track's
   own: each part plays its own sample, and each drum its own key in the
   kit, as the MIDI exported beside it does (the other styles keep the
-  track's own drums). Chippy always starts with it off. A tab file that
+  track's own drums). A SNES track's parts keep their voices' balance and
+  place between the speakers, panning as the game pans them (the drums
+  stay in the middle). Chippy always starts with it off. A tab file that
   [Tabby](https://github.com/singularity098/Tabby) imported from a
   chiptune or module keeps the original music in it (Guitar Pro 5 after
   the end of the file, compressed MusicXML in its zip): it plays that

@@ -265,6 +265,14 @@ impl Voice {
         }
     }
 
+    /// The note started at `start` (ms) is this loud after all, if it is
+    /// the one sounding.
+    pub fn set_velocity(&mut self, start: f64, velocity: u8) {
+        if let Some(cur) = self.cur.as_mut().filter(|c| c.start_ms == start) {
+            cur.velocity = velocity.clamp(1, 127);
+        }
+    }
+
     pub fn sounding(&self) -> bool {
         self.cur.is_some()
     }

@@ -24,6 +24,19 @@ const KON: usize = 0x4C;
 const KOFF: usize = 0x5C;
 const NON: usize = 0x3D;
 const DIR: usize = 0x5D;
+/// A voice's volume set this soon after it is keyed on is the note's:
+/// drivers often key a voice on and set its volume a moment apart.
+const VOL_SETTLE_MS: f64 = 4.0;
+
+/// A velocity as loud as a voice volume (0..127, an amplitude): a
+/// SoundFont's notes are about as loud as their velocity squared (40 dB
+/// over the range), so a voice at half the volume of another gets 0.71
+/// of its velocity and plays at half its loudness, as on the SNES.
+fn velocity(level: f64) -> u8 {
+    (127.0 * (level / 127.0).clamp(0.0, 1.0).sqrt())
+        .round()
+        .max(1.0) as u8
+}
 
 /// One of the tune's instrument samples (SNES), or a module's.
 #[derive(Clone, Debug, Default)]
@@ -221,8 +234,10 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
     let mut playing: [Option<f64>; 8] = [None; 8];
     // Each voice's key-ons: (ms, sample).
     let mut uses: [Vec<(f64, usize)>; 8] = Default::default();
-    // Unpitched hits: (ms, sample, or None for the DSP's noise).
-    let mut hits: Vec<(f64, Option<usize>)> = Vec::new();
+    // Unpitched hits: (ms, sample, or None for the DSP's noise, velocity).
+    let mut hits: Vec<(f64, Option<usize>, u8)> = Vec::new();
+    // Each voice's last key-on: (ms, the hit it was, if a drum).
+    let mut keyed: [Option<(f64, Option<usize>)>; 8] = [None; 8];
     let mut last_t = 0.0;
 
     let cap = capture(loc, 0, RATE, max_ms, 512, |frame, writes| {
@@ -239,6 +254,12 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                 (regs[v * 16 + 2] as u32 | ((regs[v * 16 + 3] & 0x3F) as u32) << 8) as f64
             };
             let key_of = |base: f64, rate: f64| base + 12.0 * (rate / 4096.0).log2();
+            // How loud a voice is: its louder side (the volumes are signed,
+            // a negative one inverting the wave).
+            let level_of = |regs: &[u8; 128], v: usize| {
+                let side = |r: u8| (r as i8 as i32).unsigned_abs().min(127);
+                side(regs[v * 16]).max(side(regs[v * 16 + 1])) as f64
+            };
             match addr {
                 KON => {
                     for v in (0..8).filter(|v| data & (1 << v) != 0) {
@@ -252,6 +273,7 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                         ));
                         let rate = rate_of(&regs, v);
                         let noise = regs[NON] & (1 << v) != 0;
+                        let vel = velocity(level_of(&regs, v));
                         if !noise && rate > 0.0 {
                             s.rates.push(brr::RATE * rate / 4096.0);
                         }
@@ -260,14 +282,16 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                                 let base = super::hz_to_key(hz);
                                 let key = key_of(base, rate);
                                 s.keys.push(key.round().clamp(0.0, 127.0) as u8);
-                                voices[v].attack(t, key, 100);
+                                voices[v].attack(t, key, vel);
                                 playing[v] = Some(base);
                                 uses[v].push((t, i));
+                                keyed[v] = Some((t, None));
                             }
                             _ => {
                                 voices[v].release(t);
                                 playing[v] = None;
-                                hits.push((t, (!noise).then_some(i)));
+                                hits.push((t, (!noise).then_some(i), vel));
+                                keyed[v] = Some((t, Some(hits.len() - 1)));
                             }
                         }
                     }
@@ -276,6 +300,18 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
                     for v in (0..8).filter(|v| data & (1 << v) != 0) {
                         voices[v].release(t);
                         playing[v] = None;
+                    }
+                }
+                a if a & 0x0F <= 1 => {
+                    // The volume, set just after the key-on: the note's.
+                    let v = a >> 4;
+                    if let Some((on, hit)) = keyed[v].filter(|k| t - k.0 <= VOL_SETTLE_MS) {
+                        let vel = velocity(level_of(&regs, v));
+                        match hit {
+                            Some(h) => hits[h].2 = vel,
+                            None if playing[v].is_some() => voices[v].set_velocity(on, vel),
+                            None => {}
+                        }
                     }
                 }
                 a if a & 0x0F == 2 || a & 0x0F == 3 => {
@@ -304,8 +340,16 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
             if let Some(k) = kick {
                 // Its notes are drum hits.
                 let times: Vec<f64> = uses.iter().filter(|u| u.1 == k).map(|u| u.0).collect();
+                // Each hit as loud as the note it was taken for.
+                let vel_at = |t: f64| {
+                    notes
+                        .iter()
+                        .find(|n| (n.start_ms - t).abs() < 0.5)
+                        .map_or(100, |n| n.velocity)
+                };
+                let vels: Vec<u8> = times.iter().map(|&t| vel_at(t)).collect();
                 super::take_notes_at(&mut notes, &times);
-                hits.extend(times.iter().map(|&t| (t, Some(k))));
+                hits.extend(times.iter().zip(vels).map(|(&t, vel)| (t, Some(k), vel)));
                 uses.retain(|u| u.1 != k);
             }
             let progs: Vec<(f64, u8)> = uses
@@ -318,12 +362,12 @@ pub fn transcribe(loc: &Location, max_ms: Option<u64>) -> Result<Transcription> 
         })
         .collect();
     let mut drums = Drums::default();
-    for (t, s) in hits {
+    for (t, s, vel) in hits {
         let key = match s {
             Some(s) => list[s].info.drum_key.unwrap_or(38),
             None => 42,
         };
-        drums.hit(t, key, 100);
+        drums.hit(t, key, vel);
     }
     parts.push(Part::drums("Drums (unpitched samples)", drums.finish()));
     let mut list: Vec<SampleInfo> = samples.list.into_iter().map(|s| s.info).collect();
@@ -351,6 +395,11 @@ mod tests {
     /// voice 1. Each step is (keys to key on, voice 0's note, 10 ms units to
     /// wait, whether to key off after).
     fn synth_spc(steps: &[(u8, Option<f64>, u8, bool)]) -> Vec<u8> {
+        synth_spc_at(steps, [0x60, 0x60])
+    }
+
+    /// As [`synth_spc`], each voice at its volume (both sides).
+    fn synth_spc_at(steps: &[(u8, Option<f64>, u8, bool)], vols: [u8; 2]) -> Vec<u8> {
         let mut code: Vec<u8> = vec![0x8F, 80, 0xFA, 0x8F, 0x01, 0xF1]; // timer 0: 10 ms
         let w =
             |code: &mut Vec<u8>, reg: u8, val: u8| code.extend([0x8F, reg, 0xF2, 0x8F, val, 0xF3]);
@@ -358,7 +407,8 @@ mod tests {
             w(&mut code, r, v);
         }
         for v in 0..2u8 {
-            for (r, x) in [(0, 0x60), (1, 0x60), (4, v), (5, 0x8F), (6, 0xE0)] {
+            let vol = vols[v as usize];
+            for (r, x) in [(0, vol), (1, vol), (4, v), (5, 0x8F), (6, 0xE0)] {
                 w(&mut code, v * 16 + r, x);
             }
         }
@@ -461,6 +511,31 @@ mod tests {
         crate::notes::rip::write_wav(&out, drum, Some(44_100)).unwrap();
         let f = std::fs::read(&out).unwrap();
         assert_eq!(u32::from_le_bytes(f[24..28].try_into().unwrap()), 44_100);
+    }
+
+    #[test]
+    fn notes_are_as_loud_as_their_voices() {
+        // The sine at a quarter of the volume (inverted: the same), the
+        // drum at full.
+        let spc = synth_spc_at(
+            &[(3, Some(72.0), 30, true), (3, Some(84.0), 30, true)],
+            [0xE0, 0x7F],
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("loud.spc");
+        std::fs::write(&path, spc).unwrap();
+        let t = transcribe(&Location::Fs(path), Some(1000)).unwrap();
+        let vels = |drums: bool| -> Vec<u8> {
+            (t.parts.iter().filter(|p| p.drums == drums))
+                .flat_map(|p| p.notes.iter().map(|n| n.velocity))
+                .collect()
+        };
+        assert_eq!(vels(false), [velocity(32.0); 2]);
+        assert_eq!(vels(true), [127; 2]);
+        // A quarter of the amplitude: a quarter of the loudness through
+        // a SoundFont, (64 / 127)² of it.
+        assert_eq!(velocity(32.0), 64);
+        assert_eq!(velocity(0.0), 1);
     }
 
     #[test]

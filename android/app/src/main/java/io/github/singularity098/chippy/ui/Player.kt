@@ -279,7 +279,7 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
             .padding(top = 6.dp)
             .semantics { contentDescription = "Position" },
     )
-    // The times either side, the playback speed between them.
+    // The times either side, the playback speed and pitch between them.
     Box(Modifier.fillMaxWidth()) {
         val elapsed = dragging?.let { f ->
             now?.durationMs?.let { formatMs((it.toDouble() * f).toLong()) }
@@ -290,7 +290,10 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SpeedButton(store, now, Modifier.align(Alignment.Center))
+        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
+            SpeedButton(store, now)
+            PitchButton(store, now)
+        }
         Text(
             now?.total ?: "–:––",
             Modifier.align(Alignment.CenterEnd),
@@ -537,6 +540,78 @@ private fun SpeedButton(store: Store, now: NowState?, modifier: Modifier = Modif
                     },
                 )
             }
+        }
+    }
+}
+
+/** The pitch shift ("±0", "+2"), lit when shifted: a tap opens a stepper
+ * of semitones, a long press goes back to 0. The speed is kept. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PitchButton(store: Store, now: NowState?, modifier: Modifier = Modifier) {
+    var menu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val pitch = now?.pitch ?: 0
+    val text = now?.pitchText ?: "±0"
+    val changed = pitch != 0
+    val label = stringResource(R.string.pitch)
+    Box(modifier) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .combinedClickable(
+                    onClickLabel = label,
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        store.send { setPitch(0) }
+                    },
+                    onClick = { menu = true },
+                )
+                .semantics { contentDescription = "$label $text" }
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal,
+                color = if (changed) LocalLook.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            Row(
+                Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = { store.send { setPitch(pitch - 1) } },
+                    enabled = pitch > -12,
+                ) { Icon(ChippyIcons.Minus, stringResource(R.string.pitch_down)) }
+                Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = if (changed) LocalLook.current.accent else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        stringResource(if (pitch == 1 || pitch == -1) R.string.semitone else R.string.semitones),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = { store.send { setPitch(pitch + 1) } },
+                    enabled = pitch < 12,
+                ) { Icon(ChippyIcons.Plus, stringResource(R.string.pitch_up)) }
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pitch_normal)) },
+                trailingIcon = if (pitch == 0) { { Icon(ChippyIcons.Check, null) } } else null,
+                onClick = {
+                    menu = false
+                    store.send { setPitch(0) }
+                },
+            )
         }
     }
 }

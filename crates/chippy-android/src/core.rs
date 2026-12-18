@@ -158,6 +158,8 @@ pub struct Core {
     muted: bool,
     /// Playback speed (1 as it is); every start begins at 1.
     speed: f32,
+    /// Pitch shift in semitones (0 as it is); every start begins at 0.
+    pitch: i32,
     seek_serial: u64,
     art_tx: Sender<(u64, Option<Vec<u8>>)>,
     art_rx: Receiver<(u64, Option<Vec<u8>>)>,
@@ -253,6 +255,7 @@ impl Core {
             session_saved: Instant::now(),
             muted: false,
             speed: 1.0,
+            pitch: 0,
             seek_serial: 0,
             art_tx,
             art_rx,
@@ -585,6 +588,8 @@ impl Core {
             muted: self.muted,
             speed: self.speed,
             speed_text: chippy_core::settings::speed_label(self.speed),
+            pitch: self.pitch,
+            pitch_text: chippy_core::settings::pitch_label(self.pitch),
             position_ms: if self.state == State::Stopped {
                 0
             } else if !self.started {
@@ -2437,6 +2442,14 @@ impl Core {
     pub fn set_speed(&mut self, v: f32) {
         self.speed = chippy_core::settings::snap_speed(v);
         self.output.shared.lock().unwrap().speed = self.speed;
+        self.dirty.now = true;
+    }
+
+    /// Shifts the pitch by whole semitones, keeping the speed (an octave
+    /// at most either way).
+    pub fn set_pitch(&mut self, v: i32) {
+        self.pitch = chippy_core::settings::clamp_pitch(v);
+        self.output.shared.lock().unwrap().semitones = self.pitch;
         self.dirty.now = true;
     }
 

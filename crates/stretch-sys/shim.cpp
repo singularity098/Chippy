@@ -42,6 +42,10 @@ void chippy_stretch_free(chippy_stretch *h) { delete h; }
 
 void chippy_stretch_reset(chippy_stretch *h) { h->s.reset(); }
 
+void chippy_stretch_set_transpose(chippy_stretch *h, double semitones) {
+    h->s.setTransposeSemitones(float(semitones));
+}
+
 int chippy_stretch_input_latency(const chippy_stretch *h) { return h->s.inputLatency(); }
 
 int chippy_stretch_output_latency(const chippy_stretch *h) { return h->s.outputLatency(); }

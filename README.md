@@ -382,13 +382,19 @@ info, PSF tags, vgmstream stream names).
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
   stop/previous/play/next, shuffle, the timeline, a live spectrum, repeat
-  (off/all/one), playback speed and volume.
+  (off/all/one), playback speed, pitch and volume.
 * **Playback speed** (the `1×` button in the bottom bar, or `<` and `>`;
   on Android, between the times under the timeline): from 0.25× to 2× in
   quarters, with the pitch kept (by
   [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)),
   heard at once. A right-click (a long press on Android) goes back to 1×.
   Every start plays at 1×.
+* **Pitch** (the `±0` button beside the speed, or `{` and `}`): shifts
+  everything up or down by semitones, up to an octave either way, keeping
+  the speed (also by Signalsmith Stretch), heard at once. A click (a tap
+  on Android) opens a stepper; on the desktop the mouse wheel over the
+  button steps it too. A right-click (a long press on Android) goes back
+  to ±0. Every start plays as it is.
 * **Settings (right edge, or the gear)**: music folders (typed, or picked
   with *Choose…*; the arrows put them in the order the browser lists
   them; see [Network shares](#network-shares)), browser behaviour,
@@ -433,7 +439,7 @@ info, PSF tags, vgmstream stream names).
 
 Keys: `Space` play/pause, `←`/`→` seek 5 s (`Shift` 30 s), `↑`/`↓` volume,
 `N`/`P` next/previous, `S` shuffle, `R` repeat, `M` mute, `Shift+M` MIDI
-mode, `L` lyrics, `T` guitar tab, `<`/`>` slower/faster, `[`/`]` SoundFont,
+mode, `L` lyrics, `T` guitar tab, `<`/`>` slower/faster, `{`/`}` pitch down/up, `[`/`]` SoundFont,
 `B` (or `Tab`) browser, `,` settings, `Ctrl+O` open a file, `Ctrl+F` search,
 `Ctrl+plus`/`Ctrl+minus` zoom, `F11` fullscreen, `Esc` closes panels. In the
 browser: arrows, `Page Up`/`Page Down`, `Enter`, `Backspace` (up),
@@ -668,7 +674,7 @@ crates/
   wsr-sys/         third_party/wsr (WSR)
   sidplayfp-sys/   third_party/libsidplayfp (SID)
   ymfm-sys/        third_party/ymfm (Yamaha FM chips: S98, VGMs GME can't play)
-  stretch-sys/     third_party/signalsmith-stretch (playback speed, pitch kept)
+  stretch-sys/     third_party/signalsmith-stretch (playback speed and pitch shift)
   speex-sys/       third_party/speex (Speex)
   xmp-sys/         third_party/libxmp (tracker modules)
   archive-sys/     third_party/libarchive (RAR, RSN)

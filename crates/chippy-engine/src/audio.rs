@@ -12,7 +12,9 @@
 //! Playback speed is changed here, at the output, by Signalsmith Stretch
 //! (which keeps the pitch): a new speed is heard at once rather than after
 //! the second of sound queued ahead, and the queue and the clock stay in
-//! the track's own time. At speed 1 the sound passes untouched.
+//! the track's own time. The same stretcher shifts the pitch, by whole
+//! semitones, keeping the speed. At speed 1 and no shift the sound passes
+//! untouched.
 //!
 //! Peaks above full scale (loud tracks at full volume, and the overshoot
 //! resampling adds to square waves) are rounded off rather than clipped:
@@ -42,6 +44,8 @@ pub struct Shared {
     pub volume: f32,
     /// How fast the track plays (1 as it is), keeping its pitch.
     pub speed: f32,
+    /// Semitones the sound is shifted by (0 as it is), keeping its speed.
+    pub semitones: i32,
     /// Bumped for every track loaded, so stale ends are ignored.
     pub generation: u64,
     /// Ring of the latest mono samples (before volume) for the spectrum.
@@ -66,6 +70,7 @@ impl Shared {
             paused: false,
             volume: 0.8,
             speed: 1.0,
+            semitones: 0,
             generation: 0,
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
@@ -116,9 +121,12 @@ struct Feed {
     /// decoder starting, not running late).
     flowing: bool,
     speed: f32,
-    /// Plays the sound at other speeds; `stretching` while it does.
+    semitones: i32,
+    /// Plays the sound at other speeds and pitches; `stretching` while it
+    /// does, with the shift it was last given.
     stretch: Stretch,
     stretching: bool,
+    transpose: i32,
     /// The part of an input frame left over from the last call.
     carry: f64,
     /// Frames the stretcher has taken but not yet played (its latency),
@@ -143,8 +151,10 @@ impl Feed {
             unreported: 0,
             flowing: false,
             speed: 1.0,
+            semitones: 0,
             stretch: Stretch::new(2, rate),
             stretching: false,
+            transpose: 0,
             carry: 0.0,
             owed: 0,
             credit: 0.0,
@@ -174,14 +184,22 @@ impl Feed {
         self.paused = s.paused;
         self.target = s.volume * s.volume;
         self.speed = s.speed.clamp(0.25, 2.0);
-        if self.speed == 1.0 && self.stretching {
-            // Back to speed 1: what the stretcher held is skipped.
+        self.semitones = s.semitones.clamp(-24, 24);
+        if !self.altered() && self.stretching {
+            // Back to speed 1 and no shift: what the stretcher held is
+            // skipped.
             self.stretching = false;
             s.frames_played += std::mem::take(&mut self.owed);
         }
         // (In the track's frames: more of them at a higher speed.)
         let speed = self.speed.max(1.0) as f64;
-        let want = ((frames + self.reserve) as f64 * speed).ceil() as usize * 2 + 2;
+        // Starting to stretch, it is primed with sound beyond what it plays.
+        let priming = if self.altered() && !self.stretching {
+            self.stretch.input_latency()
+        } else {
+            0
+        };
+        let want = ((frames + self.reserve) as f64 * speed).ceil() as usize * 2 + priming * 2 + 2;
         if self.hand.len() < want {
             let n = (want - self.hand.len()).min(s.buf.len() & !1);
             self.hand.extend(s.buf.drain(..n));
@@ -205,7 +223,7 @@ impl Feed {
             out.fill(0.0);
             return (0, 0);
         }
-        if self.speed != 1.0 {
+        if self.altered() {
             return self.play_stretched(out, s);
         }
         let mut taken = 0;
@@ -221,6 +239,11 @@ impl Feed {
         (taken, taken as u64)
     }
 
+    /// Played other than as it is: at another speed or pitch.
+    fn altered(&self) -> bool {
+        self.speed != 1.0 || self.semitones != 0
+    }
+
     fn play_stretched(&mut self, out: &mut [f32], mut s: Option<&mut Shared>) -> (usize, u64) {
         let frames = out.len() / 2;
         let speed = self.speed as f64;
@@ -229,6 +252,8 @@ impl Feed {
             // holds (and the clock counts as it is heard).
             self.stretching = true;
             self.stretch.reset();
+            self.stretch.set_transpose(self.semitones as f64);
+            self.transpose = self.semitones;
             self.carry = 0.0;
             self.credit = 0.0;
             let n = self.stretch.input_latency().min(self.hand.len() / 2);
@@ -236,6 +261,10 @@ impl Feed {
             self.input.extend(self.hand.drain(..n * 2));
             self.stretch.seek(&mut self.input, speed);
             self.owed += n as u64;
+        }
+        if self.transpose != self.semitones {
+            self.stretch.set_transpose(self.semitones as f64);
+            self.transpose = self.semitones;
         }
         let have = self.hand.len() / 2;
         let wanted = frames as f64 * speed + self.carry;
@@ -685,6 +714,44 @@ mod tests {
         // Back to speed 1: the clock catches up with the queue.
         shared.lock().unwrap().speed = 1.0;
         feed.fill(&shared, &mut out);
+        let s = shared.lock().unwrap();
+        assert_eq!(s.frames_played, TOTAL - s.buffered_frames() as u64);
+    }
+
+    #[test]
+    fn shifts_pitch_at_speed_one_on_the_track_clock() {
+        const TOTAL: u64 = 96_000;
+        let shared = Mutex::new(Shared::new());
+        let mut feed = Feed::new(48_000);
+        feed.gain = 1.0;
+        {
+            let mut s = shared.lock().unwrap();
+            s.reset(0);
+            s.volume = 1.0;
+            s.semitones = 7;
+            s.buf.extend((0..TOTAL as usize).flat_map(|i| {
+                let x = (std::f32::consts::TAU * 440.0 * i as f32 / 48_000.0).sin() * 0.5;
+                [x, x]
+            }));
+        }
+        let mut out = vec![0f32; 1024];
+        let mut played = 0;
+        for _ in 0..40 {
+            played += feed.fill(&shared, &mut out);
+        }
+        assert_eq!(played, 20_480);
+        assert!(feed.stretching);
+        {
+            // As much of the track used as was played.
+            let s = shared.lock().unwrap();
+            let used = TOTAL - s.buffered_frames() as u64;
+            assert_eq!(s.frames_played + feed.owed, used);
+            assert!(out.iter().any(|&x| x.abs() > 0.1));
+        }
+        // No shift: back to passing the sound through.
+        shared.lock().unwrap().semitones = 0;
+        feed.fill(&shared, &mut out);
+        assert!(!feed.stretching);
         let s = shared.lock().unwrap();
         assert_eq!(s.frames_played, TOTAL - s.buffered_frames() as u64);
     }

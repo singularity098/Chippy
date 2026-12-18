@@ -148,6 +148,8 @@ pub struct App {
     muted: bool,
     /// Playback speed (1 as it is); every start begins at 1.
     speed: f32,
+    /// Pitch shift in semitones (0 as it is); every start begins at 0.
+    pitch: i32,
     art_tx: Sender<(u64, Option<Picture>)>,
     art_rx: Receiver<(u64, Option<Picture>)>,
     art_for: Option<vfs::Location>,
@@ -283,6 +285,7 @@ impl App {
             session_saved: Instant::now(),
             muted: false,
             speed: 1.0,
+            pitch: 0,
             art_tx,
             art_rx,
             art_for: None,
@@ -471,6 +474,7 @@ impl App {
         });
         on!(app, n, on_set_volume, |a, v: f32| a.set_volume(v));
         on!(app, n, on_set_speed, |a, v: f32| a.set_speed(v));
+        on!(app, n, on_set_pitch, |a, v: i32| a.set_pitch(v));
         on!(app, n, on_toggle_mute, |a| {
             a.muted = !a.muted;
             a.apply_volume();
@@ -915,6 +919,8 @@ impl App {
         n.set_volume(self.settings.volume);
         n.set_speed(self.speed);
         n.set_speed_text(ss(chippy_core::settings::speed_label(self.speed)));
+        n.set_pitch(self.pitch);
+        n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
         n.set_shuffle(self.settings.shuffle);
         n.set_repeat(self.settings.repeat.index());
         self.queue.set_shuffle(self.settings.shuffle);
@@ -2592,6 +2598,17 @@ impl App {
         let n = ui.global::<Now>();
         n.set_speed(self.speed);
         n.set_speed_text(ss(chippy_core::settings::speed_label(self.speed)));
+    }
+
+    /// Shifts the pitch by whole semitones, keeping the speed (an octave
+    /// at most either way).
+    fn set_pitch(&mut self, v: i32) {
+        self.pitch = chippy_core::settings::clamp_pitch(v);
+        self.output.shared.lock().unwrap().semitones = self.pitch;
+        let ui = self.ui();
+        let n = ui.global::<Now>();
+        n.set_pitch(self.pitch);
+        n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
     }
 
     fn apply_volume(&mut self) {

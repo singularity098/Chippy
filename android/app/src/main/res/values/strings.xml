@@ -187,6 +187,12 @@
     <string name="start_volume">Start-up volume</string>
     <string name="speed">Playback speed</string>
     <string name="speed_normal">1× (normal)</string>
+    <string name="pitch">Pitch</string>
+    <string name="pitch_normal">As it is</string>
+    <string name="pitch_down">A semitone lower</string>
+    <string name="pitch_up">A semitone higher</string>
+    <string name="semitone">semitone</string>
+    <string name="semitones">semitones</string>
     <string name="show_all">Show every file</string>
     <string name="show_all_detail">Not only folders, archives and music.</string>
     <string name="browser_playlist">Files played from the browser bring their folder</string>

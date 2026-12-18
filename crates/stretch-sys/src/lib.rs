@@ -1,5 +1,6 @@
 //! Signalsmith Stretch: changes how fast sound plays without changing its
-//! pitch (and can shift pitch, unused here). Streams interleaved samples.
+//! pitch, and shifts pitch without changing speed. Streams interleaved
+//! samples.
 
 use std::os::raw::{c_double, c_float, c_int};
 
@@ -12,6 +13,7 @@ extern "C" {
     fn chippy_stretch_new(channels: c_int, rate: c_float) -> *mut Raw;
     fn chippy_stretch_free(h: *mut Raw);
     fn chippy_stretch_reset(h: *mut Raw);
+    fn chippy_stretch_set_transpose(h: *mut Raw, semitones: c_double);
     fn chippy_stretch_input_latency(h: *const Raw) -> c_int;
     fn chippy_stretch_output_latency(h: *const Raw) -> c_int;
     fn chippy_stretch_seek(h: *mut Raw, input: *mut c_float, frames: c_int, rate: c_double);
@@ -44,6 +46,12 @@ impl Stretch {
     /// Forgets everything it has been given.
     pub fn reset(&mut self) {
         unsafe { chippy_stretch_reset(self.raw) }
+    }
+
+    /// Shifts the pitch by `semitones` (0 as it is), heard from the next
+    /// block on.
+    pub fn set_transpose(&mut self, semitones: f64) {
+        unsafe { chippy_stretch_set_transpose(self.raw, semitones) }
     }
 
     /// Frames of input it holds before they are heard (at speed 1).
@@ -136,5 +144,34 @@ mod tests {
         let hz = pitch(&mono, rate as f32);
         assert!((hz - 440.0).abs() <= 10.0, "{hz} Hz");
         assert!(mono.iter().any(|x| x.abs() > 0.2));
+    }
+
+    #[test]
+    fn shifts_pitch_keeping_speed() {
+        let rate = 48_000;
+        let mut st = Stretch::new(2, rate);
+        st.set_transpose(12.0);
+        let tone: Vec<f32> = (0..rate as usize * 2)
+            .flat_map(|i| {
+                let x = (std::f32::consts::TAU * 440.0 * i as f32 / rate as f32).sin() * 0.5;
+                [x, x]
+            })
+            .collect();
+        let mut out = Vec::new();
+        for chunk in tone.chunks(256) {
+            let mut input = chunk.to_vec();
+            let mut o = vec![0f32; input.len()];
+            st.process(&mut input, &mut o);
+            out.extend(o);
+        }
+        assert_eq!(out.len(), tone.len());
+        let mono: Vec<f32> = out[rate as usize..]
+            .iter()
+            .step_by(2)
+            .take(8_000)
+            .copied()
+            .collect();
+        let hz = pitch(&mono, rate as f32);
+        assert!((hz - 880.0).abs() <= 15.0, "{hz} Hz");
     }
 }

@@ -164,6 +164,10 @@ pub struct NowState {
     /// Playback speed, 0.25 to 2 (the pitch kept), and as shown ("1×").
     pub speed: f32,
     pub speed_text: String,
+    /// Pitch shift in semitones, -12 to 12 (the speed kept), and as shown
+    /// ("±0", "+2", "−3").
+    pub pitch: i32,
+    pub pitch_text: String,
     /// Where playback is, as this state was sent (for the media session).
     pub position_ms: u64,
     /// Changes with every seek (the media session is told afresh).

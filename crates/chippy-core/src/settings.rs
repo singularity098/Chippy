@@ -334,6 +334,24 @@ pub fn speed_label(v: f32) -> String {
     format!("{s}×")
 }
 
+/// Pitch shift: up to an octave either way, in semitones. Never saved:
+/// every start plays as it is.
+pub const PITCH_MAX: i32 = 12;
+
+/// The offered shift nearest `v`.
+pub fn clamp_pitch(v: i32) -> i32 {
+    v.clamp(-PITCH_MAX, PITCH_MAX)
+}
+
+/// "±0", "+2", "−3".
+pub fn pitch_label(v: i32) -> String {
+    match clamp_pitch(v) {
+        0 => "±0".into(),
+        v if v > 0 => format!("+{v}"),
+        v => format!("−{}", -v),
+    }
+}
+
 /// What was playing when Chippy last ran, kept beside the settings in
 /// `session.json` (when [`Settings::restore_session`] is on).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -462,6 +480,15 @@ mod tests {
         assert_eq!(speed_label(0.75), "0.75×");
         assert_eq!(speed_label(1.5), "1.5×");
         assert_eq!(speed_label(2.0), "2×");
+    }
+
+    #[test]
+    fn pitches() {
+        assert_eq!(clamp_pitch(20), 12);
+        assert_eq!(clamp_pitch(-20), -12);
+        assert_eq!(pitch_label(0), "±0");
+        assert_eq!(pitch_label(2), "+2");
+        assert_eq!(pitch_label(-3), "−3");
     }
 
     #[test]

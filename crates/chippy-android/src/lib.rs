@@ -200,6 +200,10 @@ impl Engine {
     pub fn set_speed(&self, speed: f32) {
         self.act(|c| c.set_speed(speed));
     }
+    /// -12 to 12 semitones; the speed is kept.
+    pub fn set_pitch(&self, semitones: i32) {
+        self.act(|c| c.set_pitch(semitones));
+    }
     pub fn toggle_mute(&self) {
         self.act(|c| c.toggle_mute());
     }

@@ -356,8 +356,10 @@ impl Font {
             });
         }
         let pcm: Vec<i16> = smpl
-            .chunks_exact(2)
-            .map(|c| i16::from_le_bytes([c[0], c[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| i16::from_le_bytes(*c))
             .collect();
         for h in shdr.iter().take(shdr.len().saturating_sub(1)) {
             let (start, end) = (le32(h, 20) as usize, le32(h, 24) as usize);

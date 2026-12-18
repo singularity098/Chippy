@@ -204,6 +204,14 @@ impl Engine {
     pub fn set_pitch(&self, semitones: i32) {
         self.act(|c| c.set_pitch(semitones));
     }
+    /// Through a pitch shift, keep the formants where they were.
+    pub fn set_keep_formants(&self, on: bool) {
+        self.act(|c| c.set_keep_formants(on));
+    }
+    /// Through a pitch shift, move the highs rather than scaling them.
+    pub fn set_keep_highs(&self, on: bool) {
+        self.act(|c| c.set_keep_highs(on));
+    }
     pub fn toggle_mute(&self) {
         self.act(|c| c.toggle_mute());
     }

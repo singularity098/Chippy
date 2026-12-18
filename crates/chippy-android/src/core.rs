@@ -290,6 +290,7 @@ impl Core {
             midi_status: midimode::Status::Off,
         };
         core.queue.set_shuffle(core.settings.shuffle);
+        core.apply_pitch_options();
         core.scan_soundfonts();
         core.load_soundfont();
         midimode::set(core.settings.midi_mode.then(|| core.midi_style()));
@@ -590,6 +591,8 @@ impl Core {
             speed_text: chippy_core::settings::speed_label(self.speed),
             pitch: self.pitch,
             pitch_text: chippy_core::settings::pitch_label(self.pitch),
+            keep_formants: self.settings.keep_formants,
+            keep_highs: self.settings.keep_highs,
             position_ms: if self.state == State::Stopped {
                 0
             } else if !self.started {
@@ -2450,6 +2453,27 @@ impl Core {
     pub fn set_pitch(&mut self, v: i32) {
         self.pitch = chippy_core::settings::clamp_pitch(v);
         self.output.shared.lock().unwrap().semitones = self.pitch;
+        self.dirty.now = true;
+    }
+
+    pub fn set_keep_formants(&mut self, on: bool) {
+        self.settings.keep_formants = on;
+        self.apply_pitch_options();
+        self.mark_dirty();
+    }
+
+    pub fn set_keep_highs(&mut self, on: bool) {
+        self.settings.keep_highs = on;
+        self.apply_pitch_options();
+        self.mark_dirty();
+    }
+
+    /// How a pitch shift is made: formants kept, highs moved.
+    fn apply_pitch_options(&mut self) {
+        let mut s = self.output.shared.lock().unwrap();
+        s.keep_formants = self.settings.keep_formants;
+        s.keep_highs = self.settings.keep_highs;
+        drop(s);
         self.dirty.now = true;
     }
 

@@ -435,6 +435,7 @@ export component MenuItem inherits Rectangle {
     in property <string> text;
     in property <bool> checked;
     in property <bool> checkable;
+    in property <string> tip;
     callback clicked;
     height: 36px;
     border-radius: 6px;
@@ -459,6 +460,10 @@ export component MenuItem inherits Rectangle {
         }
     }
     touch := TouchArea { clicked => { root.clicked(); } }
+    Tip {
+        text: root.tip;
+        hover: touch.has-hover;
+    }
 }
 
 // A choice from a list: the one chosen, and the list to pick from below

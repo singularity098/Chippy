@@ -475,6 +475,16 @@ impl App {
         on!(app, n, on_set_volume, |a, v: f32| a.set_volume(v));
         on!(app, n, on_set_speed, |a, v: f32| a.set_speed(v));
         on!(app, n, on_set_pitch, |a, v: i32| a.set_pitch(v));
+        on!(app, n, on_set_keep_formants, |a, on: bool| {
+            a.settings.keep_formants = on;
+            a.apply_pitch_options();
+            a.mark_dirty();
+        });
+        on!(app, n, on_set_keep_highs, |a, on: bool| {
+            a.settings.keep_highs = on;
+            a.apply_pitch_options();
+            a.mark_dirty();
+        });
         on!(app, n, on_toggle_mute, |a| {
             a.muted = !a.muted;
             a.apply_volume();
@@ -921,6 +931,7 @@ impl App {
         n.set_speed_text(ss(chippy_core::settings::speed_label(self.speed)));
         n.set_pitch(self.pitch);
         n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
+        self.apply_pitch_options();
         n.set_shuffle(self.settings.shuffle);
         n.set_repeat(self.settings.repeat.index());
         self.queue.set_shuffle(self.settings.shuffle);
@@ -2609,6 +2620,19 @@ impl App {
         let n = ui.global::<Now>();
         n.set_pitch(self.pitch);
         n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
+    }
+
+    /// How a pitch shift is made: formants kept, highs moved.
+    fn apply_pitch_options(&mut self) {
+        {
+            let mut s = self.output.shared.lock().unwrap();
+            s.keep_formants = self.settings.keep_formants;
+            s.keep_highs = self.settings.keep_highs;
+        }
+        let ui = self.ui();
+        let n = ui.global::<Now>();
+        n.set_keep_formants(self.settings.keep_formants);
+        n.set_keep_highs(self.settings.keep_highs);
     }
 
     fn apply_volume(&mut self) {

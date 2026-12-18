@@ -54,6 +54,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -612,8 +614,38 @@ private fun PitchButton(store: Store, now: NowState?, modifier: Modifier = Modif
                     store.send { setPitch(0) }
                 },
             )
+            HorizontalDivider()
+            // Left open: these are tried by ear.
+            val formants = now?.keepFormants ?: false
+            val highs = now?.keepHighs ?: false
+            PitchOption(R.string.keep_formants, R.string.keep_formants_detail, formants) {
+                store.send { setKeepFormants(!formants) }
+            }
+            PitchOption(R.string.keep_highs, R.string.keep_highs_detail, highs) {
+                store.send { setKeepHighs(!highs) }
+            }
         }
     }
+}
+
+/** An on/off choice of how the pitch is shifted, said under it. */
+@Composable
+private fun PitchOption(title: Int, detail: Int, on: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Column {
+                Text(stringResource(title))
+                Text(
+                    stringResource(detail),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        trailingIcon = if (on) { { Icon(ChippyIcons.Check, null) } } else { { Spacer(Modifier.size(24.dp)) } },
+        onClick = onClick,
+        modifier = Modifier.width(264.dp).semantics { toggleableState = ToggleableState(on) },
+    )
 }
 
 /** The top bar's buttons: a little smaller than Material's 48dp, so six

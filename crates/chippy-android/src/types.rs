@@ -168,6 +168,10 @@ pub struct NowState {
     /// ("±0", "+2", "−3").
     pub pitch: i32,
     pub pitch_text: String,
+    /// Through a pitch shift: the formants kept, and the highs moved
+    /// rather than scaled (saved).
+    pub keep_formants: bool,
+    pub keep_highs: bool,
     /// Where playback is, as this state was sent (for the media session).
     pub position_ms: u64,
     /// Changes with every seek (the media session is told afresh).

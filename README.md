@@ -394,7 +394,12 @@ info, PSF tags, vgmstream stream names).
   the speed (also by Signalsmith Stretch), heard at once. A click (a tap
   on Android) opens a stepper; on the desktop the mouse wheel over the
   button steps it too. A right-click (a long press on Android) goes back
-  to ±0. Every start plays as it is.
+  to ±0. Every start plays as it is. Under the stepper, two choices of
+  how the shift is made, both kept between starts: *Keep formants* keeps
+  the resonances that give voices and instruments their character where
+  they were, so a shift doesn't make them sound smaller or bigger; *Keep
+  the highs* moves what is above about 8 kHz rather than scaling it,
+  keeping more of the brightness.
 * **Settings (right edge, or the gear)**: music folders (typed, or picked
   with *Choose…*; the arrows put them in the order the browser lists
   them; see [Network shares](#network-shares)), browser behaviour,

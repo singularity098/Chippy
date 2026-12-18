@@ -128,6 +128,13 @@ pub struct Settings {
     pub export_sf2_combine: bool,
     /// A folder of ROM files ([`crate::roms`]) for all of the music.
     pub rom_dir: Option<PathBuf>,
+    /// Through a pitch shift (which itself is never saved): keep the
+    /// formants where they were (voices and instruments keep their
+    /// character rather than sounding smaller or bigger), and move the
+    /// highs (above about 8 kHz) rather than scaling them, keeping more of
+    /// the brightness.
+    pub keep_formants: bool,
+    pub keep_highs: bool,
 }
 
 pub fn default_columns() -> Vec<Column> {
@@ -199,6 +206,8 @@ impl Default for Settings {
             export_sf2_kit_per_track: false,
             export_sf2_combine: false,
             rom_dir: None,
+            keep_formants: false,
+            keep_highs: false,
             gme_accuracy: true,
             spectrum_bars: 32,
             soundfont_dir: None,

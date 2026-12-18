@@ -42,8 +42,17 @@ void chippy_stretch_free(chippy_stretch *h) { delete h; }
 
 void chippy_stretch_reset(chippy_stretch *h) { h->s.reset(); }
 
-void chippy_stretch_set_transpose(chippy_stretch *h, double semitones) {
-    h->s.setTransposeSemitones(float(semitones));
+// tonality_limit: a fraction of the sample rate above which frequencies
+// are moved rather than scaled (0: none).
+void chippy_stretch_set_transpose(chippy_stretch *h, double semitones, double tonality_limit) {
+    h->s.setTransposeSemitones(float(semitones), float(tonality_limit));
+}
+
+// Keeps the formants where they were through a pitch shift, the base
+// frequency found from the sound.
+void chippy_stretch_set_formant_compensation(chippy_stretch *h, int on) {
+    h->s.setFormantFactor(1, on != 0);
+    h->s.setFormantBase(0);
 }
 
 int chippy_stretch_input_latency(const chippy_stretch *h) { return h->s.inputLatency(); }

@@ -13,8 +13,9 @@
 //! (which keeps the pitch): a new speed is heard at once rather than after
 //! the second of sound queued ahead, and the queue and the clock stay in
 //! the track's own time. The same stretcher shifts the pitch, by whole
-//! semitones, keeping the speed. At speed 1 and no shift the sound passes
-//! untouched.
+//! semitones, keeping the speed (and, if asked, the formants, and moving
+//! rather than scaling the highs). At speed 1 and no shift the sound
+//! passes untouched.
 //!
 //! Peaks above full scale (loud tracks at full volume, and the overshoot
 //! resampling adds to square waves) are rounded off rather than clipped:
@@ -29,6 +30,10 @@ use std::time::Duration;
 use stretch_sys::Stretch;
 
 pub const SCOPE_LEN: usize = 4096;
+
+/// With [`Shared::keep_highs`], frequencies above about this are moved by
+/// a pitch shift rather than scaled (Signalsmith's own suggestion).
+pub const TONALITY_LIMIT_HZ: f64 = 8_000.0;
 
 pub struct Shared {
     /// Interleaved stereo samples waiting to play.
@@ -46,6 +51,10 @@ pub struct Shared {
     pub speed: f32,
     /// Semitones the sound is shifted by (0 as it is), keeping its speed.
     pub semitones: i32,
+    /// Through a pitch shift: the formants are kept where they were, and
+    /// what is above [`TONALITY_LIMIT_HZ`] is moved rather than scaled.
+    pub keep_formants: bool,
+    pub keep_highs: bool,
     /// Bumped for every track loaded, so stale ends are ignored.
     pub generation: u64,
     /// Ring of the latest mono samples (before volume) for the spectrum.
@@ -71,6 +80,8 @@ impl Shared {
             volume: 0.8,
             speed: 1.0,
             semitones: 0,
+            keep_formants: false,
+            keep_highs: false,
             generation: 0,
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
@@ -126,7 +137,10 @@ struct Feed {
     /// does, with the shift it was last given.
     stretch: Stretch,
     stretching: bool,
-    transpose: i32,
+    keep_formants: bool,
+    keep_highs: bool,
+    /// What the stretcher was last given of those: (shift, formants, highs).
+    given: (i32, bool, bool),
     /// The part of an input frame left over from the last call.
     carry: f64,
     /// Frames the stretcher has taken but not yet played (its latency),
@@ -154,7 +168,9 @@ impl Feed {
             semitones: 0,
             stretch: Stretch::new(2, rate),
             stretching: false,
-            transpose: 0,
+            keep_formants: false,
+            keep_highs: false,
+            given: (0, false, false),
             carry: 0.0,
             owed: 0,
             credit: 0.0,
@@ -185,6 +201,8 @@ impl Feed {
         self.target = s.volume * s.volume;
         self.speed = s.speed.clamp(0.25, 2.0);
         self.semitones = s.semitones.clamp(-24, 24);
+        self.keep_formants = s.keep_formants;
+        self.keep_highs = s.keep_highs;
         if !self.altered() && self.stretching {
             // Back to speed 1 and no shift: what the stretcher held is
             // skipped.
@@ -239,6 +257,14 @@ impl Feed {
         (taken, taken as u64)
     }
 
+    /// Gives the stretcher the shift and how it is made.
+    fn give_pitch(&mut self) {
+        self.stretch.set_formant_compensation(self.keep_formants);
+        let limit = self.keep_highs.then_some(TONALITY_LIMIT_HZ);
+        self.stretch.set_transpose(self.semitones as f64, limit);
+        self.given = (self.semitones, self.keep_formants, self.keep_highs);
+    }
+
     /// Played other than as it is: at another speed or pitch.
     fn altered(&self) -> bool {
         self.speed != 1.0 || self.semitones != 0
@@ -252,8 +278,7 @@ impl Feed {
             // holds (and the clock counts as it is heard).
             self.stretching = true;
             self.stretch.reset();
-            self.stretch.set_transpose(self.semitones as f64);
-            self.transpose = self.semitones;
+            self.give_pitch();
             self.carry = 0.0;
             self.credit = 0.0;
             let n = self.stretch.input_latency().min(self.hand.len() / 2);
@@ -262,9 +287,8 @@ impl Feed {
             self.stretch.seek(&mut self.input, speed);
             self.owed += n as u64;
         }
-        if self.transpose != self.semitones {
-            self.stretch.set_transpose(self.semitones as f64);
-            self.transpose = self.semitones;
+        if self.given != (self.semitones, self.keep_formants, self.keep_highs) {
+            self.give_pitch();
         }
         let have = self.hand.len() / 2;
         let wanted = frames as f64 * speed + self.carry;
@@ -748,6 +772,16 @@ mod tests {
             assert_eq!(s.frames_played + feed.owed, used);
             assert!(out.iter().any(|&x| x.abs() > 0.1));
         }
+        assert_eq!(feed.given, (7, false, false));
+        // Formants and highs kept: given to the stretcher as it plays.
+        {
+            let mut s = shared.lock().unwrap();
+            s.keep_formants = true;
+            s.keep_highs = true;
+        }
+        assert_eq!(feed.fill(&shared, &mut out), 512);
+        assert_eq!(feed.given, (7, true, true));
+        assert!(out.iter().any(|&x| x.abs() > 0.1));
         // No shift: back to passing the sound through.
         shared.lock().unwrap().semitones = 0;
         feed.fill(&shared, &mut out);

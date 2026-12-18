@@ -193,6 +193,10 @@
     <string name="pitch_up">A semitone higher</string>
     <string name="semitone">semitone</string>
     <string name="semitones">semitones</string>
+    <string name="keep_formants">Keep formants</string>
+    <string name="keep_formants_detail">Voices and instruments keep their character, rather than sounding smaller or bigger.</string>
+    <string name="keep_highs">Keep the highs</string>
+    <string name="keep_highs_detail">Above about 8 kHz the sound is moved rather than scaled, keeping more of its brightness.</string>
     <string name="show_all">Show every file</string>
     <string name="show_all_detail">Not only folders, archives and music.</string>
     <string name="browser_playlist">Files played from the browser bring their folder</string>

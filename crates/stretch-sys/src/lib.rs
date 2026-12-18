@@ -13,7 +13,8 @@ extern "C" {
     fn chippy_stretch_new(channels: c_int, rate: c_float) -> *mut Raw;
     fn chippy_stretch_free(h: *mut Raw);
     fn chippy_stretch_reset(h: *mut Raw);
-    fn chippy_stretch_set_transpose(h: *mut Raw, semitones: c_double);
+    fn chippy_stretch_set_transpose(h: *mut Raw, semitones: c_double, tonality_limit: c_double);
+    fn chippy_stretch_set_formant_compensation(h: *mut Raw, on: c_int);
     fn chippy_stretch_input_latency(h: *const Raw) -> c_int;
     fn chippy_stretch_output_latency(h: *const Raw) -> c_int;
     fn chippy_stretch_seek(h: *mut Raw, input: *mut c_float, frames: c_int, rate: c_double);
@@ -29,6 +30,7 @@ extern "C" {
 pub struct Stretch {
     raw: *mut Raw,
     channels: usize,
+    rate: f64,
 }
 
 // The instance is only ever used by one thread at a time (`&mut self`).
@@ -40,7 +42,11 @@ impl Stretch {
         assert!(channels > 0);
         let raw = unsafe { chippy_stretch_new(channels as c_int, rate.max(8_000) as c_float) };
         assert!(!raw.is_null());
-        Stretch { raw, channels }
+        Stretch {
+            raw,
+            channels,
+            rate: rate.max(8_000) as f64,
+        }
     }
 
     /// Forgets everything it has been given.
@@ -49,9 +55,19 @@ impl Stretch {
     }
 
     /// Shifts the pitch by `semitones` (0 as it is), heard from the next
-    /// block on.
-    pub fn set_transpose(&mut self, semitones: f64) {
-        unsafe { chippy_stretch_set_transpose(self.raw, semitones) }
+    /// block on. With a `tonality_limit_hz`, what is above it is moved by
+    /// as many hertz as the limit is rather than scaled, keeping more of
+    /// the sound's brightness.
+    pub fn set_transpose(&mut self, semitones: f64, tonality_limit_hz: Option<f64>) {
+        let limit = tonality_limit_hz.map_or(0.0, |hz| (hz / self.rate).clamp(0.0, 0.5));
+        unsafe { chippy_stretch_set_transpose(self.raw, semitones, limit) }
+    }
+
+    /// Keeps the formants (the resonances that give voices and
+    /// instruments their character) where they were through a pitch
+    /// shift, rather than moving them with it.
+    pub fn set_formant_compensation(&mut self, on: bool) {
+        unsafe { chippy_stretch_set_formant_compensation(self.raw, on as c_int) }
     }
 
     /// Frames of input it holds before they are heard (at speed 1).
@@ -146,14 +162,13 @@ mod tests {
         assert!(mono.iter().any(|x| x.abs() > 0.2));
     }
 
-    #[test]
-    fn shifts_pitch_keeping_speed() {
+    /// The strongest frequency of `hz` played through `st` for two
+    /// seconds, after the first.
+    fn shifted(st: &mut Stretch, hz: f32) -> f32 {
         let rate = 48_000;
-        let mut st = Stretch::new(2, rate);
-        st.set_transpose(12.0);
         let tone: Vec<f32> = (0..rate as usize * 2)
             .flat_map(|i| {
-                let x = (std::f32::consts::TAU * 440.0 * i as f32 / rate as f32).sin() * 0.5;
+                let x = (std::f32::consts::TAU * hz * i as f32 / rate as f32).sin() * 0.5;
                 [x, x]
             })
             .collect();
@@ -171,7 +186,39 @@ mod tests {
             .take(8_000)
             .copied()
             .collect();
-        let hz = pitch(&mono, rate as f32);
+        assert!(mono.iter().any(|x| x.abs() > 0.1));
+        pitch(&mono, rate as f32)
+    }
+
+    #[test]
+    fn shifts_pitch_keeping_speed() {
+        let mut st = Stretch::new(2, 48_000);
+        st.set_transpose(12.0, None);
+        let hz = shifted(&mut st, 440.0);
+        assert!((hz - 880.0).abs() <= 15.0, "{hz} Hz");
+    }
+
+    #[test]
+    fn keeps_the_pitch_shift_with_formants_kept() {
+        let mut st = Stretch::new(2, 48_000);
+        st.set_formant_compensation(true);
+        st.set_transpose(12.0, None);
+        let hz = shifted(&mut st, 440.0);
+        assert!((hz - 880.0).abs() <= 15.0, "{hz} Hz");
+    }
+
+    #[test]
+    fn moves_rather_than_scales_above_the_tonality_limit() {
+        // Above the limit (300 Hz, about 212 at an octave up) a tone is
+        // moved up by that much rather than doubled: 880 Hz to about 1092.
+        let mut st = Stretch::new(2, 48_000);
+        st.set_transpose(12.0, Some(300.0));
+        let hz = shifted(&mut st, 880.0);
+        assert!((hz - 1092.0).abs() <= 20.0, "{hz} Hz");
+        // Below it, scaled as ever.
+        let mut st = Stretch::new(2, 48_000);
+        st.set_transpose(12.0, Some(8_000.0));
+        let hz = shifted(&mut st, 440.0);
         assert!((hz - 880.0).abs() <= 15.0, "{hz} Hz");
     }
 }

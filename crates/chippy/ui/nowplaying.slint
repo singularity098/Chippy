@@ -49,6 +49,12 @@ export global Now {
     in property <int> pitch: 0;
     in property <string> pitch-text: "±0";
     callback set-pitch(int);
+    // Through a pitch shift: the formants kept, the highs moved rather
+    // than scaled (saved).
+    in property <bool> keep-formants;
+    in property <bool> keep-highs;
+    callback set-keep-formants(bool);
+    callback set-keep-highs(bool);
     callback toggle-mute;
     callback toggle-shuffle;
     callback cycle-repeat;
@@ -358,8 +364,8 @@ component PitchButton inherits Rectangle {
     }
     menu := PopupWindow {
         close-policy: close-on-click-outside;
-        width: 180px;
-        height: 104px;
+        width: 190px;
+        height: 183px;
         x: (root.width - self.width) / 2;
         y: - self.height - 22px;
         Rectangle {
@@ -420,6 +426,25 @@ component PitchButton inherits Rectangle {
                         Now.set-pitch(0);
                         menu.close();
                     }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                }
+                // Left open: these are tried by ear.
+                MenuItem {
+                    text: "Keep formants";
+                    checkable: true;
+                    checked: Now.keep-formants;
+                    clicked => { Now.set-keep-formants(!Now.keep-formants); }
+                    tip: "Voices and instruments keep their character, rather than sounding smaller or bigger";
+                }
+                MenuItem {
+                    text: "Keep the highs";
+                    checkable: true;
+                    checked: Now.keep-highs;
+                    clicked => { Now.set-keep-highs(!Now.keep-highs); }
+                    tip: "Above about 8 kHz the sound is moved rather than scaled, keeping more of its brightness";
                 }
             }
         }

@@ -79,7 +79,7 @@ BEGIN
       VALUE "FileDescription", "Chippy"
       VALUE "FileVersion", "{version}"
       VALUE "InternalName", "chippy"
-      VALUE "LegalCopyright", "GPL-3.0-or-later"
+      VALUE "LegalCopyright", "Copyright (c) 2026 singularity098 (Lunar Magma). Chippy's code: MIT; with its libraries: GPL-3.0"
       VALUE "OriginalFilename", "chippy.exe"
       VALUE "ProductName", "Chippy"
       VALUE "ProductVersion", "{version}"

@@ -4,7 +4,7 @@
 ;
 ; AppVersion is shown to people (it may be 0.1.0-abc1234 for a test build);
 ; FileVersion is the numeric one Windows keeps in the file's properties.
-; SourceDir holds chippy.exe, README.md and LICENSE; the installer is
+; SourceDir holds chippy.exe, README.md, LICENSE and GPL-3.0.txt; the installer is
 ; written to OutputDir (default: dist beside the repository root).
 ;
 ; It installs for the current user by default (no administrator prompt,
@@ -77,6 +77,7 @@ Name: "openwith"; Description: "List Chippy under ""Open with"" for chiptunes, m
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\GPL-3.0.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

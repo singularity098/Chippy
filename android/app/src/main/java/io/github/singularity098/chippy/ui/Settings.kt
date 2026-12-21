@@ -69,6 +69,8 @@ fun SettingsScreen(
     onPickFolder: (String) -> Unit,
 ) {
     BackHandler(onBack = onClose)
+    var about by remember { mutableStateOf(false) }
+    if (about) AboutDialog(onDismiss = { about = false })
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -279,8 +281,9 @@ fun SettingsScreen(
             item { SectionTitle(stringResource(R.string.about)) }
             item {
                 ListItem(
+                    modifier = Modifier.clickable { about = true },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = { Text("Chippy ${s.version}") },
+                    headlineContent = { Text("About Chippy ${s.version}") },
                     supportingContent = { Text(stringResource(R.string.formats)) },
                 )
             }

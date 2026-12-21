@@ -731,7 +731,12 @@ follows [Carlita](https://github.com/singularity098/Carlita).
 
 ## Licence
 
-GPL-3.0-or-later. The vendored libraries keep their own licences: Game Music
+Chippy's own code is under the [MIT licence](LICENSE). The app as a whole
+(the packages, and what `cargo build` makes) is under the GPL 3
+([licenses/GPL-3.0.txt](licenses/GPL-3.0.txt)), because some of the players
+built into it are under the GPL, and Slint is used under its GPL-3.0 option.
+
+The vendored libraries keep their own licences: Game Music
 Emu is LGPL-2.1, lazyusf2, vio2sf, Mednafen and libsidplayfp are GPL-2.0+,
 the Audio Overload SDK is BSD with MAME-licensed parts, mGBA is MPL-2.0,
 libxmp is MIT, libarchive is BSD, vgmstream is ISC-style, ymfm is BSD-3-Clause,
@@ -744,3 +749,11 @@ Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg
 (BSD) and FFmpeg (built under the GPL). The Jost font
 is under the SIL Open Font Licence (`assets/fonts/OFL.txt`).
+
+<p align="center">
+  <sub>Chippy is free software by</sub><br><br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lunar-magma/lunar-magma-dark.svg">
+    <img src="assets/lunar-magma/lunar-magma-light.svg" alt="Lunar Magma" width="200">
+  </picture>
+</p>

@@ -22,10 +22,11 @@ import { Browser, BrowserPanel } from "browser.slint";
 import { Playlist, PlaylistPanel } from "playlist.slint";
 import { Now, ArtPanel, BottomBar } from "nowplaying.slint";
 import { Prefs, SettingsPanel } from "settings.slint";
+import { About, AboutDialog } from "about.slint";
 import { Info, Export, Pads, PadItem, PadsDialog, Lyrics, Tabs, TabCell, TabLine, TabBar, TabPart, FretDot, StaffHead, StaffStem, InfoDialog, ExportDialog, LyricsSheet, TabsSheet } from "dialogs.slint";
 import { PhoneTopBar, PhonePlayer, QueuePage } from "phone.slint";
 
-export { Theme, IconArt, Browser, Playlist, Now, Prefs, Info, Export, Pads, PadItem, Lyrics, Tabs, TabCell, TabLine, TabBar, TabPart, FretDot, StaffHead, StaffStem, FileItem, PlRow, ColumnItem, Crumb, InfoField, MusicDir, RomRow }
+export { Theme, About, IconArt, Browser, Playlist, Now, Prefs, Info, Export, Pads, PadItem, Lyrics, Tabs, TabCell, TabLine, TabBar, TabPart, FretDot, StaffHead, StaffStem, FileItem, PlRow, ColumnItem, Crumb, InfoField, MusicDir, RomRow }
 
 // A window edge that brings in a sidebar: follows the finger and snaps
 // open or closed, opens on a tap, and shows a tab while the mouse is over it.
@@ -290,6 +291,7 @@ export component MainWindow inherits Window {
     // Android's back button: closes what is on top, and says whether there
     // was anything (if not, the app goes to the background).
     public function back() -> bool {
+        if About.shown { About.shown = false; keys.focus(); return true; }
         if Pads.shown { Pads.close(); return true; }
         if Export.shown { Export.close(); return true; }
         if Info.shown { Info.close(); return true; }
@@ -706,6 +708,14 @@ export component MainWindow inherits Window {
         y: 0;
         width: root.width;
         height: root.height;
+    }
+
+    if About.shown: AboutDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        closed => { keys.focus(); }
     }
 
     TooltipLayer {

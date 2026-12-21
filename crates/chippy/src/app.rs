@@ -30,8 +30,8 @@ use crate::media::{Media, Playback, Request};
 use crate::player::{Cmd, Event, Player};
 use crate::spectrum::{Spectrum, FFT_LEN};
 use crate::{
-    Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now, Pads,
-    PlRow, Playlist, Prefs, RomRow, Tabs, Theme,
+    About, Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now,
+    Pads, PlRow, Playlist, Prefs, RomRow, Tabs, Theme,
 };
 
 mod pads;
@@ -45,6 +45,19 @@ use selection::Selection;
 use tools::{ExportState, Picked};
 use waiting::{Fetched, Key, WaitOn, Waiting};
 use window::WinPhase;
+
+/// Opens a page in the browser.
+fn open_page(url: &str) {
+    #[cfg(target_os = "windows")]
+    let r = std::process::Command::new("explorer").arg(url).spawn();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(url).spawn();
+    if let Err(e) = r {
+        log::warn!("could not open {url}: {e}");
+    }
+}
 
 #[derive(Default)]
 pub struct StartOptions {
@@ -511,6 +524,10 @@ impl App {
                 ss(format_ms((d.unwrap_or(0) as f64 * f as f64) as u64))
             });
         }
+
+        let about = ui.global::<About>();
+        about.set_version(env!("CARGO_PKG_VERSION").into());
+        about.on_open_page(|| open_page(env!("CARGO_PKG_REPOSITORY")));
 
         let s = ui.global::<Prefs>();
         on!(app, s, on_add_music_dir, |a, t: SharedString| {

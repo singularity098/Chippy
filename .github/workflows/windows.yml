@@ -88,7 +88,7 @@ jobs:
           mkdir -p dist/files
           cp target/x86_64-pc-windows-gnu/release/chippy.exe dist/files/
           x86_64-w64-mingw32-strip dist/files/chippy.exe
-          cp README.md LICENSE dist/files/
+          cp README.md LICENSE licenses/GPL-3.0.txt dist/files/
           # The portable zip: a chippy-settings folder beside chippy.exe
           # keeps the settings there instead of in the user's profile.
           name="Chippy-$version-windows-x86_64"

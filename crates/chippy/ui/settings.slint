@@ -1,6 +1,7 @@
 // The right sidebar: every setting. Changes apply at once and are saved.
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
+import { About } from "about.slint";
 import { BigButton, Toggle, Chip, SectionTitle, SettingRow, Stepper, IconButton, TextField, MenuItem, Dropdown } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { MusicDir, RomRow } from "types.slint";
@@ -522,6 +523,15 @@ export component SettingsPanel inherits Rectangle {
                             color: Theme.text-faint;
                             font-size: Theme.font-small;
                             wrap: word-wrap;
+                        }
+                        Rectangle { height: 4px; }
+                        HorizontalLayout {
+                            alignment: start;
+                            BigButton {
+                                text: "About Chippy";
+                                icon-line: Icons.info-line;
+                                clicked => { root.interacted(); About.shown = true; }
+                            }
                         }
                         Rectangle { height: 6px; }
                     }

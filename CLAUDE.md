@@ -24,7 +24,7 @@ Notes for Claude working on Chippy. See `README.md` for what the project is.
   unclear whether something belongs on both, ask.
 - When finishing, say which platforms the change covers.
 - Known, intended differences: desktop-only window things (window size/place, zoom, fullscreen,
-  single instance, native Wayland, MPRIS/media keys, playlist columns); Android-only system
+  single instance, native Wayland, MPRIS/media keys, playlist columns and their automatic widths); Android-only system
   things (media session and notification, All files access, audio focus). Network
   (`smb://`) shares are desktop-only (the owner's decision, 2026-12-13: not worth an SMB
   client on Android).
@@ -48,7 +48,7 @@ without being asked:
 
 ## Lunar Magma, About and the licence
 
-- Lunar Magma is the name the owner publishes this software under (owner, 2026-12-21). The About dialog shows its logo: on the desktop from the end of the settings (`about.slint`), on Android from Settings → About.
+- Lunar Magma is the name the owner publishes this software under (owner, 2026-12-21). The About dialog shows its logo: on the desktop from the end of the settings (`about.slint`), on Android from Settings → About. Everything about the app (version, credits, paths, disclaimers) is in the dialog: Settings has only the button, no About section around it (owner, 2026-12-21).
 - The logo is three white layers in `assets/lunar-magma/` (moon, lunar, magma) that `LunarMagmaLogo` colours with the theme's paint; the README uses `lunar-magma-{dark,light}.svg` beside them.
 - On Android it's drawn as paths in the theme's colours (`ui/LunarMagma.kt`).
 - Our own code is MIT (`LICENSE`), but the built app as a whole is under the GPL 3 (`licenses/GPL-3.0.txt`, which every package ships) because of some of the players built into it. Keep saying so in the README and the About dialog, and don't promise MIT for the binaries. The `*-sys` crates keep their libraries' own licences.

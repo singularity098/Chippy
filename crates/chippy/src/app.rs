@@ -34,6 +34,7 @@ use crate::{
     Pads, PlRow, Playlist, Prefs, RomRow, Tabs, Theme,
 };
 
+mod columns;
 mod pads;
 mod pills;
 mod selection;
@@ -139,6 +140,10 @@ pub struct App {
     row_sel: Selection,
     columns: Rc<VecModel<ColumnItem>>,
     all_columns: Rc<VecModel<ColumnItem>>,
+    measure: columns::Measure,
+    /// The width each visible column's text needs, and the table's width.
+    wanted_widths: Vec<f32>,
+    playlist_width: f32,
 
     // ---- playback
     state: State,
@@ -285,6 +290,9 @@ impl App {
             row_sel: Selection::default(),
             columns: Rc::new(VecModel::default()),
             all_columns: Rc::new(VecModel::default()),
+            measure: columns::Measure::default(),
+            wanted_widths: Vec::new(),
+            playlist_width: 0.0,
             state: State::Stopped,
             generation: 0,
             started: false,
@@ -472,7 +480,29 @@ impl App {
         on!(app, p, on_open_file, |a| a.pick_open());
         on!(app, p, on_reset_columns, |a| {
             a.settings.columns = default_columns();
+            a.settings.auto_columns = true;
             a.columns_changed();
+        });
+        on!(app, p, on_toggle_auto_columns, |a| {
+            if a.settings.auto_columns {
+                a.keep_column_widths();
+            } else {
+                a.settings.auto_columns = true;
+            }
+            a.columns_changed();
+        });
+        // Not at once: this comes while the interface is being laid out,
+        // when the application may be in use.
+        let weak = Rc::downgrade(app);
+        p.on_view_width_changed(move |w| {
+            let weak = weak.clone();
+            slint::Timer::single_shot(Duration::ZERO, move || {
+                if let Some(app) = weak.upgrade() {
+                    let mut a = app.borrow_mut();
+                    a.playlist_width = w;
+                    a.fit_columns();
+                }
+            });
         });
 
         let n = ui.global::<Now>();
@@ -971,11 +1001,9 @@ impl App {
         ui.set_fullscreen(self.settings.fullscreen);
         ui.set_hover_opens(self.settings.hover_opens_browser);
         ui.set_browser_width(self.settings.browser_width);
-        ui.global::<Prefs>()
-            .set_version(ss(env!("CARGO_PKG_VERSION")));
-        ui.global::<Prefs>()
+        ui.global::<About>()
             .set_device(ss(&self.output.device_name));
-        ui.global::<Prefs>()
+        ui.global::<About>()
             .set_config_path(ss(chippy_core::settings::Settings::path().to_string_lossy()));
         ui.global::<Prefs>()
             .set_rom_files(ss(chippy_core::roms::settings_text()));
@@ -2341,7 +2369,16 @@ impl App {
         self.mark_session();
         self.row_sel.limit(self.queue.len());
         let rows: Vec<PlRow> = (0..self.queue.len()).map(|i| self.row_for(i)).collect();
+        self.wanted_widths = self
+            .columns
+            .iter()
+            .map(|c| self.measure.header(&c.title))
+            .collect();
+        for r in &rows {
+            widen(&mut self.wanted_widths, &self.measure, r);
+        }
         self.rows.set_vec(rows);
+        self.fit_columns();
         self.push_row_sel();
         let ui = self.ui();
         let p = ui.global::<Playlist>();
@@ -2351,10 +2388,48 @@ impl App {
         self.update_now();
     }
 
-    fn update_row(&self, i: usize) {
+    fn update_row(&mut self, i: usize) {
         if i < self.rows.row_count() {
-            self.rows.set_row_data(i, self.row_for(i));
+            let row = self.row_for(i);
+            let wider = widen(&mut self.wanted_widths, &self.measure, &row);
+            self.rows.set_row_data(i, row);
+            if wider {
+                self.fit_columns();
+            }
         }
+    }
+
+    /// Gives the columns the widths their text needs, when they are
+    /// automatic.
+    fn fit_columns(&mut self) {
+        if !self.settings.auto_columns
+            || self.playlist_width <= 0.0
+            || self.wanted_widths.len() != self.columns.row_count()
+        {
+            return;
+        }
+        let title = self.columns.iter().position(|c| c.id == "title");
+        // (8 px stay free at the end, as when they are set by hand.)
+        let widths = columns::fit(&self.wanted_widths, self.playlist_width - 8.0, title);
+        for (i, w) in widths.into_iter().enumerate() {
+            let mut item = self.columns.row_data(i).unwrap();
+            if item.width != w {
+                item.width = w;
+                self.columns.set_row_data(i, item);
+            }
+        }
+        self.update_others_width();
+    }
+
+    /// Automatic widths off: the columns stay as they are now.
+    fn keep_column_widths(&mut self) {
+        self.settings.auto_columns = false;
+        for item in self.columns.iter() {
+            if let Some(c) = self.settings.columns.iter_mut().find(|c| item.id == c.id) {
+                c.width = item.width;
+            }
+        }
+        self.ui().global::<Playlist>().set_auto_columns(false);
     }
 
     fn update_summary(&self) {
@@ -2436,6 +2511,9 @@ impl App {
         };
         self.columns.set_vec(items(true));
         self.all_columns.set_vec(items(false));
+        self.ui()
+            .global::<Playlist>()
+            .set_auto_columns(self.settings.auto_columns);
         self.update_others_width();
         self.rebuild_rows();
         self.mark_dirty();
@@ -2443,10 +2521,9 @@ impl App {
 
     fn update_others_width(&self) {
         let w: f32 = self
-            .settings
             .columns
             .iter()
-            .filter(|c| c.visible && c.id != "title")
+            .filter(|c| c.id != "title")
             .map(|c| c.width)
             .sum();
         self.ui().global::<Playlist>().set_others_width(w);
@@ -2465,6 +2542,9 @@ impl App {
 
     fn resize_column(&mut self, id: &str, w: f32) {
         let w = w.clamp(36.0, 1200.0);
+        if self.settings.auto_columns {
+            self.keep_column_widths();
+        }
         if let Some(c) = self.settings.columns.iter_mut().find(|c| c.id == id) {
             c.width = w;
         }
@@ -3174,6 +3254,19 @@ fn human_size(n: u64) -> String {
     } else {
         format!("{v:.1} {}", UNITS[u])
     }
+}
+
+/// Widens `wanted` to what `row`'s cells need; whether any grew.
+fn widen(wanted: &mut [f32], measure: &columns::Measure, row: &PlRow) -> bool {
+    let mut wider = false;
+    for (w, cell) in wanted.iter_mut().zip(row.cells.iter()) {
+        let need = measure.cell(&cell);
+        if need > *w {
+            *w = need;
+            wider = true;
+        }
+    }
+    wider
 }
 
 #[cfg(test)]

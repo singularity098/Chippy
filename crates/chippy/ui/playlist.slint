@@ -1,5 +1,5 @@
-// The playlist: a table whose columns can be resized (drag a header's
-// edge) and shown or hidden (right-click the header).
+// The playlist: a table whose columns are as wide as their text needs, or
+// can be resized (drag a header's edge), and shown or hidden (right-click the header).
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
 import { IconButton, BigButton, Tip, MenuItem } from "widgets.slint";
@@ -26,6 +26,10 @@ export global Playlist {
     // the title column grows to fill what is left.
     in property <length> others-width;
     in-out property <length> view-width;
+    callback view-width-changed(length);
+    // The columns' widths follow their text (until one is dragged).
+    in property <bool> auto-columns;
+    callback toggle-auto-columns;
     public pure function width-of(c: ColumnItem) -> length {
         c.id == "title" ? max(c.width, root.view-width - root.others-width - 8px) : c.width
     }
@@ -182,8 +186,12 @@ export component PlaylistPanel inherits Rectangle {
     property <length> menu-x;
     property <length> menu-y;
     property <length> view: list.visible-width;
-    changed view => { Playlist.view-width = self.view; }
-    init => { Playlist.view-width = list.visible-width; }
+    changed view => { root.view-changed(); }
+    init => { root.view-changed(); }
+    function view-changed() {
+        Playlist.view-width = list.visible-width;
+        Playlist.view-width-changed(list.visible-width);
+    }
     property <int> serial: Playlist.reveal-serial;
     changed serial => {
         if Playlist.playing >= 0 {
@@ -372,14 +380,21 @@ export component PlaylistPanel inherits Rectangle {
             drop-shadow-color: #000000a0;
             VerticalLayout {
                 padding: 6px;
+                // (First: the list of columns can be taller than the window.)
+                MenuItem {
+                    text: "Automatic widths";
+                    checkable: true;
+                    checked: Playlist.auto-columns;
+                    clicked => { Playlist.toggle-auto-columns(); }
+                }
+                MenuItem { text: "Reset columns"; clicked => { Playlist.reset-columns(); } }
+                Rectangle { height: 1px; background: Theme.border; }
                 for c in Playlist.all-columns: MenuItem {
                     text: c.title == "#" ? "Track number" : c.title;
                     checkable: true;
                     checked: c.visible;
                     clicked => { Playlist.toggle-column(c.id); }
                 }
-                Rectangle { height: 1px; background: Theme.border; }
-                MenuItem { text: "Reset columns"; clicked => { Playlist.reset-columns(); } }
             }
         }
     }

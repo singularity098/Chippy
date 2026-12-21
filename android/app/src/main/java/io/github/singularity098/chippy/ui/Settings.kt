@@ -70,7 +70,7 @@ fun SettingsScreen(
 ) {
     BackHandler(onBack = onClose)
     var about by remember { mutableStateOf(false) }
-    if (about) AboutDialog(onDismiss = { about = false })
+    if (about && state != null) AboutDialog(state.device, state.configPath, onDismiss = { about = false })
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -278,17 +278,12 @@ fun SettingsScreen(
             item { StepRow(stringResource(R.string.spectrum_bars), s.bars) { d -> store.send { step("bars", d) } } }
 
             // --------------------------------------------------------- about
-            item { SectionTitle(stringResource(R.string.about)) }
             item {
-                ListItem(
-                    modifier = Modifier.clickable { about = true },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = { Text("About Chippy ${s.version}") },
-                    supportingContent = { Text(stringResource(R.string.formats)) },
-                )
+                OutlinedButton(
+                    onClick = { about = true },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                ) { Text(stringResource(R.string.about)) }
             }
-            item { Hint(stringResource(R.string.sound_output, s.device)) }
-            item { Hint(stringResource(R.string.settings_file, s.configPath)) }
         }
     }
 }

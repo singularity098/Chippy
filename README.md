@@ -155,8 +155,10 @@ info, PSF tags, vgmstream stream names).
   command line.
 * **Playlist.** Track, title, artist, album and length are shown; right-click
   the header for more columns (genre, year, system, format, sample rate,
-  bitrate, channels, copyright, ripper, comment, file name, path). Drag a
-  header's edge to resize. Double-click to play (tap, on a touch screen),
+  bitrate, channels, copyright, ripper, comment, file name, path). The
+  columns are as wide as their text needs, and when there isn't room for all
+  of it only the widest are cut; drag a header's edge to set the widths
+  yourself, and *Automatic widths* in the header's menu goes back. Double-click to play (tap, on a touch screen),
   `Delete` to remove. Several tracks are picked as in the file browser
   (`Ctrl`+click, `Shift`+click, `Shift` and the arrows, `Ctrl+A`), to
   remove them together.

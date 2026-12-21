@@ -1134,6 +1134,7 @@ dependencies = [
  "slint-build",
  "souvlaki",
  "tempfile",
+ "ttf-parser",
 ]
 
 [[package]]
@@ -6121,7 +6122,7 @@ dependencies = [
 [[package]]
 name = "tablature"
 version = "0.1.0"
-source = "git+https://github.com/singularity098/Tabby?branch=main#bdec0290b4b11c6b5ab8114806c1bfdbf2a9cc9b"
+source = "git+https://github.com/singularity098/Tabby?branch=main#5ff3398337c18d8c6df0d3c1fc543aa9256c4481"
 dependencies = [
  "roxmltree",
  "zip",

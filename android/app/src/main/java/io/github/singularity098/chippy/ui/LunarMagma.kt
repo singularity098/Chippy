@@ -22,13 +22,15 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.singularity098.chippy.R
 
 /** What Chippy is, its version, who makes it and the licence. */
 @Composable
-fun AboutDialog(onDismiss: () -> Unit) {
+fun AboutDialog(device: String, configPath: String, onDismiss: () -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
     val uri = LocalUriHandler.current
@@ -48,6 +50,11 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                for (line in listOf(
+                    stringResource(R.string.formats),
+                    stringResource(R.string.sound_output, device),
+                    stringResource(R.string.settings_file, configPath),
+                )) Text(line, color = look.textDim, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = look.accent) } },

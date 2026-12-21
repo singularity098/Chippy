@@ -81,6 +81,9 @@ pub struct Settings {
     /// (1.0 is the system's size; Ctrl+plus and Ctrl+minus change it).
     pub zoom: f32,
     pub columns: Vec<Column>,
+    /// The playlist's columns are as wide as their text needs. Off once a
+    /// column's edge is dragged: they keep the widths in `columns`.
+    pub auto_columns: bool,
     pub prefer_embedded_art: bool,
     /// Seconds: tracks that do not say how long they are play this long.
     pub default_length_s: u32,
@@ -188,6 +191,7 @@ impl Default for Settings {
             window_y: None,
             zoom: 1.0,
             columns: default_columns(),
+            auto_columns: true,
             prefer_embedded_art: true,
             default_length_s: 150,
             fade_s: 8,

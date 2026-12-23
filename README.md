@@ -526,8 +526,10 @@ Neither is code-signed yet, so Windows SmartScreen warns the first time:
 For **Android** (arm64, Android 8 or newer) it is an APK,
 `Chippy-<version>-android-arm64.apk` (`.github/workflows/android.yml`):
 unzip the artifact and open the `.apk` on the phone (allow installing from
-that app when asked). Every build is signed with the same key, so a new
-one installs over the last without losing settings.
+that app when asked). CI signs every build with the same release key
+(kept in the repository's secrets), so a new one installs over the last without
+losing settings. Builds made before 23 December 2026 used another key: uninstall
+one of those once before installing a newer one.
 
 ### On Android
 

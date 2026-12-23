@@ -21,6 +21,12 @@ try {
 }
 def appVersion = System.getenv("CHIPPY_VERSION_NAME") ?: [cargoVersion, commit].findAll().join("-")
 
+// The release key: the repository's secrets (ANDROID_KEYSTORE_BASE64 and friends), which the CI
+// workflow decodes into a keystore file and passes here as ANDROID_KEYSTORE_PATH. Without one (a
+// build by hand) the APK is signed with the debug key, and won't install over a released one.
+def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def hasReleaseKey = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).exists()
+
 android {
     namespace "io.github.singularity098.chippy"
     compileSdk 35
@@ -38,24 +44,20 @@ android {
     }
 
     signingConfigs {
-        // A key kept in the repository on purpose: every build, local or
-        // from CI, is signed the same way, so each new APK installs over
-        // the last. It protects nothing; it is not a release key.
-        ci {
-            storeFile file("chippy-ci.keystore")
-            storePassword "chippy-ci"
-            keyAlias "chippy"
-            keyPassword "chippy-ci"
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.ci
-        }
-        debug {
-            signingConfig signingConfigs.ci
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
         }
     }
 

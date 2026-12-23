@@ -46,6 +46,12 @@ without being asked:
 - If both repositories aren't in the session, add the other one (it is
   `singularity098/Tabby` on GitHub).
 
+## Android signing
+
+The APK is signed with the release key from the repository secrets (`ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), decoded by the
+workflow; never commit a keystore (owner, 2026-12-23: a key used to be committed).
+
 ## Lunar Magma, About and the licence
 
 - Lunar Magma is the name the owner publishes this software under (owner, 2026-12-21). The About dialog shows its logo: on the desktop from the end of the settings (`about.slint`), on Android from Settings → About. Everything about the app (version, credits, paths, disclaimers) is in the dialog: Settings has only the button, no About section around it (owner, 2026-12-21).

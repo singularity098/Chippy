@@ -2,8 +2,9 @@ name: Android
 
 # Builds the Android APK (arm64) on every push. Download it from the run's
 # "Artifacts" section on the Actions tab; a v* tag also attaches it to the
-# GitHub release. Every build is signed with the same (public) key, kept in
-# android/app/chippy-ci.keystore, so each APK installs over the last.
+# GitHub release. Signed with the release key
+# kept in the repository's secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), so each APK installs over the last.
 on:
   push:
     branches: ["**"]
@@ -58,7 +59,23 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      - name: Release key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          # No falling back to a debug key: it's new on every runner, so nothing would install over it
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::the ANDROID_KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
       - name: Build
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           # Gradle names the version (the workspace's and the commit); a tag
           # gives its own.
@@ -70,6 +87,10 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/Chippy-*.apk dist/
           echo "APK=$(basename dist/Chippy-*.apk)" >> "$GITHUB_ENV"
+
+      - name: Check the signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "dist/$APK" | head -3
 
       - uses: actions/upload-artifact@v4
         with:

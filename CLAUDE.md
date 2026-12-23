@@ -24,8 +24,8 @@ Notes for Claude working on Chippy. See `README.md` for what the project is.
   unclear whether something belongs on both, ask.
 - When finishing, say which platforms the change covers.
 - Known, intended differences: desktop-only window things (window size/place, zoom, fullscreen,
-  single instance, native Wayland, MPRIS/media keys, playlist columns and their automatic widths); Android-only system
-  things (media session and notification, All files access, audio focus). Network
+  single instance, native Wayland, MPRIS/media keys, playlist columns and their automatic widths, the update check);
+  Android-only system things (media session and notification, All files access, audio focus). Network
   (`smb://`) shares are desktop-only (the owner's decision, 2026-12-13: not worth an SMB
   client on Android).
 
@@ -51,6 +51,19 @@ without being asked:
 The APK is signed with the release key from the repository secrets (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), decoded by the
 workflow; never commit a keystore (owner, 2026-12-23: a key used to be committed).
+
+## Versions, builds and updates
+
+(owner, 2026-12-23) The version is in `Cargo.toml`, the build is the `release.yml` run number (never
+rename the file: that restarts the count), the channel release, dev or local (`APP_BUILD` /
+`APP_CHANNEL`). `release.yml` starts everything: it calls `ci.yml`, `android.yml` and `windows.yml`,
+so all platforms share one number (it is Android's `versionCode` too), then publishes main to the
+rolling `dev` pre-release and a `v<version>` tag as a release (`.github/scripts/publish-release.sh`).
+`crates/chippy/src/update.rs` has the About line and the daily update check (desktop only, off by
+default in local builds; `update.json` beside the settings): it only notifies and links, never
+downloads or installs. **Android has no update check** (owner: no network permission); it shows the
+version line only. Keep Actions artifact names (Yoink follows them). Never create a version tag or
+release without asking.
 
 ## Lunar Magma, About and the licence
 

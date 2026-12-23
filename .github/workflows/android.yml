@@ -1,20 +1,20 @@
 name: Android
 
 # Builds the Android APK (arm64) on every push. Download it from the run's
-# "Artifacts" section on the Actions tab; a v* tag also attaches it to the
-# GitHub release. Signed with the release key
+# "Artifacts" section on the Actions tab; release.yml publishes it. Signed with the release key
 # kept in the repository's secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), so each APK installs over the last.
+# Run by release.yml, so every platform shares one build number.
 on:
-  push:
-    branches: ["**"]
-    tags: ["v*"]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
-  contents: write
+  contents: read
 
+# Which build this is: the run number of release.yml (which calls this), release for a v* tag, else dev.
 env:
+  APP_BUILD: ${{ github.run_number }}
+  APP_CHANNEL: ${{ github.ref_type == 'tag' && 'release' || 'dev' }}
   NDK_VERSION: 27.2.12479018
 
 jobs:
@@ -98,9 +98,3 @@ jobs:
           path: dist/${{ env.APK }}
           if-no-files-found: error
           compression-level: 0
-
-      - name: Release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/${{ env.APK }}

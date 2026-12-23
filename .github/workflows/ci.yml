@@ -1,8 +1,9 @@
 name: CI
 
+# Pushes run these through release.yml, which publishes only if they pass.
 on:
-  push:
   pull_request:
+  workflow_call:
 
 jobs:
   test:

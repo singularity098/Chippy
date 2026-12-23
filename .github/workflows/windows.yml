@@ -2,7 +2,7 @@ name: Windows
 
 # Builds Chippy for Windows (x86_64) on every push: an installer
 # (Inno Setup) and a portable zip, kept as workflow artifacts on the run's
-# page; a v* tag also attaches both to the GitHub release.
+# page.
 #
 # chippy.exe is cross-compiled on Linux with MinGW-w64, which builds the
 # emulators' C and C++ much as on Linux; the codec libraries (FFmpeg,
@@ -10,14 +10,17 @@ name: Windows
 # needs only DLLs every Windows has. The installer is then made, installed,
 # run and uninstalled on a Windows runner.
 
+# Run by release.yml, so every platform shares one build number.
 on:
-  push:
-    branches: ["**"]
-    tags: ["v*"]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
-  contents: write
+  contents: read
+
+# Which build this is: the run number of release.yml (which calls this), release for a v* tag, else dev.
+env:
+  APP_BUILD: ${{ github.run_number }}
+  APP_CHANNEL: ${{ github.ref_type == 'tag' && 'release' || 'dev' }}
 
 jobs:
   build:
@@ -157,15 +160,3 @@ jobs:
           name: Chippy-${{ needs.build.outputs.version }}-windows-x86_64-setup
           path: dist/Chippy-*-windows-x86_64.exe
           compression-level: 0
-      - uses: actions/download-artifact@v4
-        if: github.ref_type == 'tag'
-        with:
-          name: Chippy-${{ needs.build.outputs.version }}-windows-x86_64-portable
-          path: dist
-      - name: Release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/Chippy-*-windows-x86_64.exe
-            dist/Chippy-*-windows-x86_64.zip

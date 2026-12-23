@@ -1,8 +1,8 @@
 name: Linux
 
 # Builds one Linux package (x86_64 .tar.gz) on every push, kept as a
-# workflow artifact on the run's page; a v* tag also attaches it to the
-# GitHub release. The codec libraries (FFmpeg, mpg123, libvorbis, libogg)
+# workflow artifact on the run's page. It also runs the tests, Android and
+# Windows builds, then publishes: main to the "dev" pre-release, a v* tag as a release. The codec libraries (FFmpeg, mpg123, libvorbis, libogg)
 # are built from source and linked into the binary, so it does not depend
 # on the FFmpeg version the system has.
 
@@ -13,9 +13,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+# Which build this is: the run number, and release for a v* tag, else dev. The workflows called
+# below share it.
+env:
+  APP_BUILD: ${{ github.run_number }}
+  APP_CHANNEL: ${{ github.ref_type == 'tag' && 'release' || 'dev' }}
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
+  windows:
+    uses: ./.github/workflows/windows.yml
+
   build:
     # The oldest supported runner, so the binary runs on older distributions
     # too (glibc is linked dynamically: 2.35 or newer).
@@ -83,9 +99,44 @@ jobs:
         with:
           name: ${{ steps.package.outputs.name }}
           path: dist/${{ steps.package.outputs.name }}/
-      - name: Release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+
+  # A passing main replaces the files of the rolling "dev" pre-release; a v* tag becomes a release.
+  # It only publishes what was built above (.github/scripts/publish-release.sh).
+  publish:
+    needs: [test, build, android, windows]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          files: dist/${{ steps.package.outputs.name }}.tar.gz
-          generate_release_notes: true
+          path: artifacts
+      - name: Pack
+        # The Linux artifact holds the package's folder, without its executable bits
+        run: |
+          mkdir dist
+          for dir in artifacts/Chippy-*-linux-x86_64; do
+            name="$(basename "$dir")"
+            chmod +x "$dir/chippy" "$dir/install.sh"
+            tar -C artifacts -czf "dist/$name.tar.gz" "$name"
+          done
+          cp artifacts/Chippy-*-windows-x86_64-setup/*.exe artifacts/Chippy-*-windows-x86_64-portable/*.zip \
+            artifacts/Chippy-*.apk/*.apk dist/
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APP_NAME: Chippy
+        run: |
+          APP_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          export APP_VERSION
+          .github/scripts/publish-release.sh \
+            "Windows installer=dist/*-windows-x86_64.exe" \
+            "Windows portable=dist/*-windows-x86_64.zip" \
+            "Linux (x86_64)=dist/*-linux-x86_64.tar.gz" \
+            "Android (arm64)=dist/*.apk"

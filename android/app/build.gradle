@@ -20,6 +20,10 @@ try {
     // No git: the version alone.
 }
 def appVersion = System.getenv("CHIPPY_VERSION_NAME") ?: [cargoVersion, commit].findAll().join("-")
+// What About says: CI's build number (APP_BUILD) and channel (APP_CHANNEL), or a local build.
+def appBuild = System.getenv("APP_BUILD")
+def versionLine = "Version " + (System.getenv("CHIPPY_VERSION_NAME") ?: cargoVersion) + " · " +
+        (appBuild ? "Build " + appBuild + (System.getenv("APP_CHANNEL") == "dev" ? " · Dev" : "") : "Local build")
 
 // The release key: the repository's secrets (ANDROID_KEYSTORE_BASE64 and friends), which the CI
 // workflow decodes into a keystore file and passes here as ANDROID_KEYSTORE_PATH. Without one (a
@@ -33,6 +37,7 @@ android {
     buildToolsVersion "35.0.0"
 
     defaultConfig {
+        resValue "string", "version_line", versionLine
         applicationId "io.github.singularity098.chippy"
         minSdk 26
         targetSdk 35

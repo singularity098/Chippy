@@ -9,6 +9,7 @@ mod icons;
 mod media;
 #[cfg(not(target_os = "android"))]
 mod single;
+mod update;
 
 // The playback engine, shared with the Android app.
 pub(crate) use chippy_engine::{

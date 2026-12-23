@@ -487,9 +487,21 @@ playlist instead.
 
 ## Downloads
 
+No GitHub account needed:
+
+- [Latest release](https://github.com/singularity098/chippy/releases/latest)
+- [Development build](https://github.com/singularity098/chippy/releases/tag/dev): the newest code, less tested
+
+Once a day the desktop app looks whether there's a newer build and shows a
+notice that opens its release page; turn that off or pick development builds
+in the settings, under Updates. It never downloads or installs anything. The
+Android app has no network access, so it doesn't check: look at the pages
+above.
+
 GitHub Actions builds every package on every push, kept as workflow
-artifacts on the run's page (the *Artifacts* section of the Actions tab),
-and attaches them to a release for every `v*` tag. Packages are named
+artifacts on the run's page (the *Artifacts* section of the Actions tab).
+A passing build of main replaces the `dev` pre-release, and a `v*` tag makes a
+release. Packages are named
 `Chippy-<version>-<platform>-<architecture>`; builds between releases carry
 the commit in the version.
 

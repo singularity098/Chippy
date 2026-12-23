@@ -14,7 +14,7 @@
 import "../../../assets/fonts/Jost-Light.ttf";
 import "../../../assets/fonts/Jost-Regular.ttf";
 import { Theme, ThemeLook } from "theme.slint";
-import { IconButton, Tips } from "widgets.slint";
+import { BigButton, IconButton, Tips } from "widgets.slint";
 import { Icon, Icons, IconArt } from "icons.slint";
 import { TooltipLayer } from "tooltip.slint";
 import { FileItem, PlRow, ColumnItem, Crumb, InfoField, MusicDir, RomRow } from "types.slint";
@@ -675,6 +675,29 @@ export component MainWindow inherits Window {
             overflow: elide;
         }
         TouchArea { clicked => { root.toast = ""; } }
+    }
+
+    // ------------------------------------------- a newer build is out (under the toast)
+    if About.update-notice != "" && root.toast == "" && !About.shown: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - root.bottom-height - self.height - (root.phone ? 84px : 16px);
+        width: update-row.preferred-width;
+        height: update-row.preferred-height;
+        border-radius: 14px;
+        background: Theme.popup;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 16px;
+        drop-shadow-color: #000000a0;
+        TouchArea {}
+        update-row := HorizontalLayout {
+            padding: 6px;
+            padding-left: 18px;
+            spacing: 8px;
+            Text { text: About.update-notice; color: Theme.text; vertical-alignment: center; }
+            BigButton { text: "Open"; clicked => { About.open-update(); } }
+            BigButton { text: "Dismiss"; clicked => { About.dismiss-update(); } }
+        }
     }
 
     // ------------------------------------------------- window border handles

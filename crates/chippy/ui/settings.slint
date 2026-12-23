@@ -494,6 +494,20 @@ export component SettingsPanel inherits Rectangle {
                         }
                     }
 
+                    SectionTitle { text: "UPDATES"; }
+                    Card {
+                        SettingRow {
+                            label: "Check for updates";
+                            detail: "Once a day; a notice when there's a newer build. Nothing is sent or downloaded";
+                            Toggle { checked: About.update-check; toggled(v) => { root.interacted(); About.set-update-check(v); } }
+                        }
+                        SettingRow {
+                            label: "Include development builds";
+                            detail: "Every new build of the newest code: less tested";
+                            Toggle { checked: About.update-dev; toggled(v) => { root.interacted(); About.set-update-dev(v); } }
+                        }
+                    }
+
                     HorizontalLayout {
                         alignment: start;
                         padding-top: 10px;

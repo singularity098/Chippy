@@ -29,6 +29,7 @@ use crate::audio::Output;
 use crate::media::{Media, Playback, Request};
 use crate::player::{Cmd, Event, Player};
 use crate::spectrum::{Spectrum, FFT_LEN};
+use crate::update;
 use crate::{
     About, Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now,
     Pads, PlRow, Playlist, Prefs, RomRow, Tabs, Theme,
@@ -48,6 +49,67 @@ use waiting::{Fetched, Key, WaitOn, Waiting};
 use window::WinPhase;
 
 /// Opens a page in the browser.
+/// The update check (see `update.rs`), for as long as the window lives.
+fn start_update_check(ui: &MainWindow) {
+    let settings = chippy_core::settings::Settings::path();
+    let watch = Rc::new(RefCell::new(update::Watch::new(
+        settings.with_file_name("update.json"),
+        "singularity098/chippy",
+        "Chippy",
+        env!("CARGO_PKG_VERSION"),
+    )));
+    let show = {
+        let ui = ui.as_weak();
+        let watch = watch.clone();
+        Rc::new(move || {
+            let Some(ui) = ui.upgrade() else { return };
+            let about = ui.global::<About>();
+            let shown = watch.borrow_mut().shown();
+            about.set_update_check(shown.check);
+            about.set_update_dev(shown.dev);
+            about.set_update_notice(shown.notice.into());
+        })
+    };
+    let about = ui.global::<About>();
+    about.on_set_update_check({
+        let (watch, show) = (watch.clone(), show.clone());
+        move |on| {
+            watch.borrow_mut().set_enabled(on);
+            show();
+        }
+    });
+    about.on_set_update_dev({
+        let (watch, show) = (watch.clone(), show.clone());
+        move |dev| {
+            watch.borrow_mut().set_dev(dev);
+            show();
+        }
+    });
+    about.on_open_update({
+        let watch = watch.clone();
+        move || open_page(&watch.borrow().page_url())
+    });
+    about.on_dismiss_update({
+        let (watch, show) = (watch.clone(), show.clone());
+        move || {
+            watch.borrow_mut().dismiss();
+            show();
+        }
+    });
+    show();
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_secs(5),
+        move || {
+            if watch.borrow_mut().tick() {
+                show();
+            }
+        },
+    );
+    std::mem::forget(timer);
+}
+
 fn open_page(url: &str) {
     #[cfg(target_os = "windows")]
     let r = std::process::Command::new("explorer").arg(url).spawn();
@@ -556,7 +618,15 @@ impl App {
         }
 
         let about = ui.global::<About>();
-        about.set_version(env!("CARGO_PKG_VERSION").into());
+        about.set_version(
+            update::version_line(
+                env!("CARGO_PKG_VERSION"),
+                update::build(),
+                update::channel(),
+            )
+            .into(),
+        );
+        start_update_check(ui);
         about.on_open_page(|| open_page(env!("CARGO_PKG_REPOSITORY")));
 
         let s = ui.global::<Prefs>();

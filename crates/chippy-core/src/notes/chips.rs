@@ -119,7 +119,7 @@ impl Ay {
             10 | 14 => 512.0,
             _ => return None,
         };
-        (period > 0).then(|| self.clock / (steps * period as f64))
+        (period > 0).then_some(self.clock / (steps * period as f64))
     }
 
     fn update(&mut self, t: f64, c: usize, retrigger: bool) {

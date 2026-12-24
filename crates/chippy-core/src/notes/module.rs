@@ -77,7 +77,7 @@ fn decide(s: &ModSample, name: &str, notes: &mut [f64]) -> Decided {
         length_ms: s
             .loop_start
             .is_none()
-            .then(|| s.pcm.len() as f64 * 1000.0 / C4_RATE),
+            .then_some(s.pcm.len() as f64 * 1000.0 / C4_RATE),
         rate,
     }
 }

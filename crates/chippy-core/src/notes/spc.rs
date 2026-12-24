@@ -96,6 +96,8 @@ pub struct SampleInfo {
     /// The envelope the tune's voices give its notes, if the chip has one
     /// Chippy reads (the SNES's), for samplers.
     pub adsr: Option<super::instrument::Adsr>,
+    /// A sample together with the noise the chip plays over it (the NES's).
+    pub layered: bool,
 }
 
 /// A sample's sound: what [`SampleInfo::hz`] was measured on, played at

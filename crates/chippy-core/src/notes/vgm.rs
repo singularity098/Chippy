@@ -427,7 +427,7 @@ impl NesChip {
 impl Chip for NesChip {
     fn write(&mut self, t: f64, addr: u16, data: u8) {
         self.run_to(t);
-        self.nes.write(t, addr, data);
+        self.nes.write(t, t, addr, data);
         // The DMC started: the bytes it fetches, from the file's memory.
         if addr == 0x4015 && data & 0x10 != 0 && !self.ram.is_empty() {
             let regs = self.dmc_regs;
@@ -458,7 +458,7 @@ impl Chip for NesChip {
         &mut self,
         _roms: &std::collections::HashMap<u8, Vec<u8>>,
     ) -> Vec<super::SampleInfo> {
-        self.nes.dpcm.finish()
+        self.nes.samples()
     }
 
     fn finish(mut self: Box<Self>, end: f64) -> Vec<Part> {
@@ -1111,7 +1111,9 @@ mod tests {
         }
         cmds.extend([0x62]);
         let s = only_sample(&run(&cmds));
-        assert_eq!(s.len, 33 * 8);
+        // (And the quick fade it ends with.)
+        let fade = (s.pcm.as_ref().unwrap().rate / 200.0) as usize;
+        assert_eq!(s.len, 33 * 8 + fade);
     }
 
     #[test]

@@ -10,7 +10,7 @@ extern "C" {
 #endif
 void chippy_gme_apu_write(long time, int addr, int data);
 void chippy_gme_block(long clocks, long rate);
-void chippy_gme_frame(void);
+void chippy_gme_frame(long time);
 void chippy_gme_spc_dsp_write(long time, int addr, int data);
 void chippy_gme_other_write(long time, int addr, int data);
 void chippy_gme_dmc_read(int addr, int data);
@@ -28,7 +28,9 @@ void chippy_gme_dmc_read(int addr, int data);
 // A block of emulation ended: `clocks` long, at `rate` clocks a second.
 #define GME_BLOCK_HOOK(clocks, rate) chippy_gme_block((long)(clocks), (long)(rate))
 // The tune's play routine was called (once per driver tick).
-#define GME_FRAME_HOOK(emu) chippy_gme_frame()
+#define GME_FRAME_HOOK(emu) chippy_gme_frame(-1)
+// The same, timed as GME_APU_HOOK_T's (patched in by build.rs: NSF).
+#define GME_FRAME_HOOK_T(time) chippy_gme_frame((long)(time))
 // SNES: a write to an S-DSP register, timed in SPC clocks (1.024 MHz) from
 // the start of the current block of emulation.
 #define SPC_DSP_WRITE_HOOK(time, addr, data) chippy_gme_spc_dsp_write((long)(time), (int)(addr), (int)(data))

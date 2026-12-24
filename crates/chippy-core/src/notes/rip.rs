@@ -51,7 +51,8 @@ pub const RATES: [u32; 5] = [22_050, 32_000, 44_100, 48_000, 96_000];
 /// reads. For VGM and GYM: the samples of the YM2612's DAC (Genesis), the
 /// YM2610's ADPCM-A and ADPCM-B (Neo Geo), the YM2608's ADPCM (PC-98),
 /// SegaPCM, the OKIM6295, the RF5C68 and RF5C164 (FM Towns, Sega CD) and
-/// the NES APU's DPCM.
+/// the NES APU's drums (DPCM, the noise channel, and PCM the program plays:
+/// see [`super::nes`]).
 pub fn supported(name: &str) -> bool {
     let ext = crate::formats::extension(name);
     let e = ext.as_str();
@@ -101,23 +102,31 @@ pub fn rip_transcribed(t: &super::Transcription) -> Result<(Vec<Ripped>, Vec<Opt
             which.push(None);
             continue;
         }
-        if let Some(&i) = seen.get(&fingerprint(&sound)) {
+        // (A drum played at two rates is two drums: a snare, and a tom.)
+        let id = (
+            fingerprint(&sound),
+            s.drum_key.map(|_| sound.rate.to_bits()),
+        );
+        if let Some(&i) = seen.get(&id) {
             which.push(Some(i));
             continue;
         }
-        seen.insert(fingerprint(&sound), out.len());
+        seen.insert(id, out.len());
         which.push(Some(out.len()));
         let rate = s.play_rate.filter(|&r| r > 0.0).unwrap_or(sound.rate);
         let root_key =
             s.hz.filter(|_| s.drum_key.is_none())
                 .map(|hz| super::hz_to_key(hz * rate / sound.rate));
         let drum = root_key.is_none();
-        let what = match (s.drum_key, s.program) {
+        let mut what = match (s.drum_key, s.program) {
             (Some(k), _) => gm::drum_name(k).to_string(),
             (None, Some(p)) => gm::program_name(p).to_string(),
             _ if drum => "Sound".to_string(),
             _ => "Instrument".to_string(),
         };
+        if s.layered {
+            what += " + noise";
+        }
         let own = s.name.trim();
         let label = if own.is_empty() {
             what

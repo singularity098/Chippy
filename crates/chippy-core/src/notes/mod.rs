@@ -25,6 +25,7 @@ pub mod midi;
 mod module;
 mod nds;
 mod nes;
+mod nesdrums;
 mod nesx;
 mod pcm;
 mod psx;

@@ -29,10 +29,10 @@ extern "C" void chippy_gme_block(long clocks, long rate)
 		hook(hook_user, 4, clocks, (int)rate, 0);
 }
 
-extern "C" void chippy_gme_frame(void)
+extern "C" void chippy_gme_frame(long time)
 {
 	if (hook)
-		hook(hook_user, 1, 0, 0, 0);
+		hook(hook_user, 1, time, 0, 0);
 }
 
 extern "C" void chippy_gme_spc_dsp_write(long time, int addr, int data)

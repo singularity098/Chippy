@@ -191,8 +191,8 @@ info, PSF tags, vgmstream stream names).
 * **Export samples**: the instrument and drum samples a track plays,
   ripped from the sound chip's memory as the tune plays them (only the
   ones it uses, each once), into a folder of 16-bit WAV files per track:
-  SNES (SPC, BRR decoded as the S-DSP does, to the bit), NES DPCM (as the
-  DMC fetched them, bank switching and all), PlayStation 1 and 2 (PSF,
+  SNES (SPC, BRR decoded as the S-DSP does, to the bit), NES (its drums:
+  see below), PlayStation 1 and 2 (PSF,
   PSF2, SPU), Nintendo DS (2SF, SDAT and DS ROMs), Game Boy Advance (GSF
   and m4a ROMs), tracker modules, and the sample chips of VGM and GYM
   files: the Genesis's YM2612 DAC (from the file's PCM bank, its DAC
@@ -207,9 +207,23 @@ info, PSF tags, vgmstream stream names).
   so samplers map it at once. Saved at its native rate (the rate the tune
   plays it at most, so it sounds as it does in the tune) or resampled to
   22.05, 32, 44.1, 48 or 96 kHz. The samples are dry: no envelope, filter
-  or echo, and the chips' own noise channels aren't samples. From the
+  or echo, and the chips' own noise channels aren't samples (but the
+  NES's are ripped). From the
   command line: `cargo run -p chippy-core --example samples -- TUNE.spc
   OUT_DIR [RATE]`.
+* **NES drums** as samples: most NES drums are no samples but the sound
+  chip at work, so Chippy makes samples of them, one for each different
+  drum the track plays: the noise channel's hi-hats and snares (with the
+  volume and pitch the tune gives them, at 44.1 kHz; a hit cut short by the
+  next or played softer is the same drum); the DPCM samples (as the DMC
+  fetched them, bank switching and all; one played at several pitches, as
+  toms often are, is a sample for each); a DPCM drum together with the
+  noise that only plays along with it, as a snare is often made (`Snare +
+  noise`, beside the two apart); and the PCM some games' programs play by
+  writing to the DAC themselves (*Battletoads*, whose drums have fresh
+  random noise in every hit: one of each is taken). They go wherever
+  samples do: WAV, the MPC expansion, SoundFonts and the sample pads. The
+  tune's bass and drums on the triangle channel stay notes.
 * **MPC expansion** (*MPC* beside WAV under Samples): the samples as an
   MPC expansion (`.xpn`) that plays on an MPC or in Kaia: a drum program
   per track, its pads laid out as on the sample pads (drums on the bottom

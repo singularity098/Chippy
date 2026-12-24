@@ -264,12 +264,12 @@ pub(crate) struct ChipWrite {
     pub time: i64,
     pub addr: i32,
     pub data: i32,
-    /// When it happened in the tune (kinds 0 and 3, where the emulator
+    /// When it happened in the tune (kinds 0, 1 and 3, where the emulator
     /// says), ms; else negative.
     pub ms: f64,
 }
 
-/// Places the writes of kinds 0 and 3 in time from their blocks' ends
+/// Places the events of kinds 0, 1 and 3 in time from their blocks' ends
 /// (kind 4): `start` is when the first block started, ms, and moves on.
 fn place(writes: &mut [ChipWrite], start: &mut f64) {
     let mut from = 0;
@@ -279,7 +279,7 @@ fn place(writes: &mut [ChipWrite], start: &mut f64) {
         }
         let rate = writes[i].addr.max(1) as f64;
         for w in &mut writes[from..i] {
-            if (w.kind == 0 || w.kind == 3) && w.time >= 0 {
+            if matches!(w.kind, 0 | 1 | 3) && w.time >= 0 {
                 w.ms = *start + w.time as f64 * 1000.0 / rate;
             }
         }

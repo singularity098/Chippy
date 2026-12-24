@@ -33,6 +33,18 @@ const PATCHES: &[(&str, &str, &str)] = &[
         "GME_APU_HOOK_T( time() & time_mask, addr - Sap_Apu::start_addr, data );",
     ),
     (
+        "nes_cpu_io.h",
+        "GME_APU_HOOK( this, addr - Nes_Apu::start_addr, data );",
+        "GME_APU_HOOK_T( cpu::time(), addr - Nes_Apu::start_addr, data );",
+    ),
+    // And the calls of an NSF's play routine: a program that plays PCM
+    // itself is still busy when the next is due, and misses it.
+    (
+        "Nsf_Emu.cpp",
+        "GME_FRAME_HOOK( this );",
+        "GME_FRAME_HOOK_T( time() );",
+    ),
+    (
         "Sap_Emu.cpp",
         "GME_APU_HOOK( this, addr - 0x10 - Sap_Apu::start_addr + 10, data );",
         "GME_APU_HOOK_T( time() & time_mask, addr - 0x10 - Sap_Apu::start_addr + 10, data );",

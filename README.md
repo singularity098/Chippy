@@ -385,6 +385,10 @@ info, PSF tags, vgmstream stream names).
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
   stop/previous/play/next, shuffle, the timeline, a live spectrum, repeat
   (off/all/one), playback speed, pitch and volume.
+  In a small window, or one zoomed in, the least important give way first:
+  the spectrum shrinks and goes, then pitch, speed, the SoundFont, MIDI
+  mode, the guitar tab, the lyrics and repeat (their keys still work), so
+  the volume always stays in view.
 * **Playback speed** (the `1×` button in the bottom bar, or `<` and `>`;
   on Android, between the times under the timeline): from 0.25× to 2× in
   quarters, with the pitch kept (by

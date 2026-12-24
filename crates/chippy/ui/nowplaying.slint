@@ -568,19 +568,32 @@ export component BottomBar inherits Rectangle {
         opacity: Now.has-track ? 0.9 : 0;
     }
 
-    property <bool> narrow: root.width < 1100px;
+    // What fits. As the bar narrows (a small window, or one zoomed in) the
+    // least important things give way first, so the volume and the
+    // transport never leave the window: the spectrum shrinks, then goes;
+    // the buttons go one by one (`extras` is how many are left: pitch goes
+    // first, then speed, the SoundFont, MIDI mode, the guitar tab, the
+    // lyrics, repeat); then the title, the cover, and stop and shuffle.
+    // (Those with keys keep them.) The widths are sums of what is left: 32px
+    // of padding, 18px between the parts, the now playing part (190px, or
+    // 72px for the cover alone), the transport (280px), and the volume
+    // (48px and an 80px slider), 48px a button.
+    property <length> spectrum-width: root.width < 1200px ? 0px : min(150px, 90px + (root.width - 1200px) * 0.375);
+    property <length> volume-width: max(80px, min(168px, 80px + (root.width - 1080px) * 0.32));
+    property <int> extras: max(0, min(7, floor((root.width - 666px) / 48px)));
+    property <bool> titled: root.width >= 666px;
+    property <bool> covered: root.width >= 548px;
+    property <bool> full-transport: root.width >= 442px;
+    property <length> right-width: 48px + root.volume-width + root.extras * 48px;
     // The timeline is 70% longer than it once was, the room taken from
     // the now playing part (which seldom needs it all): what the bar used
     // to be, then the now playing part shortened by 70% of it.
-    // (And 48px more for each of the speed and pitch buttons.)
-    property <length> right-width: root.narrow ? 492px : 552px;
-    property <length> fixed: 14px + 18px + root.right-width + (root.narrow ? 2 * 18px : 150px + 3 * 18px) + 2 * 54px + 2 * 10px;
-    property <length> was-now: root.narrow ? min(300px, root.width * 0.3) : min(470px, root.width * 0.34);
-    property <length> room: root.width - root.fixed - root.was-now;
-    property <length> was-bar: max(0px, root.room);
-    // Too little room (the speed and pitch buttons take more than the bar
-    // once had): the now playing part gives up what is missing.
-    property <length> now-width: max(root.narrow ? 190px : 250px, root.was-now - root.was-bar * 0.7 + min(0px, root.room));
+    property <length> rest: root.width - 32px - 2 * 18px - root.right-width - (root.spectrum-width > 0 ? root.spectrum-width + 18px : 0px);
+    property <length> was-now: root.spectrum-width > 0 ? min(470px, root.width * 0.34) : min(300px, root.width * 0.3);
+    property <length> was-bar: max(0px, root.rest - 2 * 54px - 2 * 10px - root.was-now);
+    // Never so wide that the transport is short of room.
+    property <length> now-width: !root.titled ? 72px
+        : max(190px, min(root.rest - 320px, max(250px, root.was-now - root.was-bar * 0.7)));
 
     HorizontalLayout {
         padding-left: 14px;
@@ -590,12 +603,12 @@ export component BottomBar inherits Rectangle {
         spacing: 18px;
 
         // ---- now playing
-        now := HorizontalLayout {
+        if root.covered: HorizontalLayout {
             width: root.now-width;
             spacing: 12px;
             // The cover's whole picture, in its own shape.
             thumb := Rectangle {
-                property <float> aspect: Now.has-art ? max(0.5, min(1.8, Now.art-aspect)) : 1;
+                property <float> aspect: Now.has-art && root.titled ? max(0.5, min(1.8, Now.art-aspect)) : 1;
                 width: self.height * self.aspect;
                 border-radius: 8px;
                 clip: true;
@@ -619,7 +632,7 @@ export component BottomBar inherits Rectangle {
                     tint: Theme.text-faint;
                 }
             }
-            VerticalLayout {
+            if root.titled: VerticalLayout {
                 alignment: center;
                 spacing: 1px;
                 horizontal-stretch: 1;
@@ -680,7 +693,7 @@ export component BottomBar inherits Rectangle {
             HorizontalLayout {
                 alignment: center;
                 spacing: 10px;
-                IconButton {
+                if root.full-transport: IconButton {
                     y: (parent.height - self.height) / 2;
                     icon-solid: Icons.stop-solid;
                     icon-size: 18px;
@@ -709,7 +722,7 @@ export component BottomBar inherits Rectangle {
                     tip: "Next track";
                     clicked => { Now.next(); }
                 }
-                IconButton {
+                if root.full-transport: IconButton {
                     y: (parent.height - self.height) / 2;
                     icon: Icons.shuffle-line;
                     icon-size: 18px;
@@ -746,15 +759,15 @@ export component BottomBar inherits Rectangle {
         }
 
         // ---- the spectrum, beside the volume
-        if !root.narrow: Spectrum {
-            width: 150px;
+        if root.spectrum-width > 0: Spectrum {
+            width: root.spectrum-width;
         }
 
-        // ---- repeat, volume
+        // ---- the lyrics to repeat (those that fit), the volume
         HorizontalLayout {
             width: root.right-width;
             spacing: 8px;
-            IconButton {
+            if root.extras >= 2: IconButton {
                 y: (parent.height - self.height) / 2;
                 icon: Icons.lyrics-line;
                 icon-size: 18px;
@@ -763,7 +776,7 @@ export component BottomBar inherits Rectangle {
                 tip: !Now.has-track ? "Lyrics (L)" : Now.has-lyrics ? "Lyrics (L)" : "No lyrics found for this track";
                 clicked => { Now.show-lyrics(); }
             }
-            IconButton {
+            if root.extras >= 3: IconButton {
                 y: (parent.height - self.height) / 2;
                 icon: Icons.guitar-line;
                 icon-size: 18px;
@@ -772,20 +785,20 @@ export component BottomBar inherits Rectangle {
                 tip: !Now.has-track ? "Guitar tab (T)" : Now.has-notes ? "Guitar tab (T)" : "The notes of this track can't be found";
                 clicked => { Now.show-tabs(); }
             }
-            MidiButton {
+            if root.extras >= 4: MidiButton {
                 y: (parent.height - self.height) / 2;
                 enabled: Now.has-track && Now.has-notes && !Now.midi;
             }
-            SoundFontButton {
+            if root.extras >= 5: SoundFontButton {
                 y: (parent.height - self.height) / 2;
             }
-            SpeedButton {
+            if root.extras >= 6: SpeedButton {
                 y: (parent.height - self.height) / 2;
             }
-            PitchButton {
+            if root.extras >= 7: PitchButton {
                 y: (parent.height - self.height) / 2;
             }
-            IconButton {
+            if root.extras >= 1: IconButton {
                 y: (parent.height - self.height) / 2;
                 icon: Now.repeat == 2 ? Icons.repeat-one-line : Icons.repeat-line;
                 icon-size: 18px;

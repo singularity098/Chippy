@@ -24,7 +24,8 @@ Notes for Claude working on Chippy. See `README.md` for what the project is.
   unclear whether something belongs on both, ask.
 - When finishing, say which platforms the change covers.
 - Known, intended differences: desktop-only window things (window size/place, zoom, fullscreen,
-  single instance, native Wayland, MPRIS/media keys, playlist columns and their automatic widths, the update check);
+  single instance, native Wayland, MPRIS/media keys, playlist columns and their automatic widths, the update check,
+  the bottom bar's controls that give way as it narrows, the volume last: Android has no volume control or zoom);
   Android-only system things (media session and notification, All files access, audio focus). Network
   (`smb://`) shares are desktop-only (the owner's decision, 2026-12-13: not worth an SMB
   client on Android).

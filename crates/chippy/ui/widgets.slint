@@ -178,7 +178,9 @@ export component Chip inherits Rectangle {
     callback clicked;
     opacity: root.enabled ? 1 : 0.35;
     height: 38px;
+    // Never squeezed below its text (unless a `min-width` says it may be).
     preferred-width: label.preferred-width + 28px + root.icon-room;
+    min-width: self.preferred-width;
     horizontal-stretch: 0;
     border-radius: 19px;
     background: root.selected ? Theme.paint : touch.pressed ? Theme.pressed : Theme.surface-2;
@@ -235,29 +237,42 @@ export component SectionTitle inherits Text {
     letter-spacing: 1.5px;
 }
 
-// A row with a label (and a detail line) on the left and controls on the right.
+// A row with a label (and a detail line) on the left and controls on the
+// right, or below them where there is no room beside (`stacked`). As tall
+// as its text needs once wrapped.
 export component SettingRow inherits Rectangle {
     in property <string> label;
     in property <string> detail;
-    min-height: Theme.touch + 8px;
-    HorizontalLayout {
-        spacing: Theme.pad;
-        VerticalLayout {
-            alignment: center;
-            Text {
-                text: root.label;
-                font-size: Theme.font;
-                color: Theme.text;
-                wrap: word-wrap;
-            }
-            if root.detail != "": Text {
-                text: root.detail;
-                font-size: Theme.font-small;
-                font-weight: Theme.regular;
-                color: Theme.text-dim;
-                wrap: word-wrap;
-            }
+    in property <bool> stacked;
+    preferred-height: root.stacked ? words.preferred-height + 6px + controls.preferred-height
+        : max(Theme.touch + 8px, words.preferred-height, controls.preferred-height);
+    min-height: self.preferred-height;
+    words := VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.stacked ? root.width : root.width - controls.width - Theme.pad;
+        height: root.stacked ? self.preferred-height : root.height;
+        alignment: center;
+        Text {
+            text: root.label;
+            font-size: Theme.font;
+            color: Theme.text;
+            wrap: word-wrap;
         }
+        if root.detail != "": Text {
+            text: root.detail;
+            font-size: Theme.font-small;
+            font-weight: Theme.regular;
+            color: Theme.text-dim;
+            wrap: word-wrap;
+        }
+    }
+    controls := HorizontalLayout {
+        x: root.stacked ? 0 : root.width - self.width;
+        y: root.stacked ? words.height + 6px : 0;
+        width: root.stacked ? root.width : min(self.preferred-width, root.width);
+        height: root.stacked ? self.preferred-height : root.height;
+        alignment: root.stacked ? start : stretch;
         @children
     }
 }

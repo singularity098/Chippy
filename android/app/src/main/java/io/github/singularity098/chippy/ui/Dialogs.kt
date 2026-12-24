@@ -3,6 +3,8 @@ package io.github.singularity098.chippy.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +19,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,35 +68,28 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                 // The sound, or the notes (MIDI, sheet music or tab).
                 val notes = listOf(ExportFormat.MIDI, ExportFormat.MUSIC_XML, ExportFormat.GUITAR_PRO)
                 val sampleFormats = listOf(ExportFormat.SAMPLES, ExportFormat.XPN, ExportFormat.SF2)
-                val rows = listOf(
+                val pick = { f: ExportFormat -> store.send { setExportFormat(f) } }
+                Choices(
+                    stringResource(R.string.export_sound),
                     listOf(
                         ExportFormat.WAV to "WAV", ExportFormat.FLAC to "FLAC",
                         ExportFormat.MP3 to "MP3", ExportFormat.OPUS to "Opus",
                     ),
+                    s.format, !s.running, pick,
+                )
+                Choices(
+                    stringResource(R.string.export_notes),
                     listOf(
                         ExportFormat.MIDI to "MIDI", ExportFormat.MUSIC_XML to "MusicXML",
                         ExportFormat.GUITAR_PRO to "Guitar Pro",
                     ),
-                    listOf(
-                        ExportFormat.SAMPLES to stringResource(R.string.export_samples),
-                        ExportFormat.XPN to stringResource(R.string.export_xpn),
-                        ExportFormat.SF2 to stringResource(R.string.export_sf2),
-                    ),
+                    s.format, !s.running && s.midiOk, pick,
                 )
-                for (formats in rows) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        formats.forEachIndexed { i, (f, label) ->
-                            SegmentedButton(
-                                selected = s.format == f,
-                                onClick = { store.send { setExportFormat(f) } },
-                                shape = SegmentedButtonDefaults.itemShape(i, formats.size),
-                                enabled = !s.running && (f !in notes || s.midiOk) &&
-                                    (f !in sampleFormats || s.samplesOk),
-                                icon = {},
-                            ) { Text(label, maxLines = 1) }
-                        }
-                    }
-                }
+                Choices(
+                    stringResource(R.string.export_samples),
+                    listOf(ExportFormat.SAMPLES to "WAV", ExportFormat.XPN to "MPC", ExportFormat.SF2 to "SF2"),
+                    s.format, !s.running && s.samplesOk, pick,
+                )
                 Text(s.formatDetail, style = MaterialTheme.typography.bodyMedium)
                 if (s.format in notes && s.midiNote.isNotEmpty()) {
                     Text(
@@ -236,21 +229,11 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                     }
                 }
                 if (s.format == ExportFormat.SAMPLES) {
-                    Text(stringResource(R.string.sample_rate))
-                    // Native, then the standard rates, two rows of three.
-                    for (row in s.sampleRates.withIndex().chunked(3)) {
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            row.forEachIndexed { i, (index, label) ->
-                                SegmentedButton(
-                                    selected = s.sampleRate.toInt() == index,
-                                    onClick = { store.send { setExportSampleRate(index.toUInt()) } },
-                                    shape = SegmentedButtonDefaults.itemShape(i, row.size),
-                                    enabled = !s.running,
-                                    icon = {},
-                                ) { Text(label, maxLines = 1) }
-                            }
-                        }
-                    }
+                    Choices(
+                        stringResource(R.string.sample_rate),
+                        s.sampleRates.mapIndexed { i, label -> i.toUInt() to label },
+                        s.sampleRate, !s.running,
+                    ) { rate -> store.send { setExportSampleRate(rate) } }
                     Text(
                         stringResource(
                             if (s.sampleRate == 0u) R.string.sample_rate_native else R.string.sample_rate_resampled,
@@ -322,6 +305,30 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
             }
         },
     )
+}
+
+/**
+ * One of a few choices, as chips under what they are of; those that don't fit beside the others (a
+ * narrow screen, large text) go on in a row below, so none is ever cut off.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Choices(label: String, options: List<Pair<T, String>>, chosen: T, enabled: Boolean, onPick: (T) -> Unit) {
+    Column {
+        Text(label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((option, name) in options) {
+                FilterChip(
+                    selected = option == chosen,
+                    onClick = { onPick(option) },
+                    enabled = enabled,
+                    label = { Text(name, maxLines = 1) },
+                    // (Brighter than usual, so they don't look disabled.)
+                    colors = FilterChipDefaults.filterChipColors(labelColor = MaterialTheme.colorScheme.onSurface),
+                )
+            }
+        }
+    }
 }
 
 /** A switch with what it does, and what it does now, beside it. */

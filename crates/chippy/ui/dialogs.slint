@@ -379,11 +379,19 @@ export global Pads {
 component Modal inherits Rectangle {
     in property <length> card-width: 560px;
     in property <length> card-height: 480px;
+    // A card whose height changes is centred at this height and grows
+    // downwards from there (as far as it can), so what is under the
+    // pointer stays under it.
+    in property <length> centred-height: root.card-height;
     in property <string> heading;
     in property <string> icon;
     in property <bool> closable: true;
     // What it holds takes the keyboard itself (Esc included).
     in property <bool> own-keys;
+    // The height of the card's edges and heading (the gap below it
+    // included), and the width left for what it holds.
+    out property <length> chrome: 91px;
+    out property <length> inner-width: card.width - 32px;
     callback close;
     background: #000000a0;
     TouchArea {
@@ -402,7 +410,7 @@ component Modal inherits Rectangle {
         width: min(root.card-width, root.width - 32px);
         height: min(root.card-height, root.height - 32px);
         x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
+        y: max(16px, min((root.height - root.centred-height) / 2, root.height - 16px - self.height));
         background: Theme.popup;
         border-radius: 14px;
         border-width: 1px;
@@ -517,269 +525,325 @@ export component ExportDialog inherits Modal {
     heading: "Export " + Export.what;
     icon: Icons.export-line;
     card-width: 680px;
-    card-height: Export.format == 9 ? 720px : 600px;
+    // As tall as the format's settings need, with the progress and the
+    // buttons below (a window too low scrolls the settings only).
+    card-height: max(600px, root.chrome + body.preferred-height + 10px + 85px);
+    centred-height: 600px;
+    // Too narrow for the choices beside their labels: they go below.
+    property <bool> stacked: root.inner-width < 560px;
     closable: !Export.running;
     close => { Export.close(); }
     // The keyboard back from the sample pads.
     property <bool> pads-up: Pads.shown;
     changed pads-up => { if !self.pads-up { root.refocus(); } }
-    VerticalLayout {
-        spacing: 12px;
+    Fling {
         vertical-stretch: 1;
-        SettingRow {
-            label: "Sound";
-            detail: Export.format < 4 ? Export.format-detail : "Or the sound itself.";
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                for name[i] in ["WAV", "FLAC", "MP3", "Opus"]: Chip {
-                    text: name;
-                    selected: i == Export.format;
-                    clicked => { if !Export.running { Export.set-format(i); } }
+        offset <=> scroll.viewport-y;
+        range: scroll.viewport-height - scroll.visible-height;
+        scroll := ScrollView {
+            // (Its bar in the card's margin, beside the settings.)
+            x: 0;
+            width: root.inner-width + 14px;
+            viewport-width: root.inner-width;
+            viewport-height: body.preferred-height;
+            body := VerticalLayout {
+                width: root.inner-width;
+                height: self.preferred-height;
+                spacing: 12px;
+                SettingRow {
+                    stacked: root.stacked;
+                    label: "Sound";
+                    detail: Export.format < 4 ? Export.format-detail : "Or the sound itself.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        for name[i] in ["WAV", "FLAC", "MP3", "Opus"]: Chip {
+                            text: name;
+                            selected: i == Export.format;
+                            clicked => { if !Export.running { Export.set-format(i); } }
+                        }
+                    }
+                }
+                SettingRow {
+                    stacked: root.stacked;
+                    label: "Notes";
+                    detail: Export.format >= 4 && Export.format <= 6 ? Export.format-detail : "Or the notes: MIDI, sheet music or tab.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        for name[i] in ["MIDI", "MusicXML", "Guitar Pro"]: Chip {
+                            text: name;
+                            selected: i + 4 == Export.format;
+                            enabled: Export.midi-ok;
+                            tip: !Export.midi-ok ? "The notes of these tracks can't be found" : "";
+                            clicked => { if !Export.running { Export.set-format(i + 4); } }
+                        }
+                    }
+                }
+                SettingRow {
+                    stacked: root.stacked;
+                    label: "Samples";
+                    detail: Export.format >= 7 ? Export.format-detail : "Or the instrument and drum samples the tune plays.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        Chip {
+                            text: "WAV";
+                            selected: Export.format == 7;
+                            enabled: Export.samples-ok;
+                            tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A folder of WAV files for each track";
+                            clicked => { if !Export.running { Export.set-format(7); } }
+                        }
+                        Chip {
+                            text: "MPC";
+                            selected: Export.format == 8;
+                            enabled: Export.samples-ok;
+                            tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "An MPC expansion (.xpn) with a drum program for each track, for an MPC or Kaia";
+                            clicked => { if !Export.running { Export.set-format(8); } }
+                        }
+                        Chip {
+                            text: "SF2";
+                            selected: Export.format == 9;
+                            enabled: Export.samples-ok;
+                            tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A SoundFont (.sf2) of every instrument and drum the tracks play, each once";
+                            clicked => { if !Export.running { Export.set-format(9); } }
+                        }
+                        Chip {
+                            text: "Pads…";
+                            icon: Icons.pads-line;
+                            enabled: Export.pads-ok && !Export.running;
+                            tip: !Export.pads-ok ? "Export one track to play its samples on pads" : "Play the samples on 4×4 pads, arrange them and choose which to export";
+                            clicked => { Export.open-pads(); }
+                        }
+                    }
+                }
+                if Export.format == 7: SettingRow {
+                    stacked: root.stacked;
+                    label: "Sample rate (kHz)";
+                    detail: Export.sample-rate == 0 ? "As the tune plays each." : "Each resampled to it.";
+                    // (Two rows of three where one is too wide.)
+                    rates := VerticalLayout {
+                        spacing: 6px;
+                        property <int> per-row: root.inner-width < 370px ? 3 : max(1, Export.sample-rates.length);
+                        for row in ceil(Export.sample-rates.length / rates.per-row): HorizontalLayout {
+                            spacing: 6px;
+                            alignment: root.stacked ? start : end;
+                            for col in min(rates.per-row, Export.sample-rates.length - row * rates.per-row): Chip {
+                                property <int> i: row * rates.per-row + col;
+                                text: Export.sample-rates[self.i];
+                                selected: self.i == Export.sample-rate;
+                                clicked => { if !Export.running { Export.set-sample-rate(self.i); } }
+                            }
+                        }
+                    }
+                }
+                if Export.format == 8: SettingRow {
+                    stacked: root.stacked;
+                    label: "Expansion";
+                    detail: Export.xpn-detail;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        Chip {
+                            text: "New";
+                            selected: Export.xpn-into == "";
+                            tip: "Save a new expansion in the folder";
+                            clicked => { if !Export.running { Export.xpn-new(); } }
+                        }
+                        Chip {
+                            text: Export.xpn-into == "" ? "Add to…" : Export.xpn-into;
+                            icon: Icons.folder-line;
+                            selected: Export.xpn-into != "";
+                            min-width: min(self.preferred-width, 100px);
+                        max-width: 260px;
+                            tip: "Add the tracks to an expansion made before, a new program each (everything in it is kept)";
+                            clicked => { if !Export.running { Export.choose-xpn(); } }
+                        }
+                    }
+                }
+                if Export.format == 8 && Export.xpn-into == "": SettingRow {
+                    stacked: root.stacked;
+                    label: "File name";
+                    detail: "The expansion's name on the MPC, and its file's (.xpn).";
+                    TextField {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        width: 260px;
+                        text <=> Export.xpn-name;
+                        placeholder: Export.xpn-name-default;
+                        edited(t) => { Export.xpn-name-edited(t); }
+                    }
+                }
+                if Export.format == 8 && Export.xpn-one: SettingRow {
+                    stacked: root.stacked;
+                    label: "Program name";
+                    detail: "The drum program the track becomes.";
+                    TextField {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        width: 260px;
+                        text <=> Export.xpn-program;
+                        placeholder: Export.xpn-program-default;
+                        edited(t) => { Export.xpn-program-edited(t); }
+                    }
+                }
+                if Export.format == 9: SettingRow {
+                    stacked: root.stacked;
+                    label: "SoundFont";
+                    detail: Export.sf2-detail;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        Chip {
+                            text: "New";
+                            selected: Export.sf2-into == "";
+                            tip: "Save a new SoundFont in the folder";
+                            clicked => { if !Export.running { Export.sf2-new(); } }
+                        }
+                        Chip {
+                            text: Export.sf2-into == "" ? "Add to…" : Export.sf2-into;
+                            icon: Icons.folder-line;
+                            selected: Export.sf2-into != "";
+                            min-width: min(self.preferred-width, 100px);
+                        max-width: 260px;
+                            tip: "Add the tracks' samples to a SoundFont made before (only what it doesn't hold yet; everything in it is kept)";
+                            clicked => { if !Export.running { Export.choose-sf2(); } }
+                        }
+                    }
+                }
+                if Export.format == 9 && Export.sf2-into == "" && Export.sf2-games > 1: SettingRow {
+                    stacked: root.stacked;
+                    label: "Games";
+                    detail: Export.sf2-combine ? "All " + Export.sf2-games + " games in one SoundFont." : "A SoundFont for each of the " + Export.sf2-games + " games (by their game tags).";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        Chip {
+                            text: "One each";
+                            selected: !Export.sf2-combine;
+                            clicked => { if !Export.running { Export.set-sf2-combine(false); } }
+                        }
+                        Chip {
+                            text: "Combine";
+                            selected: Export.sf2-combine;
+                            clicked => { if !Export.running { Export.set-sf2-combine(true); } }
+                        }
+                    }
+                }
+                if Export.format == 9 && Export.sf2-into == "" && (Export.sf2-games <= 1 || Export.sf2-combine): SettingRow {
+                    stacked: root.stacked;
+                    label: "File name";
+                    detail: "The SoundFont's name, and its file's (.sf2).";
+                    TextField {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        width: 260px;
+                        text <=> Export.sf2-name;
+                        placeholder: Export.sf2-name-default;
+                        edited(t) => { Export.sf2-name-edited(t); }
+                    }
+                }
+                if Export.format == 9: SettingRow {
+                    stacked: root.stacked;
+                    label: "Drums";
+                    detail: Export.sf2-kit-per-track ? "A drum kit for each track, named for it." : "One drum kit for every track: a drum another has the key of goes on the nearest free key.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: root.stacked ? start : end;
+                        Chip {
+                            text: "One kit";
+                            selected: !Export.sf2-kit-per-track;
+                            clicked => { if !Export.running { Export.set-sf2-kit-per-track(false); } }
+                        }
+                        Chip {
+                            text: "A kit per track";
+                            selected: Export.sf2-kit-per-track;
+                            clicked => { if !Export.running { Export.set-sf2-kit-per-track(true); } }
+                        }
+                    }
+                }
+                if Export.format == 9: SettingRow {
+                    stacked: root.stacked;
+                    label: "MIDI files too";
+                    detail: "Each track as MIDI beside the SoundFont, playing on its instruments.";
+                    Toggle {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        checked: Export.sf2-midi;
+                        enabled: Export.midi-ok && !Export.running;
+                        toggled(v) => { Export.set-sf2-midi(v); }
+                    }
+                }
+                if Export.format == 2 || Export.format == 3: SettingRow {
+                    stacked: root.stacked;
+                    label: "Bitrate";
+                    detail: Export.format == 2 ? "Constant bitrate." : "Variable bitrate; 128 kbps is transparent for most music.";
+                    Stepper {
+                        text: Export.bitrate + " kbps";
+                        tip: "Change the bitrate";
+                        step(d) => { if !Export.running { Export.step-bitrate(d); } }
+                    }
+                }
+                if (Export.format != 8 || Export.xpn-into == "") && (Export.format != 9 || Export.sf2-into == ""): SettingRow {
+                    stacked: root.stacked;
+                    label: "Folder";
+                    detail: Export.folder == "" ? "Choose where the files go." : Export.folder;
+                    BigButton {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        min-width: 140px;
+                        text: "Choose…";
+                        icon-line: Icons.folder-line;
+                        enabled: !Export.running;
+                        clicked => { Export.choose-folder(); }
+                    }
+                }
+                Text {
+                    text: Export.format == 9
+                        ? "Every sample the tracks play, kept once however many play it (told apart by their sound), at the rate the tunes play it, with its loop and envelope. Each pitched instrument is a preset on the General MIDI program it sounds like (the most played on bank 0, the next on bank 1...), the drums a kit on bank 128 on their General MIDI keys. With MIDI files too, each track's MIDI picks the SoundFont's own instruments, so the two play the tune together in any player or sequencer. Add later exports to the same SoundFont to grow it: only what it doesn't hold yet is added." + (Export.pads-note != "" ? " Only the samples chosen on the pads go in (" + Export.pads-note + ")." : "") + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                        : Export.format == 8
+                        ? "Each track becomes a drum program of the expansion, its samples on pads A01 to H16 as the sample pads lay them out (or as you arranged and chose them there" + (Export.pads-note != "" ? ": " + Export.pads-note : "") + "): the drums on the bottom rows, the instruments on the top rows to play in a keys mode, each playing its sample at the pitch the tune plays it at, looped ones while held. Samples are named for what they are, then their program (\"Kick (Game - Track)\"), and saved at 44.1 kHz with their loops. Add later exports to the same expansion to grow it, a program per track." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                        : Export.format == 7
+                        ? (Export.pads-note != ""
+                            ? "A folder named by track number and title, holding the samples chosen on the pads (" + Export.pads-note + "), named by pad (\"A01 Drum - Acoustic Snare\"). They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers."
+                            : "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note))
+                        : Export.format == 4
+                        ? "One file per track, named by track number and title. The notes are worked out from what the tune does to its sound chip, or from a module's patterns, one MIDI track per channel, with instruments guessed from the samples, in bars (as the file has them, or worked out from the notes). MIDI files are copied as they are." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
+                        : Export.format > 4
+                        ? "One file per track, named by track number and title: each pitched part as tab in bars, on a guitar (or a bass, if it is low), its times rounded to sixteenths and triplets. The track shown in the guitar tab goes as it is shown there: its instrument, its bars and its fingering as you moved them." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
+                        : "One file per track, named by track number and title, with its tags. Looping chiptunes end as they do when played: at their length, with the fade.";
+                    color: Theme.text-faint;
+                    font-size: Theme.font-small;
+                    wrap: word-wrap;
                 }
             }
         }
-        SettingRow {
-            label: "Notes";
-            detail: Export.format >= 4 && Export.format <= 6 ? Export.format-detail : "Or the notes: MIDI, sheet music or tab.";
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                for name[i] in ["MIDI", "MusicXML", "Guitar Pro"]: Chip {
-                    text: name;
-                    selected: i + 4 == Export.format;
-                    enabled: Export.midi-ok;
-                    tip: !Export.midi-ok ? "The notes of these tracks can't be found" : "";
-                    clicked => { if !Export.running { Export.set-format(i + 4); } }
-                }
-            }
-        }
-        SettingRow {
-            label: "Samples";
-            detail: Export.format >= 7 ? Export.format-detail : "Or the instrument and drum samples the tune plays.";
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                Chip {
-                    text: "WAV";
-                    selected: Export.format == 7;
-                    enabled: Export.samples-ok;
-                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A folder of WAV files for each track";
-                    clicked => { if !Export.running { Export.set-format(7); } }
-                }
-                Chip {
-                    text: "MPC";
-                    selected: Export.format == 8;
-                    enabled: Export.samples-ok;
-                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "An MPC expansion (.xpn) with a drum program for each track, for an MPC or Kaia";
-                    clicked => { if !Export.running { Export.set-format(8); } }
-                }
-                Chip {
-                    text: "SF2";
-                    selected: Export.format == 9;
-                    enabled: Export.samples-ok;
-                    tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "A SoundFont (.sf2) of every instrument and drum the tracks play, each once";
-                    clicked => { if !Export.running { Export.set-format(9); } }
-                }
-                Chip {
-                    text: "Pads…";
-                    icon: Icons.pads-line;
-                    enabled: Export.pads-ok && !Export.running;
-                    tip: !Export.pads-ok ? "Export one track to play its samples on pads" : "Play the samples on 4×4 pads, arrange them and choose which to export";
-                    clicked => { Export.open-pads(); }
-                }
-            }
-        }
-        if Export.format == 7: SettingRow {
-            label: "Sample rate (kHz)";
-            detail: Export.sample-rate == 0 ? "As the tune plays each." : "Each resampled to it.";
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                for name[i] in Export.sample-rates: Chip {
-                    text: name;
-                    selected: i == Export.sample-rate;
-                    clicked => { if !Export.running { Export.set-sample-rate(i); } }
-                }
-            }
-        }
-        if Export.format == 8: SettingRow {
-            label: "Expansion";
-            detail: Export.xpn-detail;
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                Chip {
-                    text: "New";
-                    selected: Export.xpn-into == "";
-                    tip: "Save a new expansion in the folder";
-                    clicked => { if !Export.running { Export.xpn-new(); } }
-                }
-                Chip {
-                    text: Export.xpn-into == "" ? "Add to…" : Export.xpn-into;
-                    icon: Icons.folder-line;
-                    selected: Export.xpn-into != "";
-                    max-width: 260px;
-                    tip: "Add the tracks to an expansion made before, a new program each (everything in it is kept)";
-                    clicked => { if !Export.running { Export.choose-xpn(); } }
-                }
-            }
-        }
-        if Export.format == 8 && Export.xpn-into == "": SettingRow {
-            label: "File name";
-            detail: "The expansion's name on the MPC, and its file's (.xpn).";
-            TextField {
-                y: (parent.height - self.height) / 2;
-                width: 260px;
-                text <=> Export.xpn-name;
-                placeholder: Export.xpn-name-default;
-                edited(t) => { Export.xpn-name-edited(t); }
-            }
-        }
-        if Export.format == 8 && Export.xpn-one: SettingRow {
-            label: "Program name";
-            detail: "The drum program the track becomes.";
-            TextField {
-                y: (parent.height - self.height) / 2;
-                width: 260px;
-                text <=> Export.xpn-program;
-                placeholder: Export.xpn-program-default;
-                edited(t) => { Export.xpn-program-edited(t); }
-            }
-        }
-        if Export.format == 9: SettingRow {
-            label: "SoundFont";
-            detail: Export.sf2-detail;
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                Chip {
-                    text: "New";
-                    selected: Export.sf2-into == "";
-                    tip: "Save a new SoundFont in the folder";
-                    clicked => { if !Export.running { Export.sf2-new(); } }
-                }
-                Chip {
-                    text: Export.sf2-into == "" ? "Add to…" : Export.sf2-into;
-                    icon: Icons.folder-line;
-                    selected: Export.sf2-into != "";
-                    max-width: 260px;
-                    tip: "Add the tracks' samples to a SoundFont made before (only what it doesn't hold yet; everything in it is kept)";
-                    clicked => { if !Export.running { Export.choose-sf2(); } }
-                }
-            }
-        }
-        if Export.format == 9 && Export.sf2-into == "" && Export.sf2-games > 1: SettingRow {
-            label: "Games";
-            detail: Export.sf2-combine ? "All " + Export.sf2-games + " games in one SoundFont." : "A SoundFont for each of the " + Export.sf2-games + " games (by their game tags).";
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                Chip {
-                    text: "One each";
-                    selected: !Export.sf2-combine;
-                    clicked => { if !Export.running { Export.set-sf2-combine(false); } }
-                }
-                Chip {
-                    text: "Combine";
-                    selected: Export.sf2-combine;
-                    clicked => { if !Export.running { Export.set-sf2-combine(true); } }
-                }
-            }
-        }
-        if Export.format == 9 && Export.sf2-into == "" && (Export.sf2-games <= 1 || Export.sf2-combine): SettingRow {
-            label: "File name";
-            detail: "The SoundFont's name, and its file's (.sf2).";
-            TextField {
-                y: (parent.height - self.height) / 2;
-                width: 260px;
-                text <=> Export.sf2-name;
-                placeholder: Export.sf2-name-default;
-                edited(t) => { Export.sf2-name-edited(t); }
-            }
-        }
-        if Export.format == 9: SettingRow {
-            label: "Drums";
-            detail: Export.sf2-kit-per-track ? "A drum kit for each track, named for it." : "One drum kit for every track: a drum another has the key of goes on the nearest free key.";
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-                Chip {
-                    text: "One kit";
-                    selected: !Export.sf2-kit-per-track;
-                    clicked => { if !Export.running { Export.set-sf2-kit-per-track(false); } }
-                }
-                Chip {
-                    text: "A kit per track";
-                    selected: Export.sf2-kit-per-track;
-                    clicked => { if !Export.running { Export.set-sf2-kit-per-track(true); } }
-                }
-            }
-        }
-        if Export.format == 9: SettingRow {
-            label: "MIDI files too";
-            detail: "Each track as MIDI beside the SoundFont, playing on its instruments.";
-            Toggle {
-                y: (parent.height - self.height) / 2;
-                checked: Export.sf2-midi;
-                enabled: Export.midi-ok && !Export.running;
-                toggled(v) => { Export.set-sf2-midi(v); }
-            }
-        }
-        if Export.format == 2 || Export.format == 3: SettingRow {
-            label: "Bitrate";
-            detail: Export.format == 2 ? "Constant bitrate." : "Variable bitrate; 128 kbps is transparent for most music.";
-            Stepper {
-                text: Export.bitrate + " kbps";
-                tip: "Change the bitrate";
-                step(d) => { if !Export.running { Export.step-bitrate(d); } }
-            }
-        }
-        if (Export.format != 8 || Export.xpn-into == "") && (Export.format != 9 || Export.sf2-into == ""): SettingRow {
-            label: "Folder";
-            detail: Export.folder == "" ? "Choose where the files go." : Export.folder;
-            BigButton {
-                y: (parent.height - self.height) / 2;
-                min-width: 140px;
-                text: "Choose…";
-                icon-line: Icons.folder-line;
-                enabled: !Export.running;
-                clicked => { Export.choose-folder(); }
-            }
-        }
-        Text {
-            text: Export.format == 9
-                ? "Every sample the tracks play, kept once however many play it (told apart by their sound), at the rate the tunes play it, with its loop and envelope. Each pitched instrument is a preset on the General MIDI program it sounds like (the most played on bank 0, the next on bank 1...), the drums a kit on bank 128 on their General MIDI keys. With MIDI files too, each track's MIDI picks the SoundFont's own instruments, so the two play the tune together in any player or sequencer. Add later exports to the same SoundFont to grow it: only what it doesn't hold yet is added." + (Export.pads-note != "" ? " Only the samples chosen on the pads go in (" + Export.pads-note + ")." : "") + (Export.samples-note == "" ? "" : " " + Export.samples-note)
-                : Export.format == 8
-                ? "Each track becomes a drum program of the expansion, its samples on pads A01 to H16 as the sample pads lay them out (or as you arranged and chose them there" + (Export.pads-note != "" ? ": " + Export.pads-note : "") + "): the drums on the bottom rows, the instruments on the top rows to play in a keys mode, each playing its sample at the pitch the tune plays it at, looped ones while held. Samples are named for what they are, then their program (\"Kick (Game - Track)\"), and saved at 44.1 kHz with their loops. Add later exports to the same expansion to grow it, a program per track." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
-                : Export.format == 7
-                ? (Export.pads-note != ""
-                    ? "A folder named by track number and title, holding the samples chosen on the pads (" + Export.pads-note + "), named by pad (\"A01 Drum - Acoustic Snare\"). They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers."
-                    : "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note))
-                : Export.format == 4
-                ? "One file per track, named by track number and title. The notes are worked out from what the tune does to its sound chip, or from a module's patterns, one MIDI track per channel, with instruments guessed from the samples, in bars (as the file has them, or worked out from the notes). MIDI files are copied as they are." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
-                : Export.format > 4
-                ? "One file per track, named by track number and title: each pitched part as tab in bars, on a guitar (or a bass, if it is low), its times rounded to sixteenths and triplets. The track shown in the guitar tab goes as it is shown there: its instrument, its bars and its fingering as you moved them." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
-                : "One file per track, named by track number and title, with its tags. Looping chiptunes end as they do when played: at their length, with the fade.";
-            color: Theme.text-faint;
-            font-size: Theme.font-small;
-            wrap: word-wrap;
-        }
-        Rectangle { vertical-stretch: 1; }
-        // Always there (shown or not by opacity): elements made and removed
-        // while the export runs upset the renderer.
+    }
+    VerticalLayout {
+        vertical-stretch: 0;
+        // The settings go on below.
         Rectangle {
-            height: 30px;
-            opacity: Export.running || Export.status != "" ? 1 : 0;
-            VerticalLayout {
-            spacing: 6px;
-            Text {
+            height: 1px;
+            background: scroll.viewport-height > scroll.visible-height ? Theme.border : transparent;
+        }
+        // Always there (shown or not by its height and opacity): elements
+        // made and removed while the export runs upset the renderer. What
+        // went wrong may take a few lines.
+        Rectangle {
+            property <bool> shown: Export.running || Export.status != "";
+            height: self.shown ? status.height + 22px : 10px;
+            opacity: self.shown ? 1 : 0;
+            clip: true;
+            status := Text {
+                x: 0;
+                y: 4px;
+                width: parent.width;
+                height: min(self.preferred-height, Export.running ? 20px : 62px);
                 text: Export.status;
                 color: Theme.text-dim;
                 font-size: Theme.font-small;
+                wrap: word-wrap;
                 overflow: elide;
             }
             Rectangle {
+                x: 0;
+                y: status.y + status.height + 6px;
+                width: parent.width;
                 height: 6px;
                 border-radius: 3px;
                 background: Theme.surface-2;
@@ -790,22 +854,21 @@ export component ExportDialog inherits Modal {
                     background: Theme.paint;
                 }
             }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            BigButton {
+                text: Export.running ? "Cancel" : "Close";
+                clicked => { if Export.running { Export.cancel(); } else { Export.close(); } }
             }
-        }
-    }
-    HorizontalLayout {
-        alignment: end;
-        spacing: 8px;
-        BigButton {
-            text: Export.running ? "Cancel" : "Close";
-            clicked => { if Export.running { Export.cancel(); } else { Export.close(); } }
-        }
-        BigButton {
-            text: "Export";
-            icon-line: Icons.export-line;
-            primary: true;
-            enabled: !Export.running && Export.folder != "";
-            clicked => { Export.start(); }
+            BigButton {
+                text: "Export";
+                icon-line: Icons.export-line;
+                primary: true;
+                enabled: !Export.running && Export.folder != "";
+                clicked => { Export.start(); }
+            }
         }
     }
 }

@@ -73,13 +73,13 @@
     <!-- Export and properties -->
     <string name="export_title">Export %1$s</string>
     <string name="bitrate">Bitrate</string>
-    <string name="export_samples">Samples (WAV)</string>
-    <string name="export_xpn">MPC (.xpn)</string>
+    <string name="export_sound">Sound</string>
+    <string name="export_notes">Notes</string>
+    <string name="export_samples">Samples</string>
     <string name="export_xpn_into">Expansion</string>
     <string name="export_xpn_new">New</string>
     <string name="export_xpn_name">File name</string>
     <string name="export_xpn_program">Program name</string>
-    <string name="export_sf2">SoundFont</string>
     <string name="export_sf2_into">SoundFont</string>
     <string name="export_sf2_combine">All games in one</string>
     <string name="export_sf2_combined">The tracks of all %1$d games in one SoundFont.</string>

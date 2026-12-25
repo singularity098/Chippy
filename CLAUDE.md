@@ -66,6 +66,10 @@ downloads or installs. **Android has no update check** (owner: no network permis
 version line only. Keep Actions artifact names (Yoink follows them). Never create a version tag or
 release without asking.
 
+(owner, 2026-12-25) Everything about the update check (on/off, Releases/Dev builds, Check Now
+with its answer, Get it) is in the About dialog, not in the settings, in every one of the owner's
+desktop apps. Check Now checks at once, whatever the daily limit and the on/off say.
+
 ## Lunar Magma, About and the licence
 
 - Lunar Magma is the name the owner publishes this software under (owner, 2026-12-21). The About dialog shows its logo: on the desktop from the end of the settings (`about.slint`), on Android from Settings → About. Everything about the app (version, credits, paths, disclaimers) is in the dialog: Settings has only the button, no About section around it (owner, 2026-12-21).

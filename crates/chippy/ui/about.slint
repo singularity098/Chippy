@@ -18,6 +18,10 @@ export global About {
     in property <bool> update-dev;
     in property <string> update-notice;
     callback set-update-check(bool);
+    // Check Now: what it answered, and whether there's a later build to open.
+    in property <string> update-status;
+    in property <bool> update-newer;
+    callback check-update-now();
     callback set-update-dev(bool);
     callback open-update;
     callback dismiss-update;
@@ -48,6 +52,31 @@ export component LunarMagmaLogo inherits Rectangle {
         height: 100%;
         source: @image-url("../../../assets/lunar-magma/magma.svg");
         colorize: @linear-gradient(90deg, Theme.paint-a 43%, Theme.paint-b 72%, Theme.paint-c 100%);
+    }
+}
+
+// The update check: on or off, which builds, and Check Now with what it answered.
+component UpdateControls inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 6px;
+        BigButton { text: About.update-check ? "Update check: on" : "Update check: off"; clicked => { About.set-update-check(!About.update-check); } }
+        BigButton { text: "Releases"; primary: !About.update-dev; clicked => { About.set-update-dev(false); } }
+        BigButton { text: "Dev builds"; primary: About.update-dev; clicked => { About.set-update-dev(true); } }
+    }
+    Text {
+        text: About.update-status;
+        font-size: Theme.font-small;
+        color: Theme.text-dim;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        BigButton { text: "Check Now"; clicked => { About.check-update-now(); } }
+        if About.update-newer: BigButton { text: "Get it"; clicked => { About.open-update(); } }
     }
 }
 
@@ -147,6 +176,8 @@ export component AboutDialog inherits Rectangle {
                     horizontal-alignment: center;
                     wrap: word-wrap;
                 }
+                Rectangle { height: 1px; background: Theme.border; }
+                UpdateControls { }
                 Rectangle { height: 4px; }
                 HorizontalLayout {
                     alignment: center;

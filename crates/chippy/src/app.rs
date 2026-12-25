@@ -66,6 +66,8 @@ fn start_update_check(ui: &MainWindow) {
             let about = ui.global::<About>();
             let shown = watch.borrow_mut().shown();
             about.set_update_check(shown.check);
+            about.set_update_status(shown.status.clone().into());
+            about.set_update_newer(shown.newer);
             about.set_update_dev(shown.dev);
             about.set_update_notice(shown.notice.into());
         })
@@ -85,6 +87,13 @@ fn start_update_check(ui: &MainWindow) {
             show();
         }
     });
+    about.on_check_update_now({
+        let (watch, show) = (watch.clone(), show.clone());
+        move || {
+            watch.borrow_mut().check_now();
+            show();
+        }
+    });
     about.on_open_update({
         let watch = watch.clone();
         move || open_page(&watch.borrow().page_url())
@@ -100,7 +109,7 @@ fn start_update_check(ui: &MainWindow) {
     let timer = slint::Timer::default();
     timer.start(
         slint::TimerMode::Repeated,
-        Duration::from_secs(5),
+        Duration::from_millis(500),
         move || {
             if watch.borrow_mut().tick() {
                 show();

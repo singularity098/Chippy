@@ -511,8 +511,8 @@ No GitHub account needed:
 - [Development build](https://github.com/singularity098/chippy/releases/tag/dev): the newest code, less tested
 
 Once a day the desktop app looks whether there's a newer build and shows a
-notice that opens its release page; turn that off or pick development builds
-in the settings, under Updates. It never downloads or installs anything. The
+notice that opens its release page; turn that off, pick development builds or
+check at once with Check Now in About. It never downloads or installs anything. The
 Android app has no network access, so it doesn't check: look at the pages
 above.
 

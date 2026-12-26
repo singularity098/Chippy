@@ -14,8 +14,19 @@ use lazyusf_sys as ffi;
 
 const MAX_DEPTH: usize = 10;
 
-/// The reserved sections to upload, in order.
-fn sections(loc: &Location, depth: usize, out: &mut Vec<Vec<u8>>) -> Result<Psf> {
+/// What a USF and its libraries hold.
+#[derive(Default)]
+struct Parts {
+    /// The reserved sections to upload, in order.
+    sections: Vec<Vec<u8>>,
+    /// How the emulator must run the game: tags of the file, or of a
+    /// library (they are the game's, so rips often say so there).
+    compare: bool,
+    fifo_full: bool,
+}
+
+/// Adds the file's parts, and its libraries', to `out`.
+fn sections(loc: &Location, depth: usize, out: &mut Parts) -> Result<Psf> {
     if depth > MAX_DEPTH {
         bail!("USF libraries nest too deep");
     }
@@ -36,7 +47,10 @@ fn sections(loc: &Location, depth: usize, out: &mut Vec<Vec<u8>>) -> Result<Psf>
     if let Some(l) = lib("_lib")? {
         sections(&l, depth + 1, out)?;
     }
-    out.push(p.reserved.clone());
+    out.sections.push(p.reserved.clone());
+    let set = |key: &str| p.tag(key).is_some_and(|v| !v.is_empty());
+    out.compare |= set("_enablecompare");
+    out.fifo_full |= set("_enablefifofull");
     for n in 2..=9 {
         match lib(&format!("_lib{n}"))? {
             Some(l) => {
@@ -82,14 +96,10 @@ pub struct UsfDecoder {
 // The state is plain memory owned by this decoder.
 unsafe impl Send for UsfDecoder {}
 
-fn tag_flag(p: &Psf, key: &str) -> bool {
-    p.tag(key).is_some()
-}
-
 impl UsfDecoder {
     pub fn open(loc: &Location, opts: &DecodeOptions) -> Result<Self> {
-        let mut secs = Vec::new();
-        let p = sections(loc, 0, &mut secs)?;
+        let mut parts = Parts::default();
+        let p = sections(loc, 0, &mut parts)?;
         let size = unsafe { ffi::usf_get_state_size() };
         let mut state = State {
             mem: vec![0u64; size.div_ceil(8)],
@@ -97,11 +107,11 @@ impl UsfDecoder {
         };
         unsafe {
             ffi::usf_clear(state.ptr());
-            ffi::usf_set_compare(state.ptr(), tag_flag(&p, "_enablecompare") as i32);
-            ffi::usf_set_fifo_full(state.ptr(), tag_flag(&p, "_enablefifofull") as i32);
+            ffi::usf_set_compare(state.ptr(), parts.compare as i32);
+            ffi::usf_set_fifo_full(state.ptr(), parts.fifo_full as i32);
             ffi::usf_set_hle_audio(state.ptr(), opts.usf_hle as i32);
         }
-        for s in &secs {
+        for s in &parts.sections {
             if unsafe { ffi::usf_upload_section(state.ptr(), s.as_ptr(), s.len()) } < 0 {
                 bail!("invalid USF data");
             }
@@ -190,4 +200,34 @@ pub fn meta(loc: &Location, opts: &DecodeOptions) -> Result<TrackMeta> {
         "USF"
     };
     Ok(psf::meta(&p, opts, "Nintendo 64", format))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_librarys_settings_count() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = |name: &str, reserved: &[u8], tags: &str| {
+            let mut v = b"PSF\x21".to_vec();
+            v.extend((reserved.len() as u32).to_le_bytes());
+            v.extend([0; 8]);
+            v.extend(reserved);
+            v.extend(b"[TAG]");
+            v.extend(tags.as_bytes());
+            std::fs::write(dir.path().join(name), v).unwrap();
+        };
+        file("game.usflib", b"code", "_enablecompare=1\n");
+        file(
+            "01.miniusf",
+            b"song",
+            "_lib=game.usflib\n_enablefifofull=\n",
+        );
+        let mut parts = Parts::default();
+        let loc = Location::Fs(dir.path().join("01.miniusf"));
+        sections(&loc, 0, &mut parts).unwrap();
+        assert_eq!(parts.sections, [b"code".to_vec(), b"song".to_vec()]);
+        assert!(parts.compare && !parts.fifo_full);
+    }
 }

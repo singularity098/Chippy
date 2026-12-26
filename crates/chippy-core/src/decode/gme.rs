@@ -136,7 +136,7 @@ fn timing(i: Option<&Info>, opts: &DecodeOptions) -> (u64, u64) {
         .unwrap_or(opts.fade_ms);
     let start = match i {
         Some(i) if i.length > 0 => i.length as u64,
-        Some(i) if i.loop_length > 0 => (i.intro_length.max(0) + 2 * i.loop_length) as u64,
+        Some(i) if i.loop_length > 0 => i.intro_length.max(0) as u64 + 2 * i.loop_length as u64,
         _ => opts.default_length_ms,
     };
     (start, fade)

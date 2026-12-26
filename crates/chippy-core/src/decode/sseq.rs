@@ -944,7 +944,7 @@ impl Player {
         ch.key = key;
         ch.org_key = def.note;
         ch.velocity = cnv_sust(vel);
-        ch.pan = def.pan as i8 - 64;
+        ch.pan = (def.pan as i8).wrapping_sub(64);
         ch.mod_delay_cnt = 0;
         ch.mod_counter = 0;
         ch.note_length = len;

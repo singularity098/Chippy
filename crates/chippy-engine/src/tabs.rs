@@ -861,7 +861,7 @@ impl TabView {
 
     pub fn step_tuning(&mut self, d: i32) {
         let n = self.tuning_names().len() as i32;
-        self.set_tuning((self.tuning as i32 + d).rem_euclid(n) as usize);
+        self.set_tuning((self.tuning_index() as i32 + d).rem_euclid(n) as usize);
     }
 
     /// Uses tuning `i` of [`TabView::tuning_names`].

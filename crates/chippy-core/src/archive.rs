@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
-use crate::formats::{kind_of_path, ArchiveKind, FileKind};
+use crate::formats::{kind_of_path, ArchiveKind, FileKind, MAX_READ};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArchiveEntry {
@@ -38,6 +38,9 @@ fn listings() -> &'static Mutex<HashMap<Stamp, Arc<Vec<ArchiveEntry>>>> {
 }
 
 const FILE_CACHE: usize = 6;
+/// The most the files kept may take together: a big one (an album in one
+/// file, a video) is kept alone.
+const FILE_CACHE_BYTES: usize = 256 << 20;
 /// Recently read files: (archive stamp, entry) and the bytes.
 type FileCache = Mutex<VecDeque<((Stamp, String), Arc<Vec<u8>>)>>;
 fn files() -> &'static FileCache {
@@ -143,10 +146,30 @@ pub fn read(path: &Path, entry: &str) -> Result<Arc<Vec<u8>>> {
     let data = Arc::new(data);
     let mut f = files().lock().unwrap();
     f.push_back((key, data.clone()));
-    while f.len() > FILE_CACHE {
+    while f.len() > FILE_CACHE
+        || (f.len() > 1 && f.iter().map(|(_, d)| d.len()).sum::<usize>() > FILE_CACHE_BYTES)
+    {
         f.pop_front();
     }
     Ok(data)
+}
+
+/// Room to make at first for a file an archive says is `size` bytes: what
+/// it says may be wrong (a damaged archive), and memory asked for that
+/// isn't there ends the program.
+fn room_for(size: u64) -> usize {
+    size.min(16 << 20) as usize
+}
+
+/// The rest of `r`, a file an archive says is `size` bytes. Refused past
+/// [`MAX_READ`], whatever it says: it isn't music.
+fn unpack(r: &mut dyn Read, size: u64) -> std::io::Result<Vec<u8>> {
+    let mut buf = Vec::with_capacity(room_for(size));
+    r.take(MAX_READ + 1).read_to_end(&mut buf)?;
+    if buf.len() as u64 > MAX_READ {
+        return Err(std::io::Error::other("too big to be music"));
+    }
+    Ok(buf)
 }
 
 /// One file of the archive, to read as it is needed: from a disc image
@@ -193,7 +216,7 @@ fn list_zip(path: &Path) -> Result<Vec<ArchiveEntry>> {
     for i in 0..z.len() {
         let f = z.by_index_raw(i)?;
         out.push(ArchiveEntry {
-            path: clean(&zip_name(&f)),
+            path: clean(f.name()),
             is_dir: f.is_dir(),
             size: f.size(),
         });
@@ -201,21 +224,17 @@ fn list_zip(path: &Path) -> Result<Vec<ArchiveEntry>> {
     Ok(out)
 }
 
-fn zip_name<R: Read>(f: &zip::read::ZipFile<'_, R>) -> String {
-    f.name().to_string()
-}
-
 fn read_zip(path: &Path, entry: &str) -> Result<Vec<u8>> {
     let mut z = zip::ZipArchive::new(BufReader::new(File::open(path)?))?;
-    for i in 0..z.len() {
-        let mut f = z.by_index(i)?;
-        if clean(&zip_name(&f)) == entry {
-            let mut buf = Vec::with_capacity(f.size() as usize);
-            f.read_to_end(&mut buf)?;
-            return Ok(buf);
-        }
-    }
-    bail!("{entry} not found in {}", path.display())
+    // By its name alone: opening the entries before it would fail on one
+    // that can't be read (locked with a password, or packed some way this
+    // doesn't know).
+    let i = (0..z.len())
+        .find(|&i| z.name_for_index(i).is_some_and(|n| clean(n) == entry))
+        .ok_or_else(|| anyhow!("{entry} not found in {}", path.display()))?;
+    let mut f = z.by_index(i)?;
+    let size = f.size();
+    Ok(unpack(&mut f, size)?)
 }
 
 // ------------------------------------------------------------------- 7z
@@ -238,19 +257,26 @@ fn read_7z(path: &Path, entry: &str) -> Result<Vec<u8>> {
     let mut r = sevenz_rust::SevenZReader::open(path, sevenz_rust::Password::empty())
         .map_err(|e| anyhow!("reading 7z: {e}"))?;
     let mut found = None;
-    r.for_each_entries(|e, rd| {
+    let done = r.for_each_entries(|e, rd| {
+        // (Stopping ends only the block of files being read: the ones
+        // after it are still gone through.)
+        if found.is_some() {
+            return Ok(false);
+        }
         if clean(e.name()) == entry {
-            let mut buf = Vec::with_capacity(e.size() as usize);
-            rd.read_to_end(&mut buf)?;
-            found = Some(buf);
+            found = Some(unpack(rd, e.size())?);
             return Ok(false);
         }
         // Solid archives need the data before ours read through.
         std::io::copy(rd, &mut std::io::sink())?;
         Ok(true)
-    })
-    .map_err(|e| anyhow!("reading 7z: {e}"))?;
-    found.ok_or_else(|| anyhow!("{entry} not found in {}", path.display()))
+    });
+    if let Some(data) = found {
+        // Whatever is wrong with the files after it.
+        return Ok(data);
+    }
+    done.map_err(|e| anyhow!("reading 7z: {e}"))?;
+    bail!("{entry} not found in {}", path.display())
 }
 
 // ------------------------------------------------------------------ tar
@@ -278,9 +304,8 @@ fn read_tar<R: Read>(r: R, entry: &str) -> Result<Vec<u8>> {
     for e in a.entries()? {
         let mut e = e?;
         if e.header().entry_type().is_file() && clean(&e.path()?.to_string_lossy()) == entry {
-            let mut buf = Vec::with_capacity(e.size() as usize);
-            e.read_to_end(&mut buf)?;
-            return Ok(buf);
+            let size = e.size();
+            return Ok(unpack(&mut e, size)?);
         }
     }
     bail!("{entry} not found")
@@ -319,6 +344,51 @@ mod tests {
         );
     }
 
+    /// The bytes of a zip of stored files, with `name`'s compression
+    /// method changed to one nothing knows.
+    fn with_unknown_method(files: &[(&str, &[u8])], name: &str) -> Vec<u8> {
+        let mut out = std::io::Cursor::new(Vec::new());
+        {
+            let mut w = zip::ZipWriter::new(&mut out);
+            let o = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            for (n, d) in files {
+                w.start_file(*n, o).unwrap();
+                w.write_all(d).unwrap();
+            }
+            w.finish().unwrap();
+        }
+        let mut b = out.into_inner();
+        // Each header (the file's own, then the central one's): where its
+        // method and its name are.
+        for (sig, method, at) in [(b"PK\x03\x04", 8, 30), (b"PK\x01\x02", 10, 46)] {
+            for i in 0..b.len().saturating_sub(at + name.len()) {
+                if &b[i..i + 4] == sig && &b[i + at..i + at + name.len()] == name.as_bytes() {
+                    b[i + method] = 77;
+                }
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn zip_files_after_one_that_cannot_be_opened_are_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("t.zip");
+        let files: [(&str, &[u8]); 2] = [("locked.bin", b"???"), ("song.nsf", b"hello")];
+        std::fs::write(&p, with_unknown_method(&files, "locked.bin")).unwrap();
+        assert!(read(&p, "locked.bin").is_err());
+        assert_eq!(&**read(&p, "song.nsf").unwrap(), b"hello");
+        assert!(read(&p, "other.nsf").is_err());
+    }
+
+    #[test]
+    fn a_wrong_size_asks_for_little_memory() {
+        assert_eq!(room_for(100), 100);
+        assert!(room_for(u64::MAX) <= 16 << 20);
+        assert_eq!(unpack(&mut &b"abc"[..], u64::MAX).unwrap(), b"abc");
+    }
+
     #[test]
     fn cleaning() {
         assert_eq!(clean("./a\\b//c/"), "a/b/c");
@@ -332,7 +402,7 @@ mod tests {
 
 mod rar {
     //! RAR (versions 1.5 to 5) through libarchive.
-    use super::{clean, ArchiveEntry};
+    use super::{clean, room_for, ArchiveEntry, MAX_READ};
     use anyhow::{bail, Result};
     use archive_sys as ffi;
     use std::ffi::CStr;
@@ -434,7 +504,7 @@ mod rar {
             if is_dir || clean(&name) != entry {
                 continue;
             }
-            let mut out = Vec::with_capacity(size as usize);
+            let mut out = Vec::with_capacity(room_for(size));
             let mut buf = vec![0u8; 1 << 16];
             loop {
                 let n = unsafe { ffi::archive_read_data(r.0, buf.as_mut_ptr().cast(), buf.len()) };
@@ -445,6 +515,9 @@ mod rar {
                     return Ok(out);
                 }
                 out.extend_from_slice(&buf[..n as usize]);
+                if out.len() as u64 > MAX_READ {
+                    bail!("cannot unpack {entry}: too big to be music");
+                }
             }
         }
         bail!("{entry} not found in {}", path.display())

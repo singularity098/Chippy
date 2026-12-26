@@ -331,6 +331,7 @@ export component MainWindow inherits Window {
             if e.text == Key.Escape {
                 if root.left-pos > 0 { root.close-left(); return accept; }
                 if root.right-pos > 0 { root.close-right(); return accept; }
+                if Tabs.shown { Tabs.close(); return accept; }
                 if Lyrics.shown { Lyrics.close(); return accept; }
                 if root.fullscreen { root.toggle-fullscreen(); return accept; }
                 return accept;

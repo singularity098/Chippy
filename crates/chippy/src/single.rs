@@ -25,7 +25,12 @@ pub fn hand_over(dir: &Path, paths: &[PathBuf]) -> bool {
     let cwd = std::env::current_dir().unwrap_or_default();
     let mut msg = format!("{token}\n");
     for p in paths {
-        msg.push_str(&encode(&cwd.join(p)));
+        // (A network share's address is whole as it is.)
+        let p = match chippy_core::smb::is_url(p) {
+            true => p.clone(),
+            false => cwd.join(p),
+        };
+        msg.push_str(&encode(&p));
         msg.push('\n');
     }
     msg.push('\n');

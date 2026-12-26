@@ -241,6 +241,8 @@ pub struct App {
     pitch: i32,
     art_tx: Sender<(u64, Option<Picture>)>,
     art_rx: Receiver<(u64, Option<Picture>)>,
+    /// The latest request for a picture: older ones' answers are dropped.
+    art_gen: u64,
     art_for: Option<vfs::Location>,
     spectrum: Spectrum,
     bars: Rc<VecModel<f32>>,
@@ -380,6 +382,7 @@ impl App {
             pitch: 0,
             art_tx,
             art_rx,
+            art_gen: 0,
             art_for: None,
             spectrum: Spectrum::new(bands),
             bars: Rc::new(VecModel::from(vec![0.0; bands])),
@@ -2272,7 +2275,9 @@ impl App {
 
     /// Plays a file given from outside (command line, drag and drop).
     pub fn open_external(&mut self, path: &Path) {
-        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let path = std::fs::canonicalize(path)
+            .map(crate::desktop::plain_path)
+            .unwrap_or_else(|_| path.to_path_buf());
         let node = match vfs::resolve(&path) {
             Ok(n) => n,
             Err(e) => {
@@ -2548,7 +2553,9 @@ impl App {
             self.queue.remove(r);
         }
         if was_current {
+            self.duration_ms = None;
             self.stop();
+            self.load_art();
         }
         // The row that took the first one's place.
         let next = rows[0].min(self.queue.len().saturating_sub(1));
@@ -2562,7 +2569,9 @@ impl App {
         self.row_sel.clear();
         self.queue_gen += 1;
         self.rebuild_rows();
+        self.duration_ms = None;
         self.update_now();
+        self.load_art();
         self.rebuild_files();
     }
 
@@ -2754,11 +2763,12 @@ impl App {
             .duration_ms
             .map(|d| ms.min(d.saturating_sub(250)))
             .unwrap_or(ms);
+        // Show the new place at once. (Before the player hears of it: after,
+        // this could throw away what it has decoded from there already.)
+        self.output.shared.lock().unwrap().reset(ms);
         self.player.send(Cmd::Seek { ms });
         self.media.moved();
         self.mark_session();
-        // Show the new place at once.
-        self.output.shared.lock().unwrap().reset(ms);
     }
 
     fn position_ms(&self) -> u64 {
@@ -2971,6 +2981,7 @@ impl App {
     fn load_art(&mut self) {
         let Some(t) = self.current_track().cloned() else {
             self.art_for = None;
+            self.art_gen += 1;
             self.ui().global::<Now>().set_has_art(false);
             self.media.set_art(None);
             return;
@@ -2980,10 +2991,11 @@ impl App {
             return;
         }
         self.art_for = Some(t.loc.clone());
+        self.art_gen += 1;
         art::load(
             t.loc,
             self.settings.prefer_embedded_art,
-            self.generation,
+            self.art_gen,
             self.art_tx.clone(),
         );
     }
@@ -3072,16 +3084,17 @@ impl App {
             // Cached under the track that was read: the playlist may have
             // changed since, and row `i` may now be another track.
             self.meta_cache.insert(track.clone(), m.clone());
-            if let Some(item) = self.queue.items.get_mut(i) {
-                if generation == self.queue_gen && item.track == track {
-                    item.meta = Some(m);
-                    self.update_row(i);
-                    meta_changed = true;
-                    // The track playing, or the one after it ("up next").
-                    let next = self.queue.next(self.settings.repeat, true);
-                    if self.queue.current == Some(i) || next == Some(i) {
-                        self.update_now();
-                    }
+            if generation != self.queue_gen {
+                continue;
+            }
+            if let Some(i) = self.queue.row_of(i, &track) {
+                self.queue.items[i].meta = Some(m);
+                self.update_row(i);
+                meta_changed = true;
+                // The track playing, or the one after it ("up next").
+                let next = self.queue.next(self.settings.repeat, true);
+                if self.queue.current == Some(i) || next == Some(i) {
+                    self.update_now();
                 }
             }
         }
@@ -3090,7 +3103,10 @@ impl App {
         }
 
         while let Ok((generation, pic)) = self.art_rx.try_recv() {
-            let _ = generation;
+            if generation != self.art_gen {
+                // For a track that was skipped past.
+                continue;
+            }
             let ui = self.ui();
             let n = ui.global::<Now>();
             match pic {

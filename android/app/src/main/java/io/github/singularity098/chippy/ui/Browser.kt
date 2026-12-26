@@ -272,7 +272,8 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExp
 
             // The path, a level a tap.
             val crumbScroll = rememberScrollState()
-            LaunchedEffect(state?.crumbs) { crumbScroll.scrollTo(crumbScroll.maxValue) }
+            // (How far it scrolls is known only once the new path is laid out.)
+            LaunchedEffect(state?.crumbs, crumbScroll.maxValue) { crumbScroll.scrollTo(crumbScroll.maxValue) }
             Row(
                 Modifier
                     .fillMaxWidth()

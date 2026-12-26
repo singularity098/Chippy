@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -181,7 +182,7 @@ fun PlaylistScreen(
                     .fillMaxSize()
                     .padding(padding),
             ) {
-                itemsIndexed(rows, key = { i, r -> "$i:${r.title}" }) { i, row ->
+                itemsIndexed(rows, key = { _, r -> r.id.toLong() }) { i, row ->
                     PlaylistRow(
                         i, row,
                         picked = i in picked,
@@ -237,9 +238,12 @@ private fun PlaylistRow(
 ) {
     val look = LocalLook.current
     var menu by remember { mutableStateOf(false) }
+    // (The state keeps the first function it is given, and the row's place
+    // changes as others go: it must remove the row where it is now.)
+    val remove by rememberUpdatedState(onRemove)
     val dismiss = rememberSwipeToDismissBoxState(
         confirmValueChange = {
-            if (it != SwipeToDismissBoxValue.Settled) onRemove()
+            if (it != SwipeToDismissBoxValue.Settled) remove()
             it != SwipeToDismissBoxValue.Settled
         },
     )

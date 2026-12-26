@@ -53,7 +53,7 @@ pub fn lengths<L: Log>(log: &mut L, d: &[u8], opts: &DecodeOptions) -> (u64, u64
             intro = Some(ticks);
         }
         match log.next(d, &mut pos) {
-            Op::Wait(n) => ticks += n,
+            Op::Wait(n) => ticks = ticks.saturating_add(n),
             Op::End => break,
             _ => {}
         }
@@ -125,7 +125,7 @@ impl<L: Log> LogEngine<L> {
                     }
                 }
                 Op::Wait(n) => {
-                    self.wait += self.tick * n;
+                    self.wait = self.wait.saturating_add(self.tick.saturating_mul(n));
                     self.waited |= n > 0;
                 }
                 Op::End => match self.log.loop_start() {

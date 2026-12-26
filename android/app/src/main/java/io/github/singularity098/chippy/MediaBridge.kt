@@ -160,7 +160,9 @@ object MediaBridge {
             PlayState.STOPPED -> {
                 setState(PlaybackState.STATE_STOPPED, 0)
                 unregisterNoisy(ctx)
-                if (!pausedForFocus) audio.abandonAudioFocusRequest(focusRequest)
+                // Stopped while a call had it paused: it isn't to start again after.
+                pausedForFocus = false
+                audio.abandonAudioFocusRequest(focusRequest)
                 PlaybackService.stop(ctx)
             }
         }

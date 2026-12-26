@@ -148,7 +148,7 @@ pub fn parse(text: &str, source: &str) -> Lyrics {
         l.lines = timed
             .into_iter()
             .map(|(t, text)| Line {
-                ms: Some((t - offset).max(0) as u64),
+                ms: Some(t.saturating_sub(offset).max(0) as u64),
                 text,
             })
             .collect();

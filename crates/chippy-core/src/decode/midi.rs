@@ -298,7 +298,7 @@ fn parse(data: &[u8]) -> Result<Song> {
                 29 => 29.97,
                 f => f as f64,
             };
-            1.0 / (fps * (division & 0xff) as f64)
+            1.0 / (fps * (division & 0xff).max(1) as f64)
         } else {
             us_per_beat as f64 / 1e6 / division.max(1) as f64
         }

@@ -203,8 +203,7 @@ impl Original {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         for (n, d) in &self.files {
             n.hash(&mut h);
-            d.len().hash(&mut h);
-            d[..d.len().min(4096)].hash(&mut h);
+            d.hash(&mut h);
         }
         let dir = std::env::temp_dir()
             .join("chippy-original")

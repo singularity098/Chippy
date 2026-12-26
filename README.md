@@ -166,7 +166,9 @@ info, PSF tags, vgmstream stream names).
   all*) and *Export…* (the tracks picked, when it is one of them).
 * **Export** the playlist (or one track) to WAV, FLAC, MP3 or Opus: the
   button above the playlist. One tagged file per track; looping chiptunes
-  end as they play, at their length with the fade. Several tracks are
+  end as they play, at their length with the fade. An export into the
+  music's own folder never writes over the music: the new file gets a
+  number (`01 Intro (2).flac`). Several tracks are
   exported at once (one per processor core, but one). FLAC is written by
   libFLAC, the reference encoder, with the audio's MD5 and a seek table;
   MP3 by LAME (with its header, for exact lengths and gapless play). Or to **MusicXML** or

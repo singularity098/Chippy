@@ -273,9 +273,9 @@ fn parse_bank(f: &[u8]) -> Result<Bank> {
     if f.get(..4) != Some(b"SBNK") || f.get(16..20) != Some(b"DATA") {
         bail!("damaged SBNK");
     }
-    let count = u32le(f, 0x38).unwrap_or(0) as usize;
+    let count = (u32le(f, 0x38).unwrap_or(0) as usize).min(65536);
     let mut entries = Vec::with_capacity(count);
-    for i in 0..count.min(65536) {
+    for i in 0..count {
         let at = 0x3C + i * 4;
         let (Some(&record), Some(off)) = (f.get(at), u16le(f, at + 1)) else {
             break;
@@ -300,7 +300,11 @@ fn parse_bank(f: &[u8]) -> Result<Bank> {
                 let ranges = f.get(off..off + 8).unwrap_or_default();
                 let mut p = off + 8;
                 for (k, &hi) in ranges.iter().enumerate().take_while(|(_, &h)| h != 0) {
-                    let lo = if k == 0 { 0 } else { ranges[k - 1] + 1 };
+                    let lo = if k == 0 {
+                        0
+                    } else {
+                        ranges[k - 1].saturating_add(1)
+                    };
                     let Some(rec) = u16le(f, p) else { break };
                     if let Some(i) = parse_inst(f, p + 2, lo, hi, rec) {
                         insts.push(i);

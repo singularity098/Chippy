@@ -104,8 +104,9 @@ pub struct Vgm {
     /// The chip index on the board of each (chip, second one) the header
     /// names.
     slots: Vec<(usize, bool, usize)>,
-    /// YM2612 PCM: the data block of type 0, and where in it the next byte is.
-    pcm: Option<(usize, usize)>,
+    /// YM2612 PCM: the data blocks of type 0 (start, size), taken as one
+    /// after another, and where in them the next byte is.
+    pcm: Vec<(usize, usize)>,
     pcm_pos: usize,
     /// A wait owed after a step that also writes (`8n`).
     owed: u64,
@@ -114,6 +115,18 @@ pub struct Vgm {
 }
 
 impl Vgm {
+    /// The PCM byte at `pcm_pos`.
+    fn pcm_byte(&self, d: &[u8]) -> Option<u8> {
+        let mut at = self.pcm_pos;
+        for &(start, size) in &self.pcm {
+            if at < size {
+                return d.get(start + at).copied();
+            }
+            at -= size;
+        }
+        None
+    }
+
     fn slot(&self, at: usize, second: bool) -> Option<usize> {
         self.slots
             .iter()
@@ -166,6 +179,7 @@ impl Log for Vgm {
         self.looped
     }
     fn restart(&mut self) {
+        self.pcm.clear();
         self.pcm_pos = 0;
         self.owed = 0;
     }
@@ -197,8 +211,10 @@ impl Log for Vgm {
             0x67 => {
                 // 67 66 tt ss ss ss ss: a data block.
                 let kind = arg(1);
-                let size =
-                    u32::from_le_bytes([arg(2), arg(3), arg(4), arg(5)]) as usize & 0x7fff_ffff;
+                let size = u32::from_le_bytes([arg(2), arg(3), arg(4), arg(5)]);
+                // The top bit: for the second chip of its kind.
+                let second = size & 0x8000_0000 != 0;
+                let size = (size & 0x7fff_ffff) as usize;
                 let body = *pos + 7;
                 *pos = body + size;
                 let rom = |at: usize, second: bool, access| {
@@ -220,10 +236,13 @@ impl Log for Vgm {
                         _ => Op::Wait(0),
                     }
                 };
-                let second = size & 0x8000_0000 != 0;
                 return match kind {
                     0x00 => {
-                        self.pcm = Some((body, size));
+                        // Added to the ones before (unless the log has
+                        // come round to one again).
+                        if !self.pcm.contains(&(body, size)) {
+                            self.pcm.push((body, size));
+                        }
                         Op::Wait(0)
                     }
                     0x81 => rom(0x48, second, ffi::ADPCM_B),
@@ -236,13 +255,7 @@ impl Log for Vgm {
             0x80..=0x8f => {
                 // A YM2612 PCM byte from the data block, then a wait.
                 self.owed = (c & 0x0f) as u64;
-                let byte = self
-                    .pcm
-                    .and_then(|(start, size)| {
-                        (self.pcm_pos < size).then(|| d.get(start + self.pcm_pos).copied())
-                    })
-                    .flatten()
-                    .unwrap_or(0x80);
+                let byte = self.pcm_byte(d).unwrap_or(0x80);
                 self.pcm_pos += 1;
                 (self.write(0x2c, false, 0, 0x2a, byte), 1)
             }
@@ -307,7 +320,7 @@ fn parse(d: &[u8], board: &mut Board) -> Result<Vgm> {
         data,
         looped,
         slots,
-        pcm: None,
+        pcm: Vec::new(),
         pcm_pos: 0,
         owed: 0,
         gd3,
@@ -430,6 +443,46 @@ mod tests {
         assert_eq!(d.read(&mut out).unwrap(), 44_100);
         let hz = crate::decode::testing::pitch(&out, 44_100);
         assert!((hz - 440.0).abs() < 10.0, "{hz} Hz");
+    }
+
+    #[test]
+    fn data_blocks_go_to_their_chip() {
+        // Two YM2610s; a block of ADPCM-A samples for each, then two PCM
+        // blocks and a byte of the second one.
+        let mut d = vec![0u8; 0x80];
+        d[..4].copy_from_slice(b"Vgm ");
+        d[0x08..0x0c].copy_from_slice(&0x151u32.to_le_bytes());
+        d[0x34..0x38].copy_from_slice(&(0x80u32 - 0x34).to_le_bytes());
+        d[0x4c..0x50].copy_from_slice(&(8_000_000u32 | 0x4000_0000).to_le_bytes());
+        d[0x2c..0x30].copy_from_slice(&7_670_453u32.to_le_bytes());
+        for second in [0u32, 0x8000_0000] {
+            d.extend([0x67, 0x66, 0x82]);
+            d.extend(((8 + 4) | second).to_le_bytes());
+            d.extend(4u32.to_le_bytes());
+            d.extend(0u32.to_le_bytes());
+            d.extend([1, 2, 3, 4]);
+        }
+        for bytes in [[10, 11], [12, 13]] {
+            d.extend([0x67, 0x66, 0x00]);
+            d.extend(2u32.to_le_bytes());
+            d.extend(bytes);
+        }
+        d.extend([0xe0, 3, 0, 0, 0, 0x80, 0x66]);
+        let mut vgm = parse(&d, &mut Board::new(44_100)).unwrap();
+        let (first, second) = (vgm.slot(0x4c, false), vgm.slot(0x4c, true));
+        assert!(first.is_some() && second.is_some() && first != second);
+        let mut pos = vgm.start();
+        let (mut memory, mut pcm) = (Vec::new(), Vec::new());
+        loop {
+            match vgm.next(&d, &mut pos) {
+                Op::Memory { chip, len, .. } => memory.push((Some(chip), len)),
+                Op::Write { reg: 0x2a, val, .. } => pcm.push(val),
+                Op::End => break,
+                _ => {}
+            }
+        }
+        assert_eq!(memory, [(first, 4), (second, 4)]);
+        assert_eq!(pcm, [13]);
     }
 
     #[test]

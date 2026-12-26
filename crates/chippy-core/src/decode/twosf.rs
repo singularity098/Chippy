@@ -24,20 +24,28 @@ fn le(d: &[u8], o: usize) -> u32 {
     u32::from_le_bytes(d[o..o + 4].try_into().unwrap())
 }
 
+/// The biggest DS cartridge (512 MB): a block past it is damaged, and
+/// would have the image grow to fill the memory.
+const MAX_IMAGE: usize = 512 << 20;
+
 /// Lays an [offset, size, data] block into `image`.
-fn map(image: &mut Vec<u8>, block: &[u8], pow2: bool) {
+fn map(image: &mut Vec<u8>, block: &[u8], pow2: bool) -> Result<()> {
     if block.len() < 8 {
-        return;
+        return Ok(());
     }
     let (offset, size) = (le(block, 0) as usize, le(block, 4) as usize);
     let size = size.min(block.len() - 8);
+    if offset + size > MAX_IMAGE {
+        bail!("the 2SF is damaged");
+    }
     psf::place(image, offset, &block[8..8 + size], pow2);
+    Ok(())
 }
 
 fn image(loc: &Location) -> Result<Image> {
     let (mut rom, mut state) = (Vec::new(), Vec::new());
     let tags = psf::load_chain(loc, VERSION, &mut |p| {
-        map(&mut rom, &p.program_data()?, true);
+        map(&mut rom, &p.program_data()?, true)?;
         let r = &p.reserved;
         let mut pos = 0;
         while pos + 12 <= r.len() {
@@ -49,7 +57,7 @@ fn image(loc: &Location) -> Result<Image> {
                 let mut block = Vec::new();
                 flate2::read::ZlibDecoder::new(&r[pos + 12..pos + 12 + size])
                     .read_to_end(&mut block)?;
-                map(&mut state, &block, false);
+                map(&mut state, &block, false)?;
             }
             pos += 12 + size;
         }
@@ -189,6 +197,21 @@ mod tests {
     use super::*;
     use crate::decode::testing::{hex, pitch, psf};
     use crate::decode::Decoder;
+
+    #[test]
+    fn blocks_far_outside_a_cartridge_are_refused() {
+        let block = |offset: u32| {
+            let mut b = offset.to_le_bytes().to_vec();
+            b.extend(2u32.to_le_bytes());
+            b.extend([1, 2]);
+            b
+        };
+        let mut rom = Vec::new();
+        map(&mut rom, &block(4), true).unwrap();
+        assert_eq!(rom, [0, 0, 0, 0, 1, 2, 0, 0]);
+        assert!(map(&mut rom, &block(0xF000_0000), true).is_err());
+        assert_eq!(rom.len(), 8);
+    }
 
     /// An NDS ROM: the ARM9 loops; the ARM7 starts PSG channel 8 at about
     /// 440 Hz and loops.

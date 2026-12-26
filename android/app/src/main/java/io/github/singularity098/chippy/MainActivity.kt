@@ -36,6 +36,10 @@ import io.github.singularity098.chippy.ui.PaintedIcon
  * activity: storage and notification permissions, and the folder picker.
  */
 class MainActivity : ComponentActivity(), Host {
+    private companion object {
+        const val FOLDER_FOR = "folderFor"
+    }
+
     private val store get() = (application as ChippyApplication).store
 
     /** The setting the folder picker showing is for ("music"...). */
@@ -75,6 +79,7 @@ class MainActivity : ComponentActivity(), Host {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        folderFor = savedInstanceState?.getString(FOLDER_FOR)
         hadStorage = hasStorage()
         if (!hadStorage) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -122,6 +127,12 @@ class MainActivity : ComponentActivity(), Host {
             askForNotifications()
         }
         hadStorage = has
+    }
+
+    /** Android may end the activity while the folder picker shows: its answer comes to a new one. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(FOLDER_FOR, folderFor)
     }
 
     override fun onStop() {

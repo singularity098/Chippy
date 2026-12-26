@@ -29,6 +29,27 @@ impl Psf {
     }
 }
 
+/// Every tag of a PSF-family file, in file order; none for another kind of
+/// file, which isn't read further than its first bytes.
+pub fn tags_of(loc: &crate::vfs::Location) -> Vec<(String, String)> {
+    use crate::vfs::Location;
+    use std::io::Read;
+    let mut head = [0u8; 3];
+    let read = match loc {
+        Location::Fs(p) => std::fs::File::open(p)
+            .and_then(|mut f| f.read_exact(&mut head))
+            .is_ok(),
+        Location::Archive { archive, entry } => crate::archive::blob(archive, entry)
+            .and_then(|b| b.read_at(0, &mut head))
+            .is_ok(),
+    };
+    if !read || &head != b"PSF" {
+        return Vec::new();
+    }
+    let psf = loc.read().and_then(|d| parse(&d));
+    psf.map(|p| p.tags).unwrap_or_default()
+}
+
 pub fn parse(data: &[u8]) -> Result<Psf> {
     if data.len() < 16 || &data[0..3] != b"PSF" {
         bail!("not a PSF file");
@@ -206,7 +227,10 @@ pub fn parse_time_ms(s: &str) -> Option<u64> {
         let v: f64 = part.trim().parse().ok()?;
         total = total * 60.0 + v;
     }
-    (total >= 0.0).then(|| (total * 1000.0).round() as u64)
+    // (Longer than a month is a mistake, not a length.)
+    (0.0..=30.0 * 86_400.0)
+        .contains(&total)
+        .then(|| (total * 1000.0).round() as u64)
 }
 
 #[cfg(test)]
@@ -245,6 +269,20 @@ mod tests {
         assert_eq!(parse_time_ms("1:02:03"), Some(3_723_000));
         assert_eq!(parse_time_ms("0:10,5"), Some(10_500));
         assert_eq!(parse_time_ms("x"), None);
+        assert_eq!(parse_time_ms("inf"), None);
+        assert_eq!(parse_time_ms("99999999999999999999"), None);
+    }
+
+    #[test]
+    fn only_psf_files_have_tags() {
+        let dir = tempfile::tempdir().unwrap();
+        let loc = |n: &str| crate::vfs::Location::Fs(dir.path().join(n));
+        std::fs::write(dir.path().join("a.miniusf"), build(b"", "title=Hello\n")).unwrap();
+        std::fs::write(dir.path().join("b.wav"), b"RIFF").unwrap();
+        let tags = tags_of(&loc("a.miniusf"));
+        assert_eq!(tags, [("title".to_string(), "Hello".to_string())]);
+        assert!(tags_of(&loc("b.wav")).is_empty());
+        assert!(tags_of(&loc("gone.psf")).is_empty());
     }
 
     #[test]

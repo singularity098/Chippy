@@ -7,6 +7,31 @@
 #[cfg_attr(windows, allow(dead_code))]
 pub const APP_ID: &str = "chippy";
 
+/// A path as people write it. Windows resolves one to its verbatim form
+/// (`\\?\C:\Music`), which would show in the address bar, be saved in the
+/// playlist, and not be the same as the path the file browser has for the
+/// same file. (One too long for the usual form is left as it is.)
+pub fn plain_path(path: std::path::PathBuf) -> std::path::PathBuf {
+    if !cfg!(windows) || path.as_os_str().len() > 250 {
+        return path;
+    }
+    match path.to_str().and_then(without_verbatim) {
+        Some(p) => p.into(),
+        None => path,
+    }
+}
+
+fn without_verbatim(path: &str) -> Option<String> {
+    let rest = path.strip_prefix(r"\\?\")?;
+    if let Some(share) = rest.strip_prefix(r"UNC\") {
+        return Some(format!(r"\\{share}"));
+    }
+    // A drive ("C:\..."), not a volume's or device's name.
+    let b = rest.as_bytes();
+    let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && &b[1..3] == br":\";
+    drive.then(|| rest.to_string())
+}
+
 /// Picks the winit backend: through XWayland on a Wayland desktop, unless
 /// native Wayland is asked for (in Settings, or `CHIPPY_WAYLAND=1`).
 pub fn select_backend(native_wayland: bool) {
@@ -117,5 +142,26 @@ fn install_desktop_entry() {
     match result {
         Ok(()) => log::info!("installed {}", apps.join("chippy.desktop").display()),
         Err(e) => log::warn!("could not install a desktop entry: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verbatim_paths_are_made_plain() {
+        let plain = |p: &str| without_verbatim(p);
+        assert_eq!(
+            plain(r"\\?\C:\Music\a.nsf").as_deref(),
+            Some(r"C:\Music\a.nsf")
+        );
+        assert_eq!(
+            plain(r"\\?\UNC\nas\music\a.nsf").as_deref(),
+            Some(r"\\nas\music\a.nsf")
+        );
+        assert_eq!(plain(r"\\?\Volume{1234}\a.nsf"), None);
+        assert_eq!(plain(r"C:\Music"), None);
+        assert_eq!(plain("/home/me/a.nsf"), None);
     }
 }

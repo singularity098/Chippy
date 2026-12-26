@@ -71,6 +71,11 @@ impl Url {
     pub fn share_url(&self) -> String {
         format!("smb://{}/{}", self.authority, self.share)
     }
+
+    /// The share's top without a password, for messages and the log.
+    pub fn shown_share(&self) -> String {
+        format!("smb://{}/{}", self.shown_authority(), self.share)
+    }
 }
 
 impl std::fmt::Display for Url {
@@ -235,19 +240,19 @@ fn mount(url: &Url) -> Result<PathBuf> {
     let kio = match kio_fuse(url) {
         Ok(p) => Ok(p),
         Err(e) => {
-            log::info!("kio-fuse could not mount {}: {e:#}", url.share_url());
+            log::info!("kio-fuse could not mount {}: {e:#}", url.shown_share());
             Err(e)
         }
     };
     let p = match kio {
         Ok(p) => p,
         Err(kio_err) => gvfs(url).map_err(|gvfs_err| {
-            log::info!("GVfs could not mount {}: {gvfs_err:#}", url.share_url());
+            log::info!("GVfs could not mount {}: {gvfs_err:#}", url.shown_share());
             anyhow!(
                 "can't open {}: neither KDE's kio-fuse ({kio_err:#}) nor GNOME's GVfs \
                  ({gvfs_err:#}) could mount it. Install kio-fuse (KDE) or gvfs-smb (GNOME), \
                  and check that the share opens in the file manager",
-                url.share_url()
+                url.shown_share()
             )
         })?,
     };
@@ -327,7 +332,10 @@ fn mount(url: &Url) -> Result<PathBuf> {
     all(unix, not(target_os = "android"), not(target_vendor = "apple"))
 )))]
 fn mount(url: &Url) -> Result<PathBuf> {
-    bail!("{}: network shares aren't supported here", url.share_url())
+    bail!(
+        "{}: network shares aren't supported here",
+        url.shown_share()
+    )
 }
 
 #[cfg(test)]
@@ -347,6 +355,7 @@ mod tests {
         let u = Url::parse("smb://me:secret@nas/music/x").unwrap();
         assert_eq!(u.share_url(), "smb://me:secret@nas/music");
         assert_eq!(u.to_string(), "smb://me@nas/music/x");
+        assert_eq!(u.shown_share(), "smb://me@nas/music");
         assert!(Url::parse("/home/me/music").is_none());
         assert!(is_url(Path::new("smb://nas/music")));
         assert!(!is_url(Path::new("/smb/nas")));

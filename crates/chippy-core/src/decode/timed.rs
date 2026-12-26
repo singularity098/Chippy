@@ -42,13 +42,14 @@ impl<E: Engine> Timed<E> {
     /// Plays `engine` for `length_ms`, then fades over `fade_ms`.
     pub fn new(engine: E, length_ms: u64, fade_ms: u64) -> Self {
         let rate = engine.rate() as u64;
-        let f = |ms: u64| ms * rate / 1000;
+        let f = |ms: u64| ms.saturating_mul(rate) / 1000;
+        let duration_ms = length_ms.saturating_add(fade_ms);
         Timed {
             engine,
             pos: 0,
             fade_start: f(length_ms),
-            end: f(length_ms + fade_ms),
-            duration_ms: length_ms + fade_ms,
+            end: f(duration_ms),
+            duration_ms,
             gain: 1.0,
             buf: Vec::new(),
         }

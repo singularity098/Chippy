@@ -110,7 +110,7 @@ pub fn open_gcz(file: BlobRef) -> Result<BlobRef> {
     let data_size = u64le(&h, 16);
     let block_size = u32le(&h, 24) as usize;
     let blocks = u32le(&h, 28) as usize;
-    if block_size == 0 || blocks > 1 << 24 {
+    if block_size == 0 || block_size > 1 << 28 || blocks > 1 << 24 {
         bail!("damaged GCZ header");
     }
     let p = read_exact(&*file, 32, blocks * 8)?;
@@ -176,7 +176,7 @@ pub fn is_ciso(file: &dyn Blob) -> bool {
 pub fn open_ciso(file: BlobRef) -> Result<BlobRef> {
     let h = read_exact(&*file, 0, 0x8000)?;
     let block_size = u32le(&h, 4) as usize;
-    if block_size == 0 {
+    if block_size == 0 || block_size > 1 << 28 {
         bail!("damaged CISO header");
     }
     let mut n = 0u64;

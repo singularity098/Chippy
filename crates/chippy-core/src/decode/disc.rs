@@ -304,6 +304,20 @@ pub fn read_cue(loc: &Location) -> Result<Disc> {
                 });
             }
             "INDEX" => {
+                // One file a track, the gaps kept at the end of the file
+                // before (Exact Audio Copy's usual sheet): the track is
+                // begun in that file, with its INDEX 00, and its INDEX 01
+                // comes after the next FILE. It is that file's track.
+                if let [.., before, f] = &mut files[..] {
+                    if f.tracks.is_empty()
+                        && before.tracks.last().is_some_and(|t| t.index1.is_none())
+                    {
+                        let mut t = before.tracks.pop().unwrap();
+                        t.index0 = None;
+                        f.tracks.push(t);
+                    }
+                }
+                let track = files.last_mut().and_then(|f| f.tracks.last_mut());
                 if let (Some(t), Some(at)) = (track, msf(&arg(2))) {
                     match arg(1).parse::<u32>() {
                         Ok(0) => t.index0 = Some(at),
@@ -680,6 +694,18 @@ pub fn read_disc(loc: &Location) -> Result<Disc> {
         "chd" => read_chd(loc),
         e => bail!("not a CD image: .{e}"),
     }
+}
+
+/// The files the tracks of the image or sheet at `loc` are read from.
+pub fn sources(loc: &Location) -> Vec<Location> {
+    let disc = read_disc(loc).unwrap_or_default();
+    disc.tracks
+        .into_iter()
+        .filter_map(|t| match t.source {
+            Source::Raw { file, .. } | Source::Encoded { file, .. } => Some(file),
+            Source::Chd { .. } => None,
+        })
+        .collect()
 }
 
 /// The track `sub` names (its number less one), or the first audio track.
@@ -1145,6 +1171,41 @@ mod tests {
         assert!(left(&all).iter().all(|&v| v == 1000));
         // The WAV is music of its own: still listed.
         assert!(companions(&loc).is_empty());
+    }
+
+    /// Exact Audio Copy's sheets for one file a track: a track's INDEX 00
+    /// is in the file before its own.
+    #[test]
+    fn gaps_at_the_end_of_the_file_before() {
+        let dir = tempfile::tempdir().unwrap();
+        let one = [sector(1), sector(2), sector(3)].concat();
+        std::fs::write(dir.path().join("1.bin"), one).unwrap();
+        std::fs::write(
+            dir.path().join("2.bin"),
+            [sector(500), sector(600)].concat(),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("x.cue"),
+            "FILE \"1.bin\" BINARY\n TRACK 01 AUDIO\n  TITLE \"One\"\n  INDEX 01 00:00:00\n \
+             TRACK 02 AUDIO\n  TITLE \"Two\"\n  INDEX 00 00:00:02\n\
+             FILE \"2.bin\" BINARY\n  INDEX 01 00:00:00\n",
+        )
+        .unwrap();
+        let loc = Location::Fs(dir.path().join("x.cue"));
+        let list = track_list(&loc).unwrap();
+        let titles: Vec<_> = list.iter().map(|t| (t.index, t.title.as_str())).collect();
+        assert_eq!(titles, [(0, "One"), (1, "Two")]);
+        let all = read_all(&mut open(&loc, Some(0)).unwrap());
+        assert_eq!(
+            (all.len() as u64, left(&all)[0]),
+            (3 * SECTOR_FRAMES * 2, 1)
+        );
+        let all = read_all(&mut open(&loc, Some(1)).unwrap());
+        assert_eq!(
+            (all.len() as u64, left(&all)[0]),
+            (2 * SECTOR_FRAMES * 2, 500)
+        );
     }
 
     #[test]

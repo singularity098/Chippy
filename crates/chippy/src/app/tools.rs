@@ -18,6 +18,7 @@ use crate::{
     TabPart, Tabs,
 };
 use chippy_core::lyrics;
+use chippy_core::notes::score::Score;
 use chippy_core::notes::staff::{Accidental, Clef};
 use chippy_core::notes::style::Style;
 
@@ -61,8 +62,9 @@ pub enum Picked {
     /// A SoundFont to add the export's samples to.
     Sf2Into(PathBuf),
     Open(Vec<PathBuf>),
-    /// Where to save the guitar tab.
-    SaveTab(PathBuf),
+    /// Where to save the guitar tab, and the tab as it was when asked
+    /// (another track may be showing by the time a place is chosen).
+    SaveTab(PathBuf, Box<Score>),
     /// Cancelled, or no picker could be shown.
     Nothing(Option<String>),
 }
@@ -328,7 +330,7 @@ impl App {
                 self.sync_export();
             }
             Picked::Open(files) => self.open_paths(files),
-            Picked::SaveTab(path) => self.save_tab_to(path),
+            Picked::SaveTab(path, score) => self.save_tab_to(path, &score),
             Picked::Nothing(Some(e)) => self.toast(&e, true),
             Picked::Nothing(None) => {}
         }
@@ -1272,8 +1274,11 @@ impl App {
 
     #[cfg(not(target_os = "android"))]
     fn save_tab_desktop(&mut self) {
-        self.picker_open = true;
         let title = self.tab_title();
+        let Some(score) = self.tabs.view.score(&title) else {
+            return;
+        };
+        self.picker_open = true;
         let start = self.settings.export_dir.clone().filter(|d| d.is_dir());
         spawn_picker(self.pick_tx.clone(), move || {
             let mut d = rfd::FileDialog::new()
@@ -1285,7 +1290,7 @@ impl App {
                 d = d.set_directory(s);
             }
             match d.save_file() {
-                Some(p) => Picked::SaveTab(p),
+                Some(p) => Picked::SaveTab(p, Box::new(score)),
                 None => Picked::Nothing(None),
             }
         });
@@ -1297,21 +1302,20 @@ impl App {
         t.trim_start_matches("Guitar tab: ").to_string()
     }
 
-    fn save_tab_to(&mut self, mut path: PathBuf) {
+    fn save_tab_to(&mut self, mut path: PathBuf, score: &Score) {
         let format = match path.extension().and_then(|e| e.to_str()) {
             Some(e) if e.eq_ignore_ascii_case("gp5") => Format::GuitarPro,
             Some(e) if e.eq_ignore_ascii_case("musicxml") || e.eq_ignore_ascii_case("xml") => {
                 Format::MusicXml
             }
             _ => {
-                path.set_extension("musicxml");
+                // Added, not put in place of what is after the last dot: a
+                // title can hold one ("Dr. Wily").
+                path.as_mut_os_string().push(".musicxml");
                 Format::MusicXml
             }
         };
-        let Some(score) = self.tabs.view.score(&self.tab_title()) else {
-            return;
-        };
-        match export::write_notes(&score, format, &path) {
+        match export::write_notes(score, format, &path) {
             Ok(()) => {
                 let name = path.file_name().map(|n| n.to_string_lossy().to_string());
                 self.toast(&format!("Saved {}", name.unwrap_or_default()), false);
@@ -1665,12 +1669,8 @@ fn info_fields(t: &TrackRef, m: &TrackMeta) -> Vec<(String, String)> {
     }
     // Every tag of PSF-family files (PSF, PSF2, USF, GSF, 2SF, SSF...),
     // including the ones not shown above.
-    if let Ok(data) = t.loc.read() {
-        if let Ok(p) = chippy_core::psf::parse(&data) {
-            for (k, v) in &p.tags {
-                add(&format!("Tag: {k}"), v.clone());
-            }
-        }
+    for (k, v) in chippy_core::psf::tags_of(&t.loc) {
+        add(&format!("Tag: {k}"), v);
     }
     f
 }

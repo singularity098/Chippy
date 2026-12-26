@@ -29,7 +29,7 @@ pub fn open(file: BlobRef) -> Result<BlobRef> {
         bail!("this CSO's version (lz4-compressed) isn't supported");
     }
     let blocks = len.div_ceil(block_size as u64) as usize;
-    if blocks > 1 << 24 {
+    if blocks > 1 << 24 || block_size > 1 << 24 || align > 24 {
         bail!("damaged CSO header");
     }
     let raw = read_exact(&*file, 0x18, (blocks + 1) * 4)?;
@@ -59,7 +59,10 @@ impl Blocks for Cso {
         let start = ((a & 0x7FFF_FFFF) as u64) << self.align;
         let end = ((b & 0x7FFF_FFFF) as u64) << self.align;
         if a & 0x8000_0000 != 0 {
-            return read_exact(&*self.file, start, self.block_size);
+            // (The last one holds only what is left of the image.)
+            let left = self.len - i as u64 * self.block_size as u64;
+            let size = left.min(self.block_size as u64) as usize;
+            return read_exact(&*self.file, start, size);
         }
         let stored = read_exact(&*self.file, start, end.saturating_sub(start) as usize)?;
         let mut out = Vec::with_capacity(self.block_size);
@@ -75,6 +78,38 @@ mod tests {
     use super::*;
     use crate::image::blob::{read_all, Mem};
     use std::io::Write;
+
+    /// A CSO of `index` (the blocks' places) and `body`.
+    fn cso(len: u64, block: u32, align: u8, index: &[u32], body: &[u8]) -> BlobRef {
+        let mut f = b"CISO".to_vec();
+        f.extend(0x18u32.to_le_bytes());
+        f.extend(len.to_le_bytes());
+        f.extend(block.to_le_bytes());
+        f.extend([1, align, 0, 0]);
+        for i in index {
+            f.extend(i.to_le_bytes());
+        }
+        f.extend(body);
+        Arc::new(Mem(Arc::new(f)))
+    }
+
+    #[test]
+    fn a_short_last_block_is_read() {
+        // Two blocks of 8, the second only 3 bytes, both as they are.
+        let at = 0x18 + 3 * 4;
+        let raw = |n: u32| n | 0x8000_0000;
+        let f = cso(11, 8, 0, &[raw(at), raw(at + 8), at + 11], b"hello world");
+        assert_eq!(read_all(&*open(f).unwrap()).unwrap(), b"hello world");
+    }
+
+    #[test]
+    fn damaged_images_are_refused() {
+        assert!(open(cso(16, 8, 200, &[36, 40, 44], &[0; 8])).is_err());
+        assert!(open(cso(16, u32::MAX, 0, &[32, 36], &[0; 8])).is_err());
+        // A block that says it takes 2 GB.
+        let f = cso(8, 8, 0, &[32, 0x7FFF_FFFF], &[0; 8]);
+        assert!(read_all(&*open(f).unwrap()).is_err());
+    }
 
     #[test]
     fn reads_blocks() {

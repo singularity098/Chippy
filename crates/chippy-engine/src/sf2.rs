@@ -556,6 +556,17 @@ impl Font {
         {
             bail!("too many instruments for one SoundFont");
         }
+        // Their zones, and the settings in them, are counted in 16 bits
+        // too: past that they would point at one another's.
+        let presets: Vec<&Zone> = self.presets.iter().flat_map(|p| &p.zones).collect();
+        let instruments: Vec<&Zone> = self.instruments.iter().flat_map(|i| &i.zones).collect();
+        for zones in [presets, instruments] {
+            let gens: usize = zones.iter().map(|z| z.gens.len()).sum();
+            let mods: usize = zones.iter().map(|z| z.mods.len()).sum();
+            if zones.len().max(gens).max(mods) > u16::MAX as usize {
+                bail!("too many samples and settings for one SoundFont");
+            }
+        }
         let bytes = self.to_bytes();
         if bytes.len() as u64 > u32::MAX as u64 {
             bail!("too much sound for one SoundFont (4 GB)");

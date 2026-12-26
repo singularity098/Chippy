@@ -23,6 +23,11 @@ pub type BlobRef = Arc<dyn Blob>;
 
 /// `len` bytes from `off`, all of them or an error.
 pub fn read_exact(b: &dyn Blob, off: u64, len: usize) -> Result<Vec<u8>> {
+    // Before making room for it: a damaged image can ask for more than
+    // there is memory for.
+    if len as u64 > b.len().saturating_sub(off) {
+        bail!("the image ends early");
+    }
     let mut v = vec![0; len];
     let n = b.read_at(off, &mut v)?;
     if n < len {
@@ -262,6 +267,10 @@ mod tests {
         let mut b = [0u8; 2];
         c.read_at(2, &mut b).unwrap();
         assert_eq!(b, [2, 50]);
+        assert_eq!(read_exact(&c, 4, 2).unwrap(), [51, 52]);
+        assert!(read_exact(&c, 4, 3).is_err());
+        assert!(read_exact(&c, u64::MAX, 1).is_err());
+        assert!(read_exact(&c, 0, isize::MAX as usize).is_err());
     }
 
     struct Counting;

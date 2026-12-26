@@ -471,6 +471,7 @@ impl Core {
                     None => (item.track.loc.name(), String::new()),
                 };
                 PlRow {
+                    id: item.id,
                     title,
                     detail,
                     playing: self.queue.current == Some(i),
@@ -2256,7 +2257,9 @@ impl Core {
         let was_current = self.queue.current == Some(i);
         self.queue.remove(i);
         if was_current {
+            self.duration_ms = None;
             self.stop();
+            self.load_art();
         }
         self.queue_rebuilt();
         self.dirty.browser = true;
@@ -2280,7 +2283,9 @@ impl Core {
             self.queue.remove(r);
         }
         if was_current {
+            self.duration_ms = None;
             self.stop();
+            self.load_art();
         }
         self.queue_rebuilt();
         self.dirty.browser = true;
@@ -2290,6 +2295,7 @@ impl Core {
         self.stop();
         self.queue.clear();
         self.queue_gen += 1;
+        self.duration_ms = None;
         self.queue_rebuilt();
         self.dirty.browser = true;
         self.load_art();
@@ -2406,10 +2412,11 @@ impl Core {
             .duration_ms
             .map(|d| ms.min(d.saturating_sub(250)))
             .unwrap_or(ms);
+        // Show the new place at once. (Before the player hears of it: after,
+        // this could throw away what it has decoded from there already.)
+        self.output.shared.lock().unwrap().reset(ms);
         self.player.send(Cmd::Seek { ms });
         self.mark_session();
-        // Show the new place at once.
-        self.output.shared.lock().unwrap().reset(ms);
         self.seek_serial += 1;
         self.dirty.now = true;
     }
@@ -3055,15 +3062,16 @@ impl Core {
             // Cached under the track that was read: the playlist may have
             // changed since, and row `i` may now be another track.
             self.meta_cache.insert(track.clone(), m.clone());
-            if let Some(item) = self.queue.items.get_mut(i) {
-                if generation == self.queue_gen && item.track == track {
-                    item.meta = Some(m);
-                    self.dirty.playlist = true;
-                    // The track playing, or the one after it ("up next").
-                    let next = self.queue.next(self.settings.repeat, true);
-                    if self.queue.current == Some(i) || next == Some(i) {
-                        self.dirty.now = true;
-                    }
+            if generation != self.queue_gen {
+                continue;
+            }
+            if let Some(i) = self.queue.row_of(i, &track) {
+                self.queue.items[i].meta = Some(m);
+                self.dirty.playlist = true;
+                // The track playing, or the one after it ("up next").
+                let next = self.queue.next(self.settings.repeat, true);
+                if self.queue.current == Some(i) || next == Some(i) {
+                    self.dirty.now = true;
                 }
             }
         }
@@ -3178,12 +3186,8 @@ fn info_fields(t: &TrackRef, m: &TrackMeta) -> Vec<(String, String)> {
         add("File size", human_size(size));
     }
     // Every tag of PSF-family files, including the ones not shown above.
-    if let Ok(data) = t.loc.read() {
-        if let Ok(p) = chippy_core::psf::parse(&data) {
-            for (k, v) in &p.tags {
-                add(&format!("Tag: {k}"), v.clone());
-            }
-        }
+    for (k, v) in chippy_core::psf::tags_of(&t.loc) {
+        add(&format!("Tag: {k}"), v);
     }
     f
 }

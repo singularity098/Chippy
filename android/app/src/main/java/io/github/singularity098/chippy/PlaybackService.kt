@@ -82,6 +82,11 @@ class PlaybackService : Service() {
         } catch (e: RuntimeException) {
             android.util.Log.w("chippy", "cannot go to the foreground", e)
         }
+        if (intent?.hasExtra(ACTION) != true && MediaBridge.state == PlayState.STOPPED) {
+            // The music stopped before the service had started.
+            stop(this)
+            return START_NOT_STICKY
+        }
         show()
         return START_NOT_STICKY
     }

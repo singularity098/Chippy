@@ -261,11 +261,16 @@ fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     let width = total.to_string().len().max(2);
     // Named up front, in the playlist's order, whichever finishes first.
     let mut used = std::collections::HashSet::new();
+    let sources = Sources::of(&job.tracks);
     let names: Vec<String> = job
         .tracks
         .iter()
         .enumerate()
-        .map(|(i, (_, meta))| file_name(i, width, meta, job.format, &mut used))
+        .map(|(i, (_, meta))| {
+            file_name(i, width, meta, job.format, &mut used, |name| {
+                sources.has(&job.folder, name)
+            })
+        })
         .collect();
     let next = AtomicUsize::new(0);
     // Each track's fraction done, as f32 bits.
@@ -341,6 +346,52 @@ fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     });
 }
 
+/// The files an export's tracks are read from, which it must not write
+/// over: exporting an album into its own folder can give a track the name
+/// it has there already.
+struct Sources(std::collections::HashSet<String>);
+
+impl Sources {
+    fn of(tracks: &[(TrackRef, TrackMeta)]) -> Sources {
+        use chippy_core::formats::{Codec, FileKind};
+        use chippy_core::vfs::Location;
+        let mut files = std::collections::HashSet::new();
+        for (t, _) in tracks {
+            // (One file can hold hundreds of the tracks.)
+            files.insert(&t.loc);
+        }
+        let on_disk = |loc: &Location| match loc {
+            Location::Fs(p) => Self::key(p),
+            Location::Archive { archive, .. } => Self::key(archive),
+        };
+        let mut out = std::collections::HashSet::new();
+        for loc in files {
+            out.extend(on_disk(loc));
+            if matches!(loc.kind(), FileKind::Audio(Codec::Disc)) {
+                let named = chippy_core::decode::disc::sources(loc);
+                out.extend(named.iter().filter_map(on_disk));
+            }
+        }
+        Sources(out)
+    }
+
+    /// The file a path leads to, in lower case (some file systems don't
+    /// tell the cases apart); `None` when there is no such file.
+    fn key(p: &Path) -> Option<String> {
+        let p = std::fs::canonicalize(p).ok()?;
+        Some(p.to_string_lossy().to_lowercase())
+    }
+
+    /// Whether writing `name` in `folder` would write over one of them.
+    fn has(&self, folder: &Path, name: &str) -> bool {
+        Self::key(&folder.join(name)).is_some_and(|k| self.0.contains(&k))
+    }
+}
+
+/// The longest a name made from a title may be, in bytes: file systems
+/// allow 255, and a number and an extension go around it.
+const MAX_NAME: usize = 200;
+
 /// A title made safe to name a file with (up to 120 characters).
 pub fn safe_name(title: &str) -> String {
     let title: String = title
@@ -352,16 +403,28 @@ pub fn safe_name(title: &str) -> String {
         })
         .collect();
     let title = title.trim().trim_end_matches('.');
-    title.chars().take(120).collect()
+    let mut len = 0;
+    let cut: String = title
+        .chars()
+        .take(120)
+        .take_while(|c| {
+            len += c.len_utf8();
+            len <= MAX_NAME
+        })
+        .collect();
+    // (Windows drops a space or a dot at the end of a folder's name.)
+    cut.trim_end_matches([' ', '.']).to_string()
 }
 
-/// "07 Title.flac", made safe for file systems and unique in the folder.
+/// "07 Title.flac", made safe for file systems, unique in the export and
+/// not one that `taken` says can't be used.
 fn file_name(
     i: usize,
     width: usize,
     meta: &TrackMeta,
     format: Format,
     used: &mut std::collections::HashSet<String>,
+    taken: impl Fn(&str) -> bool,
 ) -> String {
     let title = safe_name(&meta.title);
     let base = if title.is_empty() {
@@ -375,7 +438,7 @@ fn file_name(
     };
     let mut name = format!("{base}{ext}");
     let mut n = 2;
-    while !used.insert(name.to_lowercase()) {
+    while taken(&name) || !used.insert(name.to_lowercase()) {
         name = format!("{base} ({n}){ext}");
         n += 1;
     }
@@ -1913,7 +1976,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            file_name(0, 2, &m, Format::Flac, &mut used),
+            file_name(0, 2, &m, Format::Flac, &mut used, |_| false),
             "01 A_B_ C_.flac"
         );
         let m = TrackMeta {
@@ -1921,9 +1984,115 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            file_name(0, 2, &m, Format::Flac, &mut used),
+            file_name(0, 2, &m, Format::Flac, &mut used, |_| false),
             "01 a_b_ c_ (2).flac"
         );
+        // One that is taken already.
+        assert_eq!(
+            file_name(0, 2, &m, Format::Flac, &mut Default::default(), |n| n
+                == "01 a_b_ c_.flac"),
+            "01 a_b_ c_ (2).flac"
+        );
+    }
+
+    #[test]
+    fn long_names_fit_in_a_file_name() {
+        assert_eq!(safe_name(&"a".repeat(300)).len(), 120);
+        // Three bytes a character: 120 of them are too many.
+        let long = safe_name(&"曲".repeat(300));
+        assert!(long.len() <= MAX_NAME && long.chars().count() > 60);
+        // Nothing left dangling where it was cut.
+        assert_eq!(safe_name(&format!("{} b", "a".repeat(119))).len(), 119);
+        let dir = tempfile::tempdir().unwrap();
+        let m = TrackMeta {
+            title: "曲".repeat(300),
+            ..Default::default()
+        };
+        let name = file_name(0, 4, &m, Format::MusicXml, &mut Default::default(), |_| {
+            false
+        });
+        std::fs::write(dir.path().join(name), b"x").unwrap();
+    }
+
+    /// A job writing `tracks` (each with its title) into `folder`.
+    fn wav_job(folder: &Path, tracks: &[(&Path, &str)]) -> Job {
+        let meta = |t: &str| TrackMeta {
+            title: t.into(),
+            ..Default::default()
+        };
+        Job {
+            tracks: tracks
+                .iter()
+                .map(|(p, t)| {
+                    let loc = chippy_core::Location::Fs(p.to_path_buf());
+                    (TrackRef::file(loc), meta(t))
+                })
+                .collect(),
+            folder: folder.to_path_buf(),
+            format: Format::Wav,
+            kbps: 0,
+            sample_rate: 0,
+            opts: DecodeOptions::default(),
+            shown: Vec::new(),
+            pads: None,
+            xpn_into: None,
+            xpn_name: None,
+            xpn_program: None,
+            sf2: Sf2Options::default(),
+        }
+    }
+
+    fn written(job: Job) -> (usize, Vec<String>) {
+        let (tx, rx) = crossbeam_channel::unbounded();
+        run(job, &AtomicBool::new(false), &tx);
+        rx.try_iter()
+            .find_map(|p| match p {
+                Progress::Finished {
+                    written, failed, ..
+                } => Some((written, failed)),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn exporting_into_the_albums_own_folder_leaves_it_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut wav = b"RIFF".to_vec();
+        let pcm = [1u8; 4 * 4410];
+        wav.extend((36 + pcm.len() as u32).to_le_bytes());
+        wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
+        wav.extend(44_100u32.to_le_bytes());
+        wav.extend((44_100u32 * 4).to_le_bytes());
+        wav.extend(b"\x04\0\x10\0data");
+        wav.extend((pcm.len() as u32).to_le_bytes());
+        wav.extend(pcm);
+        let own = dir.path().join("01 Intro.wav");
+        let broken = dir.path().join("02 Broken.wav");
+        std::fs::write(&own, &wav).unwrap();
+        std::fs::write(&broken, b"RIFF, but no more").unwrap();
+        let job = wav_job(dir.path(), &[(&own, "Intro"), (&broken, "Broken")]);
+        let (n, failed) = written(job);
+        assert_eq!((n, failed.len()), (1, 1), "{failed:?}");
+        assert!(std::fs::read(&own).unwrap() == wav);
+        assert_eq!(std::fs::read(&broken).unwrap(), b"RIFF, but no more");
+        assert!(dir.path().join("01 Intro (2).wav").exists());
+        assert!(!dir.path().join("02 Broken (2).wav").exists());
+        // Exported again: over the export before, still not over the file.
+        let (n, _) = written(wav_job(dir.path(), &[(&own, "Intro")]));
+        assert_eq!(n, 1);
+        assert!(std::fs::read(&own).unwrap() == wav);
+        assert!(!dir.path().join("01 Intro (3).wav").exists());
+        // The files a CUE sheet plays are left alone too.
+        let cue = dir.path().join("album.cue");
+        std::fs::write(
+            &cue,
+            "FILE \"01 Intro.wav\" WAVE\n TRACK 01 AUDIO\n  INDEX 01 00:00:00\n",
+        )
+        .unwrap();
+        let (n, failed) = written(wav_job(dir.path(), &[(&cue, "Intro")]));
+        assert_eq!(n, 1, "{failed:?}");
+        assert!(std::fs::read(&own).unwrap() == wav);
     }
 }
 

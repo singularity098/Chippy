@@ -212,7 +212,12 @@ impl Location {
             Location::Fs(p) => {
                 use std::io::Read;
                 let mut head = Vec::with_capacity(formats::SNIFF_LEN);
-                std::fs::File::open(p)
+                // (Opening a pipe would wait for something to write to it.)
+                std::fs::metadata(p)
+                    .and_then(|m| match m.is_file() {
+                        true => std::fs::File::open(p),
+                        false => Err(std::io::ErrorKind::InvalidInput.into()),
+                    })
                     .and_then(|f| f.take(formats::SNIFF_LEN as u64).read_to_end(&mut head))
                     .ok()
                     .and_then(|_| formats::sniff(&head))
@@ -519,8 +524,12 @@ fn list_dir(dir: &Path, show_all: bool) -> Result<Vec<Entry>> {
                 length_ms: None,
                 may_hold_tracks: false,
             }
-        } else {
+        } else if md.is_file() {
             file_entry(name, path.clone(), md.len(), Location::Fs(path))
+        } else {
+            // A pipe, a socket or a device: nothing to play, and reading
+            // one can wait for ever.
+            continue;
         };
         out.push(entry);
     }

@@ -9,8 +9,23 @@ use crate::vfs::TrackRef;
 
 #[derive(Debug, Clone)]
 pub struct Item {
+    /// Its own number, which no other row has or had: it tells rows apart
+    /// when the same track is there twice, and as rows move.
+    pub id: u64,
     pub track: TrackRef,
     pub meta: Option<TrackMeta>,
+}
+
+impl Item {
+    fn new(track: TrackRef) -> Item {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Item {
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+            track,
+            meta: None,
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -24,18 +39,14 @@ pub struct Playlist {
 
 impl Playlist {
     pub fn replace(&mut self, tracks: Vec<TrackRef>, current: Option<usize>) {
-        self.items = tracks
-            .into_iter()
-            .map(|track| Item { track, meta: None })
-            .collect();
+        self.items = tracks.into_iter().map(Item::new).collect();
         self.current = current.filter(|&c| c < self.items.len());
         self.reshuffle();
     }
 
     pub fn append(&mut self, tracks: Vec<TrackRef>) {
         let start = self.items.len();
-        self.items
-            .extend(tracks.into_iter().map(|track| Item { track, meta: None }));
+        self.items.extend(tracks.into_iter().map(Item::new));
         if self.shuffle {
             let mut new: Vec<usize> = (start..self.items.len()).collect();
             new.shuffle(&mut rand::thread_rng());
@@ -59,6 +70,21 @@ impl Playlist {
                 *i -= 1;
             }
         }
+    }
+
+    /// The row a track is at now that was at row `i` when its tags began
+    /// to be read: rows taken out since have moved the ones after them.
+    /// `None` when it is gone (or its tags are already there).
+    pub fn row_of(&self, i: usize, track: &TrackRef) -> Option<usize> {
+        let is = |k: usize| self.items[k].track == *track;
+        if i < self.items.len() && is(i) {
+            return Some(i);
+        }
+        let near = i.min(self.items.len());
+        (0..near)
+            .rev()
+            .chain(near..self.items.len())
+            .find(|&k| self.items[k].meta.is_none() && is(k))
     }
 
     pub fn clear(&mut self) {
@@ -166,6 +192,23 @@ mod tests {
         p.current = Some(0);
         assert_eq!(p.previous(Repeat::Off), Some(0));
         assert_eq!(p.previous(Repeat::All), Some(2));
+    }
+
+    #[test]
+    fn tracks_are_found_after_rows_go() {
+        let mut p = Playlist::default();
+        let t = tracks(5);
+        p.replace(t.clone(), None);
+        assert_eq!(p.row_of(3, &t[3]), Some(3));
+        p.remove(1);
+        p.remove(0);
+        assert_eq!(p.row_of(3, &t[3]), Some(1));
+        assert_eq!(p.row_of(4, &t[4]), Some(2));
+        assert_eq!(p.row_of(0, &t[0]), None);
+        // The same track twice: the one still without its tags.
+        p.append(vec![t[3].clone()]);
+        p.items[1].meta = Some(TrackMeta::default());
+        assert_eq!(p.row_of(4, &t[3]), Some(3));
     }
 
     #[test]

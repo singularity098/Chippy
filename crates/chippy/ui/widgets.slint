@@ -128,9 +128,11 @@ export component PlayButton inherits Rectangle {
     Tip { text: root.tip; hover: touch.has-hover; pressed: touch.pressed; }
 }
 
-// An on/off switch.
+// An on/off switch. It shows what `checked` is bound to, which `toggled`
+// has to change: set here, it would no longer follow it (F11 leaving
+// fullscreen, with the switch in Settings still on).
 export component Toggle inherits Rectangle {
-    in-out property <bool> checked;
+    in property <bool> checked;
     in property <bool> enabled: true;
     in property <string> tip;
     callback toggled(bool);
@@ -156,10 +158,7 @@ export component Toggle inherits Rectangle {
     }
     touch := TouchArea {
         enabled: root.enabled;
-        clicked => {
-            root.checked = !root.checked;
-            root.toggled(root.checked);
-        }
+        clicked => { root.toggled(!root.checked); }
     }
     Tip { text: root.tip; hover: touch.has-hover; pressed: touch.pressed; }
 }

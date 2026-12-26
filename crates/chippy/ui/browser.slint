@@ -395,8 +395,11 @@ export component BrowserPanel inherits Rectangle {
                         x: Browser.remote || Browser.waiting ? 28px : 6px;
                         width: parent.width - self.x - 6px;
                         viewport-width: max(self.width, crumb-row.preferred-width);
-                        // The deepest levels stay in view.
-                        viewport-x: min(0, self.width - crumb-row.preferred-width);
+                        // The deepest levels stay in view (again in the
+                        // next folder, once dragged aside).
+                        property <length> deepest: min(0px, self.width - crumb-row.preferred-width);
+                        viewport-x: self.deepest;
+                        changed deepest => { self.viewport-x = self.deepest; }
                         interactive: true;
                         crumb-row := HorizontalLayout {
                             spacing: 0;

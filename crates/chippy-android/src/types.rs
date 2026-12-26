@@ -80,6 +80,8 @@ pub struct BrowserState {
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct PlRow {
+    /// Its own number, which stays its own as other rows go.
+    pub id: u64,
     pub title: String,
     /// "Artist · 2:31".
     pub detail: String,

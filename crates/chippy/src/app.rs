@@ -2765,8 +2765,8 @@ impl App {
             .unwrap_or(ms);
         // Show the new place at once. (Before the player hears of it: after,
         // this could throw away what it has decoded from there already.)
-        self.output.shared.lock().unwrap().reset(ms);
-        self.player.send(Cmd::Seek { ms });
+        let serial = self.output.shared.lock().unwrap().seek(ms);
+        self.player.send(Cmd::Seek { ms, serial });
         self.media.moved();
         self.mark_session();
     }

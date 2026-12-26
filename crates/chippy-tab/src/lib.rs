@@ -130,7 +130,18 @@ pub fn import(path: &Path, sub: Option<u32>, max_ms: Option<u64>) -> Result<Impo
     } else {
         Some(meta.length_ms.unwrap_or(DEFAULT_LENGTH_MS))
     });
-    let t = notes::transcribe(&loc, sub, max)?;
+    let mut t = notes::transcribe(&loc, sub, max)?;
+    if matches!(
+        formats::extension(&name).as_str(),
+        "mid" | "midi" | "kar" | "rmi"
+    ) {
+        if let Ok(shared) = std::fs::read(path)
+            .map_err(Into::into)
+            .and_then(|d| notes::smf::shared_channels(&d))
+        {
+            join_channels(&mut t.parts, &shared);
+        }
+    }
     if t.parts.is_empty() {
         bail!("no notes were found in {name}");
     }
@@ -155,6 +166,30 @@ pub fn import(path: &Path, sub: Option<u32>, max_ms: Option<u64>) -> Result<Impo
         meter,
         remarks: t.notes,
     })
+}
+
+/// Makes one part of those on channels that are one instrument.
+fn join_channels(parts: &mut Vec<Part>, shared: &[Vec<u8>]) {
+    for channels in shared {
+        let of = |p: &Part| p.channel.is_some_and(|c| channels.contains(&c));
+        // Into the busiest (the instrument's own; the rest had what bends).
+        let Some(main) = (0..parts.len())
+            .filter(|&i| of(&parts[i]))
+            .max_by_key(|&i| (parts[i].notes.len(), std::cmp::Reverse(i)))
+        else {
+            continue;
+        };
+        let mut more = Vec::new();
+        for (i, p) in parts.iter_mut().enumerate() {
+            if i != main && of(p) {
+                more.append(&mut p.notes);
+            }
+        }
+        let notes = &mut parts[main].notes;
+        notes.append(&mut more);
+        notes.sort_by(|a, b| a.start_ms.total_cmp(&b.start_ms).then(a.key.cmp(&b.key)));
+        parts.retain(|p| !p.notes.is_empty());
+    }
 }
 
 /// [`import`], written out as tab to edit.
@@ -191,6 +226,64 @@ mod tests {
         f.extend((trk.len() as u32).to_be_bytes());
         f.extend(trk);
         f
+    }
+
+    /// A guitar on two channels (the second for a note that bends apart),
+    /// and another guitar in a track of its own.
+    #[test]
+    fn a_track_on_two_channels_is_one_part() {
+        let track = |events: &[&[u8]]| {
+            let mut t: Vec<u8> = Vec::new();
+            for e in events {
+                t.extend_from_slice(e);
+            }
+            t.extend([0x00, 0xFF, 0x2F, 0x00]);
+            let mut out = b"MTrk".to_vec();
+            out.extend((t.len() as u32).to_be_bytes());
+            out.extend(t);
+            out
+        };
+        let mut f = b"MThd".to_vec();
+        f.extend(6u32.to_be_bytes());
+        f.extend([0, 1, 0, 3, 0x01, 0xE0]);
+        f.extend(track(&[&[
+            0x00, 0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20, 0x00, 0xFF, 0x58, 0x04, 4, 2, 24, 8,
+        ]]));
+        f.extend(track(&[
+            &[0, 0xC0, 29, 0, 0xB0, 7, 80, 0, 0xC2, 29, 0, 0xB2, 7, 80],
+            &[0, 0x90, 60, 70, 0, 0x92, 64, 110],
+            &[0x8F, 0x00, 0x80, 60, 0, 0, 0x82, 64, 0],
+            &[0, 0x90, 62, 70, 0x8F, 0x00, 0x80, 62, 0],
+        ]));
+        f.extend(track(&[
+            &[0, 0xC1, 29, 0, 0xB1, 7, 80],
+            &[0, 0x91, 67, 100, 0x8F, 0x00, 0x81, 67, 0],
+        ]));
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("tune.mid");
+        std::fs::write(&p, f).unwrap();
+        let i = import(&p, None, None).unwrap();
+        let keys: Vec<Vec<(u8, u8)>> = i
+            .parts
+            .iter()
+            .map(|p| p.notes.iter().map(|n| (n.key, n.velocity)).collect())
+            .collect();
+        assert_eq!(
+            keys,
+            vec![vec![(60, 70), (64, 110), (62, 70)], vec![(67, 100)]]
+        );
+        assert_eq!(i.parts[0].volume, Some(80));
+        // As loud as they were, once written as tab.
+        let d = import_document(&p, None, None).unwrap();
+        assert_eq!(d.tracks[0].volume, 80);
+        let mut vels: Vec<u8> = d.tracks[0]
+            .bars
+            .iter()
+            .flat_map(|b| b.voices.iter().flatten())
+            .flat_map(|b| b.notes.iter().map(|n| n.velocity))
+            .collect();
+        vels.sort_unstable();
+        assert_eq!(vels, vec![70, 70, 110]);
     }
 
     #[test]

@@ -26,6 +26,11 @@ enum Ev {
         ch: u8,
         pan: u8,
     },
+    /// Controller 7.
+    Volume {
+        ch: u8,
+        volume: u8,
+    },
     Tempo(u32),
     /// A time signature: (beats, note value).
     TimeSig(u8, u8),
@@ -141,6 +146,13 @@ fn parse_track(d: &[u8]) -> Result<Track> {
                         Ev::Pan {
                             ch,
                             pan: arg(1) & 0x7F,
+                        },
+                    )),
+                    0xB0 if arg(0) == 7 => events.push((
+                        tick,
+                        Ev::Volume {
+                            ch,
+                            volume: arg(1) & 0x7F,
                         },
                     )),
                     _ => {}
@@ -268,6 +280,10 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
     let mut programs: Vec<Vec<(f64, u8)>> = vec![Vec::new(); 16];
     let mut program = [0u8; 16];
     let mut pans: Vec<Vec<(f64, u8)>> = vec![Vec::new(); 16];
+    // Each channel's volume, and the loudest it is as its notes start (one
+    // may fade in or out).
+    let mut volume = [None::<u8>; 16];
+    let mut volumes = [None::<u8>; 16];
     let mut open: HashMap<(u8, u8), Vec<(f64, u8)>> = HashMap::new();
     let mut last = 0.0f64;
     let end_tick = events.last().map_or(0, |e| e.0);
@@ -290,7 +306,9 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
         match *e {
             Ev::On { ch, key, vel } => {
                 open.entry((ch, key)).or_default().push((t, vel));
-                programs[ch as usize].push((t, program[ch as usize]));
+                let c = ch as usize;
+                programs[c].push((t, program[c]));
+                volumes[c] = volumes[c].max(volume[c]);
             }
             Ev::Off { ch, key } => {
                 if let Some(v) = open.get_mut(&(ch, key)) {
@@ -307,6 +325,7 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
                 }
             }
             Ev::Program { ch, program: p } => program[ch as usize] = p,
+            Ev::Volume { ch, volume: v } => volume[ch as usize] = Some(v),
             Ev::Pan { ch, pan } => {
                 let pans = &mut pans[ch as usize];
                 match pans.last_mut() {
@@ -346,6 +365,7 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
             Part::new(name, 0, n).with_programs(&programs[ch])
         };
         p.channel = Some(ch as u8);
+        p.volume = volumes[ch];
         if pans[ch].iter().any(|&(_, pan)| pan != 64) {
             p.pans = std::mem::take(&mut pans[ch]);
         }
@@ -357,6 +377,57 @@ pub fn read(data: &[u8]) -> Result<Transcription> {
         meter,
         ..Default::default()
     })
+}
+
+/// The channels one track of a MIDI file plays as one instrument, a list
+/// for each such track: tab programs give a guitar a second channel for the
+/// notes that bend apart from the rest of their chord.
+pub fn shared_channels(data: &[u8]) -> Result<Vec<Vec<u8>>> {
+    let f = parse(data)?;
+    if f.tracks.len() < 2 {
+        return Ok(Vec::new());
+    }
+    // What each channel is set to as its notes start, by the track playing
+    // it: one program, volume and pan all through, or it's its own part.
+    type Set = (Option<u8>, Option<u8>, Option<u8>);
+    let mut heard: Vec<(usize, u8, Option<Set>)> = Vec::new();
+    for (ti, t) in f.tracks.iter().enumerate() {
+        let mut now = [Set::default(); 16];
+        for (_, e) in &t.events {
+            match *e {
+                Ev::Program { ch, program } => now[ch as usize].0 = Some(program),
+                Ev::Volume { ch, volume } => now[ch as usize].1 = Some(volume),
+                Ev::Pan { ch, pan } => now[ch as usize].2 = Some(pan),
+                Ev::On { ch, .. } if ch != 9 => {
+                    let set = now[ch as usize];
+                    match heard.iter_mut().find(|h| h.0 == ti && h.1 == ch) {
+                        Some(h) if h.2 != Some(set) => h.2 = None,
+                        Some(_) => {}
+                        None => heard.push((ti, ch, Some(set))),
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let alone = |h: &(usize, u8, Option<Set>)| heard.iter().filter(|x| x.1 == h.1).count() == 1;
+    let mut out = Vec::new();
+    for ti in 0..f.tracks.len() {
+        let mut of: Vec<(Set, Vec<u8>)> = Vec::new();
+        for h in heard.iter().filter(|h| h.0 == ti && alone(h)) {
+            // (A program must be said: channels left as they come aren't
+            // known to be one instrument.)
+            let Some(set) = h.2.filter(|s| s.0.is_some()) else {
+                continue;
+            };
+            match of.iter_mut().find(|o| o.0 == set) {
+                Some(o) => o.1.push(h.1),
+                None => of.push((set, vec![h.1])),
+            }
+        }
+        out.extend(of.into_iter().map(|o| o.1).filter(|c| c.len() > 1));
+    }
+    Ok(out)
 }
 
 /// A karaoke file's lyrics: (ms, text) per syllable or line, as stored.

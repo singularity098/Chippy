@@ -2414,8 +2414,8 @@ impl Core {
             .unwrap_or(ms);
         // Show the new place at once. (Before the player hears of it: after,
         // this could throw away what it has decoded from there already.)
-        self.output.shared.lock().unwrap().reset(ms);
-        self.player.send(Cmd::Seek { ms });
+        let serial = self.output.shared.lock().unwrap().seek(ms);
+        self.player.send(Cmd::Seek { ms, serial });
         self.mark_session();
         self.seek_serial += 1;
         self.dirty.now = true;
@@ -2966,42 +2966,45 @@ impl Core {
 
     // ------------------------------------------------------------- clock
 
+    /// Puts a frame where the music is.
+    pub fn place(&self, f: &mut Frame) {
+        let pos = match self.state {
+            State::Stopped => 0,
+            _ if !self.started => self.start_ms,
+            _ => self.position_ms(),
+        };
+        f.position_ms = pos;
+        f.fraction = self
+            .duration_ms
+            .filter(|&d| d > 0)
+            .map(|d| (pos as f64 / d as f64).min(1.0) as f32)
+            .unwrap_or(0.0);
+        f.elapsed = format_ms(pos);
+    }
+
     /// What moves on every frame: the position and the spectrum.
     pub fn frame(&mut self) -> Frame {
         let now = Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32().min(0.1);
         self.last_frame = now;
-        let (pos, samples) = {
+        let samples = {
             let s = self.output.shared.lock().unwrap();
             let current = s.generation == self.generation;
-            let pos = if !current {
-                0
-            } else {
-                s.base_ms + s.frames_played * 1000 / self.output.rate as u64
-            };
-            let samples = (self.state == State::Playing && current).then(|| s.scope_tail(FFT_LEN));
-            (pos, samples)
-        };
-        let pos = match self.state {
-            State::Stopped => 0,
-            _ if !self.started => self.start_ms,
-            _ => pos,
+            (self.state == State::Playing && current).then(|| s.scope_tail(FFT_LEN))
         };
         if samples.is_some() || !self.spectrum.is_still() {
             self.spectrum
                 .update(samples.as_deref(), self.output.rate, dt);
         }
-        Frame {
-            position_ms: pos,
-            fraction: self
-                .duration_ms
-                .filter(|&d| d > 0)
-                .map(|d| (pos as f64 / d as f64).min(1.0) as f32)
-                .unwrap_or(0.0),
-            elapsed: format_ms(pos),
+        let mut f = Frame {
+            position_ms: 0,
+            fraction: 0.0,
+            elapsed: String::new(),
             bars: self.spectrum.bars.clone(),
             peaks: self.spectrum.peaks.clone(),
-        }
+        };
+        self.place(&mut f);
+        f
     }
 
     /// Takes in what finished in the background and moves playback along;

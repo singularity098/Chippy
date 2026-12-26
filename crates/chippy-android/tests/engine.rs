@@ -171,9 +171,16 @@ fn browses_plays_and_seeks() {
     assert!(f.position_ms > first, "{} then {}", first, f.position_ms);
     assert_eq!(f.bars.len(), 32);
 
-    engine.seek_fraction(0.5);
-    let f = engine.frame();
-    assert!((1400..2200).contains(&f.position_ms), "{}", f.position_ms);
+    // A seek shows at once, however busy the engine is just then (its own
+    // clock ticks beside this).
+    for _ in 0..200 {
+        engine.seek_fraction(0.1);
+        let f = engine.frame();
+        assert!((250..1000).contains(&f.position_ms), "{}", f.position_ms);
+        engine.seek_fraction(0.5);
+        let f = engine.frame();
+        assert!((1400..2200).contains(&f.position_ms), "{}", f.position_ms);
+    }
 
     engine.play_pause();
     assert_eq!(

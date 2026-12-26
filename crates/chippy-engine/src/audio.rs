@@ -63,6 +63,9 @@ pub struct Shared {
     /// Times the output ran out of samples mid-track (the decoder fell
     /// behind), each one heard as a click.
     pub underruns: u64,
+    /// Bumped by every seek asked for ([`Shared::seek`]), so an older one the
+    /// player only now gets to doesn't move the place back to it.
+    pub sought: u64,
     /// Bumped by every reset, so the output drops what it holds from before.
     epoch: u64,
     /// Frames taken from `buf` that the output holds but has not played.
@@ -86,6 +89,7 @@ impl Shared {
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
             underruns: 0,
+            sought: 0,
             epoch: 0,
             held: 0,
         }
@@ -104,6 +108,14 @@ impl Shared {
         self.frames_played = 0;
         self.base_ms = ms;
         self.producer_done = false;
+    }
+
+    /// Shows a seek to `ms` at once, before the player gets to it: its
+    /// number, to send with it.
+    pub fn seek(&mut self, ms: u64) -> u64 {
+        self.reset(ms);
+        self.sought += 1;
+        self.sought
     }
 
     /// The latest `n` scope samples, oldest first.

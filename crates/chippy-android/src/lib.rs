@@ -230,21 +230,21 @@ impl Engine {
     /// the UI thread: it never waits for the engine (busy reading a large
     /// folder, say), and gives the last frame again instead.
     pub fn frame(&self) -> Frame {
-        let mut last = self.last_frame.lock().unwrap_or_else(|e| e.into_inner());
         let core = match self.core.try_lock() {
             Ok(c) => Some(c),
             Err(std::sync::TryLockError::Poisoned(e)) => Some(e.into_inner()),
             Err(std::sync::TryLockError::WouldBlock) => None,
         };
-        match (core, last.as_ref()) {
-            (Some(mut c), _) => {
-                let f = c.frame();
-                *last = Some(f.clone());
-                f
-            }
-            (None, Some(f)) => f.clone(),
-            (None, None) => self.lock().frame(),
-        }
+        let mut core = match core {
+            Some(c) => c,
+            None => match self.last_frame().clone() {
+                Some(f) => return f,
+                None => self.lock(),
+            },
+        };
+        let f = core.frame();
+        *self.last_frame() = Some(f.clone());
+        f
     }
 
     // ----------------------------------------------------------- settings
@@ -582,10 +582,21 @@ impl Engine {
         self.core.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// The frame shown last. (Taken after the engine's state, or without
+    /// it: never the state after this.)
+    fn last_frame(&self) -> MutexGuard<'_, Option<Frame>> {
+        self.last_frame.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// Runs `f` on the engine's state, then sends the UI what it changed.
     fn act<R>(&self, f: impl FnOnce(&mut core::Core) -> R) -> R {
         let mut core = self.lock();
         let r = f(&mut core);
+        // The frame kept for when the state is busy is where the music is
+        // now: after a seek, the old place would show for a moment.
+        if let Some(last) = self.last_frame().as_mut() {
+            core.place(last);
+        }
         let out = core.take_outbox();
         // Take the listener before letting go of the state, so whatever
         // changes next is delivered after this.

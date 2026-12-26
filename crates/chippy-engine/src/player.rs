@@ -20,6 +20,8 @@ pub enum Cmd {
     },
     Seek {
         ms: u64,
+        /// Its number ([`Shared::seek`]).
+        serial: u64,
     },
     Stop,
     Options(DecodeOptions),
@@ -138,14 +140,19 @@ fn run(
                     }
                 }
             }
-            Some(Cmd::Seek { ms }) => {
+            Some(Cmd::Seek { ms, serial }) => {
                 if let Some(p) = &mut playing {
                     p.seek_to = Some(ms);
                     if let Some(r) = &mut p.resampler {
                         r.reset();
                     }
                     p.done = false;
-                    shared.lock().unwrap().reset(ms);
+                    // (A newer one asked for since shows its own place, and
+                    // comes next.)
+                    let mut s = shared.lock().unwrap();
+                    if s.sought == serial {
+                        s.reset(ms);
+                    }
                 }
             }
             Some(Cmd::Stop) => {
@@ -177,15 +184,19 @@ fn run(
                 // played again from where it is heard, so the change is
                 // heard now rather than a second later.
                 if p.seek_to.is_none() && !p.done && p.cheap_seek {
-                    let ms = {
+                    let (ms, sought) = {
                         let s = shared.lock().unwrap();
-                        s.base_ms + s.frames_played * 1000 / rate.max(1) as u64
+                        let ms = s.base_ms + s.frames_played * 1000 / rate.max(1) as u64;
+                        (ms, s.sought)
                     };
                     if p.dec.seek(ms).is_ok() {
                         if let Some(r) = &mut p.resampler {
                             r.reset();
                         }
-                        shared.lock().unwrap().reset(ms);
+                        let mut s = shared.lock().unwrap();
+                        if s.sought == sought {
+                            s.reset(ms);
+                        }
                     }
                 }
             }

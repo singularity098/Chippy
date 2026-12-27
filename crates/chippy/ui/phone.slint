@@ -489,7 +489,7 @@ export component QueuePage inherits Rectangle {
                         menu(x, y) => {
                             Playlist.menu-on(i);
                             root.menu-x = root.width - 230px;
-                            root.menu-y = min(root.height - 300px, self.absolute-position.y - root.absolute-position.y + y);
+                            root.menu-y = min(root.height - 300px, list.absolute-position.y - root.absolute-position.y + list.viewport-y + i * 64px + y);
                             row-menu.show();
                         }
                     }

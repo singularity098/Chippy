@@ -111,9 +111,8 @@ pub struct Settings {
     /// window already open to the front, and plays there, rather than
     /// opening a second window.
     pub single_instance: bool,
-    /// Export: 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 5
-    /// MusicXML, 6 Guitar Pro; 7 the samples, 8 the samples as an MPC
-    /// expansion, 9 the samples as a SoundFont. Bitrates in kbps; the rate
+    /// Export: 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 6
+    /// Guitar Pro; 7 the samples, 9 the samples as a SoundFont. Bitrates in kbps; the rate
     /// to save samples at (0: each one's own); the folder; the expansion
     /// and the SoundFont to add to (none: a new one).
     pub export_format: u32,

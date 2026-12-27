@@ -8,6 +8,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,16 +23,26 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -53,7 +67,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -62,6 +79,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
+import io.github.singularity098.chippy.core.ExportState
 import io.github.singularity098.chippy.core.PadItem
 import io.github.singularity098.chippy.core.PadsState
 import kotlin.math.roundToInt
@@ -76,14 +94,15 @@ private val PadShape = RoundedCornerShape(8.dp)
 private data class Drag(val slot: UInt, val name: String, val kind: UByte, val at: Offset)
 
 /**
- * The sample pads: the samples of the track being exported on banks of 4×4 pads, as on a drum
- * machine (pad 1 at the bottom left), drawn as Kaia draws its pads. A tap plays a pad at once,
- * several fingers several pads; holding a pad and then dragging it moves its sample to another pad
- * (or, over a bank, to that bank). Select switches to choosing the samples to export: taps then
- * pick pads instead of playing them, so drumming never picks by mistake.
+ * The MPC export: the samples of each track being exported, a program each, on banks of 4×4 pads, as
+ * on a drum machine (pad 1 at the bottom left), drawn as Kaia draws its pads. A tap plays a pad at
+ * once, several fingers several pads; holding a pad and then dragging it moves its sample to another
+ * pad (or, over a bank, to that bank). A pad's ⋮ renames its sample, opens a file in its place or
+ * deletes it; an empty pad's menu comes up with a tap. Select switches to choosing the samples to
+ * export: taps then pick pads instead of playing them, so drumming never picks by mistake.
  */
 @Composable
-fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
+fun PadsDialog(store: Store, export: ExportState, s: PadsState, onPickFolder: () -> Unit, onPickFile: (UInt) -> Unit) {
     val close = { store.send { closePads() } }
     Dialog(
         onDismissRequest = close,
@@ -102,6 +121,10 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
             var drag by remember { mutableStateOf<Drag?>(null) }
             var selecting by remember { mutableStateOf(false) }
             val state by rememberUpdatedState(s)
+            var renaming by remember { mutableStateOf<PadItem?>(null) }
+            renaming?.let { item ->
+                RenameDialog(item.name, onClose = { renaming = null }) { store.send { padRename(item.slot, it) } }
+            }
 
             fun dragTo(at: Offset) {
                 val d = drag ?: return
@@ -132,7 +155,7 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                         PaintedIcon(ChippyIcons.Pads)
                         Spacer(Modifier.size(10.dp))
                         Text(
-                            stringResource(R.string.pads_title, s.title),
+                            stringResource(R.string.mpc_title, if (s.programs.size == 1) s.programs[0] else export.what),
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -142,6 +165,7 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                             Icon(ChippyIcons.Close, stringResource(R.string.close))
                         }
                     }
+                    ExpansionSettings(store, export, s, onPickFolder)
                     if (!s.ready) {
                         Text(
                             s.status,
@@ -211,6 +235,8 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                                                         onDragStart = { at -> drag = Drag(item.slot, item.name, item.kind, at) },
                                                         onDrag = ::dragTo,
                                                         onDrop = ::drop,
+                                                        onRename = { renaming = item },
+                                                        onPickFile = { onPickFile(item.slot) },
                                                     )
                                                 }
                                             }
@@ -219,11 +245,6 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                                 }
                             }
                         }
-                        Text(
-                            stringResource(if (selecting) R.string.pads_select_hint else R.string.pads_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -232,8 +253,11 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = close) { Text(stringResource(R.string.pads_done)) }
-                        TextButton(onClick = onExport, enabled = s.ready && s.chosen > 0u) {
+                        TextButton(onClick = close) { Text(stringResource(R.string.close)) }
+                        TextButton(
+                            onClick = { store.send { exportPads() } },
+                            enabled = export.folder.isNotEmpty() && (s.programs.size > 1 || (s.ready && s.chosen > 0u)),
+                        ) {
                             Text(stringResource(R.string.export))
                         }
                     }
@@ -264,6 +288,107 @@ fun PadsDialog(store: Store, s: PadsState, onExport: () -> Unit) {
             }
         }
     }
+}
+
+/** The expansion (a new one, or one in the folder to add to), and the program the pads make. */
+@Composable
+private fun ExpansionSettings(store: Store, export: ExportState, s: PadsState, onPickFolder: () -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.export_xpn_into), style = MaterialTheme.typography.bodyMedium)
+        FilterChip(
+            selected = export.xpnInto.isEmpty(),
+            onClick = { store.send { setExportXpnInto("") } },
+            label = { Text(stringResource(R.string.export_xpn_new)) },
+        )
+        for (name in export.xpnFiles) {
+            FilterChip(
+                selected = export.xpnInto == name,
+                onClick = { store.send { setExportXpnInto(name) } },
+                label = { Text(name, maxLines = 1) },
+            )
+        }
+        AssistChip(
+            onClick = onPickFolder,
+            leadingIcon = { Icon(ChippyIcons.Folder, null, Modifier.size(16.dp)) },
+            label = { Text(export.folder.ifEmpty { stringResource(R.string.choose) }, maxLines = 1) },
+        )
+    }
+    if (s.programs.size > 1) {
+        // Each track is a program: the one to show.
+        var choosing by remember { mutableStateOf(false) }
+        Box {
+            OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "${stringResource(R.string.mpc_track)} ${s.program.toInt() + 1}/${s.programs.size}: " +
+                        s.programs[s.program.toInt()],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+                s.programs.forEachIndexed { i, name ->
+                    DropdownMenuItem(
+                        text = { Text(name, maxLines = 1) },
+                        onClick = { choosing = false; store.send { padsProgram(i.toUInt()) } },
+                    )
+                }
+            }
+        }
+    }
+    // The names: blank for the defaults, shown as hints.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        var program by remember(s.program) { mutableStateOf(s.programName) }
+        OutlinedTextField(
+            value = program,
+            onValueChange = { program = it; store.send { setProgramName(it) } },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            label = { Text(stringResource(R.string.mpc_program), maxLines = 1) },
+            placeholder = { Text(s.programNameDefault, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        )
+        if (export.xpnInto.isEmpty()) {
+            var name by remember { mutableStateOf(export.xpnName) }
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it; store.send { setExportXpnName(it) } },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text(stringResource(R.string.export_xpn_name), maxLines = 1) },
+                placeholder = { Text(export.xpnNameDefault, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            )
+        }
+    }
+}
+
+/** Names a pad's sample, exactly as the MPC will show it. */
+@Composable
+private fun RenameDialog(name: String, onClose: () -> Unit, onRename: (String) -> Unit) {
+    var text by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
+    val focus = remember { FocusRequester() }
+    val done = { onRename(text.text); onClose() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onClose,
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus),
+                singleLine = true,
+                label = { Text(stringResource(R.string.pad_name)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { done() }),
+            )
+        },
+        confirmButton = { TextButton(onClick = done) { Text(stringResource(R.string.pad_rename_ok)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** A bank button, as an MPC's (and Kaia's): a small square, filled with the paint when shown. */
@@ -307,10 +432,13 @@ private fun Pad(
     onDragStart: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDrop: (Offset) -> Unit,
+    onRename: () -> Unit,
+    onPickFile: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val look = LocalLook.current
     var lit by remember(item.slot) { mutableStateOf(false) }
+    var menu by remember(item.slot) { mutableStateOf(false) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
     // The gesture outlives a change of bank mid-drag (it is keyed by the pad's place), so it reads
     // what it needs through these.
@@ -340,7 +468,10 @@ private fun Pad(
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val p = current
-                    if (p.kind == 0.toUByte()) return@awaitEachGesture
+                    if (p.kind == 0.toUByte()) {
+                        if (!choosing && waitForUpOrCancellation() != null) menu = true
+                        return@awaitEachGesture
+                    }
                     val slot = p.slot
                     if (choosing) {
                         store.send { padToggle(slot) }
@@ -468,6 +599,40 @@ private fun Pad(
                         Icon(ChippyIcons.Check, null, Modifier.size(16.dp), tint = Color.Black)
                     }
                 }
+            }
+        }
+        if (!empty && !selecting) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(30.dp)
+                    .clickable { menu = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    ChippyIcons.More,
+                    stringResource(R.string.pad_menu),
+                    Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (!empty) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.pad_rename)) },
+                    onClick = { menu = false; onRename() },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.pad_open)) },
+                onClick = { menu = false; onPickFile() },
+            )
+            if (!empty) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.pad_delete)) },
+                    onClick = { menu = false; store.send { padDelete(item.slot) } },
+                )
             }
         }
         Box(

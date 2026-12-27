@@ -1656,7 +1656,7 @@ impl TabView {
         let Some((_, meta)) = tracks.iter().find(|(t, _)| *t == track) else {
             return Vec::new();
         };
-        let tab = matches!(format, Format::MusicXml | Format::GuitarPro);
+        let tab = format == Format::GuitarPro;
         vec![Shown {
             meter: self.meter_adjusted().then(|| self.meter.clone()).flatten(),
             score: tab.then(|| self.score(&meta.title)).flatten(),

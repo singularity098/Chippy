@@ -1,25 +1,40 @@
-//! The sample pads on Android: the samples of the track being exported on
-//! banks of 4×4 pads to play, rearrange and choose for export (see
-//! [`chippy_engine::pads`]), shown as part of the export state. Layouts are
-//! kept per track for as long as the app runs, and an export of that
-//! track's samples follows them.
+//! The MPC export's pads on Android: the samples of the tracks being
+//! exported, a program each, on banks of 4×4 pads to play, rearrange,
+//! rename, replace and choose (see [`chippy_engine::pads`]), shown as part
+//! of the export state. Layouts are kept per track for as long as the app
+//! runs.
 
 use anyhow::Result;
 use crossbeam_channel::Receiver;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use chippy_core::vfs::TrackRef;
+use chippy_core::TrackMeta;
 use chippy_engine::export::Format;
-use chippy_engine::pads::{self, Board, Kit};
+use chippy_engine::pads::{self, Board, Kit, Sample, Sound};
 
 use super::Core;
 use crate::types::{PadItem, PadsState};
 
+/// A file being read for a pad.
+struct PadFile {
+    track: TrackRef,
+    slot: usize,
+    path: PathBuf,
+    rx: Receiver<Result<(Sample, Sound)>>,
+}
+
 #[derive(Default)]
 pub struct PadsJob {
-    /// The track the pads are open for (None: closed).
+    /// The tracks being exported whose samples can be ripped, a program
+    /// each.
+    tracks: Vec<(TrackRef, TrackMeta)>,
+    /// The one whose pads are shown (None: closed).
     track: Option<TrackRef>,
-    title: String,
+    /// The pad a file is being picked for.
+    picking: Option<(TrackRef, usize)>,
+    files: Vec<PadFile>,
     /// What went wrong ripping its samples.
     error: Option<String>,
     loading: Option<(TrackRef, Receiver<Result<Kit>>)>,
@@ -30,6 +45,12 @@ pub struct PadsJob {
 impl PadsJob {
     pub fn board(&self, track: &TrackRef) -> Option<&Board> {
         self.boards.get(track)
+    }
+
+    /// What a new expansion of the tracks is called, unless a name is
+    /// typed.
+    pub fn expansion_name(&self) -> String {
+        chippy_engine::export::xpn_defaults(&self.tracks).0
     }
 
     fn current(&self) -> Option<&Board> {
@@ -43,34 +64,32 @@ impl PadsJob {
 }
 
 impl Core {
-    /// The one track the export dialog is for, if its samples can be
-    /// ripped.
-    pub(super) fn pads_track(&self) -> Option<TrackRef> {
-        let [row] = self.export.rows[..] else {
-            return None;
-        };
-        let item = self.queue.items.get(row)?;
-        Format::Samples
-            .possible(&item.track)
-            .then(|| item.track.clone())
-    }
-
-    /// "12 of 20 chosen", if the pads were opened for the track being
-    /// exported.
-    pub(super) fn pads_note(&self) -> String {
-        let Some(b) = self.pads_track().and_then(|t| self.pads.board(&t)) else {
-            return String::new();
-        };
-        let (chosen, total) = b.chosen_count();
-        format!("{chosen} of {total} chosen")
-    }
-
     /// The pads as shown, while they are open.
     pub(super) fn pads_state(&self) -> Option<PadsState> {
         let p = &self.pads;
-        p.track.as_ref()?;
+        let track = p.track.as_ref()?;
+        let program = p.tracks.iter().position(|(t, _)| t == track)?;
+        let (_, defaults) = chippy_engine::export::xpn_defaults(&p.tracks[program..=program]);
         let mut state = PadsState {
-            title: p.title.clone(),
+            programs: p
+                .tracks
+                .iter()
+                .map(|(t, m)| {
+                    if m.title.is_empty() {
+                        t.loc.name()
+                    } else {
+                        m.title.clone()
+                    }
+                })
+                .collect(),
+            program: program as u32,
+            program_name: self
+                .export
+                .xpn_programs
+                .get(track)
+                .cloned()
+                .unwrap_or_default(),
+            program_name_default: defaults.into_iter().next().unwrap_or_default(),
             status: p
                 .error
                 .clone()
@@ -124,31 +143,102 @@ impl Core {
         Some(state)
     }
 
-    /// Opens the sample pads for the track being exported, ripping its
-    /// samples the first time.
+    /// Opens the pads for the tracks being exported to the MPC.
     pub fn open_pads(&mut self) {
-        let Some(track) = self.pads_track() else {
+        let tracks = self.export_tracks(Format::Xpn);
+        if tracks.is_empty() || self.export.cancel.is_some() {
             return;
-        };
-        let title = self.queue.items[self.export.rows[0]]
-            .meta
-            .as_ref()
-            .map(|m| m.title.clone())
-            .filter(|t| !t.is_empty())
-            .unwrap_or_else(|| track.loc.name());
+        }
+        self.pads.tracks = tracks;
+        self.show_program(0);
+    }
+
+    /// Shows the pads of another of the tracks.
+    pub fn pads_program(&mut self, i: usize) {
+        if i < self.pads.tracks.len() && self.pads.track.as_ref() != Some(&self.pads.tracks[i].0) {
+            self.show_program(i);
+        }
+    }
+
+    /// Shows track `i`'s pads, ripping its samples the first time.
+    fn show_program(&mut self, i: usize) {
+        pads::stop_all();
         let rate = self.output.rate;
         let p = &mut self.pads;
-        if p.track.as_ref() != Some(&track) {
-            p.bank = 0;
-        }
+        let track = p.tracks[i].0.clone();
+        p.bank = 0;
         p.track = Some(track.clone());
-        p.title = title;
         p.error = None;
         let loading = p.loading.as_ref().is_some_and(|(t, _)| *t == track);
         if !p.boards.contains_key(&track) && !loading {
             p.loading = Some((track.clone(), pads::load(track, rate)));
         }
         self.dirty.export = true;
+    }
+
+    /// The name typed for the program shown.
+    pub fn set_program_name(&mut self, name: &str) {
+        if let Some(t) = self.pads.track.clone() {
+            self.export.xpn_programs.insert(t, name.to_string());
+            self.dirty.export = true;
+        }
+    }
+
+    /// Names the sample on pad `slot`, as the MPC will show it.
+    pub fn pad_rename(&mut self, slot: usize, name: &str) {
+        if let Some(b) = self.pads.current_mut() {
+            b.rename(slot, name);
+            self.dirty.export = true;
+        }
+    }
+
+    pub fn pad_delete(&mut self, slot: usize) {
+        if let Some(b) = self.pads.current_mut() {
+            b.delete(slot);
+            self.dirty.export = true;
+        }
+    }
+
+    /// A file is being picked for pad `slot` of the program shown.
+    pub fn pad_pick(&mut self, slot: usize) {
+        self.pads.picking = self.pads.track.clone().map(|t| (t, slot));
+    }
+
+    /// Reads the file picked (a copy, deleted once read) for its pad.
+    pub fn pad_file(&mut self, path: PathBuf) {
+        let Some((track, slot)) = self.pads.picking.take() else {
+            remove_copy(&path);
+            return;
+        };
+        let rx = pads::load_file(path.clone(), self.decode_options(), self.output.rate);
+        self.pads.files.push(PadFile {
+            track,
+            slot,
+            path,
+            rx,
+        });
+    }
+
+    /// Puts the files read on their pads.
+    fn pad_files_tick(&mut self) {
+        let mut done = Vec::new();
+        self.pads.files.retain(|f| {
+            let Ok(r) = f.rx.try_recv() else { return true };
+            remove_copy(&f.path);
+            done.push((f.track.clone(), f.slot, r));
+            false
+        });
+        for (track, slot, r) in done {
+            match r {
+                Ok((sample, sound)) => {
+                    if let Some(b) = self.pads.boards.get_mut(&track) {
+                        b.put(slot, sample, sound);
+                        self.dirty.export = true;
+                    }
+                }
+                Err(e) => self.toast(format!("The file can't be used: {e:#}"), true),
+            }
+        }
     }
 
     pub fn close_pads(&mut self) {
@@ -159,6 +249,7 @@ impl Core {
 
     /// Takes in samples ripped for the pads.
     pub(super) fn pads_tick(&mut self) {
+        self.pad_files_tick();
         let Some((track, rx)) = &self.pads.loading else {
             return;
         };
@@ -223,16 +314,18 @@ impl Core {
         }
     }
 
-    /// Exports the samples chosen on the pads.
+    /// Exports the tracks to the expansion, as their pads have them.
     pub fn export_pads(&mut self) {
         self.close_pads();
-        if self.pads_track().is_none() {
-            return;
-        }
-        // (To the folder of WAV files, unless an expansion is chosen.)
-        if !Format::from_index(self.settings.export_format).is_samples() {
-            self.set_export_format(crate::types::ExportFormat::Samples);
-        }
-        self.start_export();
+        self.run_export(Format::Xpn);
+    }
+}
+
+/// Deletes a picked file's copy, and the folder made for it.
+fn remove_copy(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    if let Some(dir) = path.parent() {
+        // (Only an empty one goes.)
+        let _ = std::fs::remove_dir(dir);
     }
 }

@@ -2,6 +2,7 @@
 //! folder), a track's properties, and exporting the playlist.
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -61,6 +62,8 @@ pub enum Picked {
     XpnInto(PathBuf),
     /// A SoundFont to add the export's samples to.
     Sf2Into(PathBuf),
+    /// A file for a pad of a track's.
+    PadFile(TrackRef, usize, PathBuf),
     Open(Vec<PathBuf>),
     /// Where to save the guitar tab, and the tab as it was when asked
     /// (another track may be showing by the time a place is chosen).
@@ -85,10 +88,10 @@ pub struct ExportState {
     pub samples: bool,
     /// To an MPC expansion: a program a track.
     pub xpn: bool,
-    /// The names typed for a new expansion and for one track's program
+    /// The names typed for a new expansion and for the tracks' programs
     /// ("" for the defaults).
     pub xpn_name: String,
-    pub xpn_program: String,
+    pub xpn_programs: HashMap<TrackRef, String>,
     /// To a SoundFont; the name typed for a new one; what came of it.
     pub sf2: bool,
     pub sf2_name: String,
@@ -204,6 +207,37 @@ impl App {
                 }
                 match d.pick_file() {
                     Some(p) => Picked::XpnInto(p),
+                    None => Picked::Nothing(None),
+                }
+            });
+        }
+    }
+
+    /// Picks a file to put on pad `slot` of `track`'s.
+    pub(super) fn choose_pad_file(&mut self, track: TrackRef, slot: usize) {
+        if self.picker_open {
+            return;
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let start = self.pad_dir.clone().or_else(|| self.picker_start());
+            self.picker_open = true;
+            spawn_picker(self.pick_tx.clone(), move || {
+                let mut d = rfd::FileDialog::new()
+                    .set_title("Open a file on the pad")
+                    .add_filter(
+                        "Audio files",
+                        &[
+                            "wav", "WAV", "aif", "AIF", "aiff", "AIFF", "flac", "FLAC", "mp3",
+                            "MP3", "ogg", "OGG", "opus", "OPUS", "m4a", "M4A",
+                        ],
+                    )
+                    .add_filter("All files", &["*"]);
+                if let Some(s) = start {
+                    d = d.set_directory(s);
+                }
+                match d.pick_file() {
+                    Some(p) => Picked::PadFile(track, slot, p),
                     None => Picked::Nothing(None),
                 }
             });
@@ -328,6 +362,10 @@ impl App {
                 self.settings.export_sf2_into = Some(p);
                 self.mark_dirty();
                 self.sync_export();
+            }
+            Picked::PadFile(track, slot, path) => {
+                self.pad_dir = path.parent().map(|d| d.to_path_buf());
+                self.pad_file(track, slot, path);
             }
             Picked::Open(files) => self.open_paths(files),
             Picked::SaveTab(path, score) => self.save_tab_to(path, &score),
@@ -520,7 +558,7 @@ impl App {
     /// Another set of tracks: the names typed for the last are let go.
     fn forget_export_names(&mut self) {
         self.export.xpn_name.clear();
-        self.export.xpn_program.clear();
+        self.export.xpn_programs.clear();
         self.export.sf2_name.clear();
     }
 
@@ -528,7 +566,6 @@ impl App {
         let ui = self.ui();
         let e = ui.global::<Export>();
         e.set_xpn_name(ss(&self.export.xpn_name));
-        e.set_xpn_program(ss(&self.export.xpn_program));
         e.set_sf2_name(ss(&self.export.sf2_name));
         e.set_what(ss(what));
         e.set_status(SharedString::new());
@@ -561,8 +598,10 @@ impl App {
 
     /// The format to export to: the one chosen, unless that is the notes
     /// (or the samples) and none of the tracks have them.
-    fn export_format(&self) -> Format {
+    pub(super) fn export_format(&self) -> Format {
         match Format::from_index(self.settings.export_format) {
+            // (The MPC's has a dialog of its own: the pads.)
+            Format::Xpn => Format::Flac,
             f if self.possible_count(f).0 == 0 => Format::Flac,
             f => f,
         }
@@ -585,8 +624,6 @@ impl App {
         let samples = self.possible_count(Format::Samples);
         e.set_samples_ok(samples.0 > 0);
         e.set_samples_note(only(samples));
-        e.set_pads_ok(self.pads_track().is_some());
-        e.set_pads_note(ss(self.pads_note()));
         let rates = export::sample_rates();
         let labels: Vec<SharedString> = rates
             .iter()
@@ -599,7 +636,11 @@ impl App {
                 .position(|&r| r == s.export_sample_rate)
                 .unwrap_or(0) as i32,
         );
-        let format = self.export_format();
+        // (While it exports to the MPC, that.)
+        let format = match self.export.cancel {
+            Some(_) if self.export.xpn => Format::Xpn,
+            _ => self.export_format(),
+        };
         e.set_format(format.index() as i32);
         e.set_format_detail(ss(format.detail()));
         e.set_bitrate(match format {
@@ -611,14 +652,7 @@ impl App {
             .as_deref()
             .map(super::tilde)
             .unwrap_or_default()));
-        // Tags read only for the expansion, which needs them for its names.
-        let (name, programs) = match format {
-            Format::Xpn => export::xpn_defaults(&self.export_tracks(Format::Xpn)),
-            _ => Default::default(),
-        };
-        e.set_xpn_name_default(ss(name));
-        e.set_xpn_one(programs.len() == 1);
-        e.set_xpn_program_default(ss(programs.into_iter().next().unwrap_or_default()));
+        e.set_xpn_name_default(ss(self.pads.expansion_name()));
         self.sync_sf2(format);
         match self.xpn_into() {
             Some(p) => {
@@ -626,23 +660,9 @@ impl App {
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                let n = export_xpn_programs(&p);
                 e.set_xpn_into(ss(&name));
-                e.set_xpn_detail(ss(format!(
-                    "Adds a program per track to {}{} ({}).",
-                    export::xpn_title_of(&p).unwrap_or(name),
-                    match n {
-                        Some(1) => ", which holds 1 program".to_string(),
-                        Some(n) => format!(", which holds {n} programs"),
-                        None => String::new(),
-                    },
-                    super::tilde(&p)
-                )));
             }
-            None => {
-                e.set_xpn_into(SharedString::new());
-                e.set_xpn_detail(ss("A new expansion in the folder, a program per track."));
-            }
+            None => e.set_xpn_into(SharedString::new()),
         }
     }
 
@@ -697,7 +717,7 @@ impl App {
     }
 
     /// The rows to export that can go to `format`, with their tags.
-    fn export_tracks(&self, format: Format) -> Vec<(TrackRef, TrackMeta)> {
+    pub(super) fn export_tracks(&self, format: Format) -> Vec<(TrackRef, TrackMeta)> {
         if let Some(b) = &self.export.browsed {
             return b
                 .iter()
@@ -721,13 +741,9 @@ impl App {
             .collect()
     }
 
-    /// The names typed for the expansion and the program, as typed.
-    pub(super) fn set_xpn_name(&mut self, name: &str, program: bool) {
-        if program {
-            self.export.xpn_program = name.to_string();
-        } else {
-            self.export.xpn_name = name.to_string();
-        }
+    /// The name typed for a new expansion.
+    pub(super) fn set_xpn_name(&mut self, name: &str) {
+        self.export.xpn_name = name.to_string();
     }
 
     pub(super) fn set_export_format(&mut self, i: i32) {
@@ -763,11 +779,10 @@ impl App {
         self.sync_export();
     }
 
-    pub(super) fn start_export(&mut self) {
+    pub(super) fn start_export(&mut self, format: Format) {
         if self.export.cancel.is_some() {
             return;
         }
-        let format = self.export_format();
         // Added to an expansion: the folder is the expansion's.
         let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
         let sf2_into = (format == Format::Sf2).then(|| self.sf2_into()).flatten();
@@ -784,7 +799,25 @@ impl App {
             return;
         }
         let opts = self.decode_options();
-        let tracks = self.export_tracks(format);
+        let mut tracks = self.export_tracks(format);
+        // The tracks laid out on the pads, without those with no samples
+        // chosen there.
+        let mut pads = Vec::new();
+        if format == Format::Xpn {
+            tracks.retain(|(t, _)| {
+                let Some(b) = self.pads.board(t) else {
+                    return true;
+                };
+                pads.push(export::PadPick {
+                    track: t.clone(),
+                    pads: b.picked(),
+                });
+                b.chosen_count().0 > 0
+            });
+            if tracks.is_empty() {
+                self.toast("No samples are chosen on the pads", true);
+            }
+        }
         if tracks.is_empty() {
             return;
         }
@@ -802,18 +835,6 @@ impl App {
             _ => self.settings.export_mp3_kbps,
         };
         let shown = self.tabs.view.shown_for_export(&tracks, format);
-        // One track's samples, as laid out on the pads.
-        let pads = match &tracks[..] {
-            [(t, _)] if format.is_samples() => self.pads.board(t).map(|b| export::PadPick {
-                track: t.clone(),
-                pads: b.picked_pads(),
-            }),
-            _ => None,
-        };
-        if pads.as_ref().is_some_and(|p| p.pads.is_empty()) {
-            self.toast("No samples are chosen on the pads", true);
-            return;
-        }
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
@@ -834,7 +855,7 @@ impl App {
                 pads,
                 xpn_into,
                 xpn_name: Some(self.export.xpn_name.clone()),
-                xpn_program: Some(self.export.xpn_program.clone()),
+                xpn_programs: self.export.xpn_programs.clone(),
                 sf2: export::Sf2Options {
                     into: sf2_into,
                     name: self.export.sf2_name.clone(),
@@ -854,6 +875,7 @@ impl App {
         let e = ui.global::<Export>();
         e.set_running(true);
         e.set_progress(0.0);
+        self.sync_export();
         e.set_status(ss("Starting…"));
     }
 
@@ -897,6 +919,7 @@ impl App {
             } => {
                 self.export.cancel = None;
                 e.set_running(false);
+                self.sync_export();
                 e.set_progress(if cancelled { 0.0 } else { 1.0 });
                 let folders = self.export.samples;
                 let xpn = self.export.xpn;
@@ -1264,7 +1287,7 @@ impl App {
         self.sync_tabs();
     }
 
-    /// Asks where to save the tab (MusicXML or Guitar Pro).
+    /// Asks where to save the tab (Guitar Pro).
     pub(super) fn save_tab(&mut self) {
         if self.picker_open || self.tabs.view.meter().is_none() {
             return;
@@ -1283,9 +1306,8 @@ impl App {
         spawn_picker(self.pick_tx.clone(), move || {
             let mut d = rfd::FileDialog::new()
                 .set_title("Save the tab")
-                .add_filter("MusicXML (sheet music and tab)", &["musicxml"])
                 .add_filter("Guitar Pro 5", &["gp5"])
-                .set_file_name(format!("{}.musicxml", export::safe_name(&title)));
+                .set_file_name(format!("{}.gp5", export::safe_name(&title)));
             if let Some(s) = start {
                 d = d.set_directory(s);
             }
@@ -1303,19 +1325,15 @@ impl App {
     }
 
     fn save_tab_to(&mut self, mut path: PathBuf, score: &Score) {
-        let format = match path.extension().and_then(|e| e.to_str()) {
-            Some(e) if e.eq_ignore_ascii_case("gp5") => Format::GuitarPro,
-            Some(e) if e.eq_ignore_ascii_case("musicxml") || e.eq_ignore_ascii_case("xml") => {
-                Format::MusicXml
-            }
-            _ => {
-                // Added, not put in place of what is after the last dot: a
-                // title can hold one ("Dr. Wily").
-                path.as_mut_os_string().push(".musicxml");
-                Format::MusicXml
-            }
-        };
-        match export::write_notes(score, format, &path) {
+        // Added, not put in place of what is after the last dot: a title
+        // can hold one ("Dr. Wily").
+        if !path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("gp5"))
+        {
+            path.as_mut_os_string().push(".gp5");
+        }
+        match export::write_notes(score, &path) {
             Ok(()) => {
                 let name = path.file_name().map(|n| n.to_string_lossy().to_string());
                 self.toast(&format!("Saved {}", name.unwrap_or_default()), false);
@@ -1696,9 +1714,4 @@ fn human_size(b: u64) -> String {
     } else {
         format!("{v:.1} {} ({b} bytes)", UNITS[u])
     }
-}
-
-/// How many programs an MPC expansion holds, if it can be read.
-fn export_xpn_programs(path: &std::path::Path) -> Option<usize> {
-    crate::xpn::programs_in(path).ok().map(|p| p.len())
 }

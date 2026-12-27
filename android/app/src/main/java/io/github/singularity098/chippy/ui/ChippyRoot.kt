@@ -62,6 +62,9 @@ interface Host {
     /** The system's folder picker, for "music", "soundfont" or "export". */
     fun pickFolder(which: String)
 
+    /** The system's file picker, for a file to put on pad [slot] of the MPC export. */
+    fun pickPadFile(slot: UInt)
+
     /** Back with nothing open: to the background, still playing. */
     fun moveToBack()
 }
@@ -274,7 +277,11 @@ fun ChippyRoot(store: Store, host: Host) {
 
         if (showExport) {
             ExportDialog(store, export, onPickFolder = { host.pickFolder("export") }, onClose = { showExport = false })
-            export?.pads?.let { PadsDialog(store, it, onExport = { store.send { exportPads() } }) }
+            export?.let { e ->
+                e.pads?.let {
+                    PadsDialog(store, e, it, onPickFolder = { host.pickFolder("export") }, onPickFile = host::pickPadFile)
+                }
+            }
         }
         info?.let { InfoSheet(it, onClose = { info = null }) }
         // The lyrics follow the playlist to the next track.

@@ -364,11 +364,7 @@ impl Engine {
     /// The name typed for a new MPC expansion (its file's and title); ""
     /// for the default.
     pub fn set_export_xpn_name(&self, name: String) {
-        self.act(|c| c.set_export_xpn_name(&name, false));
-    }
-    /// The name typed for the one track's program; "" for the default.
-    pub fn set_export_xpn_program(&self, name: String) {
-        self.act(|c| c.set_export_xpn_name(&name, true));
+        self.act(|c| c.set_export_xpn_name(&name));
     }
     pub fn set_export_dir(&self, path: String) {
         self.act(|c| c.set_export_dir(PathBuf::from(path)));
@@ -382,13 +378,39 @@ impl Engine {
 
     // -------------------------------------------------------- sample pads
 
-    /// Opens the sample pads for the one track being exported (shown in
-    /// the export state's `pads`).
+    /// Opens the sample pads for the tracks being exported to the MPC, a
+    /// program each (shown in the export state's `pads`).
     pub fn open_pads(&self) {
         self.act(|c| c.open_pads());
     }
     pub fn close_pads(&self) {
         self.act(|c| c.close_pads());
+    }
+    /// Shows the pads of another of the tracks (the pads' `programs`).
+    pub fn pads_program(&self, i: u32) {
+        self.act(|c| c.pads_program(i as usize));
+    }
+    /// The name typed for the program shown; "" for the default.
+    pub fn set_program_name(&self, name: String) {
+        self.act(|c| c.set_program_name(&name));
+    }
+    /// Names the sample on pad `slot`, exactly as the MPC will show it; ""
+    /// for its own name.
+    pub fn pad_rename(&self, slot: u32, name: String) {
+        self.act(|c| c.pad_rename(slot as usize, &name));
+    }
+    pub fn pad_delete(&self, slot: u32) {
+        self.act(|c| c.pad_delete(slot as usize));
+    }
+    /// Notes that a file is being picked for pad `slot` of the program
+    /// shown: `pad_file` brings it.
+    pub fn pad_pick(&self, slot: u32) {
+        self.act(|c| c.pad_pick(slot as usize));
+    }
+    /// Reads the file at `path` (a copy of what was picked, deleted once
+    /// read) onto the pad `pad_pick` named.
+    pub fn pad_file(&self, path: String) {
+        self.act(|c| c.pad_file(PathBuf::from(path)));
     }
     /// Plays pad `slot` (a pad's `slot`): at once, over whatever plays.
     pub fn pad_hit(&self, slot: u32) {
@@ -412,7 +434,7 @@ impl Engine {
     pub fn pads_choose_all(&self, on: bool) {
         self.act(|c| c.pads_choose_all(on));
     }
-    /// Exports the samples chosen on the pads, in pad order.
+    /// Exports the tracks to the expansion, as their pads have them.
     pub fn export_pads(&self) {
         self.act(|c| c.export_pads());
     }
@@ -548,9 +570,9 @@ impl Engine {
     }
 
     /// Saves every part as tab in bars, in the export folder: Guitar Pro
-    /// 5, or MusicXML.
-    pub fn save_tab(&self, guitar_pro: bool) {
-        self.act(|c| c.save_tab(guitar_pro));
+    /// 5.
+    pub fn save_tab(&self) {
+        self.act(|c| c.save_tab());
     }
 
     /// How many fret numbers (a digit and its padding) fit across a line

@@ -227,9 +227,28 @@ pub fn write_wav(path: &Path, r: &Ripped, rate: Option<u32>) -> Result<()> {
 /// A ripped sample as [`write_wav`] saves it, in memory.
 pub fn wav_bytes(r: &Ripped, rate: Option<u32>) -> Vec<u8> {
     let (pcm, rate, loop_start) = render(r, rate);
-    let mut data = Vec::with_capacity(pcm.len() * 2);
-    for x in &pcm {
-        data.extend_from_slice(&((x.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes());
+    sample_wav(r, &pcm, None, rate, loop_start)
+}
+
+/// A 16-bit WAV of `pcm` (with `right`, stereo) at `rate`, looping from
+/// `loop_start` to its end, with `r`'s root key or drum key.
+pub fn sample_wav(
+    r: &Ripped,
+    pcm: &[f32],
+    right: Option<&[f32]>,
+    rate: u32,
+    loop_start: Option<usize>,
+) -> Vec<u8> {
+    let channels = 1 + right.is_some() as u16;
+    let mut data = Vec::with_capacity(pcm.len() * 2 * channels as usize);
+    let mut put = |x: f32| {
+        data.extend_from_slice(&((x.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes())
+    };
+    for (i, &x) in pcm.iter().enumerate() {
+        put(x);
+        if let Some(right) = right {
+            put(right.get(i).copied().unwrap_or(0.0));
+        }
     }
     let mut smpl = Vec::new();
     let (unity, fraction) = match (r.root_key, r.drum_key) {
@@ -268,10 +287,10 @@ pub fn wav_bytes(r: &Ripped, rate: Option<u32>) -> Vec<u8> {
     f.extend_from_slice(b"WAVEfmt ");
     f.extend_from_slice(&16u32.to_le_bytes());
     f.extend_from_slice(&1u16.to_le_bytes()); // PCM
-    f.extend_from_slice(&1u16.to_le_bytes()); // mono
+    f.extend_from_slice(&channels.to_le_bytes());
     f.extend_from_slice(&rate.to_le_bytes());
-    f.extend_from_slice(&(rate * 2).to_le_bytes());
-    f.extend_from_slice(&2u16.to_le_bytes());
+    f.extend_from_slice(&(rate * 2 * channels as u32).to_le_bytes());
+    f.extend_from_slice(&(2 * channels).to_le_bytes());
     f.extend_from_slice(&16u16.to_le_bytes());
     f.extend_from_slice(b"data");
     f.extend_from_slice(&(data.len() as u32).to_le_bytes());

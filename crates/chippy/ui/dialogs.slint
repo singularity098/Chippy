@@ -194,7 +194,7 @@ export global Tabs {
     callback step-speed(int);
     callback shift-bars(int);
     callback reset-meter;
-    // Saves the tab as MusicXML or Guitar Pro.
+    // Saves the tab as Guitar Pro.
     callback save;
     // How many fret numbers fit across a line, as the panel is sized.
     callback set-width(int);
@@ -246,9 +246,9 @@ export global Export {
     in property <bool> shown;
     // "24 tracks" or the one track's title.
     in property <string> what;
-    // 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 5 MusicXML, 6
-    // Guitar Pro; 7 the samples (WAV files), 8 the samples as an MPC
-    // expansion (.xpn), 9 the samples as a SoundFont (.sf2).
+    // 0 WAV, 1 FLAC, 2 MP3, 3 Opus; the notes: 4 MIDI, 6 Guitar Pro;
+    // 7 the samples (WAV files), 9 the samples as a SoundFont (.sf2), 8
+    // (only while it is being saved, from the pads) as an MPC expansion.
     in property <int> format;
     // The SoundFont to add to ("" for a new one), and what that does; a
     // new one's name, as typed, and the default; how many games the
@@ -262,17 +262,12 @@ export global Export {
     in property <bool> sf2-midi;
     in property <bool> sf2-kit-per-track;
     in property <bool> sf2-combine;
-    // The MPC expansion to add to ("" for a new one), and what that does.
+    // The MPC expansion to add to ("" for a new one).
     in property <string> xpn-into;
-    in property <string> xpn-detail;
-    // A new expansion's name (its file's and title), and one track's
-    // program's, as typed ("" for the defaults, shown greyed in the boxes).
+    // A new expansion's name (its file's and title), as typed ("" for the
+    // default, shown greyed in the box).
     in-out property <string> xpn-name;
     in property <string> xpn-name-default;
-    in-out property <string> xpn-program;
-    in property <string> xpn-program-default;
-    // One track is exported: its program can be named.
-    in property <bool> xpn-one;
     // Some track's notes can be found (else the notes are greyed out).
     in property <bool> midi-ok: true;
     // "MIDI: 3 of 12 tracks" and the like, when only some can.
@@ -281,11 +276,6 @@ export global Export {
     // "Only 3 of the 12 tracks..." when only some can.
     in property <bool> samples-ok: true;
     in property <string> samples-note;
-    // One track is being exported and its samples can be ripped: they can
-    // be played on the sample pads, arranged and chosen there.
-    in property <bool> pads-ok;
-    // How the pads have them ("12 of 20 chosen on the pads"), once opened.
-    in property <string> pads-note;
     // The rates samples can be saved at ("Native", "44.1 kHz"...), and the
     // one chosen.
     in property <[string]> sample-rates;
@@ -304,7 +294,6 @@ export global Export {
     callback choose-xpn;
     callback xpn-new;
     callback xpn-name-edited(string);
-    callback xpn-program-edited(string);
     callback choose-sf2;
     callback sf2-new;
     callback sf2-name-edited(string);
@@ -339,12 +328,17 @@ export struct PadItem {
     looped: bool,
 }
 
-// The sample pads: the samples of the track being exported, on banks of
-// 4×4 pads, to play, move about (dragged onto another pad, or onto a bank
-// and then a pad) and choose for export.
+// The MPC export: the samples of each track being exported, a program
+// each, on banks of 4×4 pads, to play, move about (dragged onto another
+// pad, or onto a bank and then a pad), rename, replace and choose.
 export global Pads {
     in property <bool> shown;
-    in property <string> title;
+    // The tracks, and the one whose pads are shown.
+    in property <[string]> programs;
+    in property <int> program;
+    // Its program's name, as typed ("" for the default).
+    in-out property <string> program-name;
+    in property <string> program-name-default;
     // "Ripping the samples…" or what went wrong; "" once they are ready.
     in property <string> status;
     in property <bool> ready;
@@ -365,6 +359,13 @@ export global Pads {
     // Moves the sample on one pad to another (and the other's back).
     callback swap(int, int);
     callback set-bank(int);
+    callback set-program(int);
+    callback program-name-edited(string);
+    // Names a pad's sample, exactly as the MPC will show it.
+    callback rename(int, string);
+    callback delete(int);
+    // Asks for a file to put on a pad.
+    callback open-file(int);
     callback toggle(int);
     callback choose-all(bool);
     // A key down or up: whether it plays a pad.
@@ -567,16 +568,16 @@ export component ExportDialog inherits Modal {
                 SettingRow {
                     stacked: root.stacked;
                     label: "Notes";
-                    detail: Export.format >= 4 && Export.format <= 6 ? Export.format-detail : "Or the notes: MIDI, sheet music or tab.";
+                    detail: Export.format >= 4 && Export.format <= 6 ? Export.format-detail : "Or the notes: MIDI or tab.";
                     HorizontalLayout {
                         spacing: 6px;
                         alignment: root.stacked ? start : end;
-                        for name[i] in ["MIDI", "MusicXML", "Guitar Pro"]: Chip {
-                            text: name;
-                            selected: i + 4 == Export.format;
+                        for f in [{ name: "MIDI", format: 4 }, { name: "Guitar Pro", format: 6 }]: Chip {
+                            text: f.name;
+                            selected: f.format == Export.format;
                             enabled: Export.midi-ok;
                             tip: !Export.midi-ok ? "The notes of these tracks can't be found" : "";
-                            clicked => { if !Export.running { Export.set-format(i + 4); } }
+                            clicked => { if !Export.running { Export.set-format(f.format); } }
                         }
                     }
                 }
@@ -595,13 +596,6 @@ export component ExportDialog inherits Modal {
                             clicked => { if !Export.running { Export.set-format(7); } }
                         }
                         Chip {
-                            text: "MPC";
-                            selected: Export.format == 8;
-                            enabled: Export.samples-ok;
-                            tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "An MPC expansion (.xpn) with a drum program for each track, for an MPC or Kaia";
-                            clicked => { if !Export.running { Export.set-format(8); } }
-                        }
-                        Chip {
                             text: "SF2";
                             selected: Export.format == 9;
                             enabled: Export.samples-ok;
@@ -609,11 +603,12 @@ export component ExportDialog inherits Modal {
                             clicked => { if !Export.running { Export.set-format(9); } }
                         }
                         Chip {
-                            text: "Pads…";
+                            text: "MPC";
                             icon: Icons.pads-line;
-                            enabled: Export.pads-ok && !Export.running;
-                            tip: !Export.pads-ok ? "Export one track to play its samples on pads" : "Play the samples on 4×4 pads, arrange them and choose which to export";
-                            clicked => { Export.open-pads(); }
+                            selected: Export.format == 8;
+                            enabled: Export.samples-ok;
+                            tip: !Export.samples-ok ? "These tracks hold no samples Chippy can rip" : "Play and arrange the samples on pads, and save them as an expansion (.xpn) for an MPC or Kaia";
+                            clicked => { if !Export.running { Export.open-pads(); } }
                         }
                     }
                 }
@@ -635,54 +630,6 @@ export component ExportDialog inherits Modal {
                                 clicked => { if !Export.running { Export.set-sample-rate(self.i); } }
                             }
                         }
-                    }
-                }
-                if Export.format == 8: SettingRow {
-                    stacked: root.stacked;
-                    label: "Expansion";
-                    detail: Export.xpn-detail;
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: root.stacked ? start : end;
-                        Chip {
-                            text: "New";
-                            selected: Export.xpn-into == "";
-                            tip: "Save a new expansion in the folder";
-                            clicked => { if !Export.running { Export.xpn-new(); } }
-                        }
-                        Chip {
-                            text: Export.xpn-into == "" ? "Add to…" : Export.xpn-into;
-                            icon: Icons.folder-line;
-                            selected: Export.xpn-into != "";
-                            min-width: min(self.preferred-width, 100px);
-                        max-width: 260px;
-                            tip: "Add the tracks to an expansion made before, a new program each (everything in it is kept)";
-                            clicked => { if !Export.running { Export.choose-xpn(); } }
-                        }
-                    }
-                }
-                if Export.format == 8 && Export.xpn-into == "": SettingRow {
-                    stacked: root.stacked;
-                    label: "File name";
-                    detail: "The expansion's name on the MPC, and its file's (.xpn).";
-                    TextField {
-                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
-                        width: 260px;
-                        text <=> Export.xpn-name;
-                        placeholder: Export.xpn-name-default;
-                        edited(t) => { Export.xpn-name-edited(t); }
-                    }
-                }
-                if Export.format == 8 && Export.xpn-one: SettingRow {
-                    stacked: root.stacked;
-                    label: "Program name";
-                    detail: "The drum program the track becomes.";
-                    TextField {
-                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
-                        width: 260px;
-                        text <=> Export.xpn-program;
-                        placeholder: Export.xpn-program-default;
-                        edited(t) => { Export.xpn-program-edited(t); }
                     }
                 }
                 if Export.format == 9: SettingRow {
@@ -780,7 +727,7 @@ export component ExportDialog inherits Modal {
                         step(d) => { if !Export.running { Export.step-bitrate(d); } }
                     }
                 }
-                if (Export.format != 8 || Export.xpn-into == "") && (Export.format != 9 || Export.sf2-into == ""): SettingRow {
+                if Export.format != 9 || Export.sf2-into == "": SettingRow {
                     stacked: root.stacked;
                     label: "Folder";
                     detail: Export.folder == "" ? "Choose where the files go." : Export.folder;
@@ -795,13 +742,11 @@ export component ExportDialog inherits Modal {
                 }
                 Text {
                     text: Export.format == 9
-                        ? "Every sample the tracks play, kept once however many play it (told apart by their sound), at the rate the tunes play it, with its loop and envelope. Each pitched instrument is a preset on the General MIDI program it sounds like (the most played on bank 0, the next on bank 1...), the drums a kit on bank 128 on their General MIDI keys. With MIDI files too, each track's MIDI picks the SoundFont's own instruments, so the two play the tune together in any player or sequencer. Add later exports to the same SoundFont to grow it: only what it doesn't hold yet is added." + (Export.pads-note != "" ? " Only the samples chosen on the pads go in (" + Export.pads-note + ")." : "") + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                        ? "Every sample the tracks play, kept once however many play it (told apart by their sound), at the rate the tunes play it, with its loop and envelope. Each pitched instrument is a preset on the General MIDI program it sounds like (the most played on bank 0, the next on bank 1...), the drums a kit on bank 128 on their General MIDI keys. With MIDI files too, each track's MIDI picks the SoundFont's own instruments, so the two play the tune together in any player or sequencer. Add later exports to the same SoundFont to grow it: only what it doesn't hold yet is added." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
                         : Export.format == 8
-                        ? "Each track becomes a drum program of the expansion, its samples on pads A01 to H16 as the sample pads lay them out (or as you arranged and chose them there" + (Export.pads-note != "" ? ": " + Export.pads-note : "") + "): the drums on the bottom rows, the instruments on the top rows to play in a keys mode, each playing its sample at the pitch the tune plays it at, looped ones while held. Samples are named for what they are, then their program (\"Kick (Game - Track)\"), and saved at 44.1 kHz with their loops. Add later exports to the same expansion to grow it, a program per track." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
+                        ? ""
                         : Export.format == 7
-                        ? (Export.pads-note != ""
-                            ? "A folder named by track number and title, holding the samples chosen on the pads (" + Export.pads-note + "), named by pad (\"A01 Drum - Acoustic Snare\"). They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers."
-                            : "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note))
+                        ? "A folder per track, named by track number and title, holding each sample the track plays once: numbered, drums and instruments named by what they sound like, pitched ones with their note. They are the samples themselves, as the sound chip holds them (without its envelope, filter or echo), with their loops and root notes for samplers." + (Export.samples-note == "" ? "" : " " + Export.samples-note)
                         : Export.format == 4
                         ? "One file per track, named by track number and title. The notes are worked out from what the tune does to its sound chip, or from a module's patterns, one MIDI track per channel, with instruments guessed from the samples, in bars (as the file has them, or worked out from the notes). MIDI files are copied as they are." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
                         : Export.format > 4
@@ -873,15 +818,50 @@ export component ExportDialog inherits Modal {
     }
 }
 
+// A setting under its name, as wide as the others beside it.
+component Labelled inherits VerticalLayout {
+    in property <string> label;
+    horizontal-stretch: 1;
+    preferred-width: 100px;
+    min-width: 100px;
+    spacing: 4px;
+    Text {
+        text: root.label;
+        color: Theme.text-dim;
+        font-size: Theme.font-small;
+    }
+    @children
+}
+
+// A new MPC expansion, or one to add to.
+component ExpansionChoice inherits HorizontalLayout {
+    spacing: 6px;
+    Chip {
+        text: "New";
+        selected: Export.xpn-into == "";
+        tip: "Save a new expansion";
+        clicked => { Export.xpn-new(); }
+    }
+    Chip {
+        text: Export.xpn-into == "" ? "Merge into…" : Export.xpn-into;
+        icon: Icons.folder-line;
+        selected: Export.xpn-into != "";
+        min-width: 40px;
+        horizontal-stretch: 1;
+        tip: "Add to an expansion made before (everything in it is kept)";
+        clicked => { Export.choose-xpn(); }
+    }
+}
+
 export component PadsDialog inherits Modal {
-    heading: "Sample pads · " + Pads.title;
+    heading: "MPC · " + (Pads.programs.length == 1 ? Pads.programs[0] : Export.what);
     icon: Icons.pads-line;
     card-width: 640px;
-    card-height: 800px;
+    card-height: 880px;
     own-keys: true;
     close => { Pads.close(); }
     // The pads' keys, and Esc.
-    FocusScope {
+    keys := FocusScope {
         height: 0px;
         init => { self.focus(); }
         key-pressed(e) => {
@@ -896,6 +876,60 @@ export component PadsDialog inherits Modal {
         key-released(e) => {
             if Pads.key-up(e.text) { return accept; }
             reject
+        }
+    }
+    // The expansion: a new one (named, in the folder) or one to add to; and
+    // the program the pads make.
+    HorizontalLayout {
+        height: 62px;
+        spacing: 12px;
+        Labelled {
+            label: Pads.programs.length > 1 ? "Track" : "Expansion";
+            if Pads.programs.length > 1: Dropdown {
+                items: Pads.programs;
+                current: Pads.program;
+                tip: "Each track is a program of its own: the one to show";
+                picked(i) => { Pads.set-program(i); keys.focus(); }
+            }
+            if Pads.programs.length <= 1: ExpansionChoice {}
+        }
+        Labelled {
+            label: "Program name";
+            TextField {
+                text <=> Pads.program-name;
+                placeholder: Pads.program-name-default;
+                edited(t) => { Pads.program-name-edited(t); }
+                accepted => { keys.focus(); }
+                escape => { keys.focus(); }
+            }
+        }
+    }
+    HorizontalLayout {
+        height: 62px;
+        spacing: 12px;
+        if Pads.programs.length > 1: Labelled {
+            label: "Expansion";
+            ExpansionChoice {}
+        }
+        if Export.xpn-into == "": Labelled {
+            label: "File name";
+            TextField {
+                text <=> Export.xpn-name;
+                placeholder: Export.xpn-name-default;
+                edited(t) => { Export.xpn-name-edited(t); }
+                accepted => { keys.focus(); }
+                escape => { keys.focus(); }
+            }
+        }
+        if Export.xpn-into == "": Labelled {
+            label: "Folder";
+            Chip {
+                text: Export.folder == "" ? "Choose…" : Export.folder;
+                icon: Icons.folder-line;
+                min-width: 60px;
+                tip: "Choose where the expansion goes";
+                clicked => { Export.choose-folder(); }
+            }
         }
     }
     area := Rectangle {
@@ -915,6 +949,20 @@ export component PadsDialog inherits Modal {
         property <int> drag-kind;
         property <length> px;
         property <length> py;
+        // The pad (its place in the bank) the menu is on, and where that is.
+        property <int> menu-on;
+        property <length> menu-x;
+        property <length> menu-y;
+        // The pad whose sample is being renamed, -1 for none.
+        property <int> renaming: -1;
+        function rename(name: string) {
+            Pads.rename(self.renaming, name);
+            self.end-rename();
+        }
+        function end-rename() {
+            self.renaming = -1;
+            keys.focus();
+        }
         function at(x: length, y: length) -> int {
             if x < 0 || y < 0 || x >= self.side || y >= self.side { return -1; }
             return floor(y / self.cell) * 4 + floor(x / self.cell);
@@ -988,6 +1036,15 @@ export component PadsDialog inherits Modal {
             touch := TouchArea {
                 mouse-cursor: area.dragging ? move : pointer;
                 pointer-event(e) => {
+                    if e.kind == PointerEventKind.down { keys.focus(); }
+                    if e.button == PointerEventButton.right && e.kind == PointerEventKind.down && area.from < 0 {
+                        area.menu-on = area.at(self.mouse-x, self.mouse-y);
+                        if area.menu-on >= 0 {
+                            area.menu-x = area.gx + self.mouse-x;
+                            area.menu-y = area.top + self.mouse-y;
+                            pad-menu.show();
+                        }
+                    }
                     if e.button != PointerEventButton.left { return; }
                     if e.kind == PointerEventKind.down {
                         area.dragging = false;
@@ -1167,15 +1224,67 @@ export component PadsDialog inherits Modal {
                 }
             }
         }
-    }
-    Text {
-        text: !Pads.ready ? ""
-            : Pads.selecting
-                ? "Tap the pads to choose the samples to export (greyed out: left out). They are saved in pad order, named by pad. Select again (or Esc) to go back to playing."
-                : "Click a pad, or press its key, to play it (a looped sample plays while held). Drag a pad onto another to swap them, or onto a bank and then a pad. Select chooses the samples to export.";
-        color: Theme.text-faint;
-        font-size: Theme.font-small;
-        wrap: word-wrap;
+        pad-menu := PopupWindow {
+            x: min(area.menu-x, area.width - 190px);
+            y: area.menu-y;
+            width: 190px;
+            Rectangle {
+                background: Theme.popup;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+                drop-shadow-blur: 16px;
+                drop-shadow-color: #000000a0;
+                VerticalLayout {
+                    padding: 6px;
+                    if area.menu-on >= 0 && Pads.pads[area.menu-on].kind != 0: MenuItem {
+                        text: "Rename…";
+                        clicked => {
+                            area.drag-name = Pads.pads[area.menu-on].name;
+                            area.renaming = Pads.pads[area.menu-on].slot;
+                        }
+                    }
+                    MenuItem {
+                        text: "Open a file…";
+                        clicked => { Pads.open-file(Pads.pads[area.menu-on].slot); }
+                    }
+                    if area.menu-on >= 0 && Pads.pads[area.menu-on].kind != 0: MenuItem {
+                        text: "Delete";
+                        clicked => { Pads.delete(Pads.pads[area.menu-on].slot); }
+                    }
+                }
+            }
+        }
+        // The sample's name, over the pads; a click beside it takes it.
+        if area.renaming >= 0: Rectangle {
+            x: 0;
+            y: 0;
+            background: #000000a0;
+            border-radius: 8px;
+            TouchArea { clicked => { area.rename(name.text); } }
+            VerticalLayout {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: min(parent.width - 24px, 400px);
+                height: self.preferred-height;
+                spacing: 8px;
+                Text {
+                    text: "Name on the MPC";
+                    color: Theme.text;
+                    font-size: Theme.font-small;
+                }
+                name := TextField {
+                    background: Theme.surface-3;
+                    init => {
+                        self.text = area.drag-name;
+                        self.focus-input();
+                        self.select-all();
+                    }
+                    accepted(t) => { area.rename(t); }
+                    escape => { area.end-rename(); }
+                }
+            }
+        }
     }
     HorizontalLayout {
         alignment: end;
@@ -1188,7 +1297,7 @@ export component PadsDialog inherits Modal {
             horizontal-stretch: 1;
         }
         BigButton {
-            text: "Done";
+            text: "Close";
             tip: "Back to the export, keeping the pads as they are";
             clicked => { Pads.close(); }
         }
@@ -1196,8 +1305,8 @@ export component PadsDialog inherits Modal {
             text: "Export";
             icon-line: Icons.export-line;
             primary: true;
-            enabled: Pads.ready && Pads.chosen > 0;
-            tip: "Export the samples chosen, in pad order";
+            enabled: (Pads.programs.length > 1 || (Pads.ready && Pads.chosen > 0)) && (Export.folder != "" || Export.xpn-into != "");
+            tip: Pads.programs.length > 1 ? "Save every track's program" : "Save the samples chosen";
             clicked => { Pads.export(); }
         }
     }
@@ -2576,7 +2685,7 @@ export component TabsSheet inherits Sheet {
         }
         if Tabs.lines.length > 0 && Tabs.has-bars: BigButton {
             text: "Save…";
-            tip: "Save every part as tab in bars: MusicXML (sheet music and tab) or Guitar Pro";
+            tip: "Save every part as tab in bars, for Guitar Pro";
             clicked => { Tabs.save(); }
         }
     }

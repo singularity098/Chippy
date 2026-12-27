@@ -486,8 +486,11 @@ export component BrowserPanel inherits Rectangle {
                                 Browser.menu-on(i);
                                 keys.focus();
                                 root.menu-index = i;
-                                root.menu-x = self.absolute-position.x - root.absolute-position.x + x;
-                                root.menu-y = self.absolute-position.y - root.absolute-position.y + y;
+                                // (From the row's place in the list: its own
+                                // absolute-position put the menu at the bottom
+                                // of the window once the list was scrolled.)
+                                root.menu-x = list.absolute-position.x - root.absolute-position.x + list.viewport-x + x;
+                                root.menu-y = list.absolute-position.y - root.absolute-position.y + list.viewport-y + i * 38px + y;
                                 file-menu.show();
                             }
                         }

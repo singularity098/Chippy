@@ -3,13 +3,14 @@
 //! chiptunes end at their length, with the fade), on a thread of their own.
 //! Or to the notes, for the formats whose notes can be found (see
 //! `chippy_core::notes`): MIDI along the track's bars, or tab in bars as
-//! MusicXML or Guitar Pro 5. The track shown in the guitar tab view goes
+//! Guitar Pro 5. The track shown in the guitar tab view goes
 //! out as it shows it (its bars and fingering as put right by hand). Or to
 //! the instrument and drum samples the track plays, for the formats that
 //! hold them (see `chippy_core::notes::rip`): a folder of WAV files a
 //! track, at the rate the tune plays each or a standard one. Or to an MPC
 //! expansion (`.xpn`, see [`crate::xpn`]): a drum program of each track's
-//! samples, in a new expansion or added to one made before. Or to a
+//! samples, as laid out on the pads ([`crate::pads`]), in a new expansion
+//! or added to one made before. Or to a
 //! SoundFont (`.sf2`, see [`crate::sf2`]): every track's samples, each
 //! once, as instruments and drum kits, a SoundFont a game (or one for
 //! them all, or added to one made before), with each track as MIDI
@@ -21,6 +22,7 @@ use chippy_core::notes::meter::{self, Meter};
 use chippy_core::notes::score::Score;
 use chippy_core::{notes, TrackMeta, TrackRef};
 use crossbeam_channel::Sender;
+use std::collections::HashMap;
 use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,8 +38,6 @@ pub enum Format {
     Opus,
     /// The notes, not the sound (see `chippy_core::notes`).
     Midi,
-    /// The notes as sheet music and tab.
-    MusicXml,
     /// The notes as tab, for Guitar Pro.
     GuitarPro,
     /// The samples the track plays, as WAV files in a folder.
@@ -50,13 +50,13 @@ pub enum Format {
 }
 
 impl Format {
+    /// By the number the settings keep it as (5 was MusicXML).
     pub fn from_index(i: u32) -> Format {
         match i {
             0 => Format::Wav,
             2 => Format::Mp3,
             3 => Format::Opus,
             4 => Format::Midi,
-            5 => Format::MusicXml,
             6 => Format::GuitarPro,
             7 => Format::Samples,
             8 => Format::Xpn,
@@ -71,7 +71,6 @@ impl Format {
             Format::Mp3 => 2,
             Format::Opus => 3,
             Format::Midi => 4,
-            Format::MusicXml => 5,
             Format::GuitarPro => 6,
             Format::Samples => 7,
             Format::Xpn => 8,
@@ -81,7 +80,7 @@ impl Format {
     /// The notes rather than the sound: only for tracks whose notes can be
     /// found.
     pub fn is_notes(self) -> bool {
-        matches!(self, Format::Midi | Format::MusicXml | Format::GuitarPro)
+        matches!(self, Format::Midi | Format::GuitarPro)
     }
     /// The samples rather than the sound: only for tracks that hold them.
     pub fn is_samples(self) -> bool {
@@ -105,9 +104,6 @@ impl Format {
             Format::Mp3 => "Lossy; plays everywhere.",
             Format::Opus => "Lossy; best quality for its size.",
             Format::Midi => "The notes, in bars, with instruments guessed.",
-            Format::MusicXml => {
-                "The notes as sheet music and tab, for MuseScore, Guitar Pro and others."
-            }
             Format::GuitarPro => "The notes as tab, for Guitar Pro, TuxGuitar and others.",
             Format::Samples => {
                 "The instrument and drum samples, as 16-bit WAV files with their loops and root notes."
@@ -127,7 +123,6 @@ impl Format {
             Format::Mp3 => "mp3",
             Format::Opus => "opus",
             Format::Midi => "mid",
-            Format::MusicXml => "musicxml",
             Format::GuitarPro => "gp5",
             // A folder.
             Format::Samples => "",
@@ -148,19 +143,18 @@ pub struct Job {
     pub opts: DecodeOptions,
     /// Tracks set up by hand in the tab view: their bars, and their tab.
     pub shown: Vec<Shown>,
-    /// A track's samples as laid out on the sample pads
-    /// ([`crate::pads::Board::picked`]): only those chosen are saved, in
-    /// pad order, named by pad.
-    pub pads: Option<PadPick>,
+    /// `Format::Xpn`: the tracks laid out on the pads by hand; the others
+    /// are as the pads start out.
+    pub pads: Vec<PadPick>,
     /// `Format::Xpn`: the expansion to add the tracks' programs to, rather
     /// than a new one in `folder`.
     pub xpn_into: Option<PathBuf>,
     /// `Format::Xpn`, a new expansion: its name (its file's and title), as
     /// typed; `None` (or blank) for [`xpn_defaults`]'.
     pub xpn_name: Option<String>,
-    /// `Format::Xpn`, one track: its program's name, as typed; `None` (or
-    /// blank) for its title.
-    pub xpn_program: Option<String>,
+    /// `Format::Xpn`: the tracks' programs' names, as typed; none (or
+    /// blank) for [`xpn_defaults`]'.
+    pub xpn_programs: HashMap<TrackRef, String>,
     /// `Format::Sf2`: how to make the SoundFont.
     pub sf2: Sf2Options,
 }
@@ -191,11 +185,11 @@ impl Default for Sf2Options {
     }
 }
 
-/// The samples chosen on the pads for one track, with their pads and file
-/// names (no extension).
+/// The samples chosen on the pads for one track, with their pads
+/// ([`crate::pads::Board::picked`]).
 pub struct PadPick {
     pub track: TrackRef,
-    pub pads: Vec<(notes::rip::Ripped, usize, String)>,
+    pub pads: Vec<(crate::pads::Sample, usize)>,
 }
 
 /// A track as the guitar tab view shows it.
@@ -540,6 +534,25 @@ impl Pcm {
     }
 }
 
+/// All of a track's sound (interleaved stereo) and its rate, for a pad;
+/// None if it is longer than `max_s` seconds.
+pub(crate) fn decode_whole(
+    track: &TrackRef,
+    opts: &DecodeOptions,
+    max_s: u32,
+) -> Result<Option<(Vec<f32>, u32)>> {
+    let mut pcm = Pcm::open(track, opts, None)?;
+    let most = max_s as usize * pcm.rate as usize * 2;
+    let mut all = Vec::new();
+    while let Some(chunk) = pcm.next_chunk()? {
+        all.extend_from_slice(chunk);
+        if all.len() > most {
+            return Ok(None);
+        }
+    }
+    Ok(Some((all, pcm.rate)))
+}
+
 fn to_i16(s: f32) -> i16 {
     (s.clamp(-1.0, 1.0) * 32767.0).round() as i16
 }
@@ -558,11 +571,8 @@ fn export_track(
     let shown = job.shown.iter().find(|s| &s.track == track);
     match job.format {
         Format::Midi => write_midi(track, meta, path, shown),
-        Format::MusicXml | Format::GuitarPro => write_tab(track, meta, path, job.format, shown),
-        Format::Samples => {
-            let picked = job.pads.as_ref().filter(|p| &p.track == track);
-            write_samples(track, path, job.sample_rate, picked, cancel, progress)
-        }
+        Format::GuitarPro => write_tab(track, meta, path, shown),
+        Format::Samples => write_samples(track, path, job.sample_rate, cancel, progress),
         _ => export_audio(track, meta, path, job, cancel, progress),
     }
 }
@@ -634,39 +644,24 @@ pub fn sample_rate_label(rate: u32) -> String {
 }
 
 /// The samples a track plays, ripped into the folder `dir` as WAV files at
-/// `rate` (0: each at its own); or those chosen on the pads (`picked`).
+/// `rate` (0: each at its own).
 fn write_samples(
     track: &TrackRef,
     dir: &Path,
     rate: u32,
-    picked: Option<&PadPick>,
     cancel: &AtomicBool,
     progress: &Fraction,
 ) -> Result<()> {
-    let ripped: Vec<(notes::rip::Ripped, String)> = match picked {
-        Some(p) if p.pads.is_empty() => bail!("no samples are chosen on the pads"),
-        Some(p) => p
-            .pads
-            .iter()
-            .map(|(r, _, name)| (r.clone(), name.clone()))
-            .collect(),
-        None => notes::rip::rip(&track.loc, track.sub)?
-            .into_iter()
-            .map(|r| {
-                let name = r.name.clone();
-                (r, name)
-            })
-            .collect(),
-    };
+    let ripped = notes::rip::rip(&track.loc, track.sub)?;
     progress(0.5);
     let made = !dir.exists();
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let result = (|| {
-        for (i, (r, name)) in ripped.iter().enumerate() {
+        for (i, r) in ripped.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) {
                 bail!("cancelled");
             }
-            let path = dir.join(format!("{name}.wav"));
+            let path = dir.join(format!("{}.wav", r.name));
             notes::rip::write_wav(&path, r, (rate > 0).then_some(rate))?;
             progress(0.5 + 0.5 * (i + 1) as f32 / ripped.len() as f32);
         }
@@ -753,9 +748,8 @@ fn program_name(track: &TrackRef, meta: &TrackMeta) -> String {
 fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     crate::background_thread();
     let total = job.tracks.len();
-    let typed = |s: &Option<String>| {
-        s.as_deref()
-            .map(str::trim)
+    let typed = |s: Option<&String>| {
+        s.map(|s| s.trim())
             .filter(|s| !s.is_empty())
             .map(str::to_string)
     };
@@ -770,11 +764,8 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
             total,
             name: meta.title.clone(),
         });
-        let name = match typed(&job.xpn_program) {
-            Some(n) if total == 1 => n,
-            _ => program_name(track, meta),
-        };
-        let picked = job.pads.as_ref().filter(|p| &p.track == track);
+        let name = typed(job.xpn_programs.get(track)).unwrap_or_else(|| program_name(track, meta));
+        let picked = job.pads.iter().find(|p| &p.track == track);
         let program = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match picked {
             Some(p) if p.pads.is_empty() => Err(anyhow!("no samples are chosen on the pads")),
             Some(p) => Ok(crate::xpn::Program {
@@ -802,7 +793,7 @@ fn run_xpn(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
         let (path, title, merge) = match &job.xpn_into {
             Some(p) => (p.clone(), xpn_title(&job.tracks), true),
             None => {
-                let title = typed(&job.xpn_name).unwrap_or_else(|| xpn_title(&job.tracks));
+                let title = typed(job.xpn_name.as_ref()).unwrap_or_else(|| xpn_title(&job.tracks));
                 (xpn_path(&job.folder, &title), title, false)
             }
         };
@@ -894,20 +885,13 @@ struct Sf2Track {
     notes: Option<notes::Transcription>,
 }
 
-/// One track's samples (or those chosen on the pads), with its notes
-/// when they are to be MIDI too.
+/// One track's samples, with its notes when they are to be MIDI too.
 fn sf2_rip(track: &TrackRef, meta: &TrackMeta, job: &Job) -> Result<Sf2Track> {
     let name = if meta.title.trim().is_empty() {
         track.loc.name()
     } else {
         meta.title.trim().to_string()
     };
-    let picked = job.pads.as_ref().filter(|p| &p.track == track);
-    if let Some(p) = picked {
-        if p.pads.is_empty() {
-            bail!("no samples are chosen on the pads");
-        }
-    }
     if !notes::rip::supported(&track.loc.name()) {
         bail!(
             "samples can't be ripped from .{} files",
@@ -915,10 +899,7 @@ fn sf2_rip(track: &TrackRef, meta: &TrackMeta, job: &Job) -> Result<Sf2Track> {
         );
     }
     let t = notes::transcribe(&track.loc, track.sub, meta.length_ms)?;
-    let ripped = match picked {
-        Some(p) => p.pads.iter().map(|(r, _, _)| r.clone()).collect(),
-        None => notes::rip::rip_transcribed(&t)?.0,
-    };
+    let ripped = notes::rip::rip_transcribed(&t)?.0;
     Ok(Sf2Track {
         song: crate::sf2::Song { name, ripped },
         notes: (job.sf2.midi && !t.parts.is_empty()).then_some(t),
@@ -1109,14 +1090,8 @@ fn write_midi(
     std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))
 }
 
-/// The notes of a tune as tab in bars: MusicXML or Guitar Pro 5.
-fn write_tab(
-    track: &TrackRef,
-    meta: &TrackMeta,
-    path: &Path,
-    format: Format,
-    shown: Option<&Shown>,
-) -> Result<()> {
+/// The notes of a tune as tab in bars, for Guitar Pro 5.
+fn write_tab(track: &TrackRef, meta: &TrackMeta, path: &Path, shown: Option<&Shown>) -> Result<()> {
     let score = match shown.and_then(|s| s.score.clone()) {
         Some(s) => s,
         None => {
@@ -1131,16 +1106,13 @@ fn write_tab(
     if score.is_empty() {
         bail!("no notes found");
     }
-    write_notes(&score, format, path)
+    write_notes(&score, path)
 }
 
-/// Writes `score` to `path` as `format` (MusicXML or Guitar Pro).
-pub fn write_notes(score: &Score, format: Format, path: &Path) -> Result<()> {
-    let bytes = match format {
-        Format::GuitarPro => notes::gp5::write(score),
-        _ => notes::musicxml::write(score).into_bytes(),
-    };
-    std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))
+/// Writes `score` to `path` as Guitar Pro 5.
+pub fn write_notes(score: &Score, path: &Path) -> Result<()> {
+    std::fs::write(path, notes::gp5::write(score))
+        .with_context(|| format!("cannot write {}", path.display()))
 }
 
 type Report<'a> = dyn FnMut(&Pcm) -> Result<()> + 'a;
@@ -1711,10 +1683,10 @@ mod tests {
                 sample_rate: 0,
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
-                pads: None,
+                pads: Vec::new(),
                 xpn_into: None,
                 xpn_name: None,
-                xpn_program: None,
+                xpn_programs: HashMap::new(),
                 sf2: Sf2Options::default(),
             };
             run(job, &AtomicBool::new(false), &tx);
@@ -1771,10 +1743,10 @@ mod tests {
                 sample_rate: rate,
                 opts: DecodeOptions::default(),
                 shown: Vec::new(),
-                pads: None,
+                pads: Vec::new(),
                 xpn_into: None,
                 xpn_name: None,
-                xpn_program: None,
+                xpn_programs: HashMap::new(),
                 sf2: Sf2Options::default(),
             };
             run(job, &AtomicBool::new(false), &tx);
@@ -1820,10 +1792,10 @@ mod tests {
             sample_rate: 0,
             opts: DecodeOptions::default(),
             shown: Vec::new(),
-            pads: None,
+            pads: Vec::new(),
             xpn_into: into,
             xpn_name: None,
-            xpn_program: None,
+            xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
         };
         let finished = |rx: crossbeam_channel::Receiver<Progress>| {
@@ -1872,7 +1844,7 @@ mod tests {
         let (tx, rx) = crossbeam_channel::unbounded();
         let mut named = job(None);
         named.xpn_name = Some(" My Kits ".into());
-        named.xpn_program = Some("Truck kit".into());
+        named.xpn_programs.insert(track.clone(), "Truck kit".into());
         run(named, &AtomicBool::new(false), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
         let path = dir.path().join("My Kits.xpn");
@@ -1901,10 +1873,10 @@ mod tests {
             sample_rate: 0,
             opts: DecodeOptions::default(),
             shown: Vec::new(),
-            pads: None,
+            pads: Vec::new(),
             xpn_into: None,
             xpn_name: None,
-            xpn_program: None,
+            xpn_programs: HashMap::new(),
             sf2: Sf2Options {
                 into,
                 ..Default::default()
@@ -2008,7 +1980,7 @@ mod tests {
             title: "曲".repeat(300),
             ..Default::default()
         };
-        let name = file_name(0, 4, &m, Format::MusicXml, &mut Default::default(), |_| {
+        let name = file_name(0, 4, &m, Format::GuitarPro, &mut Default::default(), |_| {
             false
         });
         std::fs::write(dir.path().join(name), b"x").unwrap();
@@ -2034,10 +2006,10 @@ mod tests {
             sample_rate: 0,
             opts: DecodeOptions::default(),
             shown: Vec::new(),
-            pads: None,
+            pads: Vec::new(),
             xpn_into: None,
             xpn_name: None,
-            xpn_program: None,
+            xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
         }
     }
@@ -2141,14 +2113,8 @@ mod midi_tests {
             length_ms: Some(10_000),
             ..Default::default()
         };
-        let xml = dir.path().join("test.musicxml");
-        write_tab(&track, &meta, &xml, Format::MusicXml, None).unwrap();
-        let text = std::fs::read_to_string(&xml).unwrap();
-        assert!(text.contains("<score-partwise"));
-        assert!(text.contains("<fret>"));
-        assert!(text.matches("<measure number=").count() > 2);
         let gp = dir.path().join("test.gp5");
-        write_tab(&track, &meta, &gp, Format::GuitarPro, None).unwrap();
+        write_tab(&track, &meta, &gp, None).unwrap();
         let bytes = std::fs::read(&gp).unwrap();
         assert_eq!(&bytes[1..25], b"FICHIER GUITAR PRO v5.10");
     }

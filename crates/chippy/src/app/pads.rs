@@ -1,29 +1,38 @@
-//! The sample pads dialog: the samples of the track being exported, on
-//! banks of 4×4 pads to play, rearrange and choose for export (see
-//! [`crate::pads`]). The layouts are kept per track for as long as the app
-//! runs, and an export of that track's samples follows them.
+//! The MPC export's dialog: the samples of the tracks being exported, a
+//! program each, on banks of 4×4 pads to play, rearrange, rename, replace
+//! and choose (see [`crate::pads`]). The layouts are kept per track for as
+//! long as the app runs.
 
 use anyhow::Result;
 use crossbeam_channel::Receiver;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 
 use chippy_core::vfs::TrackRef;
+use chippy_core::TrackMeta;
 
 use super::{ss, App};
 use crate::export::Format;
-use crate::pads::{self, Board, Kit};
+use crate::pads::{self, Board, Kit, Sample, Sound};
 use crate::{Export, PadItem, Pads};
+
+type FileSample = Receiver<Result<(Sample, Sound)>>;
 
 /// The sample pads' state.
 #[derive(Default)]
 pub struct PadsState {
-    /// The track the dialog is for.
-    pub track: Option<TrackRef>,
+    /// The tracks being exported whose samples can be ripped, a program
+    /// each.
+    tracks: Vec<(TrackRef, TrackMeta)>,
+    /// The one whose pads are shown.
+    track: Option<TrackRef>,
     /// Its samples being ripped.
     loading: Option<(TrackRef, Receiver<Result<Kit>>)>,
     /// The tracks laid out on pads so far.
-    pub boards: HashMap<TrackRef, Board>,
+    boards: HashMap<TrackRef, Board>,
+    /// Files being read, and the pads they go on.
+    files: Vec<(TrackRef, usize, FileSample)>,
     bank: usize,
     /// Pads held down (by the pointer or a key), lit while they are.
     held: HashSet<usize>,
@@ -37,6 +46,12 @@ impl PadsState {
         self.boards.get(track)
     }
 
+    /// What a new expansion of the tracks is called, unless a name is
+    /// typed.
+    pub fn expansion_name(&self) -> String {
+        crate::export::xpn_defaults(&self.tracks).0
+    }
+
     fn current(&self) -> Option<&Board> {
         self.track.as_ref().and_then(|t| self.boards.get(t))
     }
@@ -48,51 +63,138 @@ impl PadsState {
 }
 
 impl App {
-    /// The one track the export dialog is for, if its samples can be
-    /// ripped.
-    pub(super) fn pads_track(&self) -> Option<TrackRef> {
-        let [row] = self.export.rows[..] else {
-            return None;
-        };
-        let item = self.queue.items.get(row)?;
-        Format::Samples
-            .possible(&item.track)
-            .then(|| item.track.clone())
+    /// Opens the pads for the tracks being exported to the MPC.
+    pub(super) fn open_pads(&mut self) {
+        let tracks = self.export_tracks(Format::Xpn);
+        if tracks.is_empty() || self.export.cancel.is_some() {
+            return;
+        }
+        // The program last shown, if it is one of them.
+        let last = self.pads.track.take();
+        let i = tracks
+            .iter()
+            .position(|(t, _)| Some(t) == last.as_ref())
+            .unwrap_or(0);
+        if last.as_ref() != Some(&tracks[i].0) {
+            self.pads.bank = 0;
+        }
+        let names: Vec<SharedString> = tracks
+            .iter()
+            .map(|(t, m)| {
+                ss(if m.title.is_empty() {
+                    t.loc.name()
+                } else {
+                    m.title.clone()
+                })
+            })
+            .collect();
+        self.pads.tracks = tracks;
+        let ui = self.ui();
+        let g = ui.global::<Pads>();
+        g.set_programs(ModelRc::new(VecModel::from(names)));
+        self.show_program(i);
+        self.sync_export();
+        g.set_shown(true);
     }
 
-    /// Opens the sample pads for the track being exported, ripping its
-    /// samples the first time.
-    pub(super) fn open_pads(&mut self) {
-        let Some(track) = self.pads_track() else {
-            return;
-        };
-        let title = self.queue.items[self.export.rows[0]]
-            .meta
-            .as_ref()
-            .map(|m| m.title.clone())
-            .unwrap_or_else(|| track.loc.name());
-        let p = &mut self.pads;
-        if p.track.as_ref() != Some(&track) {
-            p.bank = 0;
+    /// Shows another of the tracks' pads.
+    pub(super) fn pads_program(&mut self, i: i32) {
+        let i = i.max(0) as usize;
+        if i < self.pads.tracks.len() && self.pads.track.as_ref() != Some(&self.pads.tracks[i].0) {
+            self.pads.bank = 0;
+            self.show_program(i);
         }
+    }
+
+    /// Shows track `i`'s pads, ripping its samples the first time.
+    fn show_program(&mut self, i: usize) {
+        pads::stop_all();
+        let rate = self.output.rate;
+        let p = &mut self.pads;
+        let track = p.tracks[i].0.clone();
         p.track = Some(track.clone());
         p.held.clear();
         p.keys.clear();
         let loading = p.loading.as_ref().is_some_and(|(t, _)| *t == track);
         if !p.boards.contains_key(&track) && !loading {
-            p.loading = Some((track.clone(), pads::load(track, self.output.rate)));
+            p.loading = Some((track.clone(), pads::load(track.clone(), rate)));
         }
+        let (_, defaults) = crate::export::xpn_defaults(&p.tracks[i..=i]);
         let ui = self.ui();
         let g = ui.global::<Pads>();
-        g.set_title(ss(title));
+        g.set_program(i as i32);
+        g.set_program_name(ss(self
+            .export
+            .xpn_programs
+            .get(&track)
+            .unwrap_or(&String::new())));
+        g.set_program_name_default(ss(defaults.into_iter().next().unwrap_or_default()));
         g.set_status(ss("Ripping the samples…"));
         g.set_selecting(false);
         self.sync_pads();
-        g.set_shown(true);
+    }
+
+    /// The name typed for the program shown.
+    pub(super) fn set_program_name(&mut self, name: &str) {
+        if let Some(t) = self.pads.track.clone() {
+            self.export.xpn_programs.insert(t, name.to_string());
+        }
+    }
+
+    /// Names the sample on pad `slot`, as the MPC will show it.
+    pub(super) fn pad_rename(&mut self, slot: i32, name: &str) {
+        if let Some(b) = self.pads.current_mut() {
+            b.rename(slot.max(0) as usize, name);
+            self.sync_pads();
+        }
+    }
+
+    pub(super) fn pad_delete(&mut self, slot: i32) {
+        if let Some(b) = self.pads.current_mut() {
+            b.delete(slot.max(0) as usize);
+            self.sync_pads();
+        }
+    }
+
+    /// Asks for a file to put on pad `slot`.
+    pub(super) fn pad_open(&mut self, slot: i32) {
+        if let Some(t) = self.pads.track.clone() {
+            self.choose_pad_file(t, slot.max(0) as usize);
+        }
+    }
+
+    /// Reads the file picked for a pad.
+    pub(super) fn pad_file(&mut self, track: TrackRef, slot: usize, path: PathBuf) {
+        let rx = pads::load_file(path, self.decode_options(), self.output.rate);
+        self.pads.files.push((track, slot, rx));
+    }
+
+    /// Puts the files read on their pads.
+    fn pad_files_tick(&mut self) {
+        let mut done = Vec::new();
+        self.pads.files.retain(|(track, slot, rx)| {
+            let Ok(r) = rx.try_recv() else { return true };
+            done.push((track.clone(), *slot, r));
+            false
+        });
+        for (track, slot, r) in done {
+            match r {
+                Ok((sample, sound)) => {
+                    if let Some(b) = self.pads.boards.get_mut(&track) {
+                        b.put(slot, sample, sound);
+                    }
+                    if self.pads.track.as_ref() == Some(&track) {
+                        self.sync_pads();
+                    }
+                }
+                Err(e) => self.toast(&format!("The file can't be used: {e:#}"), true),
+            }
+        }
     }
 
     /// Takes in samples ripped for the pads.
     pub(super) fn pads_tick(&mut self) {
+        self.pad_files_tick();
         let Some((track, rx)) = &self.pads.loading else {
             return;
         };
@@ -118,7 +220,6 @@ impl App {
         }
         if self.pads.track.as_ref() == Some(&track) {
             self.sync_pads();
-            self.sync_export();
         }
     }
 
@@ -211,7 +312,6 @@ impl App {
                 b.toggle(s);
             }
             self.sync_pads();
-            self.sync_export();
         }
     }
 
@@ -219,7 +319,6 @@ impl App {
         if let Some(b) = self.pads.current_mut() {
             b.choose_all(on);
             self.sync_pads();
-            self.sync_export();
         }
     }
 
@@ -269,27 +368,10 @@ impl App {
         }
     }
 
-    /// Exports the samples chosen on the pads.
+    /// Exports the tracks to the expansion, as their pads have them.
     pub(super) fn export_pads(&mut self) {
         self.close_pads();
-        if self.pads_track().is_none() {
-            return;
-        }
-        // (To the folder of WAV files, unless an expansion is chosen.)
-        if !Format::from_index(self.settings.export_format).is_samples() {
-            self.set_export_format(Format::Samples.index() as i32);
-        }
-        self.start_export();
-    }
-
-    /// How the pads have the track being exported: "12 of 20 chosen on the
-    /// pads", or "" if they weren't opened for it.
-    pub(super) fn pads_note(&self) -> String {
-        let Some(b) = self.pads_track().and_then(|t| self.pads.board(&t)) else {
-            return String::new();
-        };
-        let (chosen, total) = b.chosen_count();
-        format!("{chosen} of {total} chosen")
+        self.start_export(Format::Xpn);
     }
 }
 

@@ -1,6 +1,7 @@
 //! Sample pads: the samples ripped from a track (see
 //! [`chippy_core::notes::rip`]) laid out on banks of 4×4 pads, as on a
-//! drum machine, to be played live, moved about, and chosen for export.
+//! drum machine, to be played live, moved about, renamed, replaced by
+//! sounds from files ([`load_file`]) and chosen for an MPC expansion.
 //!
 //! The pads play straight into the sound output ([`mix`], from its
 //! callback), not through the second of sound the player queues ahead, so
@@ -12,14 +13,22 @@
 //! Pads are numbered as on an MPC: pad 1 at the bottom left, pad 16 at the
 //! top right, banks A, B, C... of 16 each.
 
-use anyhow::Result;
+use anyhow::{bail, Result};
+use chippy_core::decode::DecodeOptions;
 use chippy_core::notes::rip::{self, Ripped};
-use chippy_core::TrackRef;
+use chippy_core::notes::SamplePcm;
+use chippy_core::{Location, TrackRef};
 use crossbeam_channel::Receiver;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 /// Pads in a bank.
 pub const BANK: usize = 16;
+/// Banks an MPC program has (A to H).
+const MPC_BANKS: usize = crate::xpn::PADS / BANK;
+/// The longest file a pad takes, in seconds.
+const MAX_FILE_S: u32 = 5 * 60;
 
 /// The keys that play the pads, in the order the pads are shown (top row
 /// first, left to right): the 4×4 block at the left of a keyboard, laid
@@ -28,42 +37,196 @@ pub const KEYS: [char; BANK] = [
     '1', '2', '3', '4', 'q', 'w', 'e', 'r', 'a', 's', 'd', 'f', 'z', 'x', 'c', 'v',
 ];
 
+/// A sample a pad holds: one ripped from the track, or a file's sound.
+#[derive(Clone)]
+pub struct Sample {
+    pub ripped: Ripped,
+    /// The right side, if it is stereo (a file's; `ripped` has the left):
+    /// as long, at the same rate, with the same loop.
+    right: Option<Arc<SamplePcm>>,
+    /// What to call it on the MPC, exactly: as typed, or a file's name.
+    /// None: named after what it was ripped as, and its program.
+    pub name: Option<String>,
+}
+
+impl From<Ripped> for Sample {
+    fn from(ripped: Ripped) -> Sample {
+        Sample {
+            ripped,
+            right: None,
+            name: None,
+        }
+    }
+}
+
+impl Sample {
+    /// Its sound at `rate`: the left (or only) side, the right one, and
+    /// where its loop starts.
+    fn render(&self, rate: u32) -> (Vec<f32>, Option<Vec<f32>>, Option<usize>) {
+        let (left, _, loop_start) = rip::render(&self.ripped, Some(rate));
+        let right = self.right.as_ref().map(|s| {
+            let side = Ripped {
+                sound: s.clone(),
+                ..self.ripped.clone()
+            };
+            rip::render(&side, Some(rate)).0
+        });
+        (left, right, loop_start)
+    }
+
+    /// It as a 16-bit WAV file at `rate`, its length in frames, and where
+    /// its loop starts.
+    pub fn wav(&self, rate: u32) -> (Vec<u8>, usize, Option<usize>) {
+        let (left, right, loop_start) = self.render(rate);
+        let wav = rip::sample_wav(&self.ripped, &left, right.as_deref(), rate, loop_start);
+        (wav, left.len(), loop_start)
+    }
+
+    /// Made ready to play at `rate`.
+    fn sound(&self, rate: u32) -> Sound {
+        let (left, right, loop_start) = self.render(rate);
+        Sound {
+            pcm: Arc::new(left),
+            right: right.map(Arc::new),
+            loop_start,
+        }
+    }
+}
+
 /// A sample ready to play at the output's rate.
 pub struct Sound {
     pcm: Arc<Vec<f32>>,
+    /// The right side, if it is stereo.
+    right: Option<Arc<Vec<f32>>>,
     loop_start: Option<usize>,
 }
 
 /// The samples of a track, as ripped and as they play.
 pub struct Kit {
-    pub ripped: Vec<Ripped>,
+    samples: Vec<Sample>,
     sounds: Vec<Sound>,
 }
 
 /// Rips the samples of `track` in the background and makes them ready to
 /// play at `rate` Hz.
 pub fn load(track: TrackRef, rate: u32) -> Receiver<Result<Kit>> {
+    in_background("ripping the samples crashed", move || {
+        let samples: Vec<Sample> = rip::rip(&track.loc, track.sub)?
+            .into_iter()
+            .map(Sample::from)
+            .collect();
+        let sounds = samples.iter().map(|s| s.sound(rate)).collect();
+        Ok(Kit { samples, sounds })
+    })
+}
+
+/// Reads the sound of `path` (a WAV, or anything else Chippy plays) in the
+/// background, for a pad, ready to play at `rate` Hz too. It is named for
+/// the file.
+pub fn load_file(
+    path: PathBuf,
+    opts: DecodeOptions,
+    rate: u32,
+) -> Receiver<Result<(Sample, Sound)>> {
+    in_background("reading the file crashed", move || {
+        let sample = read_file(&path, &opts)?;
+        let sound = sample.sound(rate);
+        Ok((sample, sound))
+    })
+}
+
+fn read_file(path: &Path, opts: &DecodeOptions) -> Result<Sample> {
+    let track = TrackRef::file(Location::Fs(path.to_path_buf()));
+    let Some((pcm, rate)) = crate::export::decode_whole(&track, opts, MAX_FILE_S)? else {
+        bail!("it is longer than {} minutes", MAX_FILE_S / 60);
+    };
+    if pcm.is_empty() {
+        bail!("it holds no sound");
+    }
+    let frames = pcm.as_chunks::<2>().0;
+    let mut left: Vec<f32> = frames.iter().map(|f| f[0]).collect();
+    let mut right = frames
+        .iter()
+        .any(|f| f[0] != f[1])
+        .then(|| frames.iter().map(|f| f[1]).collect::<Vec<f32>>());
+    // A sample's loop runs to its end: what is after a WAV's is left out.
+    let loop_start = wav_loop(path)
+        .filter(|&(start, end)| start < end && end < left.len())
+        .map(|(start, end)| {
+            left.truncate(end + 1);
+            if let Some(r) = &mut right {
+                r.truncate(end + 1);
+            }
+            start
+        });
+    let side = |pcm| {
+        Arc::new(SamplePcm {
+            pcm,
+            loop_start,
+            rate: rate as f64,
+        })
+    };
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let name = match crate::xpn::safe(&stem) {
+        n if n.is_empty() => "Sample".to_string(),
+        n => n,
+    };
+    Ok(Sample {
+        ripped: Ripped {
+            name: name.clone(),
+            drum: true,
+            sound: side(left),
+            rate: rate as f64,
+            root_key: None,
+            drum_key: None,
+            program: None,
+            uses: 0,
+            adsr: None,
+        },
+        right: right.map(side),
+        name: Some(name),
+    })
+}
+
+/// The first loop a WAV file's `smpl` chunk gives: its first and last
+/// frames. None for a file without one (or that isn't a WAV).
+fn wav_loop(path: &Path) -> Option<(usize, usize)> {
+    let mut f = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+    let mut head = [0u8; 12];
+    f.read_exact(&mut head).ok()?;
+    if &head[..4] != b"RIFF" || &head[8..] != b"WAVE" {
+        return None;
+    }
+    loop {
+        let mut chunk = [0u8; 8];
+        f.read_exact(&mut chunk).ok()?;
+        let len = u32::from_le_bytes(chunk[4..].try_into().ok()?);
+        if &chunk[..4] == b"smpl" {
+            // Nine numbers, then six for each loop.
+            let mut v = [0u8; 60];
+            f.read_exact(v.get_mut(..60).filter(|_| len >= 60)?).ok()?;
+            let at = |i: usize| u32::from_le_bytes([v[i], v[i + 1], v[i + 2], v[i + 3]]) as usize;
+            return (at(28) > 0).then(|| (at(44), at(48)));
+        }
+        f.seek(SeekFrom::Current(len as i64 + (len % 2) as i64))
+            .ok()?;
+    }
+}
+
+/// Runs `f` on a thread of its own, for its result; `crashed` is what is
+/// said if it panics.
+fn in_background<T: Send + 'static>(
+    crashed: &'static str,
+    f: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Receiver<Result<T>> {
     let (tx, rx) = crossbeam_channel::bounded(1);
     let spawned = std::thread::Builder::new()
         .name("pads".into())
         .spawn(move || {
             crate::background_thread();
-            let kit = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<Kit> {
-                let ripped = rip::rip(&track.loc, track.sub)?;
-                let sounds = ripped
-                    .iter()
-                    .map(|r| {
-                        let (pcm, _, loop_start) = rip::render(r, Some(rate));
-                        Sound {
-                            pcm: Arc::new(pcm),
-                            loop_start,
-                        }
-                    })
-                    .collect();
-                Ok(Kit { ripped, sounds })
-            }))
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("ripping the samples crashed")));
-            let _ = tx.send(kit);
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+                .unwrap_or_else(|_| Err(anyhow::anyhow!(crashed)));
+            let _ = tx.send(result);
         });
     if let Err(e) = spawned {
         let (tx, rx2) = crossbeam_channel::bounded(1);
@@ -87,7 +250,8 @@ pub struct PadView {
 pub struct PadSample {
     /// Its index among the kit's.
     pub index: usize,
-    /// Its name without its number, kind or root note ("Acoustic Snare").
+    /// The name typed for it (or its file's), or what it was ripped as,
+    /// without its number, kind or root note ("Acoustic Snare").
     pub name: String,
     /// A drum (or a sound), not an instrument.
     pub drum: bool,
@@ -111,13 +275,25 @@ pub struct Board {
 
 impl Board {
     pub fn new(track: TrackRef, kit: Kit) -> Board {
-        let n = kit.ripped.len();
-        let slots = layout(&kit.ripped);
-        Board {
+        let n = kit.samples.len();
+        let ripped: Vec<&Ripped> = kit.samples.iter().map(|s| &s.ripped).collect();
+        let slots = layout(&ripped);
+        let mut board = Board {
             track,
             kit,
             slots,
             chosen: vec![true; n],
+        };
+        board.keep_a_bank_free();
+        board
+    }
+
+    /// There is always an empty bank after the last one in use, to move or
+    /// open samples onto (as far as an MPC has banks).
+    fn keep_a_bank_free(&mut self) {
+        let last = self.slots.len() - BANK;
+        if self.banks() < MPC_BANKS && self.slots[last..].iter().any(|s| s.is_some()) {
+            self.slots.resize(self.slots.len() + BANK, None);
         }
     }
 
@@ -139,15 +315,19 @@ impl Board {
                 let pad = shown_pad(i);
                 let slot = bank * BANK + pad;
                 let sample = self.sample_at(slot).map(|s| {
-                    let r = &self.kit.ripped[s];
+                    let sample = &self.kit.samples[s];
+                    let r = &sample.ripped;
                     let note = r
                         .root_key
                         .map(|k| chippy_core::notes::key_name(k.round().clamp(0.0, 127.0) as u8))
                         .unwrap_or_default();
-                    let mut name = short_name(&r.name);
-                    if let Some(n) = name.strip_suffix(&format!(" ({note})")) {
-                        name = n.to_string();
-                    }
+                    let name = sample.name.clone().unwrap_or_else(|| {
+                        let name = short_name(&r.name);
+                        match name.strip_suffix(&format!(" ({note})")) {
+                            Some(n) => n.to_string(),
+                            None => name,
+                        }
+                    });
                     PadSample {
                         index: s,
                         name,
@@ -173,6 +353,37 @@ impl Board {
     pub fn swap(&mut self, from: usize, to: usize) {
         if from < self.slots.len() && to < self.slots.len() {
             self.slots.swap(from, to);
+            self.keep_a_bank_free();
+        }
+    }
+
+    /// Names the sample on pad `slot`: exactly what it is called on the
+    /// MPC. Blank: back to its own name.
+    pub fn rename(&mut self, slot: usize, name: &str) {
+        if let Some(s) = self.sample_at(slot) {
+            let name = crate::xpn::safe(name);
+            self.kit.samples[s].name = (!name.is_empty()).then_some(name);
+        }
+    }
+
+    /// Takes the sample off pad `slot`.
+    pub fn delete(&mut self, slot: usize) {
+        if let Some(s) = self.slots.get_mut(slot) {
+            *s = None;
+            stop(slot);
+        }
+    }
+
+    /// Puts a sample read from a file on pad `slot`, in place of the one
+    /// there.
+    pub fn put(&mut self, slot: usize, sample: Sample, sound: Sound) {
+        if slot < self.slots.len() {
+            stop(slot);
+            self.slots[slot] = Some(self.kit.samples.len());
+            self.kit.samples.push(sample);
+            self.kit.sounds.push(sound);
+            self.chosen.push(true);
+            self.keep_a_bank_free();
         }
     }
 
@@ -187,35 +398,23 @@ impl Board {
         self.chosen.fill(on);
     }
 
-    /// How many samples are chosen, of how many.
+    /// How many of the samples on the pads are chosen, of how many.
     pub fn chosen_count(&self) -> (usize, usize) {
+        let on_pads = || self.slots.iter().flatten();
         (
-            self.chosen.iter().filter(|&&c| c).count(),
-            self.chosen.len(),
+            on_pads().filter(|&&s| self.chosen[s]).count(),
+            on_pads().count(),
         )
     }
 
-    /// The samples chosen, in pad order, each with the name to save it
-    /// under: its pad, then its name ("A01 Drum - Acoustic Snare").
-    pub fn picked(&self) -> Vec<(Ripped, String)> {
-        self.picked_pads()
-            .into_iter()
-            .map(|(r, _, name)| (r, name))
-            .collect()
-    }
-
-    /// The samples chosen, in pad order, each with its pad and the name
-    /// to save it under.
-    pub fn picked_pads(&self) -> Vec<(Ripped, usize, String)> {
+    /// The samples chosen, in pad order, each with its pad.
+    pub fn picked(&self) -> Vec<(Sample, usize)> {
         self.slots
             .iter()
             .enumerate()
             .filter_map(|(slot, s)| {
                 let s = (*s)?;
-                self.chosen[s].then(|| {
-                    let r = &self.kit.ripped[s];
-                    (r.clone(), slot, pad_file_name(slot, &r.name))
-                })
+                self.chosen[s].then(|| (self.kit.samples[s].clone(), slot))
             })
             .collect()
     }
@@ -244,7 +443,7 @@ const COLUMNS: [&[u8]; 4] = [&[35, 36], &[38, 40], &[42, 44], &[46]];
 /// right, then the rows below it, as many as they need, if the drums leave
 /// room for them there; if not, they start on the top row of a bank of
 /// their own after the drums'.
-fn layout(ripped: &[Ripped]) -> Vec<Option<usize>> {
+fn layout(ripped: &[&Ripped]) -> Vec<Option<usize>> {
     let (instruments, drums): (Vec<usize>, Vec<usize>) =
         (0..ripped.len()).partition(|&i| !ripped[i].drum);
     let rows = instruments.len().div_ceil(4);
@@ -275,7 +474,7 @@ fn layout(ripped: &[Ripped]) -> Vec<Option<usize>> {
 /// Where the drums `drums` (indices into `ripped`) go (see [`layout`]),
 /// keeping bank A's top `keep` pads free: a bank's pads for each bank
 /// they take, at least one.
-fn drum_slots(ripped: &[Ripped], drums: &[usize], keep: usize) -> Vec<Option<usize>> {
+fn drum_slots(ripped: &[&Ripped], drums: &[usize], keep: usize) -> Vec<Option<usize>> {
     let banks = (drums.len() + keep).div_ceil(BANK).max(1);
     let mut slots = vec![None; banks * BANK];
     let kept = |s: usize| s < BANK && s + keep >= BANK;
@@ -318,18 +517,7 @@ fn drum_slots(ripped: &[Ripped], drums: &[usize], keep: usize) -> Vec<Option<usi
 /// Where a track's samples go on the pads to begin with (see [`layout`]):
 /// for each pad, bank after bank, the index of its sample.
 pub fn arrange(ripped: &[Ripped]) -> Vec<Option<usize>> {
-    layout(ripped)
-}
-
-/// The name a sample is saved under from pad `slot`: its pad, then its
-/// name without its number ("A01 Drum - Acoustic Snare").
-pub fn pad_file_name(slot: usize, name: &str) -> String {
-    format!(
-        "{}{:02} {}",
-        bank_name(slot / BANK),
-        slot % BANK + 1,
-        unnumbered(name)
-    )
+    layout(&ripped.iter().collect::<Vec<_>>())
 }
 
 /// "A", "B"... "Z", then "AA"...
@@ -349,7 +537,7 @@ pub fn shown_pad(i: usize) -> usize {
 }
 
 /// A ripped sample's name without its number: "Drum - Acoustic Snare".
-pub(crate) fn unnumbered(name: &str) -> &str {
+fn unnumbered(name: &str) -> &str {
     match name.split_once(' ') {
         Some((n, rest)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => rest,
         _ => name,
@@ -378,6 +566,7 @@ const LEVEL: f32 = 0.7;
 struct Voice {
     pad: usize,
     pcm: Arc<Vec<f32>>,
+    right: Option<Arc<Vec<f32>>>,
     loop_start: Option<usize>,
     pos: usize,
     /// Frames played.
@@ -401,6 +590,7 @@ fn hit(pad: usize, sound: &Sound) {
     v.push(Voice {
         pad,
         pcm: sound.pcm.clone(),
+        right: sound.right.clone(),
         loop_start: sound.loop_start,
         pos: 0,
         age: 0,
@@ -414,6 +604,13 @@ fn hit(pad: usize, sound: &Sound) {
 pub fn release(slot: usize) {
     for v in PLAYING.lock().unwrap().iter_mut().filter(|v| v.pad == slot) {
         v.held = false;
+    }
+}
+
+/// Fades out pad `slot`, looped or not.
+fn stop(slot: usize) {
+    for v in PLAYING.lock().unwrap().iter_mut().filter(|v| v.pad == slot) {
+        v.fading = true;
     }
 }
 
@@ -454,9 +651,10 @@ pub(crate) fn mix(out: &mut [f32], rate: u32, gain: f32) -> bool {
                 v.level = 0.0;
                 break;
             };
-            let x = x * v.level * gain;
-            f[0] += x;
-            f[1] += x;
+            let right = v.right.as_ref().and_then(|r| r.get(v.pos).copied());
+            let gain = v.level * gain;
+            f[0] += x * gain;
+            f[1] += right.unwrap_or(x) * gain;
             v.pos += 1;
             v.age += 1;
             if v.pos >= v.pcm.len() {
@@ -473,7 +671,6 @@ pub(crate) fn mix(out: &mut [f32], rate: u32, gain: f32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chippy_core::notes::SamplePcm;
 
     fn ripped(name: &str, drum: bool) -> Ripped {
         Ripped {
@@ -512,7 +709,7 @@ mod tests {
             drum(46, 3),
             ripped("08 Instrument - Lead", false),
         ];
-        let s = layout(&r);
+        let s = arrange(&r);
         assert_eq!(s.len(), 16);
         // The busier kick on pad 1, the other above it; snare, hats.
         assert_eq!(
@@ -541,13 +738,13 @@ mod tests {
             .map(|_| ripped("01 Instrument - x", false))
             .collect();
         r.push(drum(36, 1));
-        let s = layout(&r);
+        let s = arrange(&r);
         assert_eq!(s.len(), 16);
         assert_eq!(&s[..4], &[Some(12), None, None, None]);
         assert_eq!(&s[12..], &[Some(0), Some(1), Some(2), Some(3)]);
         assert_eq!(&s[4..8], &[Some(8), Some(9), Some(10), Some(11)]);
         // Instruments alone: from bank A's top row down.
-        let s = layout(&r[..5]);
+        let s = arrange(&r[..5]);
         assert_eq!(s.len(), 16);
         assert_eq!(&s[12..], &[Some(0), Some(1), Some(2), Some(3)]);
         assert_eq!(s[8], Some(4));
@@ -559,7 +756,7 @@ mod tests {
             .map(|_| ripped("01 Instrument - x", false))
             .collect();
         r.push(drum(36, 1));
-        let s = layout(&r);
+        let s = arrange(&r);
         assert_eq!(s.len(), 32);
         assert_eq!(s[0], Some(15));
         assert!(s[1..16].iter().all(|x| x.is_none()));
@@ -572,14 +769,9 @@ mod tests {
         let ripped: Vec<Ripped> = (0..n)
             .map(|i| ripped(&format!("{:02} Drum - Snare {i}", i + 1), true))
             .collect();
-        let sounds = ripped
-            .iter()
-            .map(|_| Sound {
-                pcm: Arc::new(vec![0.5; 100]),
-                loop_start: None,
-            })
-            .collect();
-        Kit { ripped, sounds }
+        let samples: Vec<Sample> = ripped.into_iter().map(Sample::from).collect();
+        let sounds = samples.iter().map(|s| s.sound(8000)).collect();
+        Kit { samples, sounds }
     }
 
     fn track() -> TrackRef {
@@ -592,7 +784,8 @@ mod tests {
     #[test]
     fn lays_samples_out_from_pad_one() {
         let b = Board::new(track(), kit(20));
-        assert_eq!(b.banks(), 2);
+        // Two banks in use, and an empty one after them.
+        assert_eq!(b.banks(), 3);
         let shown = b.shown(0);
         // The bottom left is pad 1, holding the first sample.
         assert_eq!(shown[12].0, 0);
@@ -611,16 +804,93 @@ mod tests {
         assert_eq!(b2[8].1.sample, None);
     }
 
+    /// The names of the samples picked, as shown, with their pads.
+    fn picked(b: &Board) -> Vec<(usize, String)> {
+        b.picked()
+            .into_iter()
+            .map(|(s, slot)| (slot, s.name.unwrap_or(s.ripped.name)))
+            .collect()
+    }
+
     #[test]
-    fn exports_what_is_chosen_named_by_pad() {
+    fn exports_what_is_chosen_in_pad_order() {
         let mut b = Board::new(track(), kit(3));
         b.swap(0, 5);
         b.toggle(1);
         assert_eq!(b.chosen_count(), (2, 3));
-        let names: Vec<String> = b.picked().into_iter().map(|(_, n)| n).collect();
-        assert_eq!(names, ["A03 Drum - Snare 2", "A06 Drum - Snare 0"]);
+        assert_eq!(
+            picked(&b),
+            [
+                (2, "03 Drum - Snare 2".to_string()),
+                (5, "01 Drum - Snare 0".to_string())
+            ]
+        );
         b.choose_all(false);
         assert!(b.picked().is_empty());
+    }
+
+    #[test]
+    fn renames_and_deletes_samples() {
+        let mut b = Board::new(track(), kit(2));
+        b.rename(0, "  Big: Snare ");
+        // As shown on the pad, and as saved.
+        let name = |b: &Board| b.shown(0)[12].1.sample.as_ref().unwrap().name.clone();
+        assert_eq!(name(&b), "Big_ Snare");
+        assert_eq!(b.picked()[0].0.name.as_deref(), Some("Big_ Snare"));
+        b.rename(0, "");
+        assert_eq!(name(&b), "Snare 0");
+        assert_eq!(b.picked()[0].0.name, None);
+        b.delete(0);
+        assert_eq!(b.sample_at(0), None);
+        assert_eq!(b.chosen_count(), (1, 1));
+        assert_eq!(picked(&b), [(1, "02 Drum - Snare 1".to_string())]);
+    }
+
+    #[test]
+    fn opens_a_file_on_a_pad() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("My Clap.wav");
+        let r = Ripped {
+            rate: 32_000.0,
+            ..ripped("x", true)
+        };
+        let left: Vec<f32> = (0..3000).map(|i| (i as f32 * 0.05).sin() * 0.5).collect();
+        let right: Vec<f32> = left.iter().map(|x| -x).collect();
+        let wav = rip::sample_wav(&r, &left, Some(&right), 32_000, Some(1000));
+        std::fs::write(&path, wav).unwrap();
+        let load = |p: &Path| {
+            load_file(p.to_path_buf(), DecodeOptions::default(), 32_000)
+                .recv()
+                .unwrap()
+        };
+        let (sample, sound) = load(&path).unwrap();
+        assert_eq!(sample.name.as_deref(), Some("My Clap"));
+        // Stereo, whole, with its loop.
+        assert_eq!(sound.pcm.len(), 3000);
+        assert_eq!(sound.loop_start, Some(1000));
+        let r = sound.right.as_ref().unwrap();
+        assert!((sound.pcm[500] + r[500]).abs() < 1e-3);
+        assert!((sound.pcm[500] - left[500]).abs() < 1e-3);
+        let (wav, frames, loop_start) = sample.wav(32_000);
+        assert_eq!((frames, loop_start), (3000, Some(1000)));
+        assert_eq!(u16::from_le_bytes([wav[22], wav[23]]), 2);
+
+        // In place of a sample, and on the empty bank (another follows).
+        let mut b = Board::new(track(), kit(1));
+        assert_eq!(b.banks(), 2);
+        let (s2, d2) = load(&path).unwrap();
+        b.put(0, sample, sound);
+        b.put(20, s2, d2);
+        assert_eq!(b.banks(), 3);
+        assert_eq!(b.chosen_count(), (2, 2));
+        assert_eq!(
+            picked(&b),
+            [(0, "My Clap".to_string()), (20, "My Clap".to_string())]
+        );
+
+        let text = dir.path().join("notes.wav");
+        std::fs::write(&text, "not a sound").unwrap();
+        assert!(load(&text).is_err());
     }
 
     #[test]
@@ -637,10 +907,12 @@ mod tests {
         let pcm = Arc::new(vec![1.0f32; 10]);
         let one = Sound {
             pcm: pcm.clone(),
+            right: None,
             loop_start: None,
         };
         let looped = Sound {
             pcm,
+            right: None,
             loop_start: Some(5),
         };
         // (Shares the lock with any other test that plays pads.)

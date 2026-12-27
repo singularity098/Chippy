@@ -272,6 +272,8 @@ pub struct App {
     lyrics: tools::LyricsState,
     tabs: tools::TabsState,
     pads: pads::PadsState,
+    /// The folder a file was last opened from on a pad.
+    pad_dir: Option<PathBuf>,
 }
 
 /// A SoundFont finished loading (or failed to).
@@ -401,6 +403,7 @@ impl App {
             lyrics: Default::default(),
             tabs: Default::default(),
             pads: Default::default(),
+            pad_dir: None,
             export_tx,
             export_rx,
         };
@@ -710,9 +713,7 @@ impl App {
         on!(app, ex, on_choose_xpn, |a| a.choose_xpn());
         on!(app, ex, on_xpn_new, |a| a.xpn_new());
         on!(app, ex, on_xpn_name_edited, |a, t: SharedString| a
-            .set_xpn_name(&t, false));
-        on!(app, ex, on_xpn_program_edited, |a, t: SharedString| a
-            .set_xpn_name(&t, true));
+            .set_xpn_name(&t));
         on!(app, ex, on_choose_sf2, |a| a.choose_sf2());
         on!(app, ex, on_sf2_new, |a| a.sf2_new());
         on!(app, ex, on_sf2_name_edited, |a, t: SharedString| a
@@ -723,7 +724,10 @@ impl App {
             .set_sf2_option("kits", v));
         on!(app, ex, on_set_sf2_combine, |a, v: bool| a
             .set_sf2_option("combine", v));
-        on!(app, ex, on_start, |a| a.start_export());
+        on!(app, ex, on_start, |a| {
+            let f = a.export_format();
+            a.start_export(f)
+        });
         on!(app, ex, on_cancel, |a| a.cancel_export());
         on!(app, ex, on_close, |a| a.close_export());
         on!(app, ex, on_open_pads, |a| a.open_pads());
@@ -732,6 +736,13 @@ impl App {
         on!(app, pd, on_release, |a, slot: i32| a.pad_release(slot));
         on!(app, pd, on_swap, |a, from: i32, to: i32| a
             .pad_swap(from, to));
+        on!(app, pd, on_rename, |a, slot: i32, t: SharedString| a
+            .pad_rename(slot, &t));
+        on!(app, pd, on_delete, |a, slot: i32| a.pad_delete(slot));
+        on!(app, pd, on_open_file, |a, slot: i32| a.pad_open(slot));
+        on!(app, pd, on_set_program, |a, i: i32| a.pads_program(i));
+        on!(app, pd, on_program_name_edited, |a, t: SharedString| a
+            .set_program_name(&t));
         on!(app, pd, on_set_bank, |a, b: i32| a.pad_bank(b));
         on!(app, pd, on_toggle, |a, slot: i32| a.pad_toggle(slot));
         on!(app, pd, on_choose_all, |a, on: bool| a.pads_choose_all(on));

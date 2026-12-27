@@ -171,7 +171,7 @@ info, PSF tags, vgmstream stream names).
   number (`01 Intro (2).flac`). Several tracks are
   exported at once (one per processor core, but one). FLAC is written by
   libFLAC, the reference encoder, with the audio's MD5 and a seek table;
-  MP3 by LAME (with its header, for exact lengths and gapless play). Or to **MusicXML** or
+  MP3 by LAME (with its header, for exact lengths and gapless play). Or to
   **Guitar Pro 5**: the pitched parts as tab in bars (as the guitar tab
   shows them; the track open in it, with its changes). Or to **MIDI**: the
   notes, worked out from what a tune does to its sound chips (NES, with its
@@ -224,23 +224,9 @@ info, PSF tags, vgmstream stream names).
   noise`, beside the two apart); and the PCM some games' programs play by
   writing to the DAC themselves (*Battletoads*, whose drums have fresh
   random noise in every hit: one of each is taken). They go wherever
-  samples do: WAV, the MPC expansion, SoundFonts and the sample pads. The
+  samples do: WAV, SoundFonts and the MPC's pads. The
   tune's bass and drums on the triangle channel stay notes.
-* **MPC expansion** (*MPC* beside WAV under Samples): the samples as an
-  MPC expansion (`.xpn`) that plays on an MPC or in Kaia: a drum program
-  per track, its pads laid out as on the sample pads (drums on the bottom
-  rows where an MPC has them, instruments on the top rows to play in a
-  keys mode, 44.1 kHz WAVs, loops kept, the hi-hats choking each other).
-  Samples are named for what they are first, then their program
-  (`Kick (Secret of Mana - Mystic Invasion).wav`, `Kick 2 (…)`), so they
-  can be told apart on the MPC's screen.
-  *Add to…* adds the tracks as new programs to an expansion made before,
-  so one expansion can grow game by game. A new expansion's *File name*
-  (its name on the MPC too) and, for one track, its *Program name* can be
-  typed (left blank, the game's name is used for the file and "Game -
-  Track", such as "Secret of Mana - Mystic Invasion", for each program). Its cover
-  is Chippy's artwork.
-* **SoundFont** (*SF2* beside WAV and MPC under Samples): every
+* **SoundFont** (*SF2* beside WAV under Samples): every
   instrument and drum the tracks play in one SoundFont (`.sf2`), for any
   SoundFont player, sampler or sequencer. A sample heard in many tracks
   is kept once: samples are told apart by their sound (and loop), so a
@@ -267,8 +253,9 @@ info, PSF tags, vgmstream stream names).
   samples, and keep their General MIDI programs. When the export is done
   it says what it made ("30 tracks · 412 samples heard · 96 new · 58
   instruments · 40 drums").
-* **Sample pads** (*Pads…* beside Samples when exporting one track): the
-  track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the
+* **MPC expansion** (*MPC*, last under Samples): the samples as an MPC
+  expansion (`.xpn`) that plays on an MPC or in Kaia, a drum program per
+  track. It opens the track's samples on banks of 4×4 pads, as on a drum machine, pad 1 at the
   bottom left, drawn as Kaia draws its pads (the pad's number, its key,
   the sample's name and note, a flash when it plays). The drums start where an MPC has them: kicks on the two
   left pads of the bottom two rows, snares on the next two, closed hi-hats
@@ -280,15 +267,27 @@ info, PSF tags, vgmstream stream names).
   `1`–`4`, `Q`–`R`, `A`–`F`, `Z`–`V`, laid out as the pads are, several at
   once), to play it at once over whatever is playing: a sample plays through,
   a looped one sounds while held. Drag a pad onto another to swap them, or
-  onto a bank's button and then a pad to move it to another bank. Pads only
-  play while drumming: *Select* switches to choosing which pads are
-  exported (a tap then ticks or unticks a pad; *All*, *None*), so a pad
-  isn't unticked by drumming on it. The export then
-  saves only those, in pad order, named by pad (`A01 Drum - Acoustic
-  Snare.wav`, `B03 Instrument - Strings (A4).wav`), so a sampler can load
-  them as a kit. The layout is kept while Chippy runs. On Android, tap
-  pads (several fingers play several), and hold a pad, then drag it, to
-  move it.
+  onto a bank's button and then a pad to move it to another bank (there is
+  always an empty one after the last in use, up to the MPC's H).
+  Right-click a pad to *Rename* its sample (the MPC shows exactly that
+  name; blank puts its own back), to *Open a file* on it (a WAV, stereo and
+  its loop kept, or anything else Chippy plays, up to 5 minutes) or to
+  *Delete* it. *Select* switches to choosing which pads are exported (a
+  tap then ticks or unticks a pad; *All*, *None*), so a pad isn't unticked
+  by drumming on it. With several tracks, *Track* picks whose pads show;
+  those not looked at are saved as they would start out. The pads are kept
+  while Chippy runs. On Android, tap pads (several fingers play several),
+  hold a pad, then drag it, to move it, and use its ⋮ button (or tap an
+  empty pad) for the menu.
+  *Merge into…* adds the tracks as new programs to an expansion made before,
+  so one expansion can grow game by game. A new expansion's *File name*
+  (its name on the MPC too) and each *Program name* can be typed (left
+  blank, the game's name is used for the file and "Game - Track", such as
+  "Secret of Mana - Mystic Invasion", for each program). Samples not
+  renamed are called what they are, then their program (`Kick (Secret of
+  Mana - Mystic Invasion).wav`, `Kick 2 (…)`), so they can be told apart
+  on the MPC's screen. They are saved at 44.1 kHz with their loops, the
+  hi-hats choke each other, and the cover is Chippy's artwork.
 * **Lyrics** (`L`, or the speech-bubble button by the volume): from an
   `.lrc` file beside the track (timed: the line being sung is marked and
   kept in view, a faint `[1:23]` beside each line says when it is sung,
@@ -358,9 +357,8 @@ info, PSF tags, vgmstream stream names).
   and hold for a run) and *Neck* moves just those bars' shapes, leaving the
   rest as they are. All of this (and a tuning of your own) is remembered
   for each track and part until Chippy closes, never saved. *Save…* writes every
-  part as tab in bars: **MusicXML** (sheet music and tab, for MuseScore,
-  Guitar Pro, TuxGuitar, Sibelius...) or **Guitar Pro 5** (`.gp5`), as
-  shown, with times rounded to sixteenths (or triplets, where the notes fit
+  part as tab in bars, for **Guitar Pro 5** (`.gp5`; TuxGuitar and others
+  open it too), as shown, with times rounded to sixteenths (or triplets, where the notes fit
   them clearly better).
 * **MIDI mode** (`Shift+M`, or the keyboard button beside the guitar): a
   chiptune whose notes can be found (the same tracks as the guitar tab)

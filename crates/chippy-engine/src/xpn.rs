@@ -17,10 +17,11 @@
 //! Samples are named for what they are, then their program ("Kick (Mystic
 //! Invasion - Title)"), so the part that tells them apart shows first on
 //! the MPC's screen and they stay apart from the programs' names (the MPC
-//! finds samples by name).
+//! finds samples by name). One named on the pads is called exactly that.
 
+use crate::pads::Sample;
 use anyhow::{bail, Context, Result};
-use chippy_core::notes::rip::{self, Ripped};
+use chippy_core::notes::rip::Ripped;
 use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -35,24 +36,20 @@ pub const PADS: usize = 128;
 pub struct Program {
     /// Its name ("Mystic Invasion"), also its file's.
     pub name: String,
-    /// Its samples, each with the pad it goes on (0 for A01, 16 for B01...)
-    /// and its name ("A01 Kick").
-    pub pads: Vec<(Ripped, usize, String)>,
+    /// Its samples, each with the pad it goes on (0 for A01, 16 for
+    /// B01...).
+    pub pads: Vec<(Sample, usize)>,
 }
 
 impl Program {
     /// A track's samples, laid out as the sample pads lay them out at
-    /// first ([`crate::pads::arrange`]), named by pad.
+    /// first ([`crate::pads::arrange`]).
     pub fn from_ripped(name: &str, ripped: Vec<Ripped>) -> Program {
-        let slots = crate::pads::arrange(&ripped);
-        let mut pads = Vec::new();
-        for (slot, s) in slots.iter().enumerate() {
-            if let Some(i) = *s {
-                let r = ripped[i].clone();
-                let label = crate::pads::pad_file_name(slot, &r.name);
-                pads.push((r, slot, label));
-            }
-        }
+        let pads = crate::pads::arrange(&ripped)
+            .into_iter()
+            .enumerate()
+            .filter_map(|(slot, s)| Some((ripped[s?].clone().into(), slot)))
+            .collect();
         Program {
             name: name.to_string(),
             pads,
@@ -86,6 +83,19 @@ fn sample_name(r: &Ripped, program: &str, used: &mut HashSet<String>) -> String 
         }
         n += 1;
     }
+}
+
+/// The name typed for a sample, as it is; "Name 2"... only if another
+/// sample in the expansion has it (they are told apart by name alone).
+fn typed_name(name: &str, used: &mut HashSet<String>) -> String {
+    let mut out = name.to_string();
+    let mut n = 2;
+    while !used.insert(format!("{out}.wav").to_lowercase()) {
+        out = format!("{name} {n}");
+        n += 1;
+    }
+    used.insert(out.to_lowercase());
+    out
 }
 
 /// What a finished write did.
@@ -149,20 +159,32 @@ pub fn write(path: &Path, title: &str, programs: &[Program], merge: bool) -> Res
         };
         for p in programs {
             let name = unique(&safe(&p.name), &mut used, |n| format!("{n}.xpm"));
+            // The names typed first, so none of the others takes one.
+            let mut names: Vec<Option<String>> = p
+                .pads
+                .iter()
+                .map(|(s, slot)| {
+                    let typed = s.name.as_deref().filter(|_| *slot < PADS)?;
+                    Some(typed_name(typed, &mut used))
+                })
+                .collect();
             let mut pads: Vec<Pad> = Vec::new();
-            for (r, slot, _) in &p.pads {
+            for (i, (s, slot)) in p.pads.iter().enumerate() {
                 if *slot >= PADS {
                     written.left_out += 1;
                     continue;
                 }
-                let sample = sample_name(r, &name, &mut used);
+                let r = &s.ripped;
+                let sample = names[i]
+                    .take()
+                    .unwrap_or_else(|| sample_name(r, &name, &mut used));
+                let (wav, frames, loop_start) = s.wav(RATE);
                 zip.start_file(format!("{sample}.wav"), deflate)?;
-                zip.write_all(&rip::wav_bytes(r, Some(RATE)))?;
-                let (pcm, _, loop_start) = rip::render(r, Some(RATE));
+                zip.write_all(&wav)?;
                 pads.push(Pad {
                     slot: *slot,
                     sample,
-                    frames: pcm.len(),
+                    frames,
                     loop_start,
                     root: r.root_key.map(|k| k.round().clamp(0.0, 127.0) as u8),
                     hat: r.drum_key.is_some_and(|k| matches!(k, 42 | 44 | 46)),
@@ -237,7 +259,7 @@ fn unique(base: &str, used: &mut HashSet<String>, file: impl Fn(&str) -> String)
 }
 
 /// A name safe for a file in the zip, and short enough for the MPC.
-fn safe(name: &str) -> String {
+pub(crate) fn safe(name: &str) -> String {
     let s: String = name
         .chars()
         .map(|c| match c {
@@ -252,7 +274,9 @@ fn safe(name: &str) -> String {
         .trim_end_matches('.')
         .chars()
         .take(80)
-        .collect()
+        .collect::<String>()
+        .trim_end()
+        .to_string()
 }
 
 fn escape(s: &str) -> String {
@@ -592,6 +616,31 @@ mod tests {
             assert!(names.contains(&name.to_string()), "{name}: {names:?}");
         }
         assert!(!dir.path().join("Games.xpn.part").exists());
+    }
+
+    #[test]
+    fn names_samples_exactly_as_typed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Kit.xpn");
+        let mut kit = Program::from_ripped(
+            "Boss",
+            vec![
+                ripped("01 Drum - Kick", Some(36), false),
+                ripped("02 Drum - Snare", Some(38), false),
+                ripped("03 Drum - Hi-hat", Some(42), false),
+            ],
+        );
+        // The program's own name is free for a sample; another sample's
+        // isn't.
+        kit.pads[0].0.name = Some("Boss".into());
+        kit.pads[1].0.name = Some("boss".into());
+        write(&path, "Kit", &[kit], false).unwrap();
+        let names = entries(&path);
+        for name in ["Boss.wav", "boss 2.wav", "Hi-hat (Boss).wav", "Boss.xpm"] {
+            assert!(names.contains(&name.to_string()), "{name}: {names:?}");
+        }
+        let xpm = String::from_utf8(read(&path, "Boss.xpm")).unwrap();
+        assert!(xpm.contains("<SampleName>Boss</SampleName>"));
     }
 
     #[test]

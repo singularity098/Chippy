@@ -250,13 +250,12 @@ pub enum ExportFormat {
     Mp3,
     Opus,
     Midi,
-    /// The notes as sheet music and tab.
-    MusicXml,
     /// The notes as tab, for Guitar Pro.
     GuitarPro,
     /// The samples the tracks play, as WAV files (a folder a track).
     Samples,
-    /// The samples as an MPC expansion (.xpn), a drum program a track.
+    /// The samples as an MPC expansion (.xpn), a drum program a track (from
+    /// the pads; the state's only while it is being saved).
     Xpn,
     /// The samples as a SoundFont (.sf2): each instrument and drum once.
     Sf2,
@@ -288,26 +287,14 @@ pub struct ExportState {
     /// 0..1.
     pub progress: f32,
     pub status: String,
-    /// One track is being exported and its samples can be ripped: they can
-    /// be played on the sample pads.
-    pub pads_ok: bool,
-    /// "12 of 20 chosen" once the pads were opened for it; else "".
-    pub pads_note: String,
     /// The MPC expansions in the export folder, to add to (file names).
     pub xpn_files: Vec<String>,
     /// The one chosen to add to; "" for a new expansion.
     pub xpn_into: String,
-    /// What the export to an expansion does.
-    pub xpn_detail: String,
     /// A new expansion's name (its file's and title), as typed; "" for
     /// `xpn_name_default`.
     pub xpn_name: String,
     pub xpn_name_default: String,
-    /// One track is exported: its program can be named.
-    pub xpn_one: bool,
-    /// Its program's name, as typed; "" for `xpn_program_default`.
-    pub xpn_program: String,
-    pub xpn_program_default: String,
     /// The sample pads, while they are open.
     pub pads: Option<PadsState>,
     /// The SoundFonts in the export folder, to add to (file names); the
@@ -327,11 +314,17 @@ pub struct ExportState {
     pub sf2_combine: bool,
 }
 
-/// The sample pads: the samples of the track being exported on banks of
-/// 4×4 pads, to play, move about and choose for export.
+/// The MPC export: the samples of each track being exported, a program
+/// each, on banks of 4×4 pads, to play, move about, rename, replace and
+/// choose.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct PadsState {
-    pub title: String,
+    /// The tracks, and the one whose pads are shown.
+    pub programs: Vec<String>,
+    pub program: u32,
+    /// Its program's name, as typed; "" for `program_name_default`.
+    pub program_name: String,
+    pub program_name_default: String,
     /// "Ripping the samples…" or what went wrong; "" once they are ready.
     pub status: String,
     pub ready: bool,

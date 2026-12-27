@@ -47,8 +47,8 @@ import io.github.singularity098.chippy.core.ExportState
 import io.github.singularity098.chippy.core.TrackInfo
 
 /**
- * Exporting playlist tracks to WAV, FLAC, MP3 or Opus files, their notes to MIDI, sheet music or
- * tab, or the samples they play to WAV files.
+ * Exporting playlist tracks to WAV, FLAC, MP3 or Opus files, their notes to MIDI or tab, or the
+ * samples they play to WAV files, a SoundFont or (on the pads, see [PadsDialog]) the MPC.
  */
 @Composable
 fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, onClose: () -> Unit) {
@@ -65,8 +65,8 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // The sound, or the notes (MIDI, sheet music or tab).
-                val notes = listOf(ExportFormat.MIDI, ExportFormat.MUSIC_XML, ExportFormat.GUITAR_PRO)
+                // The sound, or the notes (MIDI or tab).
+                val notes = listOf(ExportFormat.MIDI, ExportFormat.GUITAR_PRO)
                 val sampleFormats = listOf(ExportFormat.SAMPLES, ExportFormat.XPN, ExportFormat.SF2)
                 val pick = { f: ExportFormat -> store.send { setExportFormat(f) } }
                 Choices(
@@ -80,16 +80,15 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                 Choices(
                     stringResource(R.string.export_notes),
                     listOf(
-                        ExportFormat.MIDI to "MIDI", ExportFormat.MUSIC_XML to "MusicXML",
-                        ExportFormat.GUITAR_PRO to "Guitar Pro",
+                        ExportFormat.MIDI to "MIDI", ExportFormat.GUITAR_PRO to "Guitar Pro",
                     ),
                     s.format, !s.running && s.midiOk, pick,
                 )
                 Choices(
                     stringResource(R.string.export_samples),
-                    listOf(ExportFormat.SAMPLES to "WAV", ExportFormat.XPN to "MPC", ExportFormat.SF2 to "SF2"),
-                    s.format, !s.running && s.samplesOk, pick,
-                )
+                    listOf(ExportFormat.SAMPLES to "WAV", ExportFormat.SF2 to "SF2", ExportFormat.XPN to "MPC"),
+                    s.format, !s.running && s.samplesOk,
+                ) { f -> if (f == ExportFormat.XPN) store.send { openPads() } else pick(f) }
                 Text(s.formatDetail, style = MaterialTheme.typography.bodyMedium)
                 if (s.format in notes && s.midiNote.isNotEmpty()) {
                     Text(
@@ -97,60 +96,6 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                if (s.format == ExportFormat.XPN) {
-                    // A new expansion, or one in the folder to add to.
-                    Text(stringResource(R.string.export_xpn_into))
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = s.xpnInto.isEmpty(),
-                            onClick = { store.send { setExportXpnInto("") } },
-                            enabled = !s.running,
-                            label = { Text(stringResource(R.string.export_xpn_new)) },
-                        )
-                        for (name in s.xpnFiles) {
-                            FilterChip(
-                                selected = s.xpnInto == name,
-                                onClick = { store.send { setExportXpnInto(name) } },
-                                enabled = !s.running,
-                                label = { Text(name, maxLines = 1) },
-                            )
-                        }
-                    }
-                    Text(
-                        s.xpnDetail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // The names: blank for the defaults, shown as hints.
-                    if (s.xpnInto.isEmpty()) {
-                        var name by remember(s.what) { mutableStateOf(s.xpnName) }
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it; store.send { setExportXpnName(it) } },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !s.running,
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.export_xpn_name)) },
-                            placeholder = { Text(s.xpnNameDefault, maxLines = 1) },
-                            suffix = { Text(".xpn") },
-                        )
-                    }
-                    if (s.xpnOne) {
-                        var program by remember(s.what) { mutableStateOf(s.xpnProgram) }
-                        OutlinedTextField(
-                            value = program,
-                            onValueChange = { program = it; store.send { setExportXpnProgram(it) } },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !s.running,
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.export_xpn_program)) },
-                            placeholder = { Text(s.xpnProgramDefault, maxLines = 1) },
-                        )
-                    }
                 }
                 if (s.format == ExportFormat.SF2) {
                     // A new SoundFont, or one in the folder to add to.
@@ -241,25 +186,6 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                if (s.format in sampleFormats) {
-                    // The pads: play the samples, arrange them and choose which to export.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (s.padsOk) {
-                                if (s.padsNote.isEmpty()) stringResource(R.string.pads_open_hint) else stringResource(R.string.pads_note, s.padsNote)
-                            } else {
-                                stringResource(R.string.pads_needs_one)
-                            },
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = { store.send { openPads() } }, enabled = s.padsOk && !s.running) {
-                            Text(stringResource(R.string.pads_open))
-                        }
-                    }
                 }
                 if (s.format == ExportFormat.MP3 || s.format == ExportFormat.OPUS) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

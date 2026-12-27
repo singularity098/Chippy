@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.Display
 import android.widget.Toast
@@ -22,13 +23,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import io.github.singularity098.chippy.ui.ChippyIcons
 import io.github.singularity098.chippy.ui.ChippyRoot
 import io.github.singularity098.chippy.ui.ChippyTheme
-import io.github.singularity098.chippy.ui.lookNamed
 import io.github.singularity098.chippy.ui.Host
-import io.github.singularity098.chippy.ui.ChippyIcons
 import io.github.singularity098.chippy.ui.PaintedIcon
+import io.github.singularity098.chippy.ui.lookNamed
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Chippy's one activity: the Compose UI over the engine (which lives in
@@ -64,6 +68,33 @@ class MainActivity : ComponentActivity(), Host {
                 "rom" -> setRomDir(path)
             }
         }
+    }
+
+    /** A file for a pad: copied for the engine, which reads by path (it may be in the cloud). */
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val copy = withContext(Dispatchers.IO) { copyOf(uri) }
+            if (copy == null) {
+                Toast.makeText(this@MainActivity, R.string.pad_file_failed, Toast.LENGTH_LONG).show()
+            } else {
+                store.send { padFile(copy) }
+            }
+        }
+    }
+
+    /** A copy of the file at [uri] under its own name (the pad's sample is named for it), or null. */
+    private fun copyOf(uri: Uri): String? = try {
+        val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: uri.lastPathSegment ?: "Sample.wav"
+        // A folder each, so two files of one name don't meet.
+        val dir = File(cacheDir, "pads/${System.nanoTime()}").apply { mkdirs() }
+        val file = File(dir, name.replace('/', '_'))
+        contentResolver.openInputStream(uri)!!.use { from -> file.outputStream().use { from.copyTo(it) } }
+        file.path
+    } catch (e: Exception) {
+        null
     }
 
     private val legacyStorage = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -157,6 +188,16 @@ class MainActivity : ComponentActivity(), Host {
                 folderFor = null
                 Toast.makeText(this@MainActivity, R.string.no_folder_picker, Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    override fun pickPadFile(slot: UInt) {
+        store.send { padPick(slot) }
+        try {
+            // (Everything Chippy plays, whatever type the device takes it for.)
+            pickFile.launch(arrayOf("*/*"))
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_LONG).show()
         }
     }
 

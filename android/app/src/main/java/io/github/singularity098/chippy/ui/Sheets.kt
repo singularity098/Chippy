@@ -1193,20 +1193,7 @@ fun TabsSheet(store: Store, state: TabsState, onClose: () -> Unit) {
                 }
             }
             if (state.lines.isNotEmpty() && state.hasBars) {
-                var saving by remember { mutableStateOf(false) }
-                Box {
-                    TextButton(onClick = { saving = true }) { Text(stringResource(R.string.tab_save)) }
-                    DropdownMenu(expanded = saving, onDismissRequest = { saving = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.tab_save_musicxml)) },
-                            onClick = { saving = false; store.send { saveTab(false) } },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.tab_save_gp)) },
-                            onClick = { saving = false; store.send { saveTab(true) } },
-                        )
-                    }
-                }
+                TextButton(onClick = { store.send { saveTab() } }) { Text(stringResource(R.string.tab_save)) }
             }
         },
     ) {

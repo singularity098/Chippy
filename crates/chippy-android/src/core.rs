@@ -92,10 +92,10 @@ struct ExportJob {
     samples: bool,
     /// To an MPC expansion.
     xpn: bool,
-    /// The names typed for a new expansion and for one track's program
+    /// The names typed for a new expansion and for the tracks' programs
     /// ("" for the defaults).
     xpn_name: String,
-    xpn_program: String,
+    xpn_programs: HashMap<TrackRef, String>,
     /// Tracks from the file browser (a folder's, a game's), with their
     /// tags, rather than playlist rows.
     browsed: Option<Vec<(TrackRef, TrackMeta)>>,
@@ -655,7 +655,11 @@ impl Core {
 
     fn export_state(&self) -> ExportState {
         let s = &self.settings;
-        let format = self.export_format();
+        // (While it exports to the MPC, that.)
+        let format = match self.export.cancel {
+            Some(_) if self.export.xpn => Format::Xpn,
+            _ => self.export_format(),
+        };
         let only = |(ok, total): (usize, usize)| {
             if ok > 0 && ok < total {
                 format!("Only {ok} of the {total} tracks can be: the others are left out.")
@@ -666,22 +670,14 @@ impl Core {
         let midi = self.possible_count(Format::Midi);
         let samples = self.possible_count(Format::Samples);
         let rates = export::sample_rates();
-        // Tags read only for the expansion and the SoundFont, which need
-        // them for their names.
-        let (xpn_name_default, programs) = match format {
-            Format::Xpn => export::xpn_defaults(&self.export_tracks(Format::Xpn)),
-            _ => Default::default(),
-        };
+        // Tags read only for the SoundFont, which needs them for its name.
         let sf2_tracks = match format {
             Format::Sf2 => self.export_tracks(Format::Sf2),
             _ => Vec::new(),
         };
         ExportState {
             xpn_name: self.export.xpn_name.clone(),
-            xpn_name_default,
-            xpn_one: programs.len() == 1,
-            xpn_program: self.export.xpn_program.clone(),
-            xpn_program_default: programs.into_iter().next().unwrap_or_default(),
+            xpn_name_default: self.pads.expansion_name(),
             midi_ok: midi.0 > 0,
             midi_note: only(midi),
             samples_ok: samples.0 > 0,
@@ -701,7 +697,6 @@ impl Core {
                 Format::Mp3 => ExportFormat::Mp3,
                 Format::Opus => ExportFormat::Opus,
                 Format::Midi => ExportFormat::Midi,
-                Format::MusicXml => ExportFormat::MusicXml,
                 Format::GuitarPro => ExportFormat::GuitarPro,
                 Format::Samples => ExportFormat::Samples,
                 Format::Xpn => ExportFormat::Xpn,
@@ -716,25 +711,12 @@ impl Core {
             running: self.export.cancel.is_some(),
             progress: self.export.progress,
             status: self.export.status.clone(),
-            pads_ok: self.pads_track().is_some(),
-            pads_note: self.pads_note(),
             pads: self.pads_state(),
-            xpn_files: self.xpn_files(),
+            xpn_files: self.files_in_export_dir("xpn"),
             xpn_into: self
                 .xpn_into()
                 .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
                 .unwrap_or_default(),
-            xpn_detail: match self.xpn_into() {
-                Some(p) => {
-                    let n = chippy_engine::xpn::programs_in(&p).map_or(0, |v| v.len());
-                    format!(
-                        "Adds a program per track to {}, which holds {n} program{}.",
-                        chippy_engine::xpn::title_of(&p).unwrap_or_else(|| pretty(&p)),
-                        if n == 1 { "" } else { "s" }
-                    )
-                }
-                None => "A new expansion in the folder, a program per track.".into(),
-            },
             sf2_files: self.files_in_export_dir("sf2"),
             sf2_into: self
                 .sf2_into()
@@ -824,24 +806,6 @@ impl Core {
         }
         self.mark_dirty();
         self.dirty.export = true;
-    }
-
-    /// The MPC expansions in the export folder, by name.
-    fn xpn_files(&self) -> Vec<String> {
-        let Some(dir) = &self.settings.export_dir else {
-            return Vec::new();
-        };
-        let mut v: Vec<String> = std::fs::read_dir(dir)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| {
-                let name = e.file_name().to_string_lossy().into_owned();
-                (name.to_lowercase().ends_with(".xpn") && e.path().is_file()).then_some(name)
-            })
-            .collect();
-        v.sort_by_key(|n| n.to_lowercase());
-        v
     }
 
     /// The expansion chosen to add to, if it is still there.
@@ -1051,9 +1015,8 @@ impl Core {
         self.dirty.tabs = true;
     }
 
-    /// Saves the tab, every part, in the export folder: as Guitar Pro, or
-    /// MusicXML.
-    pub fn save_tab(&mut self, guitar_pro: bool) {
+    /// Saves the tab, every part, in the export folder, as Guitar Pro.
+    pub fn save_tab(&mut self) {
         let Some(folder) = self.settings.export_dir.clone() else {
             self.toast(
                 "Choose an export folder first (Export, in the playlist's menu)",
@@ -1065,19 +1028,14 @@ impl Core {
         let Some(score) = self.tabs.score(&title) else {
             return;
         };
-        let format = if guitar_pro {
-            Format::GuitarPro
-        } else {
-            Format::MusicXml
-        };
         let mut name = export::safe_name(&title);
         if name.is_empty() {
             name = "Tab".into();
         }
-        let path = folder.join(format!("{name}.{}", format.extension()));
+        let path = folder.join(format!("{name}.{}", Format::GuitarPro.extension()));
         let done = std::fs::create_dir_all(&folder)
             .map_err(anyhow::Error::from)
-            .and_then(|_| export::write_notes(&score, format, &path));
+            .and_then(|_| export::write_notes(&score, &path));
         match done {
             Ok(()) => self.toast(format!("Saved {}", pretty(&path)), false),
             Err(e) => self.toast(format!("Couldn't save the tab: {e:#}"), true),
@@ -2657,7 +2615,7 @@ impl Core {
     /// Another set of tracks: the names typed for the last are let go.
     fn forget_export_names(&mut self) {
         self.export.xpn_name.clear();
-        self.export.xpn_program.clear();
+        self.export.xpn_programs.clear();
         self.export.sf2_name.clear();
     }
 
@@ -2693,14 +2651,9 @@ impl Core {
             .collect()
     }
 
-    /// The name typed for a new expansion, or (`program`) for the one
-    /// track's program; "" for the default.
-    pub fn set_export_xpn_name(&mut self, name: &str, program: bool) {
-        if program {
-            self.export.xpn_program = name.to_string();
-        } else {
-            self.export.xpn_name = name.to_string();
-        }
+    /// The name typed for a new expansion; "" for the default.
+    pub fn set_export_xpn_name(&mut self, name: &str) {
+        self.export.xpn_name = name.to_string();
         self.dirty.export = true;
     }
 
@@ -2731,16 +2684,29 @@ impl Core {
     /// (or the samples) and none of the tracks have them.
     fn export_format(&self) -> Format {
         match Format::from_index(self.settings.export_format) {
+            // (The MPC's has a dialog of its own: the pads.)
+            Format::Xpn => Format::Flac,
             f if self.possible_count(f).0 == 0 => Format::Flac,
             f => f,
         }
     }
 
     pub fn set_export_format(&mut self, f: ExportFormat) {
-        if self.possible_count(Format::from_index(f as u32)).0 == 0 {
+        let f = match f {
+            ExportFormat::Wav => Format::Wav,
+            ExportFormat::Flac => Format::Flac,
+            ExportFormat::Mp3 => Format::Mp3,
+            ExportFormat::Opus => Format::Opus,
+            ExportFormat::Midi => Format::Midi,
+            ExportFormat::GuitarPro => Format::GuitarPro,
+            ExportFormat::Samples => Format::Samples,
+            ExportFormat::Xpn => Format::Xpn,
+            ExportFormat::Sf2 => Format::Sf2,
+        };
+        if self.possible_count(f).0 == 0 {
             return;
         }
-        self.settings.export_format = f as u32;
+        self.settings.export_format = f.index();
         self.mark_dirty();
         self.dirty.export = true;
     }
@@ -2770,10 +2736,13 @@ impl Core {
     }
 
     pub fn start_export(&mut self) {
+        self.run_export(self.export_format());
+    }
+
+    fn run_export(&mut self, format: Format) {
         if self.export.cancel.is_some() {
             return;
         }
-        let format = self.export_format();
         let xpn_into = (format == Format::Xpn).then(|| self.xpn_into()).flatten();
         let sf2_into = (format == Format::Sf2).then(|| self.sf2_into()).flatten();
         let folder = match sf2_into.as_ref() {
@@ -2789,7 +2758,25 @@ impl Core {
             return;
         }
         let opts = self.decode_options();
-        let tracks = self.export_tracks(format);
+        let mut tracks = self.export_tracks(format);
+        // The tracks laid out on the pads, without those with no samples
+        // chosen there.
+        let mut pads = Vec::new();
+        if format == Format::Xpn {
+            tracks.retain(|(t, _)| {
+                let Some(b) = self.pads.board(t) else {
+                    return true;
+                };
+                pads.push(export::PadPick {
+                    track: t.clone(),
+                    pads: b.picked(),
+                });
+                b.chosen_count().0 > 0
+            });
+            if tracks.is_empty() {
+                self.toast("No samples are chosen on the pads", true);
+            }
+        }
         if tracks.is_empty() {
             return;
         }
@@ -2807,18 +2794,6 @@ impl Core {
             _ => self.settings.export_mp3_kbps,
         };
         let shown = self.tabs.shown_for_export(&tracks, format);
-        // One track's samples, as laid out on the pads.
-        let pads = match &tracks[..] {
-            [(t, _)] if format.is_samples() => self.pads.board(t).map(|b| export::PadPick {
-                track: t.clone(),
-                pads: b.picked_pads(),
-            }),
-            _ => None,
-        };
-        if pads.as_ref().is_some_and(|p| p.pads.is_empty()) {
-            self.toast("No samples are chosen on the pads", true);
-            return;
-        }
         let cancel = Arc::new(AtomicBool::new(false));
         self.export.cancel = Some(cancel.clone());
         self.export.samples = format.is_samples();
@@ -2841,7 +2816,7 @@ impl Core {
                 pads,
                 xpn_into,
                 xpn_name: Some(self.export.xpn_name.clone()),
-                xpn_program: Some(self.export.xpn_program.clone()),
+                xpn_programs: self.export.xpn_programs.clone(),
                 sf2: export::Sf2Options {
                     into: sf2_into,
                     name: self.export.sf2_name.clone(),

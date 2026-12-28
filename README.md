@@ -470,7 +470,7 @@ mode, `L` lyrics, `T` guitar tab, `<`/`>` slower/faster, `{`/`}` pitch down/up, 
 `B` (or `Tab`) browser, `,` settings, `Ctrl+O` open a file, `Ctrl+F` search,
 `Ctrl+plus`/`Ctrl+minus` zoom, `F11` fullscreen, `Esc` closes panels. In the
 browser: arrows, `Page Up`/`Page Down`, `Enter`, `Backspace` (up),
-`Alt+←/→`, `F5`.
+`Alt+←/→` or the mouse's side buttons (back and forward), `F5`.
 
 Command line:
 

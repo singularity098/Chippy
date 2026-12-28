@@ -893,7 +893,7 @@ impl App {
         // brought in by hovering goes when the pointer leaves it.
         #[cfg(not(target_os = "android"))]
         {
-            use slint::winit_030::winit::event::{ElementState, WindowEvent};
+            use slint::winit_030::winit::event::{ElementState, MouseButton, WindowEvent};
             use slint::winit_030::winit::keyboard::{Key, KeyCode, ModifiersState, PhysicalKey};
             use slint::winit_030::{EventResult, WinitWindowAccessor};
             let weak = ui.as_weak();
@@ -926,12 +926,23 @@ impl App {
                     }
                     WindowEvent::MouseInput {
                         state: ElementState::Pressed,
+                        button,
                         ..
                     } => {
                         if let Some(ui) = weak.upgrade() {
                             // A mouse: lists no longer scroll by dragging.
                             ui.global::<Theme>().set_finger(false);
                             ui.invoke_pointer_pressed(cursor.0, cursor.1);
+                            // Its side buttons: Back and Forward in the
+                            // file browser, while that is open.
+                            if ui.get_left_pos() > 0.0 {
+                                let b = ui.global::<Browser>();
+                                match button {
+                                    MouseButton::Back => b.invoke_back(),
+                                    MouseButton::Forward => b.invoke_forward(),
+                                    _ => {}
+                                }
+                            }
                         }
                     }
                     WindowEvent::MouseWheel { delta, .. } => {

@@ -294,10 +294,13 @@ impl Core {
         core.scan_soundfonts();
         core.load_soundfont();
         midimode::set(core.settings.midi_mode.then(|| core.midi_style()));
-        let start = core.home_dir();
-        core.navigate(&start, true);
-        if core.settings.restore_session {
-            core.restore_session();
+        let last = if core.settings.restore_session {
+            core.restore_session()
+        } else {
+            None
+        };
+        if !last.is_some_and(|l| core.show_file(&l)) {
+            core.go_home();
         }
         core
     }
@@ -1295,11 +1298,10 @@ impl Core {
     }
 
     /// Brings back the playlist and track of the last session, paused
-    /// where it was. Tracks whose files are gone are left out.
-    fn restore_session(&mut self) {
-        let Some(session) = Session::load() else {
-            return;
-        };
+    /// where it was. Tracks whose files are gone are left out. Returns
+    /// where that track is, for the browser to start at.
+    fn restore_session(&mut self) -> Option<vfs::Location> {
+        let session = Session::load()?;
         let mut tracks = Vec::new();
         let mut current = None;
         for (i, t) in session.tracks.into_iter().enumerate() {
@@ -1316,12 +1318,14 @@ impl Core {
             tracks.push(t);
         }
         if tracks.is_empty() {
-            return;
+            return None;
         }
+        let last = current.map(|c| tracks[c].loc.clone());
         self.set_queue(tracks, current);
         if let Some(c) = current {
             self.play_index_at(c, session.position_ms, true);
         }
+        last
     }
 
     fn decode_options(&self) -> DecodeOptions {
@@ -1591,6 +1595,23 @@ impl Core {
             .filter(|d| d.is_dir())
             .or_else(paths::home)
             .unwrap_or_else(|| PathBuf::from("/"))
+    }
+
+    /// Shows the folder a file is in, with the file selected. Returns
+    /// false when it cannot.
+    fn show_file(&mut self, loc: &vfs::Location) -> bool {
+        if !self.navigate(&loc.parent_node().vpath(), true) {
+            return false;
+        }
+        let file = loc.vpath();
+        if let Some(i) = self
+            .shown
+            .iter()
+            .position(|&j| self.entries[j].vpath == file)
+        {
+            self.selected = i as i32;
+        }
+        true
     }
 
     /// The music folder a path is in (the deepest, should they nest).

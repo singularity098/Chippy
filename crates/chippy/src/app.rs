@@ -415,14 +415,19 @@ impl App {
             a.scan_soundfonts();
             a.load_soundfont();
             a.init_midi_mode();
-            let start = a.home_dir();
-            a.user_nav(WaitOn::Bar, move |a| {
-                a.navigate(&start, true);
-            });
+            let last = if opts.open.is_none() && a.settings.restore_session {
+                a.restore_session()
+            } else {
+                None
+            };
+            if !last.is_some_and(|l| a.show_file(&l)) {
+                let start = a.home_dir();
+                a.user_nav(WaitOn::Bar, move |a| {
+                    a.navigate(&start, true);
+                });
+            }
             if let Some(p) = opts.open {
                 a.open_external(&p);
-            } else if a.settings.restore_session {
-                a.restore_session();
             }
         }
         // The clock: the position, the spectrum and the meter move on every
@@ -1241,17 +1246,16 @@ impl App {
     }
 
     /// Brings back the playlist and track of the last session, paused
-    /// where it was. Tracks whose files are gone are left out.
+    /// where it was. Tracks whose files are gone are left out. Returns
+    /// where that track is, for the browser to start at.
     ///
     /// Nothing on a network share is touched, so starting Chippy doesn't
     /// spin up its disks: if any track is on one, the playlist is left
     /// empty, before any file is looked at.
-    fn restore_session(&mut self) {
-        let Some(session) = Session::load() else {
-            return;
-        };
+    fn restore_session(&mut self) -> Option<vfs::Location> {
+        let session = Session::load()?;
         if session.tracks.iter().any(is_remote_track) {
-            return;
+            return None;
         }
         let mut tracks = Vec::new();
         let mut current = None;
@@ -1269,12 +1273,14 @@ impl App {
             tracks.push(t);
         }
         if tracks.is_empty() {
-            return;
+            return None;
         }
+        let last = current.map(|c| tracks[c].loc.clone());
         self.set_queue(tracks, current);
         if let Some(c) = current {
             self.play_index_at(c, session.position_ms, true);
         }
+        last
     }
 
     fn decode_options(&self) -> DecodeOptions {
@@ -1571,6 +1577,23 @@ impl App {
             .filter(|d| smb::is_url(d) || d.is_dir())
             .or_else(home)
             .unwrap_or_else(|| PathBuf::from(std::path::MAIN_SEPARATOR_STR))
+    }
+
+    /// Shows the folder a file is in, with the file selected. Returns
+    /// false when it cannot.
+    fn show_file(&mut self, loc: &vfs::Location) -> bool {
+        if !self.navigate(&loc.parent_node().vpath(), true) {
+            return false;
+        }
+        let file = loc.vpath();
+        if let Some(i) = self
+            .shown
+            .iter()
+            .position(|&j| self.entries[j].vpath == file)
+        {
+            self.select_file(i as i32);
+        }
+        true
     }
 
     /// The music folder a path is in (the deepest, should they nest).

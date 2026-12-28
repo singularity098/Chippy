@@ -225,7 +225,10 @@ export component BrowserPanel inherits Rectangle {
         if !self.path-focused { root.editing-path = false; path-field.text = Browser.path; }
     }
     property <int> serial: Browser.folder-serial;
-    changed serial => { list.viewport-y = 0; }
+    // Another folder: to its top, or to the entry to show.
+    changed serial => {
+        list.viewport-y = -max(0, min(Browser.selected - 2, Browser.items.length - floor(list.visible-height / 38px))) * 38px;
+    }
     property <int> menu-index: -1;
     property <length> menu-x;
     property <length> menu-y;

@@ -72,7 +72,9 @@ info, PSF tags, vgmstream stream names).
 
 * **File browser (left edge).** Rest the mouse on the left edge, swipe in,
   tap the edge, press `B`, or click the ☰ button. Drag its right edge to
-  make it wider or narrower; it keeps that width. It has back, forward, up,
+  make it wider or narrower; it keeps that width. When the last session is
+  brought back at start, the browser opens in the folder of the track that
+  was playing, with it selected; otherwise in your music folder. It has back, forward, up,
   refresh and home (your music folder), a path bar whose levels you click to
   jump to (the home folder shows as `~`; click beside them to type a path),
   a filter box

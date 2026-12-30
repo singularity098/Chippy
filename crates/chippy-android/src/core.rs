@@ -1509,28 +1509,6 @@ impl Core {
         self.load_soundfont();
     }
 
-    pub fn cycle_soundfont(&mut self, d: i32) {
-        let n = self.soundfonts.len() as i32;
-        // Only the built-in one: nothing to step to.
-        if n <= 1 {
-            self.toast(
-                "Only the built-in sound: choose a folder of SoundFonts in Settings, under MIDI",
-                false,
-            );
-            return;
-        }
-        let i = self
-            .soundfont_index()
-            .map(|i| i as i32)
-            .unwrap_or(-d.signum());
-        self.pick_soundfont((i + d).rem_euclid(n));
-        let name = self.settings.soundfont.clone().unwrap_or_default();
-        self.toast(
-            format!("SoundFont: {}", formats::split_name(&name).0),
-            false,
-        );
-    }
-
     /// Loads the chosen SoundFont in the background and hands it to the
     /// MIDI player, which switches to it even in the middle of a song.
     fn load_soundfont(&mut self) {

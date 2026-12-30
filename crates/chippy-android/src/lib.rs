@@ -221,10 +221,6 @@ impl Engine {
     pub fn cycle_repeat(&self) {
         self.act(|c| c.cycle_repeat());
     }
-    /// The next (+1) or previous (-1) SoundFont, for MIDI.
-    pub fn cycle_soundfont(&self, delta: i32) {
-        self.act(|c| c.cycle_soundfont(delta));
-    }
 
     /// The position and the spectrum, for this display frame. Called on
     /// the UI thread: it never waits for the engine (busy reading a large

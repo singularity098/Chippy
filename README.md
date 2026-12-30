@@ -290,7 +290,7 @@ info, PSF tags, vgmstream stream names).
   Mana - Mystic Invasion).wav`, `Kick 2 (…)`), so they can be told apart
   on the MPC's screen. They are saved at 44.1 kHz with their loops, the
   hi-hats choke each other, and the cover is Chippy's artwork.
-* **Lyrics** (`L`, or the speech-bubble button by the volume): from an
+* **Lyrics** (`L`, or the button of a sheet with a note by the volume): from an
   `.lrc` file beside the track (timed: the line being sung is marked and
   kept in view, a faint `[1:23]` beside each line says when it is sung,
   and a click jumps to a line), the file's tags, a karaoke MIDI file, or a
@@ -300,7 +300,7 @@ info, PSF tags, vgmstream stream names).
   capo 2)* among the tunings), every note on the string and fret the file
   gives, in the file's own bars. Another tuning, *Octave* or *Neck* works
   out a fingering of Chippy's own, as for any other track.
-* **Guitar tab** (`T`, or the guitar button): the playing track's notes laid
+* **Guitar tab** (`T`, or the button of a sheet with a guitar): the playing track's notes laid
   out for guitar (standard, drop D, half step down), 7-string guitar (B
   standard, drop A), bass or ukulele, a part (channel) at a time, starting
   with the lead; the notes are spaced to fit the window without touching,
@@ -362,17 +362,17 @@ info, PSF tags, vgmstream stream names).
   part as tab in bars, for **Guitar Pro 5** (`.gp5`; TuxGuitar and others
   open it too), as shown, with times rounded to sixteenths (or triplets, where the notes fit
   them clearly better).
-* **MIDI mode** (`Shift+M`, or the keyboard button beside the guitar): a
+* **MIDI mode** (`Shift+M`, or under *Adjustments & Effects*): a
   chiptune whose notes can be found (the same tracks as the guitar tab)
   plays them as MIDI through the SoundFont, crossfading from the chip and
-  back again as it is turned on and off. Hold the button (or right-click
-  it) to pick the instruments: the original ones (each chip channel's
-  nearest General MIDI instrument), piano, strings, rock band, jazz combo,
+  back again as it is turned on and off. Pick the instruments
+  there too: the original ones (each chip channel's nearest General MIDI
+  instrument), piano, strings, rock band, jazz combo,
   brass band or music box, each giving the tune, the bass and the parts in
   between instruments of their own. The mode stays on from track to track;
   tracks without notes to find play as they are. The notes are worked out
-  in the background the first time (the chip plays meanwhile, the button's
-  dot pulsing), and the MIDI follows the chip's loudness and its fade.
+  in the background the first time (the chip plays meanwhile, the button
+  pulsing), and the MIDI follows the chip's loudness and its fade.
   With a SoundFont Chippy exported from the track's samples (see
   *SoundFont* under export), the original instruments are the track's
   own: each part plays its own sample, and each drum its own key in the
@@ -389,8 +389,10 @@ info, PSF tags, vgmstream stream names).
   art squeezed upwards to make room and the playlist still in use beside
   it; the arrow, `L` or `Esc` collapses it again. The tab takes the
   player's place. On a phone both slide up over the player and slide back
-  down with the arrow, a drag or `Esc`. Their buttons are greyed out when
-  a track has no lyrics, or its notes can't be found.
+  down with the arrow, a drag or `Esc`. They share one button: a track
+  whose notes can be found shows the guitar tab's, any other the lyrics'
+  (greyed out when it has none). A karaoke MIDI file has both: its button
+  is the tab's, and on the desktop `L` still opens its lyrics.
 * **Open a file** with the button in the title bar (`Ctrl+O`), or drop
   files on the window: the first plays, the rest join the playlist.
 * **Album art** on the right: an embedded picture, or `cover.jpg`,
@@ -400,27 +402,31 @@ info, PSF tags, vgmstream stream names).
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
   stop/previous/play/next, shuffle, the timeline, a live spectrum, repeat
-  (off/all/one), playback speed, pitch and volume.
+  (off/all/one), the guitar tab or lyrics, *Adjustments & Effects*, and
+  volume.
   In a small window, or one zoomed in, the least important give way first:
-  the spectrum shrinks and goes, then pitch, speed, the SoundFont, MIDI
-  mode, the guitar tab, the lyrics and repeat (their keys still work), so
-  the volume always stays in view.
-* **Playback speed** (the `1×` button in the bottom bar, or `<` and `>`;
-  on Android, between the times under the timeline): from 0.25× to 2× in
-  quarters, with the pitch kept (by
+  the spectrum shrinks and goes, then repeat, the guitar tab or lyrics,
+  and *Adjustments & Effects* (their keys still work), so the volume
+  always stays in view.
+* **Adjustments & Effects** (the gear with a note in it, in the bottom
+  bar; on Android under the timeline, beside the guitar tab or lyrics):
+  one panel with everything that changes how a track is played: the speed,
+  the pitch, MIDI mode and its instruments, and the SoundFont. It stays
+  open while they are tried by ear, and its button is lit while the speed,
+  the pitch or MIDI mode is changing the sound.
+* **Playback speed** (under *Adjustments & Effects*, or `<` and `>`): from
+  0.25× to 2× in quarters, with the pitch kept (by
   [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)),
-  heard at once. A right-click (a long press on Android) goes back to 1×.
-  Every start plays at 1×.
-* **Pitch** (the `±0` button beside the speed, or `{` and `}`): shifts
+  heard at once. Every start plays at 1×.
+* **Pitch** (under *Adjustments & Effects*, or `{` and `}`): shifts
   everything up or down by semitones, up to an octave either way, keeping
-  the speed (also by Signalsmith Stretch), heard at once. A click (a tap
-  on Android) opens a stepper; on the desktop the mouse wheel over the
-  button steps it too. A right-click (a long press on Android) goes back
-  to ±0. Every start plays as it is. Under the stepper, two choices of
-  how the shift is made, both kept between starts: *Keep formants* keeps
-  the resonances that give voices and instruments their character where
-  they were, so a shift doesn't make them sound smaller or bigger; *Keep
-  the highs* moves what is above about 8 kHz rather than scaling it,
+  the speed (also by Signalsmith Stretch), heard at once. *Reset* (on
+  the desktop, a click on the number) goes back to ±0. Every start plays as
+  it is. Under it, *Keep* has two choices of how the shift is made, both
+  kept between starts:
+  *Formants* keeps the resonances that give voices and instruments their
+  character where they were, so a shift doesn't make them sound smaller or
+  bigger; *Highs* moves what is above about 8 kHz rather than scaling it,
   keeping more of the brightness.
 * **Settings (right edge, or the gear)**: music folders (typed, or picked
   with *Choose…*; the arrows put them in the order the browser lists
@@ -439,8 +445,7 @@ info, PSF tags, vgmstream stream names).
   `assets/soundfont`); choose a folder of SF2 SoundFonts in Settings for
   others. The built-in one stays in the list beside them. The SoundFont in
   use can change while a song plays (the drop-down in Settings, the
-  SoundFont button beside MIDI mode, the arrows beside the title in the
-  bottom bar, or `[` and `]`); the song crossfades to it.
+  list under *Adjustments & Effects*, or `[` and `]`); the song crossfades to it.
 * **Media keys** and the desktop's player controls work (MPRIS on Linux,
   the media overlay on Windows).
 * **Touch**: panels follow a swipe, lists scroll with a finger (on a
@@ -586,13 +591,12 @@ SoundFont as on the desktop, for one. The field above
 the listing filters the folder, or searches everything below it (*Below*).
 In the playlist, swipe a track away to remove it, or pick several with a
 long press and remove or export them together; a track's menu shows it in the
-browser, its properties, or exports it. The buttons at the top of the
-player show the playing track's lyrics and guitar tab (greyed out when
-there are none), over the player with a small transport below them; the
+browser, its properties, or exports it. Under the timeline, one button
+shows the playing track's guitar tab, or its lyrics if its notes can't be
+found, over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
-play from a note. The keyboard button beside them turns MIDI mode on and
-off (a long press picks its instruments), and the SoundFont button lists
-the SoundFonts to choose from.
+play from a note. The gear with a note beside it opens *Adjustments &
+Effects*: the speed, the pitch, MIDI mode and the SoundFont.
 
 At the first start Chippy asks for *All files access*, as the file browser
 reads folders anywhere in shared storage (it starts in *Internal storage*;

@@ -7,8 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,9 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,25 +42,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.Frame
-import io.github.singularity098.chippy.core.MidiState
 import io.github.singularity098.chippy.core.NowState
 import io.github.singularity098.chippy.core.PlayState
 import io.github.singularity098.chippy.core.RepeatMode
@@ -107,12 +97,10 @@ fun PlayerScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            // Start-aligned, with compact buttons, so the title keeps
-            // one line beside the six of them on a phone.
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
-                    BarButton(onClick = onOpenBrowser) {
+                    IconButton(onClick = onOpenBrowser) {
                         Icon(ChippyIcons.Folder, stringResource(R.string.file_browser))
                     }
                 },
@@ -138,25 +126,7 @@ fun PlayerScreen(
                     }
                 },
                 actions = {
-                    // Greyed out when the track has no lyrics, or its notes
-                    // can't be found.
-                    val lyricsOk = now?.hasTrack == true && now.hasLyrics
-                    BarButton(onClick = onLyrics, enabled = lyricsOk) {
-                        Icon(
-                            ChippyIcons.Lyrics,
-                            stringResource(if (lyricsOk || now?.hasTrack != true) R.string.lyrics else R.string.no_lyrics),
-                        )
-                    }
-                    val notesOk = now?.hasTrack == true && now.hasNotes
-                    BarButton(onClick = onTabs, enabled = notesOk) {
-                        Icon(
-                            ChippyIcons.Guitar,
-                            stringResource(if (notesOk || now?.hasTrack != true) R.string.guitar_tab else R.string.no_notes),
-                        )
-                    }
-                    MidiButton(store, now, enabled = notesOk && now?.midi != true)
-                    SoundFontButton(store, now, onOpenSettings)
-                    BarButton(onClick = onOpenSettings) {
+                    IconButton(onClick = onOpenSettings) {
                         Icon(ChippyIcons.Gear, stringResource(R.string.settings))
                     }
                 },
@@ -169,6 +139,8 @@ fun PlayerScreen(
                 .padding(padding),
         ) {
             val wide = maxWidth > maxHeight
+            // A phone on its side: a lower spectrum, so the transport keeps its size.
+            val spectrumHeight = if (wide && maxHeight < 400.dp) 32.dp else 52.dp
             if (wide) {
                 Row(
                     Modifier
@@ -179,7 +151,7 @@ fun PlayerScreen(
                 ) {
                     CoverArt(cover, now?.hasTrack == true, Modifier.weight(1f).fillMaxSize())
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Controls(store, now, frame, onOpenPlaylist)
+                        Controls(store, now, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
                     }
                 }
             } else {
@@ -196,7 +168,7 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(vertical = 12.dp),
                     )
-                    Controls(store, now, frame, onOpenPlaylist)
+                    Controls(store, now, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
                 }
             }
         }
@@ -205,38 +177,40 @@ fun PlayerScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, onOpenPlaylist: () -> Unit) {
+private fun ColumnScope.Controls(
+    store: Store,
+    now: NowState?,
+    frame: Frame?,
+    spectrumHeight: Dp,
+    onOpenPlaylist: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onLyrics: () -> Unit,
+    onTabs: () -> Unit,
+) {
     val look = LocalLook.current
     val haptics = LocalHapticFeedback.current
     val hasTrack = now?.hasTrack == true
 
-    // Title, artist, album; the SoundFont beside them for MIDI.
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (hasTrack) now!!.title else stringResource(R.string.nothing_playing),
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 1,
-                modifier = Modifier
-                    .basicMarquee(initialDelayMillis = 2500)
-                    .clickable(enabled = hasTrack, onClick = onOpenPlaylist),
-            )
-            val by = listOfNotNull(
-                now?.artist?.takeIf { it.isNotEmpty() },
-                now?.album?.takeIf { it.isNotEmpty() },
-            ).joinToString("  ·  ")
-            Text(
-                if (hasTrack) by else stringResource(R.string.nothing_playing_hint),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (now?.midi == true) {
-            SoundFontSwitch(store, now.soundfont)
-        }
-    }
+    // Title, artist, album.
+    Text(
+        if (hasTrack) now!!.title else stringResource(R.string.nothing_playing),
+        style = MaterialTheme.typography.headlineSmall,
+        maxLines = 1,
+        modifier = Modifier
+            .basicMarquee(initialDelayMillis = 2500)
+            .clickable(enabled = hasTrack, onClick = onOpenPlaylist),
+    )
+    val by = listOfNotNull(
+        now?.artist?.takeIf { it.isNotEmpty() },
+        now?.album?.takeIf { it.isNotEmpty() },
+    ).joinToString("  ·  ")
+    Text(
+        if (hasTrack) by else stringResource(R.string.nothing_playing_hint),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
     if (!now?.info.isNullOrEmpty()) {
         Text(
             now!!.info,
@@ -253,7 +227,7 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
         frame?.peaks ?: emptyList(),
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(spectrumHeight)
             .padding(top = 14.dp),
     )
 
@@ -281,7 +255,8 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
             .padding(top = 6.dp)
             .semantics { contentDescription = "Position" },
     )
-    // The times either side, the playback speed and pitch between them.
+    // The times either side; between them the guitar tab or the lyrics, and
+    // the adjustments and effects.
     Box(Modifier.fillMaxWidth()) {
         val elapsed = dragging?.let { f ->
             now?.durationMs?.let { formatMs((it.toDouble() * f).toLong()) }
@@ -293,8 +268,8 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-            SpeedButton(store, now)
-            PitchButton(store, now)
+            SheetButton(now, onLyrics, onTabs)
+            AdjustmentsButton(store, now, onOpenSettings)
         }
         Text(
             now?.total ?: "–:––",
@@ -398,25 +373,25 @@ private fun ColumnScope.Controls(store: Store, now: NowState?, frame: Frame?, on
     if (!showCard) Spacer(Modifier.height(16.dp))
 }
 
-/** ‹ SoundFont › beside a MIDI track's title. */
+/**
+ * The guitar tab, for a track whose notes can be found; for any other its
+ * lyrics, greyed out when it has none.
+ */
 @Composable
-private fun SoundFontSwitch(store: Store, name: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { store.send { cycleSoundfont(-1) } }, modifier = Modifier.size(36.dp)) {
-            Icon(ChippyIcons.ChevronLeft, stringResource(R.string.previous_soundfont), Modifier.size(18.dp))
+private fun SheetButton(now: NowState?, onLyrics: () -> Unit, onTabs: () -> Unit) {
+    val hasTrack = now?.hasTrack == true
+    if (hasTrack && now!!.hasNotes) {
+        IconButton(onClick = onTabs) {
+            Icon(ChippyIcons.Tab, stringResource(R.string.guitar_tab), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Box(Modifier.width(88.dp), contentAlignment = Alignment.Center) {
-            Text(
-                name.ifEmpty { stringResource(R.string.no_soundfont) },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+    } else {
+        val ok = hasTrack && now!!.hasLyrics
+        IconButton(onClick = onLyrics, enabled = ok) {
+            Icon(
+                ChippyIcons.Lyrics,
+                stringResource(if (ok || !hasTrack) R.string.lyrics else R.string.no_lyrics),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (ok) 1f else 0.38f),
             )
-        }
-        IconButton(onClick = { store.send { cycleSoundfont(1) } }, modifier = Modifier.size(36.dp)) {
-            Icon(ChippyIcons.ChevronRight, stringResource(R.string.next_soundfont), Modifier.size(18.dp))
         }
     }
 }
@@ -428,272 +403,4 @@ fun formatMs(ms: Long): String {
     val m = (s / 60) % 60
     val sec = s % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
-}
-
-/** MIDI mode: a tap turns it on and off, a long press lists the styles
- *  (the instruments the notes are played with). */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun MidiButton(store: Store, now: NowState?, enabled: Boolean) {
-    var menu by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
-    val on = now?.midiMode == true
-    val label = stringResource(R.string.midi_mode)
-    Box {
-        Box(
-            Modifier
-                .size(BarButtonSize)
-                .clip(CircleShape)
-                .combinedClickable(
-                    enabled = enabled,
-                    onClickLabel = label,
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menu = true
-                    },
-                    onClick = { store.send { toggleMidiMode() } },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            val tint = when {
-                !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                now?.midiState == MidiState.FAILED && on -> MaterialTheme.colorScheme.error
-                on -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            // Dimmed while the notes are being found.
-            val alpha = if (on && now?.midiState == MidiState.PREPARING) 0.5f else 1f
-            Icon(ChippyIcons.Midi, label, tint = tint.copy(alpha = tint.alpha * alpha))
-        }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.midi_mode_off)) },
-                trailingIcon = if (!on) { { Icon(ChippyIcons.Check, null) } } else null,
-                onClick = {
-                    menu = false
-                    if (on) store.send { toggleMidiMode() }
-                },
-            )
-            HorizontalDivider()
-            now?.midiStyles?.forEachIndexed { i, name ->
-                DropdownMenuItem(
-                    text = { Text(name) },
-                    trailingIcon = if (on && now.midiStyle.toInt() == i) {
-                        { Icon(ChippyIcons.Check, null) }
-                    } else null,
-                    onClick = {
-                        menu = false
-                        store.send { setMidiStyle(i.toUInt()) }
-                    },
-                )
-            }
-        }
-    }
-}
-
-private val Speeds = listOf(2f, 1.75f, 1.5f, 1.25f, 1f, 0.75f, 0.5f, 0.25f)
-
-/** The playback speed ("1×"), lit when not 1: a tap lists the speeds, a
- * long press goes back to 1. The pitch is kept. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SpeedButton(store: Store, now: NowState?, modifier: Modifier = Modifier) {
-    var menu by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
-    val speed = now?.speed ?: 1f
-    val changed = speed != 1f
-    val label = stringResource(R.string.speed)
-    Box(modifier) {
-        Box(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .combinedClickable(
-                    onClickLabel = label,
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        store.send { setSpeed(1f) }
-                    },
-                    onClick = { menu = true },
-                )
-                .semantics { contentDescription = "$label ${now?.speedText ?: "1×"}" }
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                now?.speedText ?: "1×",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal,
-                color = if (changed) LocalLook.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            Speeds.forEach { v ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            if (v == 1f) stringResource(R.string.speed_normal)
-                            else v.toString().trimEnd('0').trimEnd('.') + "×",
-                        )
-                    },
-                    trailingIcon = if (v == speed) { { Icon(ChippyIcons.Check, null) } } else null,
-                    onClick = {
-                        menu = false
-                        store.send { setSpeed(v) }
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** The pitch shift ("±0", "+2"), lit when shifted: a tap opens a stepper
- * of semitones, a long press goes back to 0. The speed is kept. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun PitchButton(store: Store, now: NowState?, modifier: Modifier = Modifier) {
-    var menu by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
-    val pitch = now?.pitch ?: 0
-    val text = now?.pitchText ?: "±0"
-    val changed = pitch != 0
-    val label = stringResource(R.string.pitch)
-    Box(modifier) {
-        Box(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .combinedClickable(
-                    onClickLabel = label,
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        store.send { setPitch(0) }
-                    },
-                    onClick = { menu = true },
-                )
-                .semantics { contentDescription = "$label $text" }
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal,
-                color = if (changed) LocalLook.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            Row(
-                Modifier.padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = { store.send { setPitch(pitch - 1) } },
-                    enabled = pitch > -12,
-                ) { Icon(ChippyIcons.Minus, stringResource(R.string.pitch_down)) }
-                Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = if (changed) LocalLook.current.accent else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        stringResource(if (pitch == 1 || pitch == -1) R.string.semitone else R.string.semitones),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(
-                    onClick = { store.send { setPitch(pitch + 1) } },
-                    enabled = pitch < 12,
-                ) { Icon(ChippyIcons.Plus, stringResource(R.string.pitch_up)) }
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.pitch_normal)) },
-                trailingIcon = if (pitch == 0) { { Icon(ChippyIcons.Check, null) } } else null,
-                onClick = {
-                    menu = false
-                    store.send { setPitch(0) }
-                },
-            )
-            HorizontalDivider()
-            // Left open: these are tried by ear.
-            val formants = now?.keepFormants ?: false
-            val highs = now?.keepHighs ?: false
-            PitchOption(R.string.keep_formants, R.string.keep_formants_detail, formants) {
-                store.send { setKeepFormants(!formants) }
-            }
-            PitchOption(R.string.keep_highs, R.string.keep_highs_detail, highs) {
-                store.send { setKeepHighs(!highs) }
-            }
-        }
-    }
-}
-
-/** An on/off choice of how the pitch is shifted, said under it. */
-@Composable
-private fun PitchOption(title: Int, detail: Int, on: Boolean, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = {
-            Column {
-                Text(stringResource(title))
-                Text(
-                    stringResource(detail),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        trailingIcon = if (on) { { Icon(ChippyIcons.Check, null) } } else { { Spacer(Modifier.size(24.dp)) } },
-        onClick = onClick,
-        modifier = Modifier.width(264.dp).semantics { toggleableState = ToggleableState(on) },
-    )
-}
-
-/** The top bar's buttons: a little smaller than Material's 48dp, so six
- * fit beside the title on a phone. */
-private val BarButtonSize = 42.dp
-
-@Composable
-private fun BarButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(BarButtonSize), content = content)
-}
-
-/** The SoundFonts in the chosen folder, to pick the one MIDI (and MIDI
- * mode) plays through. Lit while the track plays through it. */
-@Composable
-private fun SoundFontButton(store: Store, now: NowState?, onOpenSettings: () -> Unit) {
-    val settings by store.settings.collectAsStateWithLifecycle()
-    var menu by remember { mutableStateOf(false) }
-    val fonts = settings?.soundfonts.orEmpty()
-    val picked = settings?.soundfont ?: -1
-    val inUse = now?.hasTrack == true && (now.midi || (now.midiMode && now.midiState == MidiState.PLAYING))
-    Box {
-        BarButton(onClick = { menu = true }) {
-            Icon(
-                ChippyIcons.SoundFont,
-                stringResource(R.string.soundfont),
-                tint = if (inUse) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            if (fonts.isEmpty()) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.choose_soundfont_folder)) },
-                    onClick = {
-                        menu = false
-                        onOpenSettings()
-                    },
-                )
-            }
-            fonts.forEachIndexed { i, name ->
-                DropdownMenuItem(
-                    text = { Text(name) },
-                    trailingIcon = if (i == picked) { { Icon(ChippyIcons.Check, null) } } else null,
-                    onClick = {
-                        menu = false
-                        store.send { pickSoundfont(i.toUInt()) }
-                    },
-                )
-            }
-        }
-    }
 }

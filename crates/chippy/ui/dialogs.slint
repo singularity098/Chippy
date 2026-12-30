@@ -1332,6 +1332,7 @@ component PlayerKeys inherits FocusScope {
 component Sheet inherits Rectangle {
     in property <string> heading;
     in property <string> icon;
+    in property <string> icon-solid;
     // Up (it takes the keyboard when it comes up).
     in property <bool> open;
     // No bottom bar below it (a phone held upright): play and pause here.
@@ -1397,6 +1398,7 @@ component Sheet inherits Rectangle {
                 width: 22px;
                 height: 22px;
                 line: root.icon;
+                solid: root.icon-solid;
                 weight: 1.6;
                 tint: Theme.paint;
             }
@@ -1430,6 +1432,7 @@ component Sheet inherits Rectangle {
 export component LyricsSheet inherits Sheet {
     heading: Lyrics.title;
     icon: Icons.lyrics-line;
+    icon-solid: Icons.lyrics-solid;
     open: Lyrics.shown;
     close => { Lyrics.close(); }
     property <length> line-h: 44px;
@@ -1889,7 +1892,7 @@ component PartDropdown inherits Rectangle {
                     spacing: 8px;
                     Text {
                         horizontal-stretch: 1;
-                        text: Tabs.can-mute ? "M mutes a part, S plays only the parts soloed." : "Muting is heard in MIDI mode (the keyboard button), for MIDI and tab files, and as the chip plays NSF, SPC, Game Boy, VGM, PC Engine, AY, KSS, SAP, SID and module files.";
+                        text: Tabs.can-mute ? "M mutes a part, S plays only the parts soloed." : "Muting is heard in MIDI mode (under Adjustments & Effects), for MIDI and tab files, and as the chip plays NSF, SPC, Game Boy, VGM, PC Engine, AY, KSS, SAP, SID and module files.";
                         color: Tabs.can-mute ? Theme.text-faint : Theme.warn;
                         font-size: Theme.font-small - 1px;
                         vertical-alignment: center;
@@ -2207,7 +2210,8 @@ component TabTuning inherits VerticalLayout {
 
 export component TabsSheet inherits Sheet {
     heading: Tabs.title;
-    icon: Icons.guitar-line;
+    icon: Icons.tab-line;
+    icon-solid: Icons.tab-solid;
     open: Tabs.shown;
     close => { Tabs.close(); }
     property <length> gap: 15px;

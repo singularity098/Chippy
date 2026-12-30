@@ -489,6 +489,8 @@ export component Dropdown inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> tip;
     in property <length> list-width: 300px;
+    // The list comes up over it, near the bottom of the window.
+    in property <bool> above;
     // Shown when nothing is chosen.
     in property <string> placeholder: "–";
     callback picked(int);
@@ -528,8 +530,9 @@ export component Dropdown inherits Rectangle {
     list := PopupWindow {
         // Closed by the pick itself: a click inside reaches the item first.
         close-policy: close-on-click-outside;
-        x: 0;
-        y: root.height + 4px;
+        // (Above, its right edge stays with the choice's.)
+        x: root.above ? root.width - self.width : 0;
+        y: root.above ? - self.height - 4px : root.height + 4px;
         width: max(root.width, root.list-width);
         height: min(root.items.length * 36px + 14px, 400px);
         Rectangle {

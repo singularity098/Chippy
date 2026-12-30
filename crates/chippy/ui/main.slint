@@ -440,6 +440,7 @@ export component MainWindow inherits Window {
     if !root.phone: BottomBar {
         lyrics-shown: Lyrics.shown;
         tabs-shown: Tabs.shown;
+        room-above: root.mid-height;
         y: root.height - root.bottom-height;
         height: root.bottom-height;
     }

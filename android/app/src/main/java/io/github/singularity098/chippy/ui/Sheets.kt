@@ -347,7 +347,7 @@ fun LyricsSheet(store: Store, info: LyricsInfo, onClose: () -> Unit) {
  * Its width comes from where it is, so what is beside it stays put.
  */
 @Composable
-private fun Dropdown(
+internal fun Dropdown(
     items: List<String>,
     selected: Int,
     enabled: Boolean,

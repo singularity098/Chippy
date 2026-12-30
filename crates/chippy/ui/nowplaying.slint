@@ -1,8 +1,8 @@
 // What is playing: the large album art, and the bottom bar (now playing
-// with its spectrum, the transport and timeline, shuffle, repeat, speed,
-// pitch, volume).
+// with its spectrum, the transport and timeline, shuffle, repeat, the
+// adjustments and effects, volume).
 import { Theme } from "theme.slint";
-import { IconButton, MenuItem, PlayButton, Scrubber, Tip } from "widgets.slint";
+import { Chip, Dropdown, IconButton, PlayButton, Scrubber, Tip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { Prefs } from "settings.slint";
 import { ScrollView } from "scrollview.slint";
@@ -72,7 +72,8 @@ export global Now {
     // as MIDI through the SoundFont, with the instruments of a style.
     in property <bool> midi-mode;
     in property <int> midi-style;
-    in property <[string]> midi-styles;
+    // "Off (chip)", then the styles.
+    in property <[string]> midi-choices;
     // What the playing track does: 0 plays as it is, 1 its notes can't be
     // played, 2 finding them, 3 playing MIDI, 4 failed.
     in property <int> midi-state;
@@ -80,371 +81,261 @@ export global Now {
     callback set-midi-style(int);
 }
 
-// The MIDI mode button: a click turns it on and off; holding it (or a
-// right-click) lists the styles.
-component MidiButton inherits Rectangle {
-    in property <bool> enabled: true;
-    property <bool> held;
+// A line of the adjustments: what it sets, a word on it, and its control at
+// the right.
+component AdjustRow inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> detail;
+    in property <color> detail-color: Theme.text-dim;
+    height: 44px;
+    spacing: 8px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: Theme.font-small + 1px;
+            overflow: elide;
+        }
+        if root.detail != "": Text {
+            text: root.detail;
+            color: root.detail-color;
+            font-size: Theme.font-small - 1px;
+            font-weight: Theme.regular;
+            overflow: elide;
+        }
+    }
+    @children
+}
+
+// Adjustments & Effects: everything that changes how the track is played
+// (speed, pitch, MIDI mode, the SoundFont), in one panel over the bar. The
+// button is lit while any of it is on.
+component AdjustButton inherits Rectangle {
+    // The bar's width (the window's), and the room for the panel above it.
+    in property <length> bar-width;
+    in property <length> room-above;
     property <length> size: 40px;
+    property <bool> midi-on: Now.midi-mode && root.can-midi;
+    property <bool> failed: root.midi-on && Now.midi-state == 4;
+    property <bool> on: Now.speed != 1 || Now.pitch != 0 || root.midi-on;
+    property <bool> can-midi: Now.has-track && Now.has-notes && !Now.midi;
+    // Its rows, the title and the padding, where there is room.
+    property <length> panel-height: min(root.room-above - 16px, 282px);
     width: self.size;
     height: self.size;
     border-radius: self.size / 2;
-    // On: filled with the theme's paint, as the other toggles are (red if
-    // the track couldn't be played as MIDI).
-    background: Now.midi-mode ? (Now.midi-state == 4 ? #e05a5a : touch.pressed ? Theme.paint-pressed : Theme.paint)
+    background: root.on ? (root.failed ? #e05a5a : touch.pressed ? Theme.paint-pressed : Theme.paint)
         : touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
-    border-width: !Now.midi-mode && touch.has-hover ? 1px : 0;
+    border-width: !root.on && touch.has-hover ? 1px : 0;
     border-color: Theme.border-hover;
-    drop-shadow-blur: Now.midi-mode ? (touch.has-hover ? 16px : 10px) : 0;
-    drop-shadow-color: Now.midi-mode ? Theme.paint-b.transparentize(touch.has-hover ? 45% : 60%) : transparent;
-    opacity: root.enabled ? 1 : 0.35;
+    drop-shadow-blur: root.on ? (touch.has-hover ? 16px : 10px) : 0;
+    drop-shadow-color: root.on ? Theme.paint-b.transparentize(touch.has-hover ? 45% : 60%) : transparent;
     Icon {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: 20px;
-        height: 20px;
-        line: Icons.midi-line;
+        width: 22px;
+        height: 22px;
+        line: Icons.adjust-line;
+        solid: Icons.adjust-solid;
         weight: 1.6;
-        tint: Now.midi-mode ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
-    }
-    // A dot, pulsing while the notes are worked out.
-    if Now.midi-mode && Now.midi-state == 2: Rectangle {
-        y: parent.height - 7px;
-        x: (parent.width - self.width) / 2;
-        width: 4px;
-        height: 4px;
-        border-radius: 2px;
-        background: Theme.on-paint;
-        opacity: 0.3 + 0.7 * abs(sin(360deg * animation-tick() / 1.2s));
+        tint: root.on ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
+        // Pulsing while the notes for MIDI mode are worked out.
+        opacity: root.midi-on && Now.midi-state == 2 ? 0.3 + 0.7 * abs(sin(360deg * animation-tick() / 1.2s)) : 1;
     }
     touch := TouchArea {
-        enabled: root.enabled;
-        pointer-event(e) => {
-            if e.kind == PointerEventKind.down {
-                root.held = false;
-                if e.button == PointerEventButton.right {
-                    root.held = true;
-                    menu.show();
-                }
-            }
-        }
-        clicked => {
-            if !root.held { Now.toggle-midi-mode(); }
-        }
-    }
-    Timer {
-        running: touch.pressed && !root.held;
-        interval: 450ms;
-        triggered => {
-            root.held = true;
-            menu.show();
-        }
+        clicked => { panel.show(); }
     }
     Tip {
-        text: !Now.has-track || !root.enabled ? "MIDI mode: hold for instruments (Shift+M)"
-            : !Now.midi-mode ? "MIDI mode: off. Hold for instruments (Shift+M)"
-            : Now.midi-state == 2 ? "MIDI mode: finding the notes…"
-            : Now.midi-state == 4 ? "MIDI mode: couldn't play this track as MIDI"
-            : "MIDI mode: " + Now.midi-styles[Now.midi-style] + ". Hold for others (Shift+M)";
+        text: "Adjustments & Effects"
+            + (Now.speed != 1 ? " · " + Now.speed-text : "")
+            + (Now.pitch != 0 ? " · pitch " + Now.pitch-text : "")
+            + (!root.midi-on ? ""
+                : Now.midi-state == 2 ? " · MIDI mode: finding the notes…"
+                : root.failed ? " · MIDI mode: couldn't play this track as MIDI"
+                : " · MIDI mode: " + Now.midi-choices[Now.midi-style + 1]);
         hover: touch.has-hover;
         pressed: touch.pressed;
     }
-    menu := PopupWindow {
-        x: (root.width - 220px) / 2;
-        y: - (Now.midi-styles.length + 1) * 36px - 22px;
-        width: 220px;
-        Rectangle {
-            background: Theme.popup;
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Theme.border-strong;
-            drop-shadow-blur: 16px;
-            drop-shadow-color: #000000a0;
-            VerticalLayout {
-                padding: 6px;
-                MenuItem {
-                    text: "Chip (MIDI mode off)";
-                    checkable: true;
-                    checked: !Now.midi-mode;
-                    clicked => { if Now.midi-mode { Now.toggle-midi-mode(); } }
-                }
-                Rectangle { height: 1px; background: Theme.border; }
-                for name[i] in Now.midi-styles: MenuItem {
-                    text: name;
-                    checkable: true;
-                    checked: Now.midi-mode && Now.midi-style == i;
-                    clicked => { Now.set-midi-style(i); }
-                }
-            }
-        }
-    }
-}
-
-// The SoundFont button beside MIDI mode: a click lists the SoundFonts in
-// the chosen folder, to pick the one MIDI (and MIDI mode) plays through.
-// Lit while the track plays through one.
-component SoundFontButton inherits Rectangle {
-    property <length> size: 40px;
-    property <bool> in-use: Now.has-track && (Now.midi || (Now.midi-mode && Now.midi-state == 3));
-    // (With only the built-in one, the folder to choose as well.)
-    property <int> rows: Prefs.soundfonts.length + (Prefs.soundfonts.length <= 1 ? 1 : 0);
-    width: self.size;
-    height: self.size;
-    border-radius: self.size / 2;
-    background: touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
-    border-width: touch.has-hover ? 1px : 0;
-    border-color: Theme.border-hover;
-    Icon {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: 20px;
-        height: 20px;
-        line: Icons.soundfont-line;
-        weight: 1.6;
-        tint: root.in-use ? Theme.paint : touch.has-hover ? Theme.text : Theme.text-dim;
-    }
-    touch := TouchArea {
-        clicked => { menu.show(); }
-    }
-    Tip {
-        text: Prefs.soundfont >= 0 && Prefs.soundfont < Prefs.soundfonts.length
-            ? "SoundFont: " + Prefs.soundfonts[Prefs.soundfont] + " ([ and ] for the others)"
-            : "SoundFont";
-        hover: touch.has-hover;
-        pressed: touch.pressed;
-    }
-    menu := PopupWindow {
-        // Closed by the pick itself: a click inside reaches the item first.
+    panel := PopupWindow {
+        // Left open by what is picked: these are tried by ear. (No tips in
+        // here: they would show in the wrong place, as a popup's positions
+        // are its own, not the window's.)
         close-policy: close-on-click-outside;
-        width: 280px;
-        height: min(root.rows * 36px + 14px, 400px);
-        x: (root.width - self.width) / 2;
-        y: - self.height - 22px;
+        width: min(400px, root.bar-width - 16px);
+        height: root.panel-height;
+        // Over the button, kept inside the window.
+        x: max(8px, min(root.bar-width - self.width - 8px, root.absolute-position.x + (root.width - self.width) / 2)) - root.absolute-position.x;
+        y: - self.height - 34px;
         Rectangle {
             background: Theme.popup;
-            border-radius: 10px;
+            border-radius: 12px;
             border-width: 1px;
             border-color: Theme.border-strong;
             drop-shadow-blur: 16px;
             drop-shadow-color: #000000a0;
-            ScrollView {
-                VerticalLayout {
-                    padding: 6px;
-                    // (Only the built-in one listed.)
-                    if Prefs.soundfonts.length <= 1: MenuItem {
-                        text: "Choose a SoundFont folder…";
-                        clicked => {
-                            menu.close();
-                            Prefs.choose-dir("soundfont");
-                        }
-                    }
-                    for name[i] in Prefs.soundfonts: MenuItem {
-                        text: name;
-                        checkable: true;
-                        checked: i == Prefs.soundfont;
-                        // Picked before closing: closing ends the list.
-                        clicked => {
-                            Prefs.pick-soundfont(i);
-                            menu.close();
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// The playback speed: says it ("1×"), lit when not 1; a click lists the
-// speeds, a right-click goes back to 1.
-component SpeedButton inherits Rectangle {
-    property <length> size: 40px;
-    property <bool> changed-speed: Now.speed != 1;
-    property <[float]> speeds: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-    property <[string]> names: ["0.25×", "0.5×", "0.75×", "1× (normal)", "1.25×", "1.5×", "1.75×", "2×"];
-    width: self.size;
-    height: self.size;
-    border-radius: self.size / 2;
-    background: touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
-    border-width: touch.has-hover ? 1px : 0;
-    border-color: Theme.border-hover;
-    Text {
-        text: Now.speed-text;
-        color: root.changed-speed ? Theme.paint : touch.has-hover ? Theme.text : Theme.text-dim;
-        font-size: Now.speed-text.character-count > 3 ? Theme.font-small - 2px : Theme.font-small;
-        font-weight: root.changed-speed ? 700 : Theme.regular;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    touch := TouchArea {
-        pointer-event(e) => {
-            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
-                Now.set-speed(1);
-            }
-        }
-        clicked => { menu.show(); }
-    }
-    Tip {
-        text: "Playback speed: " + Now.speed-text + " (< and >; right-click for 1×)";
-        hover: touch.has-hover;
-        pressed: touch.pressed;
-    }
-    menu := PopupWindow {
-        close-policy: close-on-click-outside;
-        width: 160px;
-        height: root.speeds.length * 36px + 12px;
-        x: (root.width - self.width) / 2;
-        y: - self.height - 22px;
-        Rectangle {
-            background: Theme.popup;
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Theme.border-strong;
-            drop-shadow-blur: 16px;
-            drop-shadow-color: #000000a0;
+            // Clicks between the controls stay on the panel.
+            TouchArea { }
             VerticalLayout {
-                padding: 6px;
-                // Fastest at the top.
-                for i in root.speeds.length: MenuItem {
-                    property <int> k: root.speeds.length - 1 - i;
-                    text: root.names[self.k];
-                    checkable: true;
-                    checked: Now.speed == root.speeds[self.k];
-                    clicked => {
-                        Now.set-speed(root.speeds[self.k]);
-                        menu.close();
-                    }
+                padding: 14px;
+                padding-top: 10px;
+                spacing: 8px;
+                Text {
+                    height: 26px;
+                    text: "Adjustments & Effects";
+                    color: Theme.text;
+                    font-size: Theme.font + 1px;
+                    vertical-alignment: center;
                 }
-            }
-        }
-    }
-}
-
-// The pitch shift: says it ("±0", "+2"), lit when shifted; a click opens
-// a stepper of semitones, the wheel steps it, a right-click goes back to 0.
-component PitchButton inherits Rectangle {
-    property <length> size: 40px;
-    property <bool> changed-pitch: Now.pitch != 0;
-    width: self.size;
-    height: self.size;
-    border-radius: self.size / 2;
-    background: touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
-    border-width: touch.has-hover ? 1px : 0;
-    border-color: Theme.border-hover;
-    Text {
-        text: Now.pitch-text;
-        color: root.changed-pitch ? Theme.paint : touch.has-hover ? Theme.text : Theme.text-dim;
-        font-size: Theme.font-small;
-        font-weight: root.changed-pitch ? 700 : Theme.regular;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    touch := TouchArea {
-        pointer-event(e) => {
-            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
-                Now.set-pitch(0);
-            }
-        }
-        scroll-event(e) => {
-            if e.delta-y > 0 {
-                Now.set-pitch(Now.pitch + 1);
-                return accept;
-            }
-            if e.delta-y < 0 {
-                Now.set-pitch(Now.pitch - 1);
-                return accept;
-            }
-            reject
-        }
-        clicked => { menu.show(); }
-    }
-    Tip {
-        text: "Pitch: " + (Now.pitch == 0 ? "as it is" : Now.pitch-text + (abs(Now.pitch) == 1 ? " semitone" : " semitones")) + " ({ and }; right-click to reset)";
-        hover: touch.has-hover;
-        pressed: touch.pressed;
-    }
-    menu := PopupWindow {
-        close-policy: close-on-click-outside;
-        width: 190px;
-        height: 183px;
-        x: (root.width - self.width) / 2;
-        y: - self.height - 22px;
-        Rectangle {
-            background: Theme.popup;
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Theme.border-strong;
-            drop-shadow-blur: 16px;
-            drop-shadow-color: #000000a0;
-            VerticalLayout {
-                padding: 6px;
-                spacing: 2px;
-                HorizontalLayout {
-                    height: 44px;
-                    padding-left: 6px;
-                    padding-right: 6px;
-                    IconButton {
-                        y: (parent.height - self.height) / 2;
-                        size: 34px;
-                        icon-size: 14px;
-                        icon: Icons.minus;
-                        enabled: Now.pitch > -12;
-                        tip: "A semitone lower";
-                        clicked => { Now.set-pitch(Now.pitch - 1); }
-                    }
+                ScrollView {
                     VerticalLayout {
-                        horizontal-stretch: 1;
-                        alignment: center;
-                        Text {
-                            text: Now.pitch-text;
-                            color: root.changed-pitch ? Theme.paint : Theme.text;
-                            font-size: Theme.font-large;
-                            horizontal-alignment: center;
+                        spacing: 4px;
+                        alignment: start;
+                        AdjustRow {
+                            text: "Speed";
+                            detail: "< and >";
+                            Dropdown {
+                                y: (parent.height - self.height) / 2;
+                                width: 190px;
+                                list-width: 190px;
+                                above: true;
+                                items: ["0.25×", "0.5×", "0.75×", "1× (normal)", "1.25×", "1.5×", "1.75×", "2×"];
+                                current: round(Now.speed * 4) - 1;
+                                picked(i) => { Now.set-speed((i + 1) / 4); }
+                            }
                         }
-                        Text {
-                            text: abs(Now.pitch) == 1 ? "semitone" : "semitones";
-                            color: Theme.text-faint;
-                            font-size: Theme.font-small - 2px;
-                            font-weight: Theme.regular;
-                            horizontal-alignment: center;
+                        AdjustRow {
+                            text: "Pitch";
+                            detail: Now.pitch != 0 ? "Click the number to reset" : "{ and }";
+                            HorizontalLayout {
+                                width: 190px;
+                                IconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    size: 34px;
+                                    icon-size: 14px;
+                                    icon: Icons.minus;
+                                    outlined: true;
+                                    enabled: Now.pitch > -12;
+                                    clicked => { Now.set-pitch(Now.pitch - 1); }
+                                }
+                                // A click on it goes back to 0.
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    Text {
+                                        text: Now.pitch-text + (abs(Now.pitch) == 1 ? " semitone" : " semitones");
+                                        color: Now.pitch != 0 ? Theme.paint-b : Theme.text;
+                                        font-size: Theme.font-small + 1px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    pitch-touch := TouchArea {
+                                        enabled: Now.pitch != 0;
+                                        mouse-cursor: self.enabled ? pointer : default;
+                                        clicked => { Now.set-pitch(0); }
+                                    }
+                                }
+                                IconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    size: 34px;
+                                    icon-size: 14px;
+                                    icon: Icons.plus;
+                                    outlined: true;
+                                    enabled: Now.pitch < 12;
+                                    clicked => { Now.set-pitch(Now.pitch + 1); }
+                                }
+                            }
+                        }
+                        // How the pitch is shifted: what stays where it was.
+                        HorizontalLayout {
+                            height: 30px;
+                            spacing: 8px;
+                            Text {
+                                text: "Keep, as it shifts";
+                                vertical-alignment: center;
+                                color: Theme.text-dim;
+                                font-size: Theme.font-small - 1px;
+                                font-weight: Theme.regular;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                width: 190px;
+                                padding-bottom: 2px;
+                                spacing: 6px;
+                                Chip {
+                                    text: "Formants";
+                                    height: 28px;
+                                    border-radius: 14px;
+                                    min-width: 0;
+                                    preferred-width: 0;
+                                    horizontal-stretch: 1;
+                                    selected: Now.keep-formants;
+                                    clicked => { Now.set-keep-formants(!Now.keep-formants); }
+                                }
+                                Chip {
+                                    text: "Highs";
+                                    height: 28px;
+                                    border-radius: 14px;
+                                    min-width: 0;
+                                    preferred-width: 0;
+                                    horizontal-stretch: 1;
+                                    selected: Now.keep-highs;
+                                    clicked => { Now.set-keep-highs(!Now.keep-highs); }
+                                }
+                            }
+                        }
+                        AdjustRow {
+                            text: "MIDI mode";
+                            detail: !Now.has-track ? "Shift+M"
+                                : Now.midi ? "MIDI already"
+                                : !Now.has-notes ? "Not for this track"
+                                : !Now.midi-mode ? "Shift+M"
+                                : Now.midi-state == 2 ? "Finding the notes…"
+                                : Now.midi-state == 4 ? "Couldn't play this track"
+                                : "Shift+M";
+                            detail-color: root.failed ? #e05a5a : Theme.text-dim;
+                            Dropdown {
+                                y: (parent.height - self.height) / 2;
+                                width: 190px;
+                                list-width: 190px;
+                                above: true;
+                                enabled: root.can-midi;
+                                items: Now.midi-choices;
+                                current: Now.midi-mode ? Now.midi-style + 1 : 0;
+                                picked(i) => {
+                                    if i > 0 {
+                                        Now.set-midi-style(i - 1);
+                                    } else if Now.midi-mode {
+                                        Now.toggle-midi-mode();
+                                    }
+                                }
+                            }
+                        }
+                        AdjustRow {
+                            text: "SoundFont";
+                            detail: "[ and ]";
+                            if Prefs.soundfonts.length > 1: Dropdown {
+                                y: (parent.height - self.height) / 2;
+                                width: 190px;
+                                list-width: 300px;
+                                above: true;
+                                items: Prefs.soundfonts;
+                                current: Prefs.soundfont;
+                                picked(i) => { Prefs.pick-soundfont(i); }
+                            }
+                            // (Only the built-in one.)
+                            if Prefs.soundfonts.length <= 1: Chip {
+                                y: (parent.height - self.height) / 2;
+                                width: 190px;
+                                text: "Choose a folder…";
+                                clicked => {
+                                    panel.close();
+                                    Prefs.choose-dir("soundfont");
+                                }
+                            }
                         }
                     }
-                    IconButton {
-                        y: (parent.height - self.height) / 2;
-                        size: 34px;
-                        icon-size: 14px;
-                        icon: Icons.plus;
-                        enabled: Now.pitch < 12;
-                        tip: "A semitone higher";
-                        clicked => { Now.set-pitch(Now.pitch + 1); }
-                    }
-                }
-                MenuItem {
-                    text: "As it is";
-                    checkable: true;
-                    checked: Now.pitch == 0;
-                    clicked => {
-                        Now.set-pitch(0);
-                        menu.close();
-                    }
-                }
-                Rectangle {
-                    height: 1px;
-                    background: Theme.border;
-                }
-                // Left open: these are tried by ear.
-                MenuItem {
-                    text: "Keep formants";
-                    checkable: true;
-                    checked: Now.keep-formants;
-                    clicked => { Now.set-keep-formants(!Now.keep-formants); }
-                    tip: "Voices and instruments keep their character, rather than sounding smaller or bigger";
-                }
-                MenuItem {
-                    text: "Keep the highs";
-                    checkable: true;
-                    checked: Now.keep-highs;
-                    clicked => { Now.set-keep-highs(!Now.keep-highs); }
-                    tip: "Above about 8 kHz the sound is moved rather than scaled, keeping more of its brightness";
                 }
             }
         }
@@ -552,6 +443,8 @@ export component BottomBar inherits Rectangle {
     // The lyrics or the guitar tab is showing: its button is lit.
     in property <bool> lyrics-shown;
     in property <bool> tabs-shown;
+    // The window above the bar, for what pops up from it.
+    in property <length> room-above;
     background: #0000009c;
     Rectangle {
         y: 0;
@@ -571,16 +464,16 @@ export component BottomBar inherits Rectangle {
     // What fits. As the bar narrows (a small window, or one zoomed in) the
     // least important things give way first, so the volume and the
     // transport never leave the window: the spectrum shrinks, then goes;
-    // the buttons go one by one (`extras` is how many are left: pitch goes
-    // first, then speed, the SoundFont, MIDI mode, the guitar tab, the
-    // lyrics, repeat); then the title, the cover, and stop and shuffle.
+    // the buttons go one by one (`extras` is how many are left: repeat goes
+    // first, then the guitar tab or lyrics, then the adjustments); then the
+    // title, the cover, and stop and shuffle.
     // (Those with keys keep them.) The widths are sums of what is left: 32px
     // of padding, 18px between the parts, the now playing part (190px, or
     // 72px for the cover alone), the transport (280px), and the volume
     // (48px and an 80px slider), 48px a button.
     property <length> spectrum-width: root.width < 1200px ? 0px : min(150px, 90px + (root.width - 1200px) * 0.375);
     property <length> volume-width: max(80px, min(168px, 80px + (root.width - 1080px) * 0.32));
-    property <int> extras: max(0, min(7, floor((root.width - 666px) / 48px)));
+    property <int> extras: max(0, min(3, floor((root.width - 666px) / 48px)));
     property <bool> titled: root.width >= 666px;
     property <bool> covered: root.width >= 548px;
     property <bool> full-transport: root.width >= 442px;
@@ -649,38 +542,11 @@ export component BottomBar inherits Rectangle {
                     font-size: Theme.font-small;
                     overflow: elide;
                 }
-                if !Now.midi: Text {
+                Text {
                     text: Now.album;
                     color: Theme.text-faint;
                     font-size: Theme.font-small;
                     overflow: elide;
-                }
-                // The SoundFont, with buttons to try the others.
-                if Now.midi: HorizontalLayout {
-                    spacing: 2px;
-                    height: 20px;
-                    IconButton {
-                        size: 20px;
-                        icon-size: 12px;
-                        icon: Icons.chevron-left;
-                        tip: "Previous SoundFont ([)";
-                        clicked => { Now.cycle-soundfont(-1); }
-                    }
-                    IconButton {
-                        size: 20px;
-                        icon-size: 12px;
-                        icon: Icons.chevron-right;
-                        tip: "Next SoundFont (])";
-                        clicked => { Now.cycle-soundfont(1); }
-                    }
-                    Text {
-                        text: Now.soundfont != "" ? Now.soundfont : "No SoundFont";
-                        color: Theme.paint-b;
-                        font-size: Theme.font-small;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
                 }
             }
         }
@@ -763,42 +629,36 @@ export component BottomBar inherits Rectangle {
             width: root.spectrum-width;
         }
 
-        // ---- the lyrics to repeat (those that fit), the volume
+        // ---- the tab or lyrics to repeat (those that fit), the volume
         HorizontalLayout {
             width: root.right-width;
             spacing: 8px;
+            // A track whose notes can be found has a guitar tab to show;
+            // any other, its lyrics (greyed out when it has none).
+            // (One button for both: elements swapped as the track changes
+            // could go in the middle of a redraw, which Slint's software
+            // renderer panics on.)
             if root.extras >= 2: IconButton {
+                property <bool> tab: Now.has-track && Now.has-notes;
                 y: (parent.height - self.height) / 2;
-                icon: Icons.lyrics-line;
-                icon-size: 18px;
-                enabled: Now.has-track && Now.has-lyrics;
-                active: root.lyrics-shown;
-                tip: !Now.has-track ? "Lyrics (L)" : Now.has-lyrics ? "Lyrics (L)" : "No lyrics found for this track";
-                clicked => { Now.show-lyrics(); }
+                icon: self.tab ? Icons.tab-line : Icons.lyrics-line;
+                icon-solid: self.tab ? Icons.tab-solid : Icons.lyrics-solid;
+                icon-size: 22px;
+                weight: 1.6;
+                enabled: self.tab || (Now.has-track && Now.has-lyrics);
+                active: self.tab ? root.tabs-shown : root.lyrics-shown;
+                tip: self.tab ? "Guitar tab (T)"
+                    : !Now.has-track || Now.has-lyrics ? "Lyrics (L)" : "No lyrics found for this track";
+                clicked => {
+                    if self.tab { Now.show-tabs(); } else { Now.show-lyrics(); }
+                }
+            }
+            if root.extras >= 1: AdjustButton {
+                y: (parent.height - self.height) / 2;
+                bar-width: root.width;
+                room-above: root.room-above;
             }
             if root.extras >= 3: IconButton {
-                y: (parent.height - self.height) / 2;
-                icon: Icons.guitar-line;
-                icon-size: 18px;
-                enabled: Now.has-track && Now.has-notes;
-                active: root.tabs-shown;
-                tip: !Now.has-track ? "Guitar tab (T)" : Now.has-notes ? "Guitar tab (T)" : "The notes of this track can't be found";
-                clicked => { Now.show-tabs(); }
-            }
-            if root.extras >= 4: MidiButton {
-                y: (parent.height - self.height) / 2;
-                enabled: Now.has-track && Now.has-notes && !Now.midi;
-            }
-            if root.extras >= 5: SoundFontButton {
-                y: (parent.height - self.height) / 2;
-            }
-            if root.extras >= 6: SpeedButton {
-                y: (parent.height - self.height) / 2;
-            }
-            if root.extras >= 7: PitchButton {
-                y: (parent.height - self.height) / 2;
-            }
-            if root.extras >= 1: IconButton {
                 y: (parent.height - self.height) / 2;
                 icon: Now.repeat == 2 ? Icons.repeat-one-line : Icons.repeat-line;
                 icon-size: 18px;

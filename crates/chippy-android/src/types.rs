@@ -146,7 +146,7 @@ pub struct NowState {
     pub repeat: RepeatMode,
     /// The title of the track after this one ("" if none).
     pub up_next: String,
-    /// The track is MIDI: the SoundFont can be switched beside its title.
+    /// The track is MIDI: it plays through the SoundFont, MIDI mode or not.
     pub midi: bool,
     /// The SoundFont in use (MIDI), without its extension.
     pub soundfont: String,

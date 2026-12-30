@@ -1521,8 +1521,11 @@ impl App {
         midimode::set(self.settings.midi_mode.then_some(style));
         let ui = self.ui();
         let n = ui.global::<Now>();
-        let names: Vec<SharedString> = Style::ALL.iter().map(|s| ss(s.name())).collect();
-        n.set_midi_styles(ModelRc::new(VecModel::from(names)));
+        let choices: Vec<SharedString> = std::iter::once("Off (chip)")
+            .chain(Style::ALL.iter().map(|s| s.name()))
+            .map(ss)
+            .collect();
+        n.set_midi_choices(ModelRc::new(VecModel::from(choices)));
         n.set_midi_style(style.index() as i32);
         n.set_midi_mode(self.settings.midi_mode);
     }

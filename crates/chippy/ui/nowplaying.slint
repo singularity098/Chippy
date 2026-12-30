@@ -474,10 +474,16 @@ export component BottomBar inherits Rectangle {
     property <length> spectrum-width: root.width < 1200px ? 0px : min(150px, 90px + (root.width - 1200px) * 0.375);
     property <length> volume-width: max(80px, min(168px, 80px + (root.width - 1080px) * 0.32));
     property <int> extras: max(0, min(3, floor((root.width - 666px) / 48px)));
+    // A track with both a guitar tab and lyrics shows a button for each
+    // wherever it would show one. Short of room for a fourth button, the
+    // lyrics take repeat's place, then 48px of the title's.
+    property <bool> both: Now.has-track && Now.has-notes && Now.has-lyrics && root.extras >= 2;
+    property <bool> repeats: root.extras >= 3 && (!root.both || root.width >= 858px);
+    property <int> buttons: min(root.extras, 2) + (root.both ? 1 : 0) + (root.repeats ? 1 : 0);
     property <bool> titled: root.width >= 666px;
     property <bool> covered: root.width >= 548px;
     property <bool> full-transport: root.width >= 442px;
-    property <length> right-width: 48px + root.volume-width + root.extras * 48px;
+    property <length> right-width: 48px + root.volume-width + root.buttons * 48px;
     // The timeline is 70% longer than it once was, the room taken from
     // the now playing part (which seldom needs it all): what the bar used
     // to be, then the now playing part shortened by 70% of it.
@@ -486,7 +492,7 @@ export component BottomBar inherits Rectangle {
     property <length> was-bar: max(0px, root.rest - 2 * 54px - 2 * 10px - root.was-now);
     // Never so wide that the transport is short of room.
     property <length> now-width: !root.titled ? 72px
-        : max(190px, min(root.rest - 320px, max(250px, root.was-now - root.was-bar * 0.7)));
+        : max(root.both && root.extras < 3 ? 142px : 190px, min(root.rest - 320px, max(250px, root.was-now - root.was-bar * 0.7)));
 
     HorizontalLayout {
         padding-left: 14px;
@@ -634,23 +640,40 @@ export component BottomBar inherits Rectangle {
             width: root.right-width;
             spacing: 8px;
             // A track whose notes can be found has a guitar tab to show;
-            // any other, its lyrics (greyed out when it has none).
-            // (One button for both: elements swapped as the track changes
-            // could go in the middle of a redraw, which Slint's software
-            // renderer panics on.)
-            if root.extras >= 2: IconButton {
-                property <bool> tab: Now.has-track && Now.has-notes;
-                y: (parent.height - self.height) / 2;
-                icon: self.tab ? Icons.tab-line : Icons.lyrics-line;
-                icon-solid: self.tab ? Icons.tab-solid : Icons.lyrics-solid;
-                icon-size: 22px;
-                weight: 1.6;
-                enabled: self.tab || (Now.has-track && Now.has-lyrics);
-                active: self.tab ? root.tabs-shown : root.lyrics-shown;
-                tip: self.tab ? "Guitar tab (T)"
-                    : !Now.has-track || Now.has-lyrics ? "Lyrics (L)" : "No lyrics found for this track";
-                clicked => {
-                    if self.tab { Now.show-tabs(); } else { Now.show-lyrics(); }
+            // any other, its lyrics (greyed out when it has none). One with
+            // both (a karaoke MIDI file, say) shows the two.
+            // (Buttons that change or hide, not elements that come and go
+            // with the track: those could go in the middle of a redraw,
+            // which Slint's software renderer panics on.)
+            if root.extras >= 2: Rectangle {
+                width: root.both ? 88px : 40px;
+                IconButton {
+                    property <bool> tab: Now.has-track && Now.has-notes;
+                    x: 0;
+                    y: (parent.height - self.height) / 2;
+                    icon: self.tab ? Icons.tab-line : Icons.lyrics-line;
+                    icon-solid: self.tab ? Icons.tab-solid : Icons.lyrics-solid;
+                    icon-size: 22px;
+                    weight: 1.6;
+                    enabled: self.tab || (Now.has-track && Now.has-lyrics);
+                    active: self.tab ? root.tabs-shown : root.lyrics-shown;
+                    tip: self.tab ? "Guitar tab (T)"
+                        : !Now.has-track || Now.has-lyrics ? "Lyrics (L)" : "No lyrics found for this track";
+                    clicked => {
+                        if self.tab { Now.show-tabs(); } else { Now.show-lyrics(); }
+                    }
+                }
+                IconButton {
+                    visible: root.both;
+                    x: 48px;
+                    y: (parent.height - self.height) / 2;
+                    icon: Icons.lyrics-line;
+                    icon-solid: Icons.lyrics-solid;
+                    icon-size: 22px;
+                    weight: 1.6;
+                    active: root.lyrics-shown;
+                    tip: "Lyrics (L)";
+                    clicked => { Now.show-lyrics(); }
                 }
             }
             if root.extras >= 1: AdjustButton {
@@ -658,21 +681,29 @@ export component BottomBar inherits Rectangle {
                 bar-width: root.width;
                 room-above: root.room-above;
             }
-            if root.extras >= 3: IconButton {
-                y: (parent.height - self.height) / 2;
-                icon: Now.repeat == 2 ? Icons.repeat-one-line : Icons.repeat-line;
-                icon-size: 18px;
-                active: Now.repeat > 0;
-                tip: Now.repeat == 0 ? "Repeat: off" : Now.repeat == 1 ? "Repeat: the playlist" : "Repeat: this track";
-                clicked => { Now.cycle-repeat(); }
-            }
-            IconButton {
-                y: (parent.height - self.height) / 2;
-                icon: Now.muted ? Icons.mute-line : Icons.volume-line;
-                icon-solid: Icons.volume-solid;
-                icon-size: 20px;
-                tip: Now.muted ? "Unmute" : "Mute";
-                clicked => { Now.toggle-mute(); }
+            // Repeat (hidden, not left out, when the lyrics need its place:
+            // see above) and mute.
+            Rectangle {
+                width: root.repeats ? 88px : 40px;
+                IconButton {
+                    visible: root.repeats;
+                    x: 0;
+                    y: (parent.height - self.height) / 2;
+                    icon: Now.repeat == 2 ? Icons.repeat-one-line : Icons.repeat-line;
+                    icon-size: 18px;
+                    active: Now.repeat > 0;
+                    tip: Now.repeat == 0 ? "Repeat: off" : Now.repeat == 1 ? "Repeat: the playlist" : "Repeat: this track";
+                    clicked => { Now.cycle-repeat(); }
+                }
+                IconButton {
+                    x: parent.width - self.width;
+                    y: (parent.height - self.height) / 2;
+                    icon: Now.muted ? Icons.mute-line : Icons.volume-line;
+                    icon-solid: Icons.volume-solid;
+                    icon-size: 20px;
+                    tip: Now.muted ? "Unmute" : "Mute";
+                    clicked => { Now.toggle-mute(); }
+                }
             }
             VerticalLayout {
                 alignment: center;

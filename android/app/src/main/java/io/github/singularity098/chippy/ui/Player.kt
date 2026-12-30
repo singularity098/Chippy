@@ -268,7 +268,7 @@ private fun ColumnScope.Controls(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-            SheetButton(now, onLyrics, onTabs)
+            SheetButtons(now, onLyrics, onTabs)
             AdjustmentsButton(store, now, onOpenSettings)
         }
         Text(
@@ -375,16 +375,17 @@ private fun ColumnScope.Controls(
 
 /**
  * The guitar tab, for a track whose notes can be found; for any other its
- * lyrics, greyed out when it has none.
+ * lyrics, greyed out when it has none. Both, for a track with both.
  */
 @Composable
-private fun SheetButton(now: NowState?, onLyrics: () -> Unit, onTabs: () -> Unit) {
+private fun SheetButtons(now: NowState?, onLyrics: () -> Unit, onTabs: () -> Unit) {
     val hasTrack = now?.hasTrack == true
     if (hasTrack && now!!.hasNotes) {
         IconButton(onClick = onTabs) {
             Icon(ChippyIcons.Tab, stringResource(R.string.guitar_tab), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    } else {
+    }
+    if (!hasTrack || !now!!.hasNotes || now.hasLyrics) {
         val ok = hasTrack && now!!.hasLyrics
         IconButton(onClick = onLyrics, enabled = ok) {
             Icon(

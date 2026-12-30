@@ -391,8 +391,8 @@ info, PSF tags, vgmstream stream names).
   player's place. On a phone both slide up over the player and slide back
   down with the arrow, a drag or `Esc`. They share one button: a track
   whose notes can be found shows the guitar tab's, any other the lyrics'
-  (greyed out when it has none). A karaoke MIDI file has both: its button
-  is the tab's, and on the desktop `L` still opens its lyrics.
+  (greyed out when it has none). A track with both (a karaoke MIDI file,
+  or one with an `.lrc` beside it) shows the two buttons.
 * **Open a file** with the button in the title bar (`Ctrl+O`), or drop
   files on the window: the first plays, the rest join the playlist.
 * **Album art** on the right: an embedded picture, or `cover.jpg`,
@@ -593,7 +593,7 @@ In the playlist, swipe a track away to remove it, or pick several with a
 long press and remove or export them together; a track's menu shows it in the
 browser, its properties, or exports it. Under the timeline, one button
 shows the playing track's guitar tab, or its lyrics if its notes can't be
-found, over the player with a small transport below them; the
+found (and both buttons if it has both), over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
 play from a note. The gear with a note beside it opens *Adjustments &
 Effects*: the speed, the pitch, MIDI mode and the SoundFont.

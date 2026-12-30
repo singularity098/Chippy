@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-Notes for Claude working on Chippy. See `README.md` for what the project is.
+Notes for Claude working on this project. See `README.md` for what the project is.
 
 ## Git workflow
 
 - **Commit and push directly to `main`.** Don't create feature branches or open pull requests
-  unless the owner asks for one.
+  unless explicitely asked for by the owner.
 - Claude Code setups (the web version especially) may create their own working branch for the
   session. Even then, don't use that branch: commit on `main` and push `main`
   (`git push origin HEAD:main`). Don't push the session branch.
@@ -23,12 +23,6 @@ Notes for Claude working on Chippy. See `README.md` for what the project is.
   record the exception below (and in the README) so it isn't taken for a gap later. If it's
   unclear whether something belongs on both, ask.
 - When finishing, say which platforms the change covers.
-- Known, intended differences: desktop-only window things (window size/place, zoom, fullscreen,
-  single instance, native Wayland, MPRIS/media keys, playlist columns and their automatic widths, the update check,
-  the bottom bar's controls that give way as it narrows, the volume last: Android has no volume control or zoom);
-  Android-only system things (media session and notification, All files access, audio focus). Network
-  (`smb://`) shares are desktop-only (the owner's decision, 2026-12-13: not worth an SMB
-  client on Android).
 
 ## Keeping Chippy and Tabby in step
 
@@ -51,28 +45,4 @@ without being asked:
 
 The APK is signed with the release key from the repository secrets (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), decoded by the
-workflow; never commit a keystore (owner, 2026-12-23: a key used to be committed).
-
-## Versions, builds and updates
-
-(owner, 2026-12-23) The version is in `Cargo.toml`, the build is the `release.yml` run number (never
-rename the file: that restarts the count), the channel release, dev or local (`APP_BUILD` /
-`APP_CHANNEL`). `release.yml` starts everything: it calls `ci.yml`, `android.yml` and `windows.yml`,
-so all platforms share one number (it is Android's `versionCode` too), then publishes main to the
-rolling `dev` pre-release and a `v<version>` tag as a release (`.github/scripts/publish-release.sh`).
-`crates/chippy/src/update.rs` has the About line and the daily update check (desktop only, off by
-default in local builds; `update.json` beside the settings): it only notifies and links, never
-downloads or installs. **Android has no update check** (owner: no network permission); it shows the
-version line only. Keep Actions artifact names (Yoink follows them). Never create a version tag or
-release without asking.
-
-(owner, 2026-12-25) Everything about the update check (on/off, Releases/Dev builds, Check Now
-with its answer, Get it) is in the About dialog, not in the settings, in every one of the owner's
-desktop apps. Check Now checks at once, whatever the daily limit and the on/off say.
-
-## Lunar Magma, About and the licence
-
-- Lunar Magma is the name the owner publishes this software under (owner, 2026-12-21). The About dialog shows its logo: on the desktop from the end of the settings (`about.slint`), on Android from Settings → About. Everything about the app (version, credits, paths, disclaimers) is in the dialog: Settings has only the button, no About section around it (owner, 2026-12-21).
-- The logo is three white layers in `assets/lunar-magma/` (moon, lunar, magma) that `LunarMagmaLogo` colours with the theme's paint; the README uses `lunar-magma-{dark,light}.svg` beside them.
-- On Android it's drawn as paths in the theme's colours (`ui/LunarMagma.kt`).
-- Our own code is MIT (`LICENSE`), but the built app as a whole is under the GPL 3 (`licenses/GPL-3.0.txt`, which every package ships) because of some of the players built into it. Keep saying so in the README and the About dialog, and don't promise MIT for the binaries. The `*-sys` crates keep their libraries' own licences.
+workflow.

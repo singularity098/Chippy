@@ -434,9 +434,12 @@ info, PSF tags, vgmstream stream names).
   an archive, images in the archive and next to it (including one named like
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
-  stop/previous/play/next, shuffle, the timeline, a live spectrum, repeat
+  stop/previous/play/next, shuffle, the times, a live spectrum, repeat
   (off/all/one), the guitar tab or lyrics, *Adjustments & Effects*, and
-  volume.
+  volume. The timeline is the line along its top edge, from side to side:
+  click or drag anywhere on it. (Android's player fills the screen and has no
+  such bar, so there the timeline stays between the spectrum and the
+  transport.)
   In a small window, or one zoomed in, the least important give way first:
   the spectrum shrinks and goes, then repeat, the guitar tab or lyrics,
   and *Adjustments & Effects* (their keys still work), so the volume

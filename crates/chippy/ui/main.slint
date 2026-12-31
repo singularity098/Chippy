@@ -478,6 +478,15 @@ export component MainWindow inherits Window {
     }
 
     // ----------------------------------------------------------- sidebars
+    // The bottom bar darkens with what is above it (which darkens below), but
+    // its buttons still work.
+    if (root.left-pos > 0 || root.right-pos > 0) && !root.phone: Rectangle {
+        x: 0;
+        y: root.height - root.bottom-height;
+        width: root.width;
+        height: root.bottom-height;
+        background: Colors.rgba(0, 0, 0, 0.55 * max(root.left-pos, root.right-pos));
+    }
     // On a touch screen an open sidebar follows a swipe back towards its
     // edge and closes, from anywhere on it or beside it (a vertical swipe
     // still scrolls its lists).

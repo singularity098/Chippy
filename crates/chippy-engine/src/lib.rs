@@ -35,3 +35,17 @@ pub fn background_thread() {
         libc::setpriority(libc::PRIO_PROCESS, tid, 10);
     }
 }
+
+/// Has the calling thread, and those it starts, run only where nothing else
+/// wants to: for long, heavy work while music plays, perhaps beside other
+/// music software. (There is no way back from it.)
+pub(crate) fn idle_thread() {
+    background_thread();
+    #[cfg(target_os = "linux")]
+    // SAFETY: a plain system call on this thread, with a parameter that
+    // outlives it.
+    unsafe {
+        let param: libc::sched_param = std::mem::zeroed();
+        libc::sched_setscheduler(0, libc::SCHED_IDLE, &param);
+    }
+}

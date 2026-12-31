@@ -11,6 +11,7 @@
 mod fetch;
 mod net;
 mod panel;
+mod probe;
 pub(crate) mod stage;
 
 pub use fetch::{cancel_download, delete, download, Download};
@@ -145,7 +146,7 @@ impl Model {
 
     /// Its download, while it goes on (or how it failed).
     pub fn download(self) -> Option<Download> {
-        fetch::state(self)
+        fetch::state(fetch::What::Model(self))
     }
 }
 

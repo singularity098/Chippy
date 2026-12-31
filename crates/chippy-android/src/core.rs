@@ -236,7 +236,7 @@ impl Core {
         let (export_tx, export_rx) = crossbeam_channel::unbounded();
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
         let bands = settings.spectrum_bars as usize;
-        let stems = Panel::new(&settings.stem_model);
+        let stems = Panel::new(&settings.stem_model, false);
         let mut core = Core {
             settings,
             settings_dirty: None,

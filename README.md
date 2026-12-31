@@ -512,8 +512,17 @@ info, PSF tags, vgmstream stream names).
   or a seek, and the player says so under the title meanwhile. A computer
   needs a few seconds; where separating is slower than playing (Demucs on
   many phones), the original plays until enough is ready for the rest of the
-  track, and the line says how long. It runs on the processor only, not the
-  graphics card. No separation is perfect: traces of what is muted stay, and
+  track, and the line says how long. While music plays the separation takes
+  only some of a computer's cores (a quarter, from 8 threads up) and gives
+  way to everything else, so that other music software keeps up; exports use
+  them all. *Use the graphics card*, under the models once there is one,
+  moves it off the processor: an optional download (8 MB, 19 MB on Windows)
+  for any card with Vulkan (Linux; its driver and `libvulkan.so.1` are all it
+  needs, not ROCm or CUDA) or Direct3D 12 (Windows). Each model is tried on
+  the card first; one that comes out wrong, or too slowly, stays on the
+  processor, and the row says why. That is on the desktop only: there is no
+  such library for Android, where the separation uses half the cores, 4 at
+  most. No separation is perfect: traces of what is muted stay, and
   networks trained on songs do best on songs. What is muted and the faders
   stay from track to track of a playlist, and go back when a file that isn't
   in it is played, when files are opened from outside Chippy (or dropped on
@@ -870,7 +879,8 @@ and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and lib
 is under the SIL Open Font Licence (`assets/fonts/OFL.txt`).
 
 *Mute Instruments* uses ONNX Runtime (MIT; downloaded from its PyPI package
-on the desktop, inside the APK on Android) and models downloaded from Hugging
+on the desktop, inside the APK on Android), its WebGPU plugin for the graphics
+card (MIT; downloaded the same way, on the desktop only) and models downloaded from Hugging
 Face, checked against the hashes in `crates/chippy-engine/src/stems/fetch.rs`:
 [Demucs v4](https://github.com/adefossez/demucs) by Alexandre Défossez (MIT),
 as converted in [htdemucs-6s-onnx](https://huggingface.co/StemSplitio/htdemucs-6s-onnx)

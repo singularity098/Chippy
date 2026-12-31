@@ -46,6 +46,8 @@ export global Stems {
     // Exports have a file for each instrument.
     in property <bool> split;
     in property <[StemModel]> models;
+    // Separating on the graphics card: one like them, or none.
+    in property <[StemModel]> gpu;
     // A model is downloaded.
     in property <bool> ready;
     // Its M button, and S.
@@ -63,6 +65,10 @@ export global Stems {
     callback pick(int);
     callback cancel(int);
     callback delete(int);
+    // Uses the graphics card or stops, or downloads what that takes.
+    callback pick-gpu;
+    callback cancel-gpu;
+    callback delete-gpu;
 }
 
 component Heading inherits Text {
@@ -199,7 +205,7 @@ export component StemsDropdown inherits Rectangle {
         x: root.width - self.width;
         y: root.above ? - self.height - 4px : root.height + 4px;
         width: root.for-export ? 350px : 440px;
-        height: min(root.room, root.items.length * 34px + Stems.models.length * 48px + (Stems.ready ? 62px : 76px));
+        height: min(root.room, root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 62px : 76px));
         Rectangle {
             background: Theme.popup;
             border-radius: 10px;
@@ -320,6 +326,12 @@ export component StemsDropdown inherits Rectangle {
                         pick => { Stems.pick(i); }
                         cancel => { Stems.cancel(i); }
                         delete => { Stems.delete(i); }
+                    }
+                    for m in Stems.gpu: ModelLine {
+                        m: m;
+                        pick => { Stems.pick-gpu(); }
+                        cancel => { Stems.cancel-gpu(); }
+                        delete => { Stems.delete-gpu(); }
                     }
                 }
             }

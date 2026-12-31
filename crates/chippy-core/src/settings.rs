@@ -142,6 +142,9 @@ pub struct Settings {
     /// The model that tells instruments apart, to mute them (its id; what
     /// is muted is never saved).
     pub stem_model: String,
+    /// It runs on the graphics card, once what that takes is downloaded
+    /// (desktop only).
+    pub stem_gpu: bool,
 }
 
 pub fn default_columns() -> Vec<Column> {
@@ -218,6 +221,7 @@ impl Default for Settings {
             keep_formants: false,
             keep_highs: false,
             stem_model: "demucs6".into(),
+            stem_gpu: true,
             gme_accuracy: true,
             spectrum_bars: 32,
             soundfont_dir: None,

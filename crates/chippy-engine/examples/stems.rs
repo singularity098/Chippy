@@ -1,16 +1,31 @@
 //! Leaves instruments out of a file, with the models downloaded for Chippy:
 //! `cargo run --release --example stems -- song.mp3 demucs6 drums,bass out.wav`.
+//! With `gpu` after that, on the graphics card (fetching what that takes).
 
 use chippy_core::{decode, open_decoder, vfs, DecodeOptions, TrackRef};
-use chippy_engine::stems::{self, Model, Stem};
+use chippy_engine::stems::{self, Model, Panel, Stem};
 use std::io::Write;
 use std::sync::Arc;
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [file, model, muted, out] = args.as_slice() else {
-        anyhow::bail!("usage: stems FILE demucs6|demucs4|spleeter drums,bass,... OUT.wav");
+    let (gpu, args) = match args.as_slice() {
+        [args @ .., last] if last == "gpu" => (true, args),
+        args => (false, args),
     };
+    let [file, model, muted, out] = args else {
+        anyhow::bail!("usage: stems FILE demucs6|demucs4|spleeter drums,bass,... OUT.wav [gpu]");
+    };
+    let mut panel = Panel::new(model, gpu);
+    let look = |panel: &mut Panel| {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        panel.refresh();
+        panel.view().gpu.clone()
+    };
+    if gpu && look(&mut panel).is_some_and(|g| !g.installed) {
+        panel.pick_gpu();
+        while look(&mut panel).is_some_and(|g| g.progress.is_some()) {}
+    }
     let model = Model::from_id(model);
     let muted = Stem::ALL
         .into_iter()
@@ -48,6 +63,10 @@ fn main() -> anyhow::Result<()> {
         stems::muted_text(model, muted),
         seconds / took
     );
+    if let Some(g) = look(&mut panel) {
+        let on = if g.chosen { "yes" } else { "no" };
+        println!("{}: {on} ({})", g.name, g.detail);
+    }
     // A WAV file of 32-bit floats.
     let mut f = std::io::BufWriter::new(std::fs::File::create(out)?);
     f.write_all(b"RIFF")?;

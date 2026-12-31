@@ -333,7 +333,7 @@ impl App {
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
         let (nav_tx, nav_rx) = crossbeam_channel::unbounded();
 
-        let stems = crate::stems::Panel::new(&settings.stem_model);
+        let stems = crate::stems::Panel::new(&settings.stem_model, settings.stem_gpu);
         let app = App {
             ui: ui.as_weak(),
             settings,
@@ -661,6 +661,14 @@ impl App {
             .with_stems(|s| s.cancel(i as usize)));
         on!(app, st, on_delete, |a, i: i32| {
             if let Err(e) = a.stems.delete(i as usize) {
+                a.toast(&format!("{e:#}"), true);
+            }
+            a.show_stems();
+        });
+        on!(app, st, on_pick_gpu, |a| a.with_stems(|s| s.pick_gpu()));
+        on!(app, st, on_cancel_gpu, |a| a.with_stems(|s| s.cancel_gpu()));
+        on!(app, st, on_delete_gpu, |a| {
+            if let Err(e) = a.stems.delete_gpu() {
                 a.toast(&format!("{e:#}"), true);
             }
             a.show_stems();
@@ -3029,6 +3037,10 @@ impl App {
             self.settings.stem_model = self.stems.model().into();
             self.mark_dirty();
         }
+        if self.settings.stem_gpu != self.stems.gpu() {
+            self.settings.stem_gpu = self.stems.gpu();
+            self.mark_dirty();
+        }
         let v = self.stems.view();
         // (Changed in place: a list open stays as it is.)
         fn put<T: Clone + 'static>(rows: Vec<T>, now: ModelRc<T>) -> ModelRc<T> {
@@ -3054,19 +3066,17 @@ impl App {
                 .collect();
             put(rows, now)
         };
-        let models: Vec<StemModel> = v
-            .models
-            .iter()
-            .map(|m| StemModel {
-                name: ss(m.name),
-                detail: ss(&m.detail),
-                size: ss(&m.size),
-                installed: m.installed,
-                chosen: m.chosen,
-                progress: m.progress.unwrap_or(-1.0),
-                failed: m.failed,
-            })
-            .collect();
+        let model = |m: &crate::stems::ModelRow| StemModel {
+            name: ss(m.name),
+            detail: ss(&m.detail),
+            size: ss(&m.size),
+            installed: m.installed,
+            chosen: m.chosen,
+            progress: m.progress.unwrap_or(-1.0),
+            failed: m.failed,
+        };
+        let models: Vec<StemModel> = v.models.iter().map(model).collect();
+        let gpu: Vec<StemModel> = v.gpu.iter().map(model).collect();
         let ui = self.ui();
         let s = ui.global::<Stems>();
         s.set_items(rows(&v.rows, s.get_items()));
@@ -3079,6 +3089,7 @@ impl App {
         s.set_export_text(ss(&v.export_text));
         s.set_export_set(v.export_set);
         s.set_models(put(models, s.get_models()));
+        s.set_gpu(put(gpu, s.get_gpu()));
         s.set_ready(v.ready);
     }
 

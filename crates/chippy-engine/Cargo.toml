@@ -30,7 +30,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # Muting instruments: the separation models run on ONNX Runtime, loaded when
 # first needed (downloaded on the desktop, in the APK on Android).
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-20"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-22"] }
 sha2 = "0.10"
 # Fetches them (3.6 switched its TLS to aws-lc: see crates/chippy).
 ureq = "~3.5"

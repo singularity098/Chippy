@@ -2,7 +2,7 @@
 //! the same list under Adjustments & Effects and in the export dialog, with
 //! the models below it.
 
-use super::{Download, Levels, Model, Status, Stem};
+use super::{fetch, net, Download, Levels, Model, Status, Stem};
 use chippy_core::TrackRef;
 use std::time::{Duration, Instant};
 
@@ -53,6 +53,9 @@ pub struct View {
     /// Exports have a file for each instrument that isn't muted.
     pub split: bool,
     pub models: Vec<ModelRow>,
+    /// Separating on the graphics card, as a row like the models': once a
+    /// model is there, and where there is a way to.
+    pub gpu: Option<ModelRow>,
     /// A model is there: the instruments can be muted.
     pub ready: bool,
 }
@@ -74,18 +77,23 @@ pub struct Panel {
     levels: Levels,
     export: Levels,
     split: bool,
+    /// The graphics card is used, once what that takes is downloaded.
+    gpu: bool,
     view: View,
     looked: Option<Instant>,
 }
 
 impl Panel {
-    /// With the model of the settings; everything plays.
-    pub fn new(model: &str) -> Panel {
+    /// With the model of the settings, and whether to use the graphics card;
+    /// everything plays.
+    pub fn new(model: &str, gpu: bool) -> Panel {
+        net::set_gpu(gpu);
         Panel {
             model: Model::from_id(model),
             levels: Levels::default(),
             export: Levels::default(),
             split: false,
+            gpu,
             view: View::default(),
             looked: None,
         }
@@ -98,6 +106,11 @@ impl Panel {
     /// The model, as the settings keep it.
     pub fn model(&self) -> &'static str {
         self.model.id()
+    }
+
+    /// Whether the graphics card is to be used, as the settings keep it.
+    pub fn gpu(&self) -> bool {
+        self.gpu
     }
 
     /// What an export leaves out, or splits into files.
@@ -203,6 +216,30 @@ impl Panel {
         done
     }
 
+    /// Uses the graphics card, or stops: what that takes is downloaded first,
+    /// if it isn't there.
+    pub fn pick_gpu(&mut self) {
+        if fetch::gpu().is_some() {
+            self.gpu = !self.gpu;
+        } else {
+            self.gpu = true;
+            fetch::start(fetch::What::Gpu);
+        }
+        net::set_gpu(self.gpu);
+        self.apply();
+    }
+
+    pub fn cancel_gpu(&mut self) {
+        fetch::cancel(fetch::What::Gpu);
+        self.apply();
+    }
+
+    pub fn delete_gpu(&mut self) -> anyhow::Result<()> {
+        let done = fetch::delete_gpu();
+        self.apply();
+        done
+    }
+
     fn apply(&mut self) {
         super::set(self.model, self.levels);
         self.looked = None;
@@ -244,6 +281,7 @@ impl Panel {
             export_text: super::muted_text(self.model, export.left_out(self.model)),
             split: ready && self.split,
             models: Model::ALL.iter().map(|m| self.model_row(*m)).collect(),
+            gpu: ready.then(|| self.gpu_row()).flatten(),
             ready,
         };
         let changed = view != self.view;
@@ -270,6 +308,31 @@ impl Panel {
             },
             failed: matches!(download, Some(Download::Failed(_))),
         }
+    }
+
+    fn gpu_row(&self) -> Option<ModelRow> {
+        let size = fetch::gpu_size()?;
+        let installed = fetch::gpu().is_some();
+        let download = fetch::state(fetch::What::Gpu);
+        let on = installed && self.gpu;
+        let trouble = net::gpu_trouble(self.model).filter(|_| on);
+        let failed = matches!(download, Some(Download::Failed(_))) || trouble.is_some();
+        Some(ModelRow {
+            name: "Use the graphics card",
+            detail: match (&download, trouble) {
+                (Some(Download::Failed(e)), _) => format!("Not downloaded: {e}"),
+                (_, Some(e)) => format!("On the processor instead: {e}"),
+                _ => "Leaves the processor to other music software".into(),
+            },
+            size: format!("{} MB", size.div_ceil(1_000_000)),
+            installed,
+            chosen: on && !failed,
+            progress: match download {
+                Some(Download::Going(f)) => Some((f * 100.0).floor() / 100.0),
+                _ => None,
+            },
+            failed,
+        })
     }
 }
 
@@ -311,7 +374,7 @@ mod tests {
         // (Nothing is applied: that is for whatever plays in other tests.)
         let track = |n: &str| TrackRef::file(chippy_core::vfs::Location::Fs(n.into()));
         let (a, b, c) = (track("a"), track("b"), track("c"));
-        let mut p = Panel::new("demucs4");
+        let mut p = Panel::new("demucs4", false);
         let set = Levels::without(Stem::Drums.bit());
         p.levels = set;
         p.new_playlist([&a, &b], Some(&b));

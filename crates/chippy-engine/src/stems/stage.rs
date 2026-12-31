@@ -45,6 +45,13 @@ const FADE: f32 = 0.03;
 /// bits (0 not known yet), for where to start in the next track.
 static RATES: [AtomicU64; 3] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
 
+/// It separates elsewhere from now on: how fast is to be found again.
+pub(super) fn forget_rates() {
+    for r in &RATES {
+        r.store(0, Ordering::Relaxed);
+    }
+}
+
 /// Joins the segments a model takes into one run: each overlaps the next,
 /// and fades into it.
 struct Joiner {
@@ -216,8 +223,8 @@ fn worker(model: Model, wanted: Arc<AtomicU64>) -> Result<(Sender<Work>, Receive
         .name("separate".into())
         .spawn(move || {
             // (So are the network's own threads, started from this one.)
-            crate::background_thread();
-            let _user = net::User::new();
+            crate::idle_thread();
+            let _user = net::User::playing();
             for w in work {
                 if w.run != wanted.load(Ordering::Relaxed) {
                     continue;
@@ -296,7 +303,7 @@ impl Stage {
             leaving: None,
             buf: vec![0.0; 1024 * 2],
             out: Vec::new(),
-            _user: net::User::new(),
+            _user: net::User::playing(),
         };
         stage.start_run(!queued);
         stage.say();

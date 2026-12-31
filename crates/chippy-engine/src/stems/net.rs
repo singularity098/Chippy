@@ -4,7 +4,7 @@
 //! the loudness of each frequency over time and guess each stem's; the
 //! sound is then shared out between them in that proportion.
 
-use super::{fetch, Model};
+use super::{fetch, probe, Model, RATE};
 use anyhow::{anyhow, bail, Context, Result};
 use ort::environment::Environment;
 use ort::session::Session;
@@ -12,34 +12,64 @@ use ort::value::TensorRef;
 use rustfft::{num_complex::Complex, Fft, FftPlanner};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// What a network runs on.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum On {
+    /// The graphics card.
+    Gpu,
+    /// The processor, every core of it.
+    Cpu,
+    /// The processor, most of it left to whatever else plays sound.
+    CpuBeside,
+}
 
 pub struct Net {
     model: Model,
+    on: On,
     sessions: Vec<Session>,
     spectral: Option<Spectral>,
 }
 
 /// Loaded once, and shared by playback and exports: each takes hundreds of
-/// megabytes, and every core while it works.
+/// megabytes, and the graphics card or every core while it works.
 static NET: Mutex<Option<Net>> = Mutex::new(None);
 static USERS: AtomicU32 = AtomicU32::new(0);
+/// Those of them for playback.
+static PLAYING: AtomicU32 = AtomicU32::new(0);
 
 /// Keeps the network loaded while something uses it, and a little after (the
 /// next track may want it).
-pub struct User;
+pub struct User {
+    playing: bool,
+}
 
 impl User {
+    /// For an export.
     pub fn new() -> User {
         USERS.fetch_add(1, Ordering::AcqRel);
-        User
+        User { playing: false }
+    }
+
+    /// For playback: it need only keep ahead, and leaves the processor to
+    /// other music software.
+    pub fn playing() -> User {
+        PLAYING.fetch_add(1, Ordering::AcqRel);
+        let mut user = User::new();
+        user.playing = true;
+        user
     }
 }
 
 impl Drop for User {
     fn drop(&mut self) {
+        if self.playing {
+            PLAYING.fetch_sub(1, Ordering::AcqRel);
+        }
         if USERS.fetch_sub(1, Ordering::AcqRel) == 1 {
             let _ = std::thread::Builder::new().name("unload".into()).spawn(|| {
-                std::thread::sleep(std::time::Duration::from_secs(20));
+                std::thread::sleep(Duration::from_secs(20));
                 if USERS.load(Ordering::Acquire) == 0 {
                     release();
                 }
@@ -74,7 +104,15 @@ pub fn separate(model: Model, sound: &[f32]) -> Result<Vec<Vec<f32>>> {
         return Ok(vec![vec![0.0; sound.len()]; model.stems().len()]);
     }
     let mut net = NET.lock().unwrap_or_else(|e| e.into_inner());
-    let mut stems = loaded(&mut net, model)?.run(sound)?;
+    let n = loaded(&mut net, model)?;
+    let mut stems = match n.run(sound) {
+        // (The card's driver restarted, or it ran out of memory.)
+        Err(e) if n.on == On::Gpu => {
+            gpu_failed(model, &e);
+            loaded(&mut net, model)?.run(sound)?
+        }
+        stems => stems?,
+    };
     for s in stems.iter_mut().flatten() {
         if !s.is_finite() {
             *s = 0.0;
@@ -94,11 +132,142 @@ pub fn load(model: Model) -> Result<()> {
 }
 
 fn loaded(net: &mut Option<Net>, model: Model) -> Result<&mut Net> {
-    if net.as_ref().is_none_or(|n| n.model != model) {
+    loop {
+        let on = wanted(model);
+        if net.as_ref().is_some_and(|n| n.model == model && n.on == on) {
+            break;
+        }
         *net = None;
-        *net = Some(Net::load(model)?);
+        let fresh = Net::load(model, on);
+        *net = Some(if on == On::Gpu {
+            match fresh.and_then(checked) {
+                Ok(n) => n,
+                Err(e) => {
+                    gpu_failed(model, &e);
+                    continue;
+                }
+            }
+        } else {
+            fresh?
+        });
     }
     Ok(net.as_mut().expect("loaded above"))
+}
+
+fn wanted(model: Model) -> On {
+    let gpu = GPU.lock().unwrap();
+    if gpu.on && gpu.trouble[model as usize].is_none() && fetch::gpu().is_some() {
+        On::Gpu
+    } else if PLAYING.load(Ordering::Acquire) > 0
+        // (Where there is a difference: changing over takes a while.)
+        && cfg!(not(target_os = "android"))
+        && few_threads().is_some()
+    {
+        On::CpuBeside
+    } else {
+        On::Cpu
+    }
+}
+
+/// The graphics card: whether it is to be used, and what came of it.
+struct Gpu {
+    on: bool,
+    /// Why a model doesn't run on it, and those found to run right.
+    trouble: [Option<String>; 3],
+    right: [bool; 3],
+}
+
+static GPU: Mutex<Gpu> = Mutex::new(Gpu {
+    on: false,
+    trouble: [const { None }; 3],
+    right: [false; 3],
+});
+
+/// Separates on the graphics card from here on, where that works, or on the
+/// processor.
+pub fn set_gpu(on: bool) {
+    let mut gpu = GPU.lock().unwrap();
+    if gpu.on != on {
+        gpu.on = on;
+        // (Turned off and on again, it is tried again.)
+        gpu.trouble = Default::default();
+        drop(gpu);
+        super::stage::forget_rates();
+    }
+}
+
+/// Why a model isn't run on it, though it should be.
+pub fn gpu_trouble(model: Model) -> Option<String> {
+    GPU.lock().unwrap().trouble[model as usize].clone()
+}
+
+fn gpu_failed(model: Model, e: &anyhow::Error) {
+    log::warn!("{} on the graphics card: {e:#}", model.name());
+    GPU.lock().unwrap().trouble[model as usize] = Some(format!("{e:#}"));
+    super::stage::forget_rates();
+}
+
+/// How much faster than it plays the graphics card has to separate.
+const GPU_LEAST: f64 = 1.5;
+
+/// Makes sure of a network on the graphics card before anything of it is
+/// heard: some drivers get some of the arithmetic wrong, which comes out as
+/// loud noise. (It also has the card's programs compiled.)
+fn checked(mut net: Net) -> Result<Net> {
+    let model = net.model;
+    if GPU.lock().unwrap().right[model as usize] {
+        return Ok(net);
+    }
+    let sound = probe::sound(segment(model));
+    let off = probe::off(model, &net.run(&sound)?);
+    // (NaN is wrong too.)
+    if !off.is_some_and(|off| off < 0.01) {
+        log::warn!("the probe was off by {off:?}");
+        bail!("it gets the separation wrong");
+    }
+    let began = Instant::now();
+    net.run(&sound)?;
+    let rate = segment(model) as f64 / RATE as f64 / began.elapsed().as_secs_f64();
+    log::info!("the graphics card separates {rate:.1} times as fast as it plays");
+    if rate < GPU_LEAST {
+        bail!("it is too slow");
+    }
+    GPU.lock().unwrap().right[model as usize] = true;
+    Ok(net)
+}
+
+/// The processor's threads beside playback; `None` for ONNX Runtime's own
+/// choice (one a core). It has only to keep ahead, and cores left alone are
+/// there at once for other music software, with their caches as they were.
+fn few_threads() -> Option<usize> {
+    let n = std::thread::available_parallelism().map_or(4, |n| n.get());
+    if cfg!(target_os = "android") {
+        // A phone's slow cores only hold its fast ones up.
+        return Some((n / 2).clamp(2, 4));
+    }
+    // (With fewer cores, all are needed to keep ahead of the track.)
+    (n >= 8).then(|| (n / 4).max(3))
+}
+
+/// The name its plugin goes by.
+const WEBGPU: &str = "WebGpuExecutionProvider";
+
+/// Has ONNX Runtime know of the graphics card.
+fn register_gpu(env: &Environment) -> Result<()> {
+    static DONE: Mutex<bool> = Mutex::new(false);
+    let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
+    if !*done {
+        let path = fetch::gpu().context("its library isn't there")?;
+        env.register_ep_library("webgpu", path).map_err(|e| {
+            log::warn!("the WebGPU plugin: {e}");
+            anyhow!("its library didn't load: {e}")
+        })?;
+        *done = true;
+    }
+    if !env.devices().any(|d| d.ep().is_ok_and(|n| n == WEBGPU)) {
+        bail!("none was found that has Vulkan or Direct3D 12");
+    }
+    Ok(())
 }
 
 /// ONNX Runtime, loaded the first time, and kept.
@@ -130,16 +299,26 @@ fn runtime() -> Result<Environment> {
 }
 
 impl Net {
-    fn load(model: Model) -> Result<Net> {
+    fn load(model: Model, on: On) -> Result<Net> {
         let env = runtime()?;
-        let began = std::time::Instant::now();
+        if on == On::Gpu {
+            register_gpu(&env)?;
+        }
+        let began = Instant::now();
         let sessions = fetch::paths(model)
             .iter()
-            .map(|p| session(&env, p, model).with_context(|| format!("loading {}", model.name())))
+            .map(|p| {
+                session(&env, p, model, on).with_context(|| format!("loading {}", model.name()))
+            })
             .collect::<Result<Vec<_>>>()?;
-        log::info!("{} loaded in {:.1?}", model.name(), began.elapsed());
+        log::info!(
+            "{} loaded on {on:?} in {:.1?}",
+            model.name(),
+            began.elapsed()
+        );
         Ok(Net {
             model,
+            on,
             sessions,
             spectral: (model == Model::Spleeter).then(Spectral::new),
         })
@@ -153,26 +332,40 @@ impl Net {
     }
 }
 
-fn session(env: &Environment, path: &std::path::Path, model: Model) -> Result<Session> {
+fn session(env: &Environment, path: &std::path::Path, model: Model, on: On) -> Result<Session> {
     use ort::session::builder::GraphOptimizationLevel as Level;
     // Working out how to run Demucs faster takes longer (5 s) than it saves
-    // over a whole track.
+    // over a whole track. (A graphics card can't do without: most of the
+    // network as it comes is the sizes of things.)
     let level = match model {
-        Model::Demucs6 | Model::Demucs4 => Level::Disable,
-        Model::Spleeter => Level::All,
+        Model::Demucs6 | Model::Demucs4 if on != On::Gpu => Level::Disable,
+        _ => Level::All,
+    };
+    let threads = match on {
+        On::Gpu => Some(1),
+        On::CpuBeside => few_threads(),
+        On::Cpu if cfg!(target_os = "android") => few_threads(),
+        On::Cpu => None,
     };
     let options = || -> ort::Result<ort::session::builder::SessionBuilder> {
         // Its threads sleep between the stretches of work, not spin.
         let b = Session::builder(env)?
             .with_config_entry("session.intra_op.allow_spinning", "0")?
             .with_optimization_level(level)?;
-        // A phone's slow cores only hold its fast ones up. (Elsewhere: one
-        // a core, ONNX Runtime's own choice.)
-        #[cfg(target_os = "android")]
-        let b = b.with_intra_threads(
-            (std::thread::available_parallelism().map_or(4, |n| n.get()) / 2).clamp(2, 4),
-        )?;
-        Ok(b)
+        let b = match threads {
+            Some(n) => b.with_intra_threads(n)?,
+            None => b,
+        };
+        if on != On::Gpu {
+            return Ok(b);
+        }
+        // (A processor's own graphics are often there beside a real card.)
+        let fast = [(
+            format!("{WEBGPU}.powerPreference"),
+            "high-performance".to_string(),
+        )];
+        let card = env.devices().find(|d| d.ep().is_ok_and(|n| n == WEBGPU));
+        Ok(b.with_devices(card, Some(&fast))?)
     };
     let mut b = options().map_err(|e| anyhow!("{e}"))?;
     b.commit_from_file(path).map_err(|e| anyhow!("{e}"))
@@ -369,6 +562,24 @@ pub mod fake {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_who_uses_it() {
+        let _one = super::super::stage::tests::alone(0);
+        let now = || {
+            let of = |n: &AtomicU32| n.load(Ordering::Acquire) as i64;
+            (of(&USERS), of(&PLAYING))
+        };
+        // (Threads of the tests before may still be letting go of theirs.)
+        std::thread::sleep(Duration::from_millis(300));
+        let (users, playing) = now();
+        let (a, b) = (User::playing(), User::new());
+        assert_eq!(now(), (users + 2, playing + 1));
+        drop(a);
+        assert_eq!(now(), (users + 1, playing));
+        drop(b);
+        assert_eq!(now(), (users, playing));
+    }
 
     #[test]
     fn spectra_and_back() {

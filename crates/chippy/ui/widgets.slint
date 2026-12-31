@@ -577,3 +577,36 @@ export component Dropdown inherits Rectangle {
         }
     }
 }
+
+// Mute (M) or solo (S), on a row of a list of parts or instruments.
+export component MixToggle inherits Rectangle {
+    in property <string> letter;
+    in property <bool> on;
+    in property <color> lit;
+    in property <string> tip;
+    // Muting it is heard (else it is dimmed).
+    in property <bool> heard: true;
+    in property <bool> enabled: true;
+    callback clicked;
+    opacity: root.heard ? 1 : 0.4;
+    width: 28px;
+    height: 24px;
+    border-radius: 6px;
+    background: root.on ? root.lit : touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff14 : transparent;
+    border-width: 1px;
+    border-color: root.on ? root.lit : touch.has-hover ? Theme.border-hover : Theme.border-strong;
+    Text {
+        text: root.letter;
+        color: root.on ? #000000 : Theme.text-dim;
+        font-size: Theme.font-small - 1px;
+        font-weight: Theme.regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    Tip { text: root.tip; hover: touch.has-hover && !touch.pressed; pressed: touch.pressed; }
+}

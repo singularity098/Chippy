@@ -10,7 +10,10 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     pub name: &'static str,
-    /// Heard, not muted.
+    /// Its M and S buttons, lit or not.
+    pub muted: bool,
+    pub soloed: bool,
+    /// Heard: not muted, and in the solo if there is one.
     pub playing: bool,
     /// Where its fader is (0..1), and what it says ("+3 dB").
     pub fader: f32,
@@ -35,6 +38,8 @@ pub struct ModelRow {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct View {
     pub rows: Vec<Row>,
+    /// Something is muted, soloed, or its fader moved.
+    pub set: bool,
     /// "No drums", "Drums +3 dB".
     pub text: String,
     /// How it is getting on ("" when there is nothing to say).
@@ -43,6 +48,8 @@ pub struct View {
     /// The same for exports.
     pub export_rows: Vec<Row>,
     pub export_text: String,
+    /// Something is muted or soloed for them.
+    pub export_set: bool,
     /// Exports have a file for each instrument that isn't muted.
     pub split: bool,
     pub models: Vec<ModelRow>,
@@ -65,7 +72,7 @@ const LOOK: Duration = Duration::from_millis(200);
 pub struct Panel {
     model: Model,
     levels: Levels,
-    export: u8,
+    export: Levels,
     split: bool,
     view: View,
     looked: Option<Instant>,
@@ -77,7 +84,7 @@ impl Panel {
         Panel {
             model: Model::from_id(model),
             levels: Levels::default(),
-            export: 0,
+            export: Levels::default(),
             split: false,
             view: View::default(),
             looked: None,
@@ -95,18 +102,23 @@ impl Panel {
 
     /// What an export leaves out, or splits into files.
     pub fn for_export(&self) -> Option<Cut> {
-        ((self.split || self.model.muted(self.export) != 0) && self.model.installed()).then_some(
-            Cut {
-                model: self.model,
-                muted: self.export,
-                split: self.split,
-            },
-        )
+        let muted = self.export.left_out(self.model);
+        ((self.split || muted != 0) && self.model.installed()).then_some(Cut {
+            model: self.model,
+            muted,
+            split: self.split,
+        })
     }
 
     /// Mutes instrument `i` of the list, or lets it back in.
     pub fn toggle(&mut self, i: usize) {
         self.levels.muted = flip(self.model, self.levels.muted, i);
+        self.apply();
+    }
+
+    /// Solos instrument `i` (with any others soloed), or takes it out.
+    pub fn toggle_solo(&mut self, i: usize) {
+        self.levels.solo = flip(self.model, self.levels.solo, i);
         self.apply();
     }
 
@@ -147,12 +159,17 @@ impl Panel {
     }
 
     pub fn toggle_export(&mut self, i: usize) {
-        self.export = flip(self.model, self.export, i);
+        self.export.muted = flip(self.model, self.export.muted, i);
+        self.apply();
+    }
+
+    pub fn toggle_export_solo(&mut self, i: usize) {
+        self.export.solo = flip(self.model, self.export.solo, i);
         self.apply();
     }
 
     pub fn clear_export(&mut self) {
-        self.export = 0;
+        self.export = Levels::default();
         self.apply();
     }
 
@@ -210,16 +227,21 @@ impl Panel {
         let (levels, export) = if ready {
             (self.levels, self.export)
         } else {
-            (Levels::default(), 0)
+            (Levels::default(), Levels::default())
         };
         let status = super::status();
+        let rows_ = rows(self.model, &levels);
+        let export_rows = rows(self.model, &export);
+        let lit = |r: &Row| r.muted || r.soloed;
         let view = View {
-            rows: rows(self.model, &levels),
+            set: rows_.iter().any(|r| lit(r) || r.level != super::db_text(0)),
+            export_set: export_rows.iter().any(lit),
+            rows: rows_,
             text: super::levels_text(self.model, &levels),
             status: status.text(),
             failed: matches!(status, Status::Failed(_)),
-            export_rows: rows(self.model, &Levels::without(export)),
-            export_text: super::muted_text(self.model, export),
+            export_rows,
+            export_text: super::muted_text(self.model, export.left_out(self.model)),
             split: ready && self.split,
             models: Model::ALL.iter().map(|m| self.model_row(*m)).collect(),
             ready,
@@ -256,7 +278,9 @@ fn rows(model: Model, levels: &Levels) -> Vec<Row> {
         .listed()
         .map(|s: Stem| Row {
             name: s.name(),
-            playing: levels.muted & s.bit() == 0,
+            muted: levels.muted & s.bit() != 0,
+            soloed: levels.solo & s.bit() != 0,
+            playing: levels.left_out(model) & s.bit() == 0,
             fader: super::fader_at(levels.db(s)),
             level: super::db_text(levels.db(s)),
         })

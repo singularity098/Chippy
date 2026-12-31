@@ -491,8 +491,9 @@ info, PSF tags, vgmstream stream names).
   list under *Adjustments & Effects*, or `[` and `]`); the song crossfades to it.
 * **Mute instruments** in any recording, or set how loud each is: *Mute
   Instruments* under *Adjustments & Effects* lists the instruments.
-  Unchecking one takes it out of what plays: the drums, or everything but
-  the vocals. The fader beside it goes from silent to 12 dB louder (0 dB is
+  Each has a **M** (mute) and an **S** (solo) button, as in a DAW: M takes it
+  out of what plays (the drums, say), and S plays it alone (with any others
+  soloed; a solo wins over a mute). The fader beside it goes from silent to 12 dB louder (0 dB is
   as it was; a click or tap on the level goes back there). A neural
   network, run on your own computer or phone, tells them apart, so it works
   on an MP3 as on a chiptune. The networks are optional downloads, chosen at
@@ -519,8 +520,8 @@ info, PSF tags, vgmstream stream names).
   it), and at each start. *Export* has a list of its own, without the
   faders, for files without those
   instruments (they come out at 44.1 kHz), and *Separate Files* there gives
-  each checked instrument a file of its own: `01 Song (Drums).flac`,
-  `01 Song (Bass).flac`, all six with everything checked. On Windows, ONNX Runtime needs
+  each instrument heard a file of its own: `01 Song (Drums).flac`,
+  `01 Song (Bass).flac`, all six with nothing muted or soloed. On Windows, ONNX Runtime needs
   Microsoft's [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe),
   which most computers have; Chippy says so if it is missing.
 * **Media keys** and the desktop's player controls work (MPRIS on Linux,

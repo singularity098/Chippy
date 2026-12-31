@@ -5,7 +5,7 @@
 import { Stems, StemsDropdown } from "stems.slint";
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
-import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField, Toggle } from "widgets.slint";
+import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField, Toggle, MixToggle } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { InfoField } from "types.slint";
 import { Now } from "nowplaying.slint";
@@ -742,7 +742,7 @@ export component ExportDialog inherits Modal {
                 if Export.format < 4: SettingRow {
                     stacked: root.stacked;
                     label: "Separate Files";
-                    detail: !Stems.ready ? "Download a model in the list above first." : Stems.split ? "A file for each checked instrument." : "Each instrument in a file of its own.";
+                    detail: !Stems.ready ? "Download a model in the list above first." : Stems.split ? "A file for each instrument heard." : "Each instrument in a file of its own.";
                     Toggle {
                         y: root.stacked ? 0 : (parent.height - self.height) / 2;
                         checked: Stems.split;
@@ -1729,37 +1729,6 @@ component TabBars inherits HorizontalLayout {
         vertical-alignment: center;
         overflow: elide;
     }
-}
-
-// Mute or solo, on one row of the list of parts.
-component MixToggle inherits Rectangle {
-    in property <string> letter;
-    in property <bool> on;
-    in property <color> lit;
-    in property <string> tip;
-    // Muting it is heard (else it is dimmed).
-    in property <bool> heard: true;
-    callback clicked;
-    opacity: root.heard ? 1 : 0.4;
-    width: 28px;
-    height: 24px;
-    border-radius: 6px;
-    background: root.on ? root.lit : touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff14 : transparent;
-    border-width: 1px;
-    border-color: root.on ? root.lit : touch.has-hover ? Theme.border-hover : Theme.border-strong;
-    Text {
-        text: root.letter;
-        color: root.on ? #000000 : Theme.text-dim;
-        font-size: Theme.font-small - 1px;
-        font-weight: Theme.regular;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-    Tip { text: root.tip; hover: touch.has-hover && !touch.pressed; pressed: touch.pressed; }
 }
 
 // The part shown, and the list of every part below it: each with an icon

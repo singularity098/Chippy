@@ -231,6 +231,10 @@ impl Engine {
     pub fn toggle_stem(&self, index: u32) {
         self.act(|c| c.with_stems(|s| s.toggle(index as usize)));
     }
+    /// Solos it, or takes it out of the solo.
+    pub fn toggle_stem_solo(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.toggle_solo(index as usize)));
+    }
     /// Moves the fader of instrument `index` (0..1: silent to +12 dB).
     pub fn set_stem_fader(&self, index: u32, at: f32) {
         self.act(|c| c.with_stems(|s| s.set_fader(index as usize, at)));
@@ -246,6 +250,9 @@ impl Engine {
     /// The same for exports.
     pub fn toggle_export_stem(&self, index: u32) {
         self.act(|c| c.with_stems(|s| s.toggle_export(index as usize)));
+    }
+    pub fn toggle_export_stem_solo(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.toggle_export_solo(index as usize)));
     }
     pub fn clear_export_stems(&self) {
         self.act(|c| c.with_stems(|s| s.clear_export()));

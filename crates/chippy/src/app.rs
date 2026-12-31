@@ -640,6 +640,8 @@ impl App {
         let st = ui.global::<Stems>();
         on!(app, st, on_toggle, |a, i: i32| a
             .with_stems(|s| s.toggle(i as usize)));
+        on!(app, st, on_toggle_solo, |a, i: i32| a
+            .with_stems(|s| s.toggle_solo(i as usize)));
         on!(app, st, on_clear, |a| a.with_stems(|s| s.reset()));
         on!(app, st, on_set_fader, |a, i: i32, at: f32| a
             .with_stems(|s| s.set_fader(i as usize, at)));
@@ -647,6 +649,8 @@ impl App {
             .with_stems(|s| s.reset_fader(i as usize)));
         on!(app, st, on_toggle_export, |a, i: i32| a
             .with_stems(|s| s.toggle_export(i as usize)));
+        on!(app, st, on_toggle_export_solo, |a, i: i32| a
+            .with_stems(|s| s.toggle_export_solo(i as usize)));
         on!(app, st, on_clear_export, |a| a
             .with_stems(|s| s.clear_export()));
         on!(app, st, on_set_split, |a, on: bool| a
@@ -3041,6 +3045,8 @@ impl App {
                 .iter()
                 .map(|r| StemItem {
                     name: ss(r.name),
+                    muted: r.muted,
+                    soloed: r.soloed,
                     playing: r.playing,
                     fader: r.fader,
                     level: ss(&r.level),
@@ -3065,11 +3071,13 @@ impl App {
         let s = ui.global::<Stems>();
         s.set_items(rows(&v.rows, s.get_items()));
         s.set_text(ss(&v.text));
+        s.set_set(v.set);
         s.set_status(ss(&v.status));
         s.set_failed(v.failed);
         s.set_export_items(rows(&v.export_rows, s.get_export_items()));
         s.set_split(v.split);
         s.set_export_text(ss(&v.export_text));
+        s.set_export_set(v.export_set);
         s.set_models(put(models, s.get_models()));
         s.set_ready(v.ready);
     }

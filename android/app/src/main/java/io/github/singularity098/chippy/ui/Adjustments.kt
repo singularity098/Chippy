@@ -118,6 +118,7 @@ internal fun Adjustments(store: Store, now: NowState?, onOpenSettings: () -> Uni
                 store, stems, stems.rows, stems.text,
                 note = stems.status, failed = stems.failed,
                 onToggle = { i -> store.send { toggleStem(i) } },
+                onSolo = { i -> store.send { toggleStemSolo(i) } },
                 onClear = { store.send { clearStems() } },
                 onFader = { i, at -> store.send { setStemFader(i, at) } },
                 onFaderReset = { i -> store.send { resetStemFader(i) } },

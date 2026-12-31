@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,8 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -48,7 +46,7 @@ import io.github.singularity098.chippy.core.StemRow
 import io.github.singularity098.chippy.core.StemsState
 
 /**
- * Mute Instruments: which are heard, and a list to uncheck them in, with the models that tell them
+ * Mute Instruments: which are heard, and a list to mute and solo them in, with the models that tell them
  * apart (to download and choose) below. For what plays ([Adjustments]) and for exports
  * ([ExportDialog]).
  */
@@ -62,12 +60,13 @@ internal fun MuteInstrumentsRow(
     failed: Boolean = false,
     enabled: Boolean = true,
     onToggle: (UInt) -> Unit,
+    onSolo: (UInt) -> Unit,
     onClear: () -> Unit,
     // Their faders, where they have any: how loud each plays.
     onFader: ((UInt, Float) -> Unit)? = null,
     onFaderReset: (UInt) -> Unit = {},
 ) {
-    val any = if (onFader != null) stems.anyMuted else rows.any { !it.playing }
+    val any = if (onFader != null) stems.anyMuted else rows.any { it.muted || it.soloed }
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -120,19 +119,23 @@ internal fun MuteInstrumentsRow(
                     }
                     rows.forEachIndexed { i, row ->
                         Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                .toggleable(row.playing, stems.ready, Role.Checkbox) { onToggle(i.toUInt()) }
-                                .padding(horizontal = 16.dp),
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Checkbox(row.playing, onCheckedChange = null, enabled = stems.ready)
-                            Spacer(Modifier.width(12.dp))
                             Text(
                                 row.name,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (stems.ready) 1f else 0.4f),
+                                Modifier.weight(1f),
+                                color = MaterialTheme.colorScheme.onSurface
+                                    .copy(alpha = if (stems.ready && row.playing) 1f else 0.4f),
                             )
+                            MixToggle(
+                                "M", row.muted, Color(0xFFE5484D),
+                                stringResource(R.string.tab_mute, row.name), stems.ready,
+                            ) { onToggle(i.toUInt()) }
+                            MixToggle(
+                                "S", row.soloed, Color(0xFFF0C040),
+                                stringResource(R.string.tab_solo, row.name), stems.ready,
+                            ) { onSolo(i.toUInt()) }
                         }
                         if (onFader != null && stems.ready) {
                             StemFader(row, { onFader(i.toUInt(), it) }, { onFaderReset(i.toUInt()) })

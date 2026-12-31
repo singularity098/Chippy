@@ -217,12 +217,18 @@ pub fn db_text(db: i8) -> String {
 pub struct Levels {
     /// The bits of those muted, wherever their faders are.
     pub muted: u8,
+    /// The bits of those soloed: while there are any, they alone are heard.
+    pub solo: u8,
     db: [i8; 6],
 }
 
 impl Levels {
     pub const fn without(muted: u8) -> Levels {
-        Levels { muted, db: [0; 6] }
+        Levels {
+            muted,
+            solo: 0,
+            db: [0; 6],
+        }
     }
 
     pub fn set(&mut self, stem: Stem, db: i8) {
@@ -233,10 +239,28 @@ impl Levels {
         self.db[stem as usize]
     }
 
+    /// Left out: those muted, or all but those soloed.
+    fn silences(&self, stem: Stem) -> bool {
+        match self.solo {
+            0 => self.muted & stem.bit() != 0,
+            solo => solo & stem.bit() == 0,
+        }
+    }
+
+    /// The bits of those `model` leaves out.
+    pub fn left_out(&self, model: Model) -> u8 {
+        let l = self.of(model);
+        model
+            .listed()
+            .filter(|s| l.silences(*s))
+            .map(Stem::bit)
+            .sum()
+    }
+
     /// What it is multiplied by.
     fn gain(&self, stem: Stem) -> f32 {
         match self.db(stem) {
-            _ if self.muted & stem.bit() != 0 => 0.0,
+            _ if self.silences(stem) => 0.0,
             SILENT => 0.0,
             0 => 1.0,
             db => 10f32.powf(db as f32 / 20.0),
@@ -251,6 +275,8 @@ impl Levels {
     /// Those of the stems that `model` tells apart.
     fn of(mut self, model: Model) -> Levels {
         self.muted = model.muted(self.muted);
+        // (A solo of one it doesn't know would leave nothing.)
+        self.solo = model.muted(self.solo);
         for s in Stem::ALL {
             if !model.stems().contains(&s) {
                 self.db[s as usize] = 0;
@@ -263,15 +289,16 @@ impl Levels {
 /// "No drums", "Drums +3 dB", "No drums, levels changed", or "All playing".
 pub fn levels_text(model: Model, levels: &Levels) -> String {
     let levels = levels.of(model);
+    let out = levels.left_out(model);
     let moved: Vec<Stem> = model
         .listed()
-        .filter(|s| levels.db(*s) != 0 && levels.muted & s.bit() == 0)
+        .filter(|s| levels.db(*s) != 0 && out & s.bit() == 0)
         .collect();
-    match (moved.as_slice(), levels.muted) {
-        ([], _) => muted_text(model, levels.muted),
+    match (moved.as_slice(), out) {
+        ([], _) => muted_text(model, out),
         ([s], 0) => format!("{} {}", s.name(), db_text(levels.db(*s))),
         (_, 0) => "Levels changed".into(),
-        _ => format!("{}, levels changed", muted_text(model, levels.muted)),
+        _ => format!("{}, levels changed", muted_text(model, out)),
     }
 }
 
@@ -373,6 +400,25 @@ mod tests {
         assert_eq!(muted_text(m, 0xff), "All muted");
         // It doesn't know a guitar from the rest.
         assert_eq!(muted_text(m, Stem::Guitar.bit()), "All playing");
+    }
+
+    #[test]
+    fn solo_wins_over_mute() {
+        let (d, b, v) = (Stem::Drums.bit(), Stem::Bass.bit(), Stem::Vocals.bit());
+        let m = Model::Demucs4;
+        let mut l = Levels::without(v);
+        l.solo = v;
+        assert_eq!(levels_text(m, &l), "Only vocals");
+        assert_eq!((l.gain(Stem::Vocals), l.gain(Stem::Drums)), (1.0, 0.0));
+        l.solo = v | d;
+        assert_eq!(l.left_out(m), b | Stem::Other.bit());
+        // Out of the solo, what was muted stays muted.
+        l.solo = 0;
+        assert_eq!(l.left_out(m), v);
+        // A solo of one it doesn't know is none.
+        l.solo = Stem::Guitar.bit();
+        assert_eq!(l.of(m).left_out(m), v);
+        assert_eq!(l.of(m).gain(Stem::Drums), 1.0);
     }
 
     #[test]

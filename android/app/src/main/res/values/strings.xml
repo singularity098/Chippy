@@ -211,7 +211,7 @@
     <string name="keep_formants">Formants</string>
     <string name="keep_highs">Highs</string>
     <string name="mute_instruments">Mute Instruments</string>
-    <string name="mute_instruments_how">Uncheck to mute</string>
+    <string name="mute_instruments_how">M mutes, S solos</string>
     <string name="mute_instruments_none">Download a model below first: it tells the instruments of a recording apart.</string>
     <string name="mute_instruments_clear">All on</string>
     <string name="mute_instruments_reset">Reset</string>
@@ -219,7 +219,7 @@
     <string name="mute_instruments_export">Left out of the files. It takes a while, and warms the phone.</string>
     <string name="separate_files">Separate files</string>
     <string name="separate_files_none">Download a model in the list above first.</string>
-    <string name="separate_files_on">A file for each checked instrument.</string>
+    <string name="separate_files_on">A file for each instrument heard.</string>
     <string name="separate_files_off">Each instrument in a file of its own.</string>
     <string name="model_download">Download</string>
     <string name="model_delete">Delete the model</string>

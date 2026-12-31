@@ -203,6 +203,7 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                             note = if (any) stringResource(R.string.mute_instruments_export) else "",
                             enabled = !s.running,
                             onToggle = { i -> store.send { toggleExportStem(i) } },
+                            onSolo = { i -> store.send { toggleExportStemSolo(i) } },
                             onClear = { store.send { clearExportStems() } },
                         )
                         SwitchRow(

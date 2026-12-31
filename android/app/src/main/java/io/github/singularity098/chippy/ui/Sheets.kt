@@ -442,11 +442,19 @@ internal fun Dropdown(
     }
 }
 
-/** Mute (M) or solo (S) on a row of the list of parts. */
+/** Mute (M) or solo (S), on a row of a list of parts or instruments. */
 @Composable
-private fun MixToggle(letter: String, on: Boolean, lit: Color, description: String, onClick: () -> Unit) {
+internal fun MixToggle(
+    letter: String,
+    on: Boolean,
+    lit: Color,
+    description: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = RoundedCornerShape(6.dp),
         color = if (on) lit else Color.Transparent,
         border = BorderStroke(1.dp, if (on) lit else MaterialTheme.colorScheme.outlineVariant),

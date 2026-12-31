@@ -50,6 +50,8 @@ fn stem_rows(rows: &[stems::Row]) -> Vec<StemRow> {
     rows.iter()
         .map(|r| StemRow {
             name: r.name.into(),
+            muted: r.muted,
+            soloed: r.soloed,
             playing: r.playing,
             fader: r.fader,
             level: r.level.clone(),
@@ -786,10 +788,7 @@ impl Core {
         StemsState {
             rows: stem_rows(&v.rows),
             text: v.text.clone(),
-            any_muted: v
-                .rows
-                .iter()
-                .any(|r| !r.playing || r.fader != stems::fader_at(0)),
+            any_muted: v.set,
             status: v.status.clone(),
             failed: v.failed,
             models: v

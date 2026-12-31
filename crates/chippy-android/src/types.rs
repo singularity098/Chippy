@@ -206,7 +206,10 @@ pub struct NowState {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct StemRow {
     pub name: String,
-    /// Heard, not muted.
+    /// Its M and S buttons, lit or not.
+    pub muted: bool,
+    pub soloed: bool,
+    /// Heard: not muted, and in the solo if there is one.
     pub playing: bool,
     /// Where its fader is (0..1), and what it says ("+3 dB").
     pub fader: f32,
@@ -233,7 +236,7 @@ pub struct StemsState {
     pub rows: Vec<StemRow>,
     /// "No drums", "All playing".
     pub text: String,
-    /// Something is muted, or its fader moved.
+    /// Something is muted or soloed, or its fader moved.
     pub any_muted: bool,
     /// How it is getting on; "" when there is nothing to say.
     pub status: String,

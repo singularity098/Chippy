@@ -6,18 +6,21 @@
 
 pub mod art;
 pub mod audio;
+mod download;
 pub mod export;
 pub mod instrument;
 pub mod midimode;
 pub mod mutes;
 pub mod pads;
 pub mod player;
+mod process;
 pub mod remote;
 pub mod sf2;
 pub mod spectrum;
 pub mod stems;
 pub mod tabs;
 pub mod xpn;
+pub mod ytdlp;
 
 /// Lowers the calling thread's priority, for work in the background
 /// (reading tags, which can mean running a whole track through its

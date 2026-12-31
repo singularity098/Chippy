@@ -77,7 +77,7 @@ class Store(private val context: Context) : Listener {
                     context.filesDir.absolutePath,
                     Environment.getExternalStorageDirectory().absolutePath,
                     this,
-                )
+                ).apply { setYtdlp(Ytdlp(context)) }
                 _ready.value = true
             } catch (e: Throwable) {
                 Log.e("chippy", "the engine did not start", e)

@@ -6,14 +6,11 @@
 //! Android's APK holds the runtime, so only the models are fetched there.
 
 use super::Model;
-use anyhow::{bail, Context, Result};
-use sha2::{Digest, Sha256};
+use anyhow::{Context, Result};
 use std::collections::HashMap;
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 struct File {
     name: &'static str,
@@ -298,42 +295,7 @@ fn fetch_all(model: Model, cancel: &AtomicBool) -> Result<()> {
 
 /// Downloads one file, checked, to `to`: nothing is there until it is whole.
 fn fetch(f: &File, to: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<()> {
-    let part = to.with_extension("part");
-    let result = (|| {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_connect(Some(Duration::from_secs(20)))
-            .timeout_recv_response(Some(Duration::from_secs(30)))
-            .build()
-            .into();
-        let mut response = agent.get(f.url).call().context("downloading")?;
-        let mut body = response.body_mut().with_config().limit(f.size + 1).reader();
-        let mut out =
-            std::fs::File::create(&part).with_context(|| format!("writing {}", part.display()))?;
-        let mut hash = Sha256::new();
-        let mut buf = vec![0u8; 128 * 1024];
-        loop {
-            if cancel.load(Ordering::Relaxed) {
-                bail!("cancelled");
-            }
-            let n = body.read(&mut buf).context("the download broke off")?;
-            if n == 0 {
-                break;
-            }
-            hash.update(&buf[..n]);
-            out.write_all(&buf[..n]).context("writing the download")?;
-            progress(n as u64);
-        }
-        out.sync_all().context("writing the download")?;
-        let got: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        if got != f.sha256 {
-            bail!("the download was damaged; try again");
-        }
-        std::fs::rename(&part, to).with_context(|| format!("writing {}", to.display()))
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&part);
-    }
-    result
+    crate::download::fetch(f.url, f.size, f.sha256, to, cancel, &mut |n, _| progress(n))
 }
 
 /// Takes one file out of a zip.
@@ -352,6 +314,7 @@ fn unpack(package: &Path, member: &str, to: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
     use std::net::TcpListener;
 
     /// Serves `body` once, as a web server would.

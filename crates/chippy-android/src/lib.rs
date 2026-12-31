@@ -121,10 +121,16 @@ impl Engine {
     pub fn go_path(&self, path: String) {
         self.act(|c| c.go_path(&path));
     }
-    /// Downloads the file at a web address and plays it; how it goes is in
-    /// [`BrowserState::download`].
-    pub fn open_url(&self, address: String) {
-        self.act(|c| c.open_url(&address));
+    /// Downloads the file at a web address, or the sound of what the page
+    /// there plays, and plays it; how it goes is in
+    /// [`BrowserState::download`]. `cookies`: a cookies.txt's text, or "".
+    pub fn open_url(&self, address: String, cookies: String) {
+        let cookies = Some(cookies.as_str()).filter(|c| !c.is_empty());
+        self.act(|c| c.open_url(&address, cookies));
+    }
+    /// Says where yt-dlp comes from.
+    pub fn set_ytdlp(&self, source: Box<dyn YtdlpSource>) {
+        chippy_engine::ytdlp::set_supply(Box::new(Supply(source)));
     }
     pub fn cancel_url(&self) {
         self.act(|c| c.cancel_url());
@@ -665,6 +671,28 @@ impl Engine {
         drop(core);
         deliver(&**listener, out);
         r
+    }
+}
+
+/// yt-dlp in the APK, asked for when an address first needs it.
+#[uniffi::export(callback_interface)]
+pub trait YtdlpSource: Send + Sync {
+    /// Unpacks the programs (slow the first time), fetching the newest
+    /// yt-dlp if `renew`; nothing when that failed. Not on the UI's thread.
+    fn programs(&self, renew: bool) -> Option<YtdlpPrograms>;
+}
+
+struct Supply(Box<dyn YtdlpSource>);
+
+impl chippy_engine::ytdlp::Supply for Supply {
+    fn programs(&self, renew: bool) -> Option<chippy_engine::ytdlp::Programs> {
+        let p = self.0.programs(renew)?;
+        Some(chippy_engine::ytdlp::Programs {
+            program: p.program.into(),
+            args: p.args,
+            env: p.env.into_iter().collect(),
+            qjs: Some(p.qjs.into()),
+        })
     }
 }
 

@@ -65,6 +65,12 @@ interface Host {
     /** The system's file picker, for a file to put on pad [slot] of the MPC export. */
     fun pickPadFile(slot: UInt)
 
+    /** The text of the cookies.txt picked for the next web address, or "". */
+    var cookies: String
+
+    /** The system's file picker, for [cookies]. */
+    fun pickCookies()
+
     /** Back with nothing open: to the background, still playing. */
     fun moveToBack()
 }
@@ -240,7 +246,7 @@ fun ChippyRoot(store: Store, host: Host) {
                         drag = Modifier.pullPanels(pull, panel to widthPx, dragOpen, { widthPx }, ::letGo),
                     ) {
                         BrowserScreen(
-                            store, browser, onClose = { panel = null },
+                            store, browser, host, onClose = { panel = null },
                             onExport = { rows ->
                                 scope.launch {
                                     val ok = store.ask { prepareExportEntries(rows.map { it.toUInt() }) }

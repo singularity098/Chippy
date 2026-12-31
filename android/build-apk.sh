@@ -57,6 +57,23 @@ esac
 cp "$LLVM/sysroot/usr/lib/$TRIPLE/libc++_shared.so" "$LIBS/"
 ls -l "$LIBS"
 
+# The yt-dlp of today, in place of the older one in youtubedl-android: sites
+# change often. Without a connection the one from the last build does.
+YTDLP="$HERE/app/build/generated/ytdlp"
+NEW="$HERE/build/ytdlp"
+mkdir -p "$YTDLP/raw" "$NEW"
+URL=https://github.com/yt-dlp/yt-dlp/releases/latest/download
+if curl -fsSL --retry 4 --retry-all-errors -o "$NEW/yt-dlp" "$URL/yt-dlp" &&
+  curl -fsSL --retry 4 --retry-all-errors -o "$NEW/SUMS" "$URL/SHA2-256SUMS"; then
+  (cd "$NEW" && grep '  yt-dlp$' SUMS | sha256sum -c -)
+  python3 -I -c 'import re, sys, zipfile
+print(re.search(r"__version__ = .([\d.]+)", zipfile.ZipFile(sys.argv[1]).read("yt_dlp/version.py").decode())[1])' \
+    "$NEW/yt-dlp" > "$YTDLP/raw/ytdlp_version.txt"
+  cp "$NEW/yt-dlp" "$YTDLP/raw/ytdlp"
+fi
+# (A package that is published has to have it.)
+[ "$TYPE" = debug ] || [ -s "$YTDLP/raw/ytdlp_version.txt" ]
+
 cd "$HERE"
 TASK="assemble$(tr '[:lower:]' '[:upper:]' <<< "${TYPE:0:1}")${TYPE:1}"
 # Once more if the first try fails: Maven repositories have bad moments.

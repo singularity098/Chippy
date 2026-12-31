@@ -399,11 +399,24 @@ info, PSF tags, vgmstream stream names).
   the playlist.
 * **Open a web address** (the chain button at the top of the file browser,
   on Android too): type or paste the `http` or `https` address of a music
-  file or an archive. It is downloaded whole, then plays like any other
-  file (an archive opens in the browser), so seeking and every format work.
-  Downloads (up to 2 GB each) are kept in a `remote` folder beside the
-  settings, the oldest cleared once they pass 1 GB. Web pages, playlists
-  and live streams (internet radio) aren't opened.
+  file or an archive, or of a page that plays something: a YouTube video, a
+  song on SoundCloud or Bandcamp, and what is on some thousand other sites
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp) knows. From a page only the
+  sound is taken, where the site has it apart. It is downloaded whole, then
+  plays like any other file (an archive opens in the browser), so seeking
+  and every format work. Downloads (up to 2 GB each) are kept in a `remote`
+  folder beside the settings, the oldest cleared once they pass 1 GB.
+  Playlists and live streams (internet radio) aren't opened.
+  * *Use a cookies.txt*, under the address, is for sites you have to be
+    signed in to: a file exported from your browser (extensions do it, in
+    the Netscape format). It is used for that address only, and never
+    changed or kept.
+  * The desktop downloads yt-dlp (some 40 MB) and
+    [QuickJS](https://github.com/quickjs-ng/quickjs), which YouTube needs,
+    the first time a page is opened, checked against their checksums, into
+    a `yt-dlp` folder beside the settings. On Android they are in the APK,
+    as Android runs no downloaded programs. Sites change often: when one
+    fails and yt-dlp is over a week old, a newer one is fetched and tried.
 * **Album art** on the right: an embedded picture, or `cover.jpg`,
   `folder.jpg`, `front.jpg`, `album.jpg`, `albumart*.jpg`, `artwork.jpg`
   and similar next to the music (any image as a last resort). For music in
@@ -847,6 +860,11 @@ and [htdemucs-onnx](https://huggingface.co/StemSplitio/htdemucs-onnx), and
 [Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), as converted in
 [spleeter-4stems-onnx](https://huggingface.co/Best-Practice/spleeter-4stems-onnx)
 (Apache-2.0).
+
+*Open a web address* uses [yt-dlp](https://github.com/yt-dlp/yt-dlp)
+(Unlicense) and [QuickJS-ng](https://github.com/quickjs-ng/quickjs) (MIT),
+downloaded on the desktop; the APK carries them and Python (PSF licence) by way
+of [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (GPL-3.0).
 
 <p align="center">
   <sub>Chippy is free software by</sub><br><br>

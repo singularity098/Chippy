@@ -272,6 +272,8 @@ pub struct App {
     picker_open: bool,
     /// The file at a web address being downloaded, to play.
     remote: Option<remote::Fetch>,
+    /// A cookies.txt, for the next address only.
+    cookies: Option<PathBuf>,
     export: ExportState,
     export_tx: Sender<crate::export::Progress>,
     export_rx: Receiver<crate::export::Progress>,
@@ -409,6 +411,7 @@ impl App {
             pick_rx,
             picker_open: false,
             remote: None,
+            cookies: None,
             export: ExportState::default(),
             lyrics: Default::default(),
             tabs: Default::default(),
@@ -576,6 +579,13 @@ impl App {
         on!(app, b, on_cancel_url, |a| {
             a.remote = None;
             a.show_download();
+        });
+        on!(app, b, on_use_cookies, |a, on: bool| {
+            if on {
+                a.choose_cookies();
+            } else {
+                a.set_cookies(None);
+            }
         });
         on!(app, p, on_reset_columns, |a| {
             a.settings.columns = default_columns();
@@ -2426,22 +2436,39 @@ impl App {
 
     // ------------------------------------------------------ web addresses
 
-    /// Downloads the file at a web address, to play it once it is here. A
-    /// download still going on is called off.
+    /// Downloads the file at a web address, or what the page there plays,
+    /// to play it once it is here. A download still going on is called off.
     fn open_url(&mut self, address: &str) {
         let keep = self.queue.items.iter().map(|i| i.track.loc.vpath());
-        match remote::Fetch::start(address, keep.collect()) {
+        let cookies = self.cookies.as_ref().map(std::fs::read);
+        let started = match cookies.transpose() {
+            Ok(c) => {
+                let c = c.map(|c| String::from_utf8_lossy(&c).into_owned());
+                remote::Fetch::start(address, c.as_deref(), keep.collect())
+            }
+            Err(e) => Err(anyhow::anyhow!("Cannot read the cookies.txt: {e}")),
+        };
+        match started {
             Ok(f) => self.remote = Some(f),
             Err(e) => self.toast(&format!("{e:#}"), true),
         }
         self.show_download();
     }
 
+    fn set_cookies(&mut self, file: Option<PathBuf>) {
+        let name = file.as_ref().and_then(|f| f.file_name());
+        let name = name.map(|n| n.to_string_lossy().into_owned());
+        let ui = self.ui();
+        ui.global::<Browser>()
+            .set_cookies(ss(name.unwrap_or_default()));
+        self.cookies = file;
+    }
+
     /// Shows how the download goes, if there is one.
     fn show_download(&self) {
         let text = self.remote.as_ref().map(|f| match f.progress() {
-            Some(p) => format!("Downloading {} · {}%", f.name, (p * 100.0) as u32),
-            None => format!("Downloading {}…", f.name),
+            Some(p) => format!("{} · {}%", f.stage(), (p * 100.0) as u32),
+            None => format!("{}…", f.stage()),
         });
         let ui = self.ui();
         ui.global::<Browser>()
@@ -2456,6 +2483,7 @@ impl App {
             match result {
                 Ok(path) => {
                     self.open_download(path);
+                    self.set_cookies(None);
                     let ui = self.ui();
                     let b = ui.global::<Browser>();
                     b.set_url_opened(b.get_url_opened() + 1);

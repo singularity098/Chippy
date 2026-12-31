@@ -294,6 +294,34 @@ pub struct SymDecoder {
 
 impl SymDecoder {
     pub fn open(loc: &Location) -> Result<Self> {
+        let mut d = Self::open_as_said(loc)?;
+        // An MP4 in fragments (as streaming sites have them) says 0.
+        if d.duration == Some(0) {
+            d.duration = Some(d.measure()).filter(|&ms| ms > 0);
+            // (Read to its end: from the start again.)
+            d.format = Self::open_as_said(loc)?.format;
+        }
+        Ok(d)
+    }
+
+    /// The length by going through the packets, not decoding them.
+    fn measure(&mut self) -> u64 {
+        let mut end = 0;
+        while let Ok(p) = self.format.next_packet() {
+            if p.track_id() == self.track_id {
+                end = end.max(p.ts() + p.dur());
+            }
+        }
+        match self.time_base {
+            Some(tb) => {
+                let t = tb.calc_time(end);
+                t.seconds * 1000 + (t.frac * 1000.0) as u64
+            }
+            None => end * 1000 / self.rate as u64,
+        }
+    }
+
+    fn open_as_said(loc: &Location) -> Result<Self> {
         let mss = MediaSourceStream::new(source(loc)?, Default::default());
         let mut hint = Hint::new();
         hint.with_extension(&loc.extension());
@@ -535,7 +563,11 @@ pub fn opus_header_gain(loc: &Location) -> f32 {
 }
 
 pub fn meta(loc: &Location) -> Result<TrackMeta> {
-    lofty_meta(loc).or_else(|e| symphonia_meta(loc).map_err(|_| e))
+    let mut m = lofty_meta(loc).or_else(|e| symphonia_meta(loc).map_err(|_| e))?;
+    if m.length_ms.is_none() && matches!(loc.extension().as_str(), "m4a" | "mp4") {
+        m.length_ms = SymDecoder::open(loc).ok().and_then(|d| d.duration);
+    }
+    Ok(m)
 }
 
 /// What Symphonia reads of a file lofty does not know (WebM, Matroska).
@@ -675,6 +707,28 @@ mod tests {
         d.extend_from_slice(&(body.len() as u32).to_be_bytes());
         d.extend_from_slice(&body);
         d
+    }
+
+    #[test]
+    fn measures_a_fragmented_mp4() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/fragmented.m4a");
+        let loc = Location::Fs(file.into());
+        let about_3s = |ms: Option<u64>| ms.is_some_and(|ms| (2950..3200).contains(&ms));
+        assert!(about_3s(meta(&loc).unwrap().length_ms));
+        let mut d = SymDecoder::open(&loc).unwrap();
+        assert!(about_3s(d.duration_ms()), "{:?}", d.duration_ms());
+        let left = |d: &mut SymDecoder| {
+            let (mut buf, mut n) = (vec![0.0; 4096], 0);
+            loop {
+                match d.read(&mut buf).unwrap() {
+                    0 => break n * 1000 / d.sample_rate() as usize,
+                    got => n += got,
+                }
+            }
+        };
+        assert!((2950..3200).contains(&left(&mut d)));
+        d.seek(2000).unwrap();
+        assert!((950..1200).contains(&left(&mut d)));
     }
 
     #[test]

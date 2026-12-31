@@ -76,13 +76,23 @@ pub struct BrowserState {
     /// Changes whenever another folder is listed (scroll back to the top,
     /// or to `selected`).
     pub serial: u64,
-    /// The file at a web address on its way here.
+    /// What is at a web address, on its way here.
     pub download: Option<Download>,
+}
+
+/// How to run the yt-dlp in the APK.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct YtdlpPrograms {
+    pub program: String,
+    pub args: Vec<String>,
+    pub env: std::collections::HashMap<String, String>,
+    pub qjs: String,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Download {
-    pub name: String,
+    /// "Downloading Song.mp3".
+    pub text: String,
     /// 0..1, if the server says how much there is.
     pub progress: Option<f32>,
 }

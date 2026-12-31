@@ -3,7 +3,7 @@
 // rest of the music beside it.
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
-import { IconButton, TextField, Tip, MenuItem, Chip } from "widgets.slint";
+import { Toggle, IconButton, TextField, Tip, MenuItem, Chip } from "widgets.slint";
 import { Icon, Icons, Spinner } from "icons.slint";
 import { FileItem, Crumb, MusicDir } from "types.slint";
 import { ListView } from "scrollview.slint";
@@ -66,9 +66,14 @@ export global Browser {
     callback toggle-show-all;
     // The system's file picker.
     callback open-file;
-    // Opens a file by its web address: it is downloaded, then played.
+    // Opens a file by its web address, or the sound of what a page plays:
+    // it is downloaded, then played.
     callback open-url(string);
     callback cancel-url;
+    // A cookies.txt for the next address, for sites one has to be signed in
+    // to: its name ("" for none), and the switch for it (on picks a file).
+    in property <string> cookies;
+    callback use-cookies(bool);
     // "Downloading Song.mp3 · 40%" while one is ("" for none).
     in property <string> downloading;
     // Bumped by Rust when one was opened: the address is done with.
@@ -330,13 +335,32 @@ export component BrowserPanel inherits Rectangle {
                 // (Kept while hidden, for its button to put the cursor in it.)
                 Rectangle {
                     visible: root.url-shown;
-                    height: root.url-shown ? 46px : 0px;
+                    height: root.url-shown ? 46px + Theme.touch : 0px;
                     url-field := TextField {
                         y: 8px;
                         icon: Icons.link-line;
-                        placeholder: "https://… of a music file, then Enter";
+                        placeholder: "https://… of a song, video or file, then Enter";
                         accepted(t) => { root.interacted(); if t != "" { Browser.open-url(t); } }
                         escape => { root.url-shown = false; keys.focus(); }
+                    }
+                    HorizontalLayout {
+                        y: 46px;
+                        height: Theme.touch;
+                        padding-left: 4px;
+                        spacing: 8px;
+                        Text {
+                            text: Browser.cookies != "" ? "Signed in with " + Browser.cookies : "Use a cookies.txt (to be signed in)";
+                            color: Theme.text-dim;
+                            font-size: Theme.font-small;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Toggle {
+                            checked: Browser.cookies != "";
+                            tip: "Cookies exported from your browser, for this address only";
+                            toggled(on) => { root.interacted(); Browser.use-cookies(on); }
+                        }
                     }
                 }
             }

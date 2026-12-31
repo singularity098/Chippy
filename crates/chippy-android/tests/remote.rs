@@ -84,7 +84,7 @@ fn plays_a_file_by_its_web_address() {
     wait_for(&seen, "the setting", |s| {
         s.settings.as_ref().is_some_and(|s| s.replaygain == 2)
     });
-    engine.open_url(url);
+    engine.open_url(url, String::new());
     wait_for(&seen, "the downloaded track", |s| {
         // (Titled by its file's name until its tags are read.)
         s.playlist
@@ -103,7 +103,7 @@ fn plays_a_file_by_its_web_address() {
         std::thread::sleep(Duration::from_millis(20));
     }
     // What can't be opened is said, and changes nothing.
-    engine.open_url("ftp://a.org/x.mp3".into());
+    engine.open_url("ftp://a.org/x.mp3".into(), String::new());
     wait_for(&seen, "the refusal", |s| {
         s.events
             .iter()

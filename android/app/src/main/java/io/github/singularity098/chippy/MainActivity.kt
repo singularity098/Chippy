@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity(), Host {
     private companion object {
         const val FOLDER_FOR = "folderFor"
+        const val MAX_COOKIES = 4 shl 20
     }
 
     private val store get() = (application as ChippyApplication).store
@@ -81,6 +82,36 @@ class MainActivity : ComponentActivity(), Host {
                 store.send { padFile(copy) }
             }
         }
+    }
+
+    override var cookies by mutableStateOf("")
+
+    private val pickCookiesFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) { textOf(uri) }
+            if (text.isNullOrEmpty()) {
+                Toast.makeText(this@MainActivity, R.string.cookies_failed, Toast.LENGTH_LONG).show()
+            } else {
+                cookies = text
+            }
+        }
+    }
+
+    /** The text of the file at [uri], or null (also when it is too big for a cookies.txt). */
+    private fun textOf(uri: Uri): String? = try {
+        contentResolver.openInputStream(uri)!!.bufferedReader().use { from ->
+            val buffer = CharArray(MAX_COOKIES)
+            var n = 0
+            while (n < buffer.size) {
+                val got = from.read(buffer, n, buffer.size - n)
+                if (got < 0) break
+                n += got
+            }
+            if (n < buffer.size) String(buffer, 0, n) else null
+        }
+    } catch (e: Exception) {
+        null
     }
 
     /** A copy of the file at [uri] under its own name (the pad's sample is named for it), or null. */
@@ -196,6 +227,15 @@ class MainActivity : ComponentActivity(), Host {
         try {
             // (Everything Chippy plays, whatever type the device takes it for.)
             pickFile.launch(arrayOf("*/*"))
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun pickCookies() {
+        try {
+            // (Not every device takes a .txt from a browser for text.)
+            pickCookiesFile.launch(arrayOf("*/*"))
         } catch (e: Exception) {
             Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_LONG).show()
         }

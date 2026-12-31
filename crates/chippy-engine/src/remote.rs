@@ -2,7 +2,10 @@
 //! like any other, so everything Chippy plays (and archives) works, and
 //! seeks. Downloads are kept beside the settings, for the last session's
 //! playlist to find them again; the oldest go once they take up much room.
+//!
+//! An address that is a page, not a file, goes to yt-dlp (`ytdlp.rs`).
 
+use crate::ytdlp;
 use anyhow::{bail, Context, Result};
 use chippy_core::formats::{self, FileKind};
 use chippy_core::playlist_file::percent_decode;
@@ -10,7 +13,7 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// The biggest file downloaded.
@@ -28,20 +31,54 @@ pub fn is_download(p: &Path) -> bool {
     p.starts_with(dir())
 }
 
+/// What a download is at.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Stage {
+    /// Asking the server (this one) what it has.
+    Opening(String),
+    /// Getting yt-dlp, the first time.
+    Preparing,
+    /// Getting a newer one.
+    Renewing,
+    /// yt-dlp looks at the page (of this site).
+    Looking(String),
+    Downloading(String),
+}
+
+impl std::fmt::Display for Stage {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Stage::Opening(host) => write!(f, "Opening {host}"),
+            Stage::Preparing => f.write_str("Getting yt-dlp ready"),
+            Stage::Renewing => f.write_str("Getting a newer yt-dlp"),
+            Stage::Looking(host) => write!(f, "Looking for music on {host}"),
+            Stage::Downloading(name) => write!(f, "Downloading {name}"),
+        }
+    }
+}
+
 /// A download going on; dropping it calls it off.
 pub struct Fetch {
-    /// What to call it while it comes.
-    pub name: String,
     shared: Arc<Progress>,
     rx: crossbeam_channel::Receiver<Result<PathBuf>>,
 }
 
 #[derive(Default)]
-struct Progress {
-    cancel: AtomicBool,
-    done: AtomicU64,
+pub(crate) struct Progress {
+    pub cancel: AtomicBool,
+    pub done: AtomicU64,
     /// 0 when the server doesn't say.
-    total: AtomicU64,
+    pub total: AtomicU64,
+    stage: Mutex<Option<Stage>>,
+}
+
+impl Progress {
+    /// The next thing it is at, nothing of which is done yet.
+    pub fn stage(&self, s: Stage) {
+        self.done.store(0, Ordering::Relaxed);
+        self.total.store(0, Ordering::Relaxed);
+        *self.stage.lock().unwrap() = Some(s);
+    }
 }
 
 impl Drop for Fetch {
@@ -52,19 +89,29 @@ impl Drop for Fetch {
 
 impl Fetch {
     /// Starts downloading what a typed address points at. The files `keep`
-    /// (the playlist's) are not cleared away to make room.
-    pub fn start(address: &str, keep: Vec<PathBuf>) -> Result<Fetch> {
+    /// (the playlist's) are not cleared away to make room. `cookies`: the
+    /// text of a cookies.txt, for a site one has to be signed in to.
+    pub fn start(address: &str, cookies: Option<&str>, keep: Vec<PathBuf>) -> Result<Fetch> {
         let url = tidy(address)?;
+        let cookies = cookies.map(ytdlp::read_cookies).transpose()?;
         let shared = Arc::new(Progress::default());
         let (tx, rx) = crossbeam_channel::bounded(1);
-        let name = name_in_url(&url).unwrap_or_else(|| host(&url).to_string());
+        shared.stage(Stage::Opening(host(&url).to_string()));
         let progress = shared.clone();
         std::thread::Builder::new()
             .name("open-url".into())
             .spawn(move || {
                 crate::background_thread();
                 let dir = dir();
-                let result = fetch(&url, &dir, &progress);
+                let mut result = fetch(&url, &dir, &progress);
+                let ask = |n: &NoFile| !n.kept_back || cookies.is_some();
+                if let Some(n) = result.as_ref().err().and_then(|e| e.downcast_ref()) {
+                    if ask(n) {
+                        log::info!("{url}: {n}; asking yt-dlp");
+                        let to = folder(&dir, &url);
+                        result = ytdlp::fetch(&url, cookies.as_deref(), &to, MAX_FILE, &progress);
+                    }
+                }
                 if let Ok(path) = &result {
                     let mut keep = keep;
                     keep.push(path.clone());
@@ -72,7 +119,13 @@ impl Fetch {
                 }
                 let _ = tx.send(result);
             })?;
-        Ok(Fetch { name, shared, rx })
+        Ok(Fetch { shared, rx })
+    }
+
+    /// What it is at, to show.
+    pub fn stage(&self) -> Stage {
+        let s = self.shared.stage.lock().unwrap().clone();
+        s.unwrap_or(Stage::Preparing)
     }
 
     /// How much has come (0..1), if the server says how much there is.
@@ -90,6 +143,34 @@ impl Fetch {
             Err(_) => Some(Err(anyhow::anyhow!("the download failed"))),
         }
     }
+}
+
+/// The address is no file, or its server gives none: yt-dlp may know what
+/// to do with it.
+#[derive(Debug)]
+struct NoFile {
+    why: String,
+    /// It is a file, though: yt-dlp can only help with the cookies.
+    kept_back: bool,
+}
+
+impl std::fmt::Display for NoFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.why)
+    }
+}
+
+impl std::error::Error for NoFile {}
+
+fn no_file(why: &str) -> NoFile {
+    NoFile {
+        why: why.into(),
+        kept_back: false,
+    }
+}
+
+pub(crate) fn too_big(max: u64) -> anyhow::Error {
+    anyhow::anyhow!("The file is too big (over {})", formats::size_text(max))
 }
 
 /// A typed address as a URL: `https://` unless it says otherwise, no
@@ -118,7 +199,7 @@ fn tidy(address: &str) -> Result<String> {
     Ok(out)
 }
 
-fn host(url: &str) -> &str {
+pub(crate) fn host(url: &str) -> &str {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
     let authority = rest.split(['/', '?']).next().unwrap_or("");
     authority.rsplit('@').next().unwrap_or(authority)
@@ -154,7 +235,7 @@ fn name_in_header(h: &str) -> Option<String> {
 }
 
 /// A name fit for a file on any system, never a path.
-fn clean_name(n: &str) -> Option<String> {
+pub(crate) fn clean_name(n: &str) -> Option<String> {
     let n = n.rsplit(['/', '\\']).next().unwrap_or(n);
     let n: String = n
         .chars()
@@ -210,6 +291,10 @@ fn playable(name: &str) -> bool {
 /// `name` with the extension of what the file is, if its own isn't one
 /// Chippy knows (`download.php?id=5`).
 fn name_for(name: String, head: &[u8], content_type: &str) -> Result<String> {
+    // A stream in pieces (HLS), whose list is a playlist by its name only.
+    if String::from_utf8_lossy(head).contains("#EXT-X-") {
+        bail!(no_file("That is a stream in pieces"));
+    }
     if playable(&name) && !is_page(head) {
         if formats::kind_of(&name) == FileKind::Playlist {
             bail!("That is a playlist: open the addresses in it one by one");
@@ -223,7 +308,7 @@ fn name_for(name: String, head: &[u8], content_type: &str) -> Result<String> {
             Ok(format!("{stem}.{e}"))
         }
         _ if is_page(head) || content_type.starts_with("text/html") => {
-            bail!("That address is a web page, not a music file")
+            bail!(no_file("That address is a web page"))
         }
         _ => bail!("{name} is not a file Chippy can play"),
     }
@@ -233,6 +318,13 @@ fn is_page(head: &[u8]) -> bool {
     let text = String::from_utf8_lossy(&head[..head.len().min(256)]).to_ascii_lowercase();
     let text = text.trim_start_matches('\u{feff}').trim_start();
     text.starts_with("<!doctype html") || text.starts_with("<html")
+}
+
+/// The folder an address's download is kept in.
+fn folder(root: &Path, url: &str) -> PathBuf {
+    let id = Sha256::digest(url.as_bytes());
+    let id: String = id.iter().take(8).map(|b| format!("{b:02x}")).collect();
+    root.join(id)
 }
 
 /// The whole file already kept in a download's folder.
@@ -252,8 +344,14 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
     let mut response = match agent.get(url).call() {
         Ok(r) => r,
         Err(ureq::Error::StatusCode(404 | 410)) => bail!("There is nothing at that address"),
-        Err(ureq::Error::StatusCode(401 | 403)) => bail!("The server doesn't allow it (sign-in?)"),
-        Err(ureq::Error::StatusCode(c)) => bail!("The server answered with error {c}"),
+        // (Some sites show their pages to browsers only, but yt-dlp has ways.)
+        Err(ureq::Error::StatusCode(c)) => bail!(NoFile {
+            why: match c {
+                401 | 403 => "The server doesn't allow it (sign-in?)".into(),
+                c => format!("The server answered with error {c}"),
+            },
+            kept_back: name_in_url(url).is_some_and(|n| playable(&n)),
+        }),
         Err(e) => return Err(e).context("Cannot reach it"),
     };
     let header = |n: &str| {
@@ -275,19 +373,11 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
         .unwrap_or_else(|| host(url).replace(':', "_"));
     // (None for a compressed answer, whose length isn't the file's.)
     let total = response.body().content_length().unwrap_or(0);
-    let too_big = || {
-        format!(
-            "The file is too big (over {})",
-            formats::size_text(MAX_FILE)
-        )
-    };
     if total > MAX_FILE {
-        bail!(too_big());
+        return Err(too_big(MAX_FILE));
     }
 
-    let id = Sha256::digest(url.as_bytes());
-    let id: String = id.iter().take(8).map(|b| format!("{b:02x}")).collect();
-    let dir = root.join(id);
+    let dir = folder(root, url);
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
     // Downloaded before, and the same as far as can be told: played again.
     if let Some(p) = kept(&dir) {
@@ -295,8 +385,6 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
             return Ok(p);
         }
     }
-    progress.total.store(total, Ordering::Relaxed);
-
     // (A name of its own: one called off may still be writing.)
     static SERIAL: AtomicU64 = AtomicU64::new(0);
     let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
@@ -314,6 +402,8 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
             .read_to_end(&mut head)
             .context("The download broke off")?;
         let name = name_for(name, &head, &content_type)?;
+        progress.stage(Stage::Downloading(name.clone()));
+        progress.total.store(total, Ordering::Relaxed);
         let mut out =
             std::fs::File::create(&part).with_context(|| format!("writing {}", part.display()))?;
         out.write_all(&head).context("writing the download")?;
@@ -330,7 +420,7 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
             }
             done += n as u64;
             if done > MAX_FILE {
-                bail!(too_big());
+                return Err(too_big(MAX_FILE));
             }
             out.write_all(&buf[..n]).context("writing the download")?;
         }
@@ -466,6 +556,7 @@ mod tests {
         assert!(why("song.mp3", "", b"<!DOCTYPE html><p>").contains("web page"));
         assert!(why("x.mp3", "icy-name: Radio\r\n", b"abc").contains("live stream"));
         assert!(why("x.m3u", "", b"http://a/b.mp3").contains("playlist"));
+        assert!(why("x.m3u8", "", b"#EXTM3U\n#EXT-X-VERSION:3\n").contains("in pieces"));
         assert!(why("x.exe", "", b"MZ").contains("not a file"));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }

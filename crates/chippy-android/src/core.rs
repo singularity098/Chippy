@@ -167,7 +167,7 @@ pub struct Core {
     /// The file at a web address being downloaded, to play, and how much
     /// of it was last shown to have come.
     remote: Option<remote::Fetch>,
-    remote_shown: Option<f32>,
+    remote_shown: Option<(remote::Stage, Option<f32>)>,
     start_ms: u64,
     session_dirty: Option<Instant>,
     session_saved: Instant,
@@ -414,8 +414,8 @@ impl Core {
             selected: self.selected,
             serial: self.browser_serial,
             download: self.remote.as_ref().map(|f| Download {
-                name: f.name.clone(),
-                progress: self.remote_shown,
+                text: f.stage().to_string(),
+                progress: self.remote_shown.as_ref().and_then(|s| s.1),
             }),
         }
     }
@@ -2017,11 +2017,11 @@ impl Core {
 
     // ------------------------------------------------------ web addresses
 
-    /// Downloads the file at a web address, to play it once it is here. A
-    /// download still going on is called off.
-    pub fn open_url(&mut self, address: &str) {
+    /// Downloads the file at a web address, or what the page there plays,
+    /// to play it once it is here. A download still going on is called off.
+    pub fn open_url(&mut self, address: &str, cookies: Option<&str>) {
         let keep = self.queue.items.iter().map(|i| i.track.loc.vpath());
-        match remote::Fetch::start(address, keep.collect()) {
+        match remote::Fetch::start(address, cookies, keep.collect()) {
             Ok(f) => self.remote = Some(f),
             Err(e) => self.toast(format!("{e:#}"), true),
         }
@@ -2038,8 +2038,9 @@ impl Core {
         let Some(f) = &self.remote else { return };
         // (In steps: each one sends the whole listing.)
         let progress = f.progress().map(|p| (p * 20.0).floor() / 20.0);
-        if progress != self.remote_shown {
-            self.remote_shown = progress;
+        let shown = Some((f.stage(), progress));
+        if shown != self.remote_shown {
+            self.remote_shown = shown;
             self.dirty.browser = true;
         }
         let Some(result) = f.finished() else { return };

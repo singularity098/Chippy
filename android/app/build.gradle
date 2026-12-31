@@ -82,6 +82,8 @@ android {
     sourceSets {
         // The engine's Kotlin bindings, generated from the Rust library.
         main.java.srcDirs += "build/generated/uniffi"
+        // The newest yt-dlp, over the one in youtubedl-android (build-apk.sh).
+        main.res.srcDirs += "build/generated/ytdlp"
     }
 
     // Chippy-<version>-android-arm64.apk (and ...-arm64-debug.apk) instead of app-release.apk:
@@ -95,8 +97,12 @@ android {
 
     packagingOptions {
         jniLibs {
-            // The libraries are loaded from the APK as they are.
-            useLegacyPackaging false
+            // Unpacked when installed: yt-dlp's Python and QuickJS are
+            // programs (named like libraries), which only run as files.
+            useLegacyPackaging true
+            // Python's own files are an archive with a library's name.
+            keepDebugSymbols += ["**/*.zip.so"]
+            pickFirsts += ["**/libc++_shared.so"]
             // ONNX Runtime's Java side: the engine uses the library itself.
             excludes += "**/libonnxruntime4j_jni.so"
         }
@@ -118,6 +124,8 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
     // UniFFI's Kotlin bindings call the Rust library through JNA.
     implementation "net.java.dev.jna:jna:5.15.0@aar"
+    // yt-dlp with Python and QuickJS, for the sound of web pages.
+    implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
     // libonnxruntime.so, which runs the models that tell instruments apart
     // (the desktop downloads the same version: stems/fetch.rs).
     implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"

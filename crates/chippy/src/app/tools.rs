@@ -65,6 +65,8 @@ pub enum Picked {
     /// A file for a pad of a track's.
     PadFile(TrackRef, usize, PathBuf),
     Open(Vec<PathBuf>),
+    /// A cookies.txt, for the next web address.
+    Cookies(PathBuf),
     /// Where to save the guitar tab, and the tab as it was when asked
     /// (another track may be showing by the time a place is chosen).
     SaveTab(PathBuf, Box<Score>),
@@ -139,6 +141,27 @@ impl App {
                 _ => Picked::Nothing(None),
             }
         });
+    }
+
+    /// Picks a cookies.txt, for the next web address.
+    pub(super) fn choose_cookies(&mut self) {
+        if self.picker_open {
+            return;
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            self.picker_open = true;
+            spawn_picker(self.pick_tx.clone(), move || {
+                let d = rfd::FileDialog::new()
+                    .set_title("Use the cookies in a cookies.txt")
+                    .add_filter("cookies.txt", &["txt"])
+                    .add_filter("All files", &["*"]);
+                match d.pick_file() {
+                    Some(p) => Picked::Cookies(p),
+                    None => Picked::Nothing(None),
+                }
+            });
+        }
     }
 
     /// The system's folder picker, for a setting ("music", "soundfont") or
@@ -368,6 +391,7 @@ impl App {
                 self.pad_file(track, slot, path);
             }
             Picked::Open(files) => self.open_paths(files),
+            Picked::Cookies(path) => self.set_cookies(Some(path)),
             Picked::SaveTab(path, score) => self.save_tab_to(path, &score),
             Picked::Nothing(Some(e)) => self.toast(&e, true),
             Picked::Nothing(None) => {}

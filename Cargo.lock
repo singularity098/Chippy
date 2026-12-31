@@ -1225,6 +1225,7 @@ dependencies = [
  "rubato",
  "rustfft",
  "rustysynth",
+ "serde_json",
  "sha2",
  "stretch-sys",
  "tempfile",

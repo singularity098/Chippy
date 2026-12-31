@@ -12,6 +12,7 @@ chippy-core.workspace = true
 stretch-sys.workspace = true
 anyhow.workspace = true
 log.workspace = true
+serde_json.workspace = true
 crossbeam-channel.workspace = true
 cpal = "0.15"
 rubato = "0.15"
@@ -34,8 +35,9 @@ sha2 = "0.10"
 # Fetches them (3.6 switched its TLS to aws-lc: see crates/chippy).
 ureq = "~3.5"
 
-# Background threads run at a lower priority than playback.
-[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+# Background threads run at a lower priority than playback; yt-dlp is
+# stopped with the programs it runs.
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [dev-dependencies]

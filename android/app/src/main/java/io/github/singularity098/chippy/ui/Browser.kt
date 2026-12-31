@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,9 +92,9 @@ private val FileKind.opens: Boolean
     get() = this == FileKind.FOLDER || this == FileKind.ARCHIVE || this == FileKind.MULTI_TRACK ||
         this == FileKind.PLAYLIST
 
-/** Asks for the web address of a file to play. */
+/** Asks for the web address of a file to play, or of a page that plays something. */
 @Composable
-private fun UrlDialog(onOpen: (String) -> Unit, onClose: () -> Unit) {
+private fun UrlDialog(host: Host, onOpen: (String) -> Unit, onClose: () -> Unit) {
     var address by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -99,16 +103,33 @@ private fun UrlDialog(onOpen: (String) -> Unit, onClose: () -> Unit) {
         icon = { PaintedIcon(ChippyIcons.Link) },
         title = { Text(stringResource(R.string.open_url)) },
         text = {
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                placeholder = { Text(stringResource(R.string.open_url_hint)) },
-                supportingText = { Text(stringResource(R.string.open_url_detail)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { if (address.isNotBlank()) onOpen(address) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it },
+                    placeholder = { Text(stringResource(R.string.open_url_hint)) },
+                    supportingText = { Text(stringResource(R.string.open_url_detail)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { if (address.isNotBlank()) onOpen(address) }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                val signedIn = host.cookies.isNotEmpty()
+                val switch = { on: Boolean -> if (on) host.pickCookies() else host.cookies = "" }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .toggleable(signedIn, role = Role.Switch, onValueChange = switch),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(stringResource(R.string.use_cookies), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.use_cookies_detail), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = signedIn, onCheckedChange = null)
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = { onOpen(address) }, enabled = address.isNotBlank()) {
@@ -128,7 +149,7 @@ private fun DownloadRow(d: Download, onStop: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                stringResource(R.string.downloading, d.name),
+                d.text,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -146,7 +167,13 @@ private fun DownloadRow(d: Download, onStop: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExport: (List<Int>) -> Unit) {
+fun BrowserScreen(
+    store: Store,
+    state: BrowserState?,
+    host: Host,
+    onClose: () -> Unit,
+    onExport: (List<Int>) -> Unit,
+) {
     // Folders opened since the browser came in: Back retraces them, then
     // closes the browser.
     var depth by rememberSaveable { mutableIntStateOf(0) }
@@ -204,11 +231,18 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExp
 
     if (askUrl) {
         UrlDialog(
+            host,
             onOpen = { address ->
                 askUrl = false
-                store.send { openUrl(address) }
+                // (For this address only.)
+                val cookies = host.cookies
+                host.cookies = ""
+                store.send { openUrl(address, cookies) }
             },
-            onClose = { askUrl = false },
+            onClose = {
+                askUrl = false
+                host.cookies = ""
+            },
         )
     }
 

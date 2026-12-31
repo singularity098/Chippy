@@ -35,9 +35,11 @@
     <!-- Browser -->
     <string name="close_browser">Back to the player</string>
     <string name="open_url">Open a web address</string>
-    <string name="open_url_hint">https://… of a music file</string>
-    <string name="open_url_detail">The file is downloaded, then plays.</string>
-    <string name="downloading">Downloading %1$s</string>
+    <string name="open_url_hint">https://… of a song, video or file</string>
+    <string name="open_url_detail">A music file, or a page that plays something (only its sound is taken). It is downloaded, then plays.</string>
+    <string name="use_cookies">Use a cookies.txt</string>
+    <string name="use_cookies_detail">Exported from your browser, for sites you have to be signed in to. Only for this address.</string>
+    <string name="cookies_failed">That file can\'t be read as a cookies.txt</string>
     <string name="stop_download">Stop the download</string>
     <string name="up">Up a folder</string>
     <string name="home">Home folder</string>

@@ -439,7 +439,7 @@ info, PSF tags, vgmstream stream names).
   an archive, images in the archive and next to it (including one named like
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
-  stop/previous/play/next, shuffle, the times, a live spectrum, repeat
+  *Mute Instruments* (a drum), stop/previous/play/next, shuffle, the times, a live spectrum, repeat
   (off/all/one), the guitar tab or lyrics, *Adjustments & Effects*, and
   volume. The timeline is the line along its top edge, from side to side:
   click or drag anywhere on it. (Android's player fills the screen and has no
@@ -448,11 +448,11 @@ info, PSF tags, vgmstream stream names).
   In a small window, or one zoomed in, the least important give way first:
   the spectrum shrinks and goes, then repeat, the guitar tab or lyrics,
   and *Adjustments & Effects* (their keys still work), so the volume
-  always stays in view.
+  and *Mute Instruments* always stay in view.
 * **Adjustments & Effects** (three faders and a sparkle, in the bottom
   bar; on Android under the timeline, beside the guitar tab or lyrics):
-  one panel with everything that changes how a track is played: the speed,
-  the pitch, MIDI mode and its instruments, and the SoundFont. It stays
+  one panel with what changes how a track is played: the speed, the
+  pitch, and MIDI mode and its instruments. It stays
   open while they are tried by ear, and its button is lit while the speed,
   the pitch or MIDI mode is changing the sound. The mouse wheel over one
   of its drop-downs steps through the choices.
@@ -496,10 +496,12 @@ info, PSF tags, vgmstream stream names).
   S. Christian Collins (General MIDI and Roland GS; its licence is in
   `assets/soundfont`); choose a folder of SF2 SoundFonts in Settings for
   others. The built-in one stays in the list beside them. The SoundFont in
-  use can change while a song plays (the drop-down in Settings, the
-  list under *Adjustments & Effects*, or `[` and `]`); the song crossfades to it.
-* **Mute instruments** in any recording, or set how loud each is: *Mute
-  Instruments* under *Adjustments & Effects* lists the instruments.
+  use can change while a song plays (the drop-down in Settings, or `[` and
+  `]`); the song crossfades to it.
+* **Mute instruments** in any recording, or set how loud each is: the *Mute
+  Instruments* button (a drum; left of the transport, on Android under the
+  timeline) lists the instruments, and is lit while any is muted, soloed or
+  made louder or quieter.
   Each has a **M** (mute) and an **S** (solo) button, as in a DAW: M takes it
   out of what plays (the drums, say), and S plays it alone (with any others
   soloed; a solo wins over a mute). The fader beside it goes from silent to 12 dB louder (0 dB is
@@ -711,8 +713,8 @@ browser, its properties, or exports it. Under the timeline, one button
 shows the playing track's guitar tab, or its lyrics if its notes can't be
 found (and both buttons if it has both), over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
-play from a note. The faders button beside it opens *Adjustments &
-Effects*: the speed, the pitch, *Mute Instruments*, MIDI mode and the SoundFont.
+play from a note. Beside it, the drum is *Mute Instruments*, and the faders
+open *Adjustments & Effects*: the speed, the pitch and MIDI mode.
 
 At the first start Chippy asks for *All files access*, as the file browser
 reads folders anywhere in shared storage (it starts in *Internal storage*;

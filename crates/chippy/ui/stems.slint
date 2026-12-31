@@ -1,5 +1,5 @@
 // Muting instruments: the list of what a model tells apart in a recording,
-// and the models, to download and choose. Under Adjustments & Effects for
+// and the models, to download and choose. Behind its own button in the bar for
 // what plays, and in the export dialog for what is exported.
 import { Theme } from "theme.slint";
 import { IconButton, MixToggle, Scrubber, Tip } from "widgets.slint";
@@ -184,19 +184,169 @@ component ModelLine inherits Rectangle {
     }
 }
 
-// Which instruments are heard, and a list to pick them from: it stays open,
-// as several may be muted.
-export component StemsDropdown inherits Rectangle {
+// The instruments to mute and solo, and the models that tell them apart.
+component StemsList inherits Rectangle {
     // For exports, rather than what plays.
     in property <bool> for-export;
-    in property <bool> enabled: true;
-    // The list comes up over it.
-    in property <bool> above;
-    // The room for the list.
-    in property <length> room: 520px;
     property <[StemItem]> items: root.for-export ? Stems.export-items : Stems.items;
-    property <string> text: root.for-export ? Stems.export-text : Stems.text;
     property <bool> any: root.for-export ? Stems.export-set : Stems.set;
+    // The height that shows all of it.
+    out property <length> full-height: root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 62px : 76px)
+        + (root.for-export ? 0px : Stems.status != "" ? 48px : 28px);
+    background: Theme.popup;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: #000000a0;
+    // Clicks between the rows stay on the list.
+    TouchArea { }
+    ScrollView {
+        VerticalLayout {
+            padding: 6px;
+            alignment: start;
+            // Under its own button, its name, and how it is getting on.
+            if !root.for-export: VerticalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                Text {
+                    height: 28px;
+                    text: "Mute Instruments";
+                    color: Theme.text;
+                    font-size: Theme.font + 1px;
+                    vertical-alignment: center;
+                }
+                if Stems.status != "": Text {
+                    height: 20px;
+                    text: Stems.status;
+                    color: Stems.failed ? #e05a5a : Theme.paint-a;
+                    font-size: Theme.font-small - 1px;
+                    font-weight: Theme.regular;
+                    overflow: elide;
+                }
+            }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                height: Stems.ready ? 24px : 38px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: Stems.ready ? root.for-export ? "M mutes, S solos" : "M mutes, S solos; click a level for 0 dB" : "Download a model below first: it tells the instruments of a recording apart.";
+                    color: Stems.ready ? Theme.text-faint : Theme.text;
+                    font-size: Theme.font-small - 1px;
+                    font-weight: Theme.regular;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: root.for-export ? "All on" : "Reset";
+                    opacity: root.any ? 1 : 0;
+                    color: all.has-hover ? Theme.text : Theme.accent;
+                    font-size: Theme.font-small - 1px;
+                    vertical-alignment: center;
+                    all := TouchArea {
+                        enabled: root.any;
+                        mouse-cursor: self.enabled ? pointer : default;
+                        clicked => {
+                            if root.for-export { Stems.clear-export(); } else { Stems.clear(); }
+                        }
+                    }
+                }
+            }
+            for s[i] in root.items: HorizontalLayout {
+                height: 34px;
+                spacing: 6px;
+                opacity: Stems.ready ? 1 : 0.4;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    text: "   " + s.name;
+                    color: s.playing ? Theme.text : Theme.text-faint;
+                    font-size: Theme.font-small + 1px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                MixToggle {
+                    y: (parent.height - self.height) / 2;
+                    letter: "M";
+                    on: s.muted;
+                    lit: Theme.danger;
+                    enabled: Stems.ready;
+                    tip: s.muted ? "Let it back in" : "Mute " + s.name;
+                    clicked => {
+                        if root.for-export { Stems.toggle-export(i); } else { Stems.toggle(i); }
+                    }
+                }
+                MixToggle {
+                    y: (parent.height - self.height) / 2;
+                    letter: "S";
+                    on: s.soloed;
+                    lit: Theme.warn;
+                    enabled: Stems.ready;
+                    tip: s.soloed ? "Take it out of the solo" : "Solo " + s.name;
+                    clicked => {
+                        if root.for-export { Stems.toggle-export-solo(i); } else { Stems.toggle-solo(i); }
+                    }
+                }
+                // Its fader, with a mark at 0 dB.
+                if !root.for-export: Rectangle {
+                    width: 150px;
+                    opacity: s.playing ? 1 : 0.4;
+                    Rectangle {
+                        x: parent.width * 0.75 - 0.5px;
+                        width: 1px;
+                        height: 14px;
+                        background: Theme.border-hover;
+                    }
+                    Scrubber {
+                        y: (parent.height - self.height) / 2;
+                        enabled: Stems.ready;
+                        value: s.fader;
+                        changed(at) => { Stems.set-fader(i, at); }
+                        released(at) => { Stems.set-fader(i, at); }
+                    }
+                }
+                if !root.for-export: Text {
+                    width: 58px;
+                    text: s.level;
+                    color: level.has-hover && level.enabled ? Theme.text
+                        : s.level != "0 dB" ? Theme.accent : Theme.text-dim;
+                    font-size: Theme.font-small;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    level := TouchArea {
+                        enabled: Stems.ready && s.level != "0 dB";
+                        mouse-cursor: self.enabled ? pointer : default;
+                        clicked => { Stems.reset-fader(i); }
+                    }
+                }
+                Rectangle { width: 4px; }
+            }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                Heading { text: "Told apart by"; }
+            }
+            for m[i] in Stems.models: ModelLine {
+                m: m;
+                pick => { Stems.pick(i); }
+                cancel => { Stems.cancel(i); }
+                delete => { Stems.delete(i); }
+            }
+            for m in Stems.gpu: ModelLine {
+                m: m;
+                pick => { Stems.pick-gpu(); }
+                cancel => { Stems.cancel-gpu(); }
+                delete => { Stems.delete-gpu(); }
+            }
+        }
+    }
+}
+
+// Which instruments are left out of exports, and a list to pick them from:
+// it stays open, as several may be muted.
+export component StemsDropdown inherits Rectangle {
+    in property <bool> enabled: true;
     preferred-width: 190px;
     min-width: 100px;
     height: 34px;
@@ -206,14 +356,14 @@ export component StemsDropdown inherits Rectangle {
     border-color: touch.has-hover && root.enabled ? Theme.border-hover : Theme.border-strong;
     opacity: root.enabled ? 1 : 0.45;
     accessible-role: button;
-    accessible-label: "Mute Instruments: " + root.text;
+    accessible-label: "Mute Instruments: " + Stems.export-text;
     accessible-action-default => { touch.clicked(); }
     Text {
         x: 12px;
         width: parent.width - 42px;
         height: parent.height;
-        text: root.text;
-        color: root.any ? Theme.accent : Theme.text-dim;
+        text: Stems.export-text;
+        color: Stems.export-set ? Theme.accent : Theme.text-dim;
         font-weight: Theme.regular;
         vertical-alignment: center;
         overflow: elide;
@@ -236,138 +386,61 @@ export component StemsDropdown inherits Rectangle {
         close-policy: close-on-click-outside;
         // (Its right edge stays with the choice's.)
         x: root.width - self.width;
-        y: root.above ? - self.height - 4px : root.height + 4px;
-        width: root.for-export ? 350px : 440px;
-        height: min(root.room, root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 62px : 76px));
-        Rectangle {
-            background: Theme.popup;
-            border-radius: 10px;
-            border-width: 1px;
-            border-color: Theme.border-strong;
-            drop-shadow-blur: 16px;
-            drop-shadow-color: #000000a0;
-            // Clicks between the rows stay on the list.
-            TouchArea { }
-            ScrollView {
-                VerticalLayout {
-                    padding: 6px;
-                    alignment: start;
-                    HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        height: Stems.ready ? 24px : 38px;
-                        Text {
-                            horizontal-stretch: 1;
-                            text: Stems.ready ? root.for-export ? "M mutes, S solos" : "M mutes, S solos; click a level for 0 dB" : "Download a model below first: it tells the instruments of a recording apart.";
-                            color: Stems.ready ? Theme.text-faint : Theme.text;
-                            font-size: Theme.font-small - 1px;
-                            font-weight: Theme.regular;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                        }
-                        Text {
-                            text: root.for-export ? "All on" : "Reset";
-                            opacity: root.any ? 1 : 0;
-                            color: all.has-hover ? Theme.text : Theme.accent;
-                            font-size: Theme.font-small - 1px;
-                            vertical-alignment: center;
-                            all := TouchArea {
-                                enabled: root.any;
-                                mouse-cursor: self.enabled ? pointer : default;
-                                clicked => {
-                                    if root.for-export { Stems.clear-export(); } else { Stems.clear(); }
-                                }
-                            }
-                        }
-                    }
-                    for s[i] in root.items: HorizontalLayout {
-                        height: 34px;
-                        spacing: 6px;
-                        opacity: Stems.ready ? 1 : 0.4;
-                        Text {
-                            horizontal-stretch: 1;
-                            min-width: 0;
-                            text: "   " + s.name;
-                            color: s.playing ? Theme.text : Theme.text-faint;
-                            font-size: Theme.font-small + 1px;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        MixToggle {
-                            y: (parent.height - self.height) / 2;
-                            letter: "M";
-                            on: s.muted;
-                            lit: Theme.danger;
-                            enabled: Stems.ready;
-                            tip: s.muted ? "Let it back in" : "Mute " + s.name;
-                            clicked => {
-                                if root.for-export { Stems.toggle-export(i); } else { Stems.toggle(i); }
-                            }
-                        }
-                        MixToggle {
-                            y: (parent.height - self.height) / 2;
-                            letter: "S";
-                            on: s.soloed;
-                            lit: Theme.warn;
-                            enabled: Stems.ready;
-                            tip: s.soloed ? "Take it out of the solo" : "Solo " + s.name;
-                            clicked => {
-                                if root.for-export { Stems.toggle-export-solo(i); } else { Stems.toggle-solo(i); }
-                            }
-                        }
-                        // Its fader, with a mark at 0 dB.
-                        if !root.for-export: Rectangle {
-                            width: 150px;
-                            opacity: s.playing ? 1 : 0.4;
-                            Rectangle {
-                                x: parent.width * 0.75 - 0.5px;
-                                width: 1px;
-                                height: 14px;
-                                background: Theme.border-hover;
-                            }
-                            Scrubber {
-                                y: (parent.height - self.height) / 2;
-                                enabled: Stems.ready;
-                                value: s.fader;
-                                changed(at) => { Stems.set-fader(i, at); }
-                                released(at) => { Stems.set-fader(i, at); }
-                            }
-                        }
-                        if !root.for-export: Text {
-                            width: 58px;
-                            text: s.level;
-                            color: level.has-hover && level.enabled ? Theme.text
-                                : s.level != "0 dB" ? Theme.accent : Theme.text-dim;
-                            font-size: Theme.font-small;
-                            horizontal-alignment: right;
-                            vertical-alignment: center;
-                            level := TouchArea {
-                                enabled: Stems.ready && s.level != "0 dB";
-                                mouse-cursor: self.enabled ? pointer : default;
-                                clicked => { Stems.reset-fader(i); }
-                            }
-                        }
-                        Rectangle { width: 4px; }
-                    }
-                    HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        Heading { text: "Told apart by"; }
-                    }
-                    for m[i] in Stems.models: ModelLine {
-                        m: m;
-                        pick => { Stems.pick(i); }
-                        cancel => { Stems.cancel(i); }
-                        delete => { Stems.delete(i); }
-                    }
-                    for m in Stems.gpu: ModelLine {
-                        m: m;
-                        pick => { Stems.pick-gpu(); }
-                        cancel => { Stems.cancel-gpu(); }
-                        delete => { Stems.delete-gpu(); }
-                    }
-                }
-            }
-        }
+        y: root.height + 4px;
+        width: 350px;
+        height: min(520px, content.full-height);
+        content := StemsList { for-export: true; }
+    }
+}
+
+// Muting instruments from the bar, beside the transport: filled with the
+// theme's paint while any is muted, soloed or its fader moved.
+export component StemsButton inherits Rectangle {
+    // The bar's width (the window's), and the room for the list above it.
+    in property <length> bar-width;
+    in property <length> room-above;
+    property <bool> failed: Stems.set && Stems.failed;
+    property <bool> working: Stems.set && !Stems.failed && Stems.status != "";
+    width: 40px;
+    height: 40px;
+    border-radius: self.height / 2;
+    background: Stems.set ? (root.failed ? #e05a5a : touch.pressed ? Theme.paint-pressed : Theme.paint)
+        : touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
+    border-width: !Stems.set && touch.has-hover ? 1px : 0;
+    border-color: Theme.border-hover;
+    drop-shadow-blur: Stems.set ? (touch.has-hover ? 16px : 10px) : 0;
+    drop-shadow-color: Stems.set ? Theme.paint-b.transparentize(touch.has-hover ? 45% : 60%) : transparent;
+    accessible-role: button;
+    accessible-label: "Mute Instruments: " + Stems.text;
+    accessible-action-default => { touch.clicked(); }
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 22px;
+        height: 22px;
+        line: Icons.stems-line;
+        weight: 1.8;
+        tint: Stems.set ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
+        // Pulsing while the instruments are being separated.
+        opacity: root.working ? 0.3 + 0.7 * abs(sin(360deg * animation-tick() / 1.2s)) : 1;
+    }
+    touch := TouchArea {
+        clicked => { panel.show(); }
+    }
+    Tip {
+        text: "Mute Instruments"
+            + (!Stems.set ? "" : " · " + Stems.text + (Stems.status != "" ? " (" + Stems.status + ")" : ""));
+        hover: touch.has-hover;
+        pressed: touch.pressed;
+    }
+    panel := PopupWindow {
+        // Left open by what is picked: these are tried by ear.
+        close-policy: close-on-click-outside;
+        width: min(440px, root.bar-width - 16px);
+        height: min(min(560px, root.room-above - 16px), content.full-height);
+        // Over the button, kept inside the window.
+        x: max(8px, min(root.bar-width - self.width - 8px, root.absolute-position.x + (root.width - self.width) / 2)) - root.absolute-position.x;
+        y: - self.height - 34px;
+        content := StemsList { }
     }
 }

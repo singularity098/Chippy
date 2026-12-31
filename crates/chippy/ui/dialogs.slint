@@ -735,7 +735,6 @@ export component ExportDialog inherits Modal {
                     StemsDropdown {
                         y: root.stacked ? 0 : (parent.height - self.height) / 2;
                         width: 260px;
-                        for-export: true;
                         enabled: !Export.running;
                     }
                 }

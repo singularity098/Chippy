@@ -1,5 +1,10 @@
 package io.github.singularity098.chippy.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,31 +15,40 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
+import io.github.singularity098.chippy.core.NowState
 import io.github.singularity098.chippy.core.StemModelRow
 import io.github.singularity098.chippy.core.StemRow
 import io.github.singularity098.chippy.core.StemsState
@@ -68,9 +83,155 @@ internal fun DevicePill(device: String, text: String) {
 }
 
 /**
- * Mute Instruments: which are heard, and a list to mute and solo them in, with the models that tell them
- * apart (to download and choose) below. For what plays ([Adjustments]) and for exports
- * ([ExportDialog]).
+ * Muting instruments from the player: filled with the theme's paint while any is muted, soloed or its
+ * fader moved. A tap brings up the list, in a sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MuteInstrumentsButton(store: Store, now: NowState?) {
+    val stems = now?.stems ?: return
+    var open by rememberSaveable { mutableStateOf(false) }
+    val look = LocalLook.current
+    val on = stems.anyMuted
+    // Pulsing while the instruments are being separated.
+    val working = on && !stems.failed && stems.status.isNotEmpty()
+    val alpha = if (working) {
+        rememberInfiniteTransition(label = "separating")
+            .animateFloat(1f, 0.3f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "pulse")
+            .value
+    } else {
+        1f
+    }
+    val name = stringResource(R.string.mute_instruments)
+    IconButton(
+        onClick = { open = true },
+        modifier = Modifier.semantics { stateDescription = stems.text },
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .then(
+                    when {
+                        !on -> Modifier
+                        stems.failed -> Modifier.background(MaterialTheme.colorScheme.error, CircleShape)
+                        else -> Modifier
+                            .shadow(10.dp, CircleShape, ambientColor = look.paintB, spotColor = look.paintB)
+                            .background(look.paint(), CircleShape)
+                    }
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                ChippyIcons.Stems,
+                name,
+                Modifier.graphicsLayer { this.alpha = alpha },
+                tint = if (on) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (open) {
+        // It stays open: these are tried by ear.
+        ModalBottomSheet(
+            onDismissRequest = { open = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(start = 8.dp, end = 8.dp, bottom = 16.dp),
+            ) {
+                Text(name, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleLarge)
+                if (stems.status.isNotEmpty()) {
+                    Text(
+                        stems.status,
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (stems.failed) MaterialTheme.colorScheme.error else look.accent,
+                    )
+                }
+                StemsList(
+                    store, stems, stems.rows, on,
+                    onToggle = { i -> store.send { toggleStem(i) } },
+                    onSolo = { i -> store.send { toggleStemSolo(i) } },
+                    onClear = { store.send { clearStems() } },
+                    onFader = { i, at -> store.send { setStemFader(i, at) } },
+                    onFaderReset = { i -> store.send { resetStemFader(i) } },
+                )
+            }
+        }
+    }
+}
+
+/** The instruments to mute and solo, and the models that tell them apart. */
+@Composable
+private fun StemsList(
+    store: Store,
+    stems: StemsState,
+    rows: List<StemRow>,
+    any: Boolean,
+    onToggle: (UInt) -> Unit,
+    onSolo: (UInt) -> Unit,
+    onClear: () -> Unit,
+    // Their faders, where they have any: how loud each plays.
+    onFader: ((UInt, Float) -> Unit)? = null,
+    onFaderReset: (UInt) -> Unit = {},
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(if (stems.ready) R.string.mute_instruments_how else R.string.mute_instruments_none),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (any) {
+            TextButton(onClick = onClear) {
+                Text(stringResource(if (onFader != null) R.string.mute_instruments_reset else R.string.mute_instruments_clear))
+            }
+        }
+    }
+    rows.forEachIndexed { i, row ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                row.name,
+                Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurface
+                    .copy(alpha = if (stems.ready && row.playing) 1f else 0.4f),
+            )
+            MixToggle(
+                "M", row.muted, Color(0xFFE5484D),
+                stringResource(R.string.tab_mute, row.name), stems.ready,
+            ) { onToggle(i.toUInt()) }
+            MixToggle(
+                "S", row.soloed, Color(0xFFF0C040),
+                stringResource(R.string.tab_solo, row.name), stems.ready,
+            ) { onSolo(i.toUInt()) }
+        }
+        if (onFader != null && stems.ready) {
+            StemFader(row, { onFader(i.toUInt(), it) }, { onFaderReset(i.toUInt()) })
+        }
+    }
+    HorizontalDivider(Modifier.padding(vertical = 6.dp))
+    Text(
+        stringResource(R.string.mute_instruments_models),
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    stems.models.forEachIndexed { i, m -> ModelRow(store, i.toUInt(), m) }
+}
+
+/**
+ * Mute Instruments for exports: which are left out, and a list to mute and solo them in, with the models
+ * that tell them apart (to download and choose) below ([ExportDialog]).
  */
 @Composable
 internal fun MuteInstrumentsRow(
@@ -79,16 +240,12 @@ internal fun MuteInstrumentsRow(
     rows: List<StemRow>,
     text: String,
     note: String,
-    failed: Boolean = false,
     enabled: Boolean = true,
     onToggle: (UInt) -> Unit,
     onSolo: (UInt) -> Unit,
     onClear: () -> Unit,
-    // Their faders, where they have any: how loud each plays.
-    onFader: ((UInt, Float) -> Unit)? = null,
-    onFaderReset: (UInt) -> Unit = {},
 ) {
-    val any = if (onFader != null) stems.anyMuted else rows.any { it.muted || it.soloed }
+    val any = rows.any { it.muted || it.soloed }
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -97,7 +254,7 @@ internal fun MuteInstrumentsRow(
                 Text(
                     note,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -125,52 +282,7 @@ internal fun MuteInstrumentsRow(
             // It stays open: several may be muted.
             DropdownMenu(expanded = open && enabled, onDismissRequest = { open = false }) {
                 Column(Modifier.width(300.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(if (stems.ready) R.string.mute_instruments_how else R.string.mute_instruments_none),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (any) TextButton(onClick = onClear) { 
-                            Text(stringResource(if (onFader != null) R.string.mute_instruments_reset else R.string.mute_instruments_clear))
-                         }
-                    }
-                    rows.forEachIndexed { i, row ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                row.name,
-                                Modifier.weight(1f),
-                                color = MaterialTheme.colorScheme.onSurface
-                                    .copy(alpha = if (stems.ready && row.playing) 1f else 0.4f),
-                            )
-                            MixToggle(
-                                "M", row.muted, Color(0xFFE5484D),
-                                stringResource(R.string.tab_mute, row.name), stems.ready,
-                            ) { onToggle(i.toUInt()) }
-                            MixToggle(
-                                "S", row.soloed, Color(0xFFF0C040),
-                                stringResource(R.string.tab_solo, row.name), stems.ready,
-                            ) { onSolo(i.toUInt()) }
-                        }
-                        if (onFader != null && stems.ready) {
-                            StemFader(row, { onFader(i.toUInt(), it) }, { onFaderReset(i.toUInt()) })
-                        }
-                    }
-                    HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                    Text(
-                        stringResource(R.string.mute_instruments_models),
-                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    stems.models.forEachIndexed { i, m -> ModelRow(store, i.toUInt(), m) }
+                    StemsList(store, stems, rows, any, onToggle, onSolo, onClear)
                 }
             }
         }

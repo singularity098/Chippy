@@ -154,7 +154,7 @@ fun PlayerScreen(
                 ) {
                     CoverArt(cover, now?.hasTrack == true, Modifier.weight(1f).fillMaxSize())
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Controls(store, now, download, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
+                        Controls(store, now, download, frame, spectrumHeight, onOpenPlaylist, onLyrics, onTabs)
                     }
                 }
             } else {
@@ -171,7 +171,7 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(vertical = 12.dp),
                     )
-                    Controls(store, now, download, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
+                    Controls(store, now, download, frame, spectrumHeight, onOpenPlaylist, onLyrics, onTabs)
                 }
             }
         }
@@ -187,7 +187,6 @@ private fun ColumnScope.Controls(
     frame: Frame?,
     spectrumHeight: Dp,
     onOpenPlaylist: () -> Unit,
-    onOpenSettings: () -> Unit,
     onLyrics: () -> Unit,
     onTabs: () -> Unit,
 ) {
@@ -288,8 +287,8 @@ private fun ColumnScope.Controls(
             .padding(top = 6.dp)
             .semantics { contentDescription = "Position" },
     )
-    // The times either side; between them the guitar tab or the lyrics, and
-    // the adjustments and effects.
+    // The times either side; between them the guitar tab or the lyrics,
+    // muting instruments, and the adjustments and effects.
     Box(Modifier.fillMaxWidth()) {
         val elapsed = dragging?.let { f ->
             now?.durationMs?.let { formatMs((it.toDouble() * f).toLong()) }
@@ -302,7 +301,8 @@ private fun ColumnScope.Controls(
         )
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
             SheetButtons(now, onLyrics, onTabs)
-            AdjustmentsButton(store, now, onOpenSettings)
+            MuteInstrumentsButton(store, now)
+            AdjustmentsButton(store, now)
         }
         Text(
             now?.total ?: "–:––",

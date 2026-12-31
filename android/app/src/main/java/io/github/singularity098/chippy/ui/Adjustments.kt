@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.MidiState
@@ -45,14 +44,14 @@ private val NowState?.canMidiMode get() = this != null && hasTrack && hasNotes &
 
 /**
  * Adjustments & Effects: everything that changes how the track is played
- * (speed, pitch, muted instruments, MIDI mode, the SoundFont), in one sheet. The button is
- * lit while any of it is on.
+ * (speed, pitch, MIDI mode), in one sheet. The button is lit while any of it is on. (Muting
+ * instruments has a button of its own, [MuteInstrumentsButton].)
  */
 @Composable
-fun AdjustmentsButton(store: Store, now: NowState?, onOpenSettings: () -> Unit) {
+fun AdjustmentsButton(store: Store, now: NowState?) {
     var open by rememberSaveable { mutableStateOf(false) }
     val midiOn = now.canMidiMode && now?.midiMode == true
-    val on = midiOn || (now?.speed ?: 1f) != 1f || (now?.pitch ?: 0) != 0 || now?.stems?.anyMuted == true
+    val on = midiOn || (now?.speed ?: 1f) != 1f || (now?.pitch ?: 0) != 0
     IconButton(onClick = { open = true }) {
         Icon(
             ChippyIcons.Adjust,
@@ -67,33 +66,25 @@ fun AdjustmentsButton(store: Store, now: NowState?, onOpenSettings: () -> Unit) 
         )
     }
     if (open) {
-        AdjustmentsSheet(
-            store, now,
-            onClose = { open = false },
-            onOpenSettings = {
-                open = false
-                onOpenSettings()
-            },
-        )
+        AdjustmentsSheet(store, now, onClose = { open = false })
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdjustmentsSheet(store: Store, now: NowState?, onClose: () -> Unit, onOpenSettings: () -> Unit) {
+private fun AdjustmentsSheet(store: Store, now: NowState?, onClose: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Adjustments(store, now, onOpenSettings)
+        Adjustments(store, now)
     }
 }
 
 /** What the sheet shows. It stays open: these are tried by ear. */
 @Composable
-internal fun Adjustments(store: Store, now: NowState?, onOpenSettings: () -> Unit) {
-    val settings by store.settings.collectAsStateWithLifecycle()
+internal fun Adjustments(store: Store, now: NowState?) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -113,17 +104,6 @@ internal fun Adjustments(store: Store, now: NowState?, onOpenSettings: () -> Uni
             PitchRow(store, now)
             KeepRow(store, now)
         }
-        now?.stems?.let { stems ->
-            MuteInstrumentsRow(
-                store, stems, stems.rows, stems.text,
-                note = stems.status, failed = stems.failed,
-                onToggle = { i -> store.send { toggleStem(i) } },
-                onSolo = { i -> store.send { toggleStemSolo(i) } },
-                onClear = { store.send { clearStems() } },
-                onFader = { i, at -> store.send { setStemFader(i, at) } },
-                onFaderReset = { i -> store.send { resetStemFader(i) } },
-            )
-        }
         val on = now?.midiMode == true
         DropdownRow(
             R.string.midi_mode,
@@ -142,19 +122,6 @@ internal fun Adjustments(store: Store, now: NowState?, onOpenSettings: () -> Uni
             when {
                 i > 0 -> store.send { setMidiStyle((i - 1).toUInt()) }
                 on -> store.send { toggleMidiMode() }
-            }
-        }
-
-        val fonts = settings?.soundfonts.orEmpty()
-        if (fonts.size > 1) {
-            DropdownRow(R.string.soundfont, fonts, settings?.soundfont ?: -1) { i ->
-                store.send { pickSoundfont(i.toUInt()) }
-            }
-        } else {
-            // Only the built-in one.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.soundfont), Modifier.weight(1f))
-                TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.choose_soundfont_folder)) }
             }
         }
     }

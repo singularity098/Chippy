@@ -1,6 +1,7 @@
 //! The sound of what a web page plays (a video, a song on a music site):
 //! yt-dlp, which knows some thousand sites, finds and downloads it, only the
-//! sound where the site has it apart.
+//! sound where the site has it apart. The sound comes through a pipe and stays
+//! in memory: it is never a file.
 //!
 //! On the desktop yt-dlp and QuickJS (which it solves YouTube's puzzles
 //! with) are downloaded the first time they are needed, and kept beside the
@@ -206,32 +207,50 @@ mod own {
     }
 }
 
-/// A folder for one run's files, gone with it.
+/// A folder for one run's small files (cookies, what the page has), gone
+/// with it.
 struct Work(PathBuf);
+
+/// Linux's folder in memory. (Android has none.)
+const SHM: &str = "/dev/shm";
 
 impl Work {
     fn new() -> Result<Work> {
-        static SERIAL: AtomicU64 = AtomicU64::new(0);
+        if cfg!(target_os = "linux") {
+            if let Ok(w) = Work::within(Path::new(SHM), "chippy-") {
+                return Ok(w);
+            }
+        }
         let root = dir().join("work");
+        std::fs::create_dir_all(&root).with_context(|| format!("creating {}", root.display()))?;
+        Work::within(&root, "")
+    }
+
+    fn within(root: &Path, prefix: &str) -> Result<Work> {
+        static SERIAL: AtomicU64 = AtomicU64::new(0);
         // What a crash left behind (cookies, at worst).
-        for d in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+        for d in std::fs::read_dir(root)?.flatten() {
+            let ours = d.file_name().to_string_lossy().starts_with(prefix);
             let at = d.metadata().and_then(|m| m.modified());
             let old = at.is_ok_and(|t| {
                 t.elapsed()
                     .is_ok_and(|e| e > Duration::from_secs(24 * 3600))
             });
-            if old {
+            if ours && old {
                 let _ = std::fs::remove_dir_all(d.path());
             }
         }
         let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
-        let d = root.join(format!("{}-{serial}", std::process::id()));
-        std::fs::create_dir_all(&d).with_context(|| format!("creating {}", d.display()))?;
+        let nanos = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+        let nanos = nanos.map_or(0, |d| d.as_nanos());
+        let d = root.join(format!("{prefix}{}-{serial}-{nanos:x}", std::process::id()));
+        // (Others can write to the folder in memory: this one must be new,
+        // and from the start nobody else's to read.)
+        let mut b = std::fs::DirBuilder::new();
         #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700))?;
-        }
+        std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+        b.create(&d)
+            .with_context(|| format!("creating {}", d.display()))?;
         Ok(Work(d))
     }
 }
@@ -252,17 +271,22 @@ pub(crate) fn read_cookies(text: &str) -> Result<String> {
     Ok(text.trim_start_matches('\u{feff}').to_string())
 }
 
-/// Downloads the sound of what the page `url` plays into the folder `to`.
-/// `cookies`: a cookies.txt's text.
+/// The sound of what a page plays.
+pub(crate) struct Sound {
+    pub name: String,
+    pub data: Vec<u8>,
+}
+
+/// Downloads the sound of what the page `url` plays, of at most `max` bytes,
+/// into memory. `cookies`: a cookies.txt's text.
 pub(crate) fn fetch(
     url: &str,
     cookies: Option<&str>,
-    to: &Path,
     max: u64,
     progress: &Progress,
-) -> Result<PathBuf> {
+) -> Result<Sound> {
     let p = programs(false, progress)?;
-    let result = fetch_with(&p, url, cookies, to, max, progress);
+    let result = fetch_with(&p, url, cookies, max, progress);
     let failed = match &result {
         Err(e) => e.downcast_ref::<Failed>().is_some_and(|f| !f.known),
         Ok(_) => false,
@@ -272,7 +296,7 @@ pub(crate) fn fetch(
     }
     log::info!("yt-dlp failed; trying a newer one");
     match programs(true, progress) {
-        Ok(p) => fetch_with(&p, url, cookies, to, max, progress),
+        Ok(p) => fetch_with(&p, url, cookies, max, progress),
         Err(e) => {
             log::warn!("yt-dlp can't be renewed: {e:#}");
             result
@@ -325,10 +349,9 @@ fn fetch_with(
     p: &Programs,
     url: &str,
     cookies: Option<&str>,
-    to: &Path,
     max: u64,
     progress: &Progress,
-) -> Result<PathBuf> {
+) -> Result<Sound> {
     let work = Work::new()?;
     // (A copy: yt-dlp writes the site's new cookies back to it.)
     let jar = work.0.join("cookies.txt");
@@ -350,8 +373,8 @@ fn fetch_with(
         }
         c
     };
-    let run = |c: Command, line: &mut dyn FnMut(&str)| -> Result<()> {
-        let done = process::run(c, &progress.cancel, line).context("yt-dlp does not run")?;
+    let check = |done: std::io::Result<process::Finished>| -> Result<()> {
+        let done = done.context("yt-dlp does not run")?;
         if progress.cancel.load(Ordering::Relaxed) {
             bail!("cancelled");
         }
@@ -368,11 +391,11 @@ fn fetch_with(
         let mut c = command();
         c.arg("-J").args(how).args(["--", url]);
         let mut json = String::new();
-        run(c, &mut |l| {
+        check(process::run(c, &progress.cancel, |l| {
             if l.starts_with('{') {
                 json = l.to_string();
             }
-        })?;
+        }))?;
         serde_json::from_str(&json).context("yt-dlp said nothing Chippy understands")
     };
     let mut info = look(&["--flat-playlist"])?;
@@ -393,71 +416,58 @@ fn fetch_with(
     // (A title's slashes and dots are not a path's.)
     let name = format!("{}.{ext}", title.replace(['/', '\\'], "_"));
     let name = remote::clean_name(&name).unwrap_or_else(|| format!("sound.{ext}"));
-    let path = to.join(&name);
-    if path.is_file() {
-        return Ok(path);
+    let size = ["filesize", "filesize_approx"]
+        .iter()
+        .find_map(|k| info[*k].as_f64());
+    let size = size.unwrap_or(0.0) as u64;
+    if info["filesize"].as_u64().is_some_and(|n| n > max) {
+        return Err(remote::too_big(max));
     }
 
-    progress.stage(Stage::Downloading(name));
+    progress.stage(Stage::Downloading(name.clone()));
+    progress.total.store(size, Ordering::Relaxed);
     let json = work.0.join("info.json");
     std::fs::write(&json, info.to_string()).context("writing what was found")?;
-    let out = work.0.join("sound");
-    std::fs::create_dir_all(&out)?;
     let mut c = command();
     c.arg("--load-info-json").arg(&json);
     // (Mending a file takes FFmpeg; Chippy plays them as they come.)
-    c.args(["--fixup", "never", "--no-mtime", "--newline", "--progress"]);
-    c.args(["--progress-template", PROGRESS]);
-    c.args(["-o", "sound.%(ext)s"]).current_dir(&out);
-    let mut too_big = false;
-    run(c, &mut |l| {
-        if let Some((done, total)) = read_progress(l) {
-            progress.done.store(done, Ordering::Relaxed);
-            progress.total.store(total, Ordering::Relaxed);
-            if done > max {
-                too_big = true;
-                progress.cancel.store(true, Ordering::Relaxed);
-            }
+    c.args(["--fixup", "never", "--no-progress"]);
+    // To its stdout. (What a site has in pieces, it still puts each piece in
+    // a file of the folder it runs in, for as long as it passes it on.)
+    c.args(["-o", "-"]).current_dir(&work.0);
+    let mut data: Vec<u8> = Vec::new();
+    let mut failed = None;
+    let done = process::run_bytes(c, &progress.cancel, |piece| {
+        if failed.is_some() {
+            return;
         }
-    })
-    .map_err(|e| if too_big { remote::too_big(max) } else { e })?;
-    let mut files = std::fs::read_dir(&out)?.flatten().map(|e| e.path());
-    let got = files.next().context("yt-dlp downloaded nothing")?;
-    // What was here has another name (the page plays something else now).
-    let _ = std::fs::remove_dir_all(to);
-    std::fs::create_dir_all(to).with_context(|| format!("creating {}", to.display()))?;
-    std::fs::rename(&got, &path).with_context(|| format!("writing {}", path.display()))?;
-    Ok(path)
-}
-
-const PROGRESS: &str = "download:chippy %(progress.downloaded_bytes)s \
-     %(progress.total_bytes)s %(progress.total_bytes_estimate)s";
-
-/// The bytes here, and those expected (0: unknown), of a line of [`PROGRESS`].
-fn read_progress(l: &str) -> Option<(u64, u64)> {
-    let mut n = l
-        .strip_prefix("chippy ")?
-        .split(' ')
-        .map(|n| n.parse::<f64>().ok().map(|n| n as u64));
-    let done = n.next()??;
-    let total = n.next()?.or(n.next().flatten());
-    Some((done, total.unwrap_or(0)))
+        // (Memory that isn't there is an error, not the end of Chippy.)
+        if (data.len() + piece.len()) as u64 > max {
+            failed = Some(remote::too_big(max));
+        } else if data.try_reserve(piece.len()).is_err() {
+            failed = Some(anyhow::anyhow!("There is not enough memory for it"));
+        } else {
+            data.extend_from_slice(piece);
+            progress.done.store(data.len() as u64, Ordering::Relaxed);
+            return;
+        }
+        data = Vec::new();
+        progress.cancel.store(true, Ordering::Relaxed);
+    });
+    if let Some(e) = failed {
+        return Err(e);
+    }
+    check(done)?;
+    if data.is_empty() {
+        bail!("yt-dlp downloaded nothing");
+    }
+    data.shrink_to_fit();
+    Ok(Sound { name, data })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn reads_progress() {
-        assert_eq!(
-            read_progress("chippy 1024 NA 102272.0"),
-            Some((1024, 102272))
-        );
-        assert_eq!(read_progress("chippy 5 10 NA"), Some((5, 10)));
-        assert_eq!(read_progress("chippy 5 NA NA"), Some((5, 0)));
-        assert_eq!(read_progress("[download] Destination: a"), None);
-    }
 
     #[test]
     fn says_why_in_its_own_words() {

@@ -2035,6 +2035,11 @@ impl Core {
     }
 
     fn remote_tick(&mut self) {
+        // (An export may still have to read them.)
+        if self.export.cancel.is_none() {
+            let playlist = self.queue.items.iter().map(|i| &i.track.loc);
+            remote::release(playlist, self.node.as_ref());
+        }
         let Some(f) = &self.remote else { return };
         // (In steps: each one sends the whole listing.)
         let progress = f.progress().map(|p| (p * 20.0).floor() / 20.0);
@@ -2047,15 +2052,14 @@ impl Core {
         self.remote = None;
         self.dirty.browser = true;
         match result {
-            Ok(path) => self.open_download(path),
+            Ok(loc) => self.open_download(loc),
             Err(e) => self.toast(format!("{e:#}"), true),
         }
     }
 
     /// Plays a downloaded file on its own; an archive or a file of several
     /// tracks opens in the browser, the tracks playing.
-    fn open_download(&mut self, path: PathBuf) {
-        let loc = vfs::Location::Fs(path.clone());
+    fn open_download(&mut self, loc: vfs::Location) {
         let tracks = match loc.kind() {
             formats::FileKind::Audio(_) => {
                 decode::track_list(&loc, &self.decode_options()).map_or(1, |t| t.len())
@@ -2065,7 +2069,7 @@ impl Core {
         if tracks == 1 {
             self.set_queue(vec![TrackRef::file(loc)], Some(0));
             self.play_index(0);
-        } else if !self.navigate(&path, true) {
+        } else if !self.navigate(&loc.vpath(), true) {
             let status = self.status.clone();
             self.toast(status, true);
         } else if tracks > 1 {

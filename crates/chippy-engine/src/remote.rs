@@ -3,12 +3,16 @@
 //! seeks. Downloads are kept beside the settings, for the last session's
 //! playlist to find them again; the oldest go once they take up much room.
 //!
-//! An address that is a page, not a file, goes to yt-dlp (`ytdlp.rs`).
+//! An address that is a page, not a file, goes to yt-dlp (`ytdlp.rs`). Its
+//! sound is only ever held in memory, for as long as the app wants it
+//! ([`release`]).
 
 use crate::ytdlp;
 use anyhow::{bail, Context, Result};
+use chippy_core::archive;
 use chippy_core::formats::{self, FileKind};
 use chippy_core::playlist_file::percent_decode;
+use chippy_core::vfs::{Location, Node};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -18,6 +22,13 @@ use std::time::Duration;
 
 /// The biggest file downloaded.
 const MAX_FILE: u64 = 2 << 30;
+/// The most of a page's sound held in memory. (Hours of it; a phone has less
+/// to spare.)
+const MAX_HELD: u64 = if cfg!(target_os = "android") {
+    512 << 20
+} else {
+    formats::MAX_READ
+};
 /// Room for the downloads kept; the oldest beyond it go.
 const MAX_KEPT: u64 = 1 << 30;
 
@@ -29,6 +40,15 @@ fn dir() -> PathBuf {
 /// Whether a path is a download's.
 pub fn is_download(p: &Path) -> bool {
     p.starts_with(dir())
+}
+
+/// Lets go of the sounds of pages held in memory that are neither in the
+/// playlist nor open in the browser.
+pub fn release<'a>(playlist: impl Iterator<Item = &'a Location> + Clone, open: Option<&Node>) {
+    archive::release(|held| {
+        let is = |l: &Location| matches!(l, Location::Archive { archive, .. } if archive == held);
+        open.is_some_and(|n| n.vpath().starts_with(held)) || playlist.clone().any(is)
+    });
 }
 
 /// What a download is at.
@@ -60,7 +80,16 @@ impl std::fmt::Display for Stage {
 /// A download going on; dropping it calls it off.
 pub struct Fetch {
     shared: Arc<Progress>,
-    rx: crossbeam_channel::Receiver<Result<PathBuf>>,
+    rx: crossbeam_channel::Receiver<Result<Got>>,
+}
+
+enum Got {
+    File(PathBuf),
+    /// Of the page at `url`.
+    Sound {
+        url: String,
+        sound: ytdlp::Sound,
+    },
 }
 
 #[derive(Default)]
@@ -103,16 +132,16 @@ impl Fetch {
             .spawn(move || {
                 crate::background_thread();
                 let dir = dir();
-                let mut result = fetch(&url, &dir, &progress);
+                let mut result = fetch(&url, &dir, &progress).map(Got::File);
                 let ask = |n: &NoFile| !n.kept_back || cookies.is_some();
                 if let Some(n) = result.as_ref().err().and_then(|e| e.downcast_ref()) {
                     if ask(n) {
                         log::info!("{url}: {n}; asking yt-dlp");
-                        let to = folder(&dir, &url);
-                        result = ytdlp::fetch(&url, cookies.as_deref(), &to, MAX_FILE, &progress);
+                        result = ytdlp::fetch(&url, cookies.as_deref(), MAX_HELD, &progress)
+                            .map(|sound| Got::Sound { url, sound });
                     }
                 }
-                if let Ok(path) = &result {
+                if let Ok(Got::File(path)) = &result {
                     let mut keep = keep;
                     keep.push(path.clone());
                     clear_old(&dir, &keep, MAX_KEPT);
@@ -135,10 +164,14 @@ impl Fetch {
         (total > 0).then(|| (done as f32 / total as f32).min(1.0))
     }
 
-    /// The file, or why there is none, once it is over.
-    pub fn finished(&self) -> Option<Result<PathBuf>> {
+    /// The file, or why there is none, once it is over. A page's sound is
+    /// held in memory from now on, until [`release`] finds it unwanted.
+    pub fn finished(&self) -> Option<Result<Location>> {
         match self.rx.try_recv() {
-            Ok(r) => Some(r),
+            Ok(r) => Some(r.map(|got| match got {
+                Got::File(p) => Location::Fs(p),
+                Got::Sound { url, sound } => archive::hold(&url, &sound.name, sound.data),
+            })),
             Err(crossbeam_channel::TryRecvError::Empty) => None,
             Err(_) => Some(Err(anyhow::anyhow!("the download failed"))),
         }

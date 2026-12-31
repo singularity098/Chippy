@@ -2476,13 +2476,18 @@ impl App {
     }
 
     fn remote_tick(&mut self) {
+        // (An export may still have to read them.)
+        if self.export.cancel.is_none() {
+            let playlist = self.queue.items.iter().map(|i| &i.track.loc);
+            remote::release(playlist, self.node.as_ref());
+        }
         let Some(f) = &self.remote else { return };
         let finished = f.finished();
         if let Some(result) = finished {
             self.remote = None;
             match result {
-                Ok(path) => {
-                    self.open_download(path);
+                Ok(loc) => {
+                    self.open_download(loc);
                     self.set_cookies(None);
                     let ui = self.ui();
                     let b = ui.global::<Browser>();
@@ -2496,15 +2501,14 @@ impl App {
 
     /// Plays a downloaded file on its own; an archive or a file of several
     /// tracks opens in the browser as any other does.
-    fn open_download(&mut self, path: PathBuf) {
-        let loc = vfs::Location::Fs(path.clone());
+    fn open_download(&mut self, loc: vfs::Location) {
         let single = matches!(loc.kind(), formats::FileKind::Audio(_))
             && !decode::track_list(&loc, &self.decode_options()).is_ok_and(|t| t.len() > 1);
         if single {
             self.set_queue(vec![TrackRef::file(loc)], Some(0));
             self.play_index(0);
         } else {
-            self.open_external(&path);
+            self.open_external(&loc.vpath());
         }
     }
 
@@ -3528,6 +3532,10 @@ fn tilde(p: &Path) -> String {
 /// The home folder is one level, `~`; so is a Windows drive (`C:\`).
 fn crumbs(p: &Path) -> Vec<(String, PathBuf, bool)> {
     use std::path::Component;
+    // A web page, whose sound is held in memory: no folders lead to it.
+    if chippy_core::archive::is_web(p) {
+        return vec![(p.to_string_lossy().into_owned(), p.to_path_buf(), false)];
+    }
     // In a network share: its smb://host/share, then the folders in it.
     if let Some(u) = smb::url_of(p).and_then(|u| smb::Url::parse(&u)) {
         let depth = u.path.split('/').filter(|s| !s.is_empty()).count();

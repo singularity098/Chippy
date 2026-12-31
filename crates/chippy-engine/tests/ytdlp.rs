@@ -2,7 +2,8 @@
 //! (A test binary of its own: Chippy keeps its folders in the environment.)
 #![cfg(unix)]
 
-use chippy_engine::remote::Fetch;
+use chippy_core::vfs::Location;
+use chippy_engine::remote::{self, Fetch};
 use chippy_engine::ytdlp::{self, Programs, Supply};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -16,8 +17,9 @@ case "$*" in
 *--load-info-json*)
   while [ "$1" != --load-info-json ]; do shift; done
   grep -q 'AC/DC' "$2" || exit 4
-  echo "chippy 2 4 NA"
-  printf OggS > sound.webm
+  case "$*" in *'-o -'*) ;; *) exit 5;; esac
+  echo "[download] Destination: -" >&2
+  printf 'Ogg\nS\0'
   exit;;
 esac
 prev=; for a; do [ "$prev" = --cookies ] && cp "$a" "$HOME/seen" && echo new >> "$a"; prev="$a"; done
@@ -72,7 +74,7 @@ fn site() -> String {
     at
 }
 
-fn open(url: &str, cookies: Option<&str>) -> Result<PathBuf, String> {
+fn open(url: &str, cookies: Option<&str>) -> Result<Location, String> {
     let f = Fetch::start(url, cookies, Vec::new()).map_err(|e| format!("{e:#}"))?;
     let start = Instant::now();
     loop {
@@ -84,8 +86,17 @@ fn open(url: &str, cookies: Option<&str>) -> Result<PathBuf, String> {
     }
 }
 
-fn name(p: &Path) -> String {
-    p.file_name().unwrap().to_string_lossy().into_owned()
+/// Every file below a folder.
+fn files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for p in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {
+        if p.is_dir() {
+            out.extend(files(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
 }
 
 #[test]
@@ -98,19 +109,29 @@ fn a_page_goes_to_ytdlp() {
     let at = site();
 
     let jar = "# Netscape HTTP Cookie File\n.a.org\tTRUE\t/\tTRUE\t0\tid\t5\n";
-    let p = open(&format!("{at}/song"), Some(jar)).unwrap();
-    assert_eq!(name(&p), "AC_DC_ Live_.webm");
-    assert_eq!(std::fs::read(&p).unwrap(), b"OggS");
+    let song = open(&format!("{at}/song"), Some(jar)).unwrap();
+    assert_eq!(song.name(), "AC_DC_ Live_.webm");
+    assert_eq!(song.read().unwrap().as_slice(), b"Ogg\nS\0");
+    // In memory: Chippy's folder has nothing of it.
+    assert_eq!(files(home.path()), Vec::<PathBuf>::new());
     // It had the cookies, and none are left lying about.
     let seen = std::fs::read_to_string(tools.path().join("seen")).unwrap();
     assert_eq!(seen, jar);
-    let work = home.path().join("yt-dlp/work");
-    assert_eq!(std::fs::read_dir(work).unwrap().count(), 0);
+    let shm = std::fs::read_dir("/dev/shm").into_iter().flatten();
+    let mine = format!("chippy-{}-", std::process::id());
+    let left = shm.filter(|e| {
+        let name = e.as_ref().unwrap().file_name();
+        name.to_string_lossy().starts_with(&mine)
+    });
+    assert_eq!(left.count(), 0);
 
-    assert_eq!(
-        name(&open(&format!("{at}/one"), None).unwrap()),
-        "AC_DC.webm"
-    );
+    let one = open(&format!("{at}/one"), None).unwrap();
+    assert_eq!(one.name(), "AC_DC.webm");
+    // Held while it is in the playlist or open in the browser, no longer.
+    remote::release([&one].into_iter(), Some(&song.parent_node()));
+    assert!(song.read().is_ok() && one.read().is_ok());
+    remote::release([&one].into_iter(), None);
+    assert!(song.read().is_err() && one.read().is_ok());
     let why = |page: &str| open(&format!("{at}/{page}"), None).unwrap_err();
     assert!(why("list").contains("playlist"));
     assert!(why("live").contains("live stream"));
@@ -119,7 +140,7 @@ fn a_page_goes_to_ytdlp() {
 
     // A site that changed: once, with a newer yt-dlp.
     assert_eq!(
-        name(&open(&format!("{at}/old"), None).unwrap()),
+        open(&format!("{at}/old"), None).unwrap().name(),
         "AC_DC new.webm"
     );
     assert_eq!(RENEWED.load(Ordering::Relaxed), 1);

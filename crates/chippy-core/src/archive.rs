@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
 use crate::formats::{kind_of_path, ArchiveKind, FileKind, MAX_READ};
+use crate::vfs::{Location, Node};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArchiveEntry {
@@ -48,6 +49,70 @@ fn files() -> &'static FileCache {
     F.get_or_init(Default::default)
 }
 
+/// A file held in memory alone, as an archive of that one file: the sound of
+/// a web page, whose address the "archive's" path is.
+struct Held {
+    archive: PathBuf,
+    name: String,
+    data: Arc<Vec<u8>>,
+}
+
+static HELD: Mutex<Vec<Held>> = Mutex::new(Vec::new());
+
+/// Holds `data` as the file `name` in an archive at `url`, until
+/// [`release`] lets go of it. Nothing of it is written to disk.
+pub fn hold(url: &str, name: &str, data: Vec<u8>) -> Location {
+    let archive = PathBuf::from(url);
+    let mut held = HELD.lock().unwrap();
+    held.retain(|h| h.archive != archive);
+    held.push(Held {
+        archive: archive.clone(),
+        name: name.to_string(),
+        data: Arc::new(data),
+    });
+    Location::Archive {
+        archive,
+        entry: name.to_string(),
+    }
+}
+
+/// Lets go of what is held at the addresses `keep` doesn't want. (What is
+/// playing one keeps it until it is done.)
+pub fn release(keep: impl Fn(&Path) -> bool) {
+    HELD.lock().unwrap().retain(|h| keep(&h.archive));
+}
+
+/// Whether a path is a web address, or in one: of a file held in memory, or
+/// one that was.
+pub fn is_web(path: &Path) -> bool {
+    path.to_str()
+        .is_some_and(|p| p.starts_with("https://") || p.starts_with("http://"))
+}
+
+/// The held file `path` leads to, or into: its archive, name and bytes.
+fn held(path: &Path) -> Option<(PathBuf, String, Arc<Vec<u8>>)> {
+    if !is_web(path) {
+        return None;
+    }
+    let held = HELD.lock().unwrap();
+    // (One address can go on from another: the longest is meant.)
+    let h = held
+        .iter()
+        .filter(|h| path.starts_with(&h.archive))
+        .max_by_key(|h| h.archive.as_os_str().len())?;
+    Some((h.archive.clone(), h.name.clone(), h.data.clone()))
+}
+
+/// The node a path to a held file, or to its archive, names.
+pub(crate) fn held_node(path: &Path) -> Option<Node> {
+    let (archive, entry, _) = held(path)?;
+    if path == archive {
+        let dir = String::new();
+        return Some(Node::ArchiveDir { archive, dir });
+    }
+    (path == archive.join(&entry)).then_some(Node::Tracks(Location::Archive { archive, entry }))
+}
+
 pub fn archive_kind(path: &Path) -> Option<ArchiveKind> {
     match kind_of_path(path) {
         FileKind::Archive(k) => Some(k),
@@ -67,6 +132,14 @@ pub fn clean(p: &str) -> String {
 /// Every entry of the archive, with folders that are only implied by the
 /// files' paths added.
 pub fn list(path: &Path) -> Result<Arc<Vec<ArchiveEntry>>> {
+    if is_web(path) {
+        let (_, path, data) = held(path).ok_or_else(let_go)?;
+        return Ok(Arc::new(vec![ArchiveEntry {
+            path,
+            is_dir: false,
+            size: data.len() as u64,
+        }]));
+    }
     if crate::image::handles(path) {
         return crate::image::list(path);
     }
@@ -111,6 +184,10 @@ pub fn list(path: &Path) -> Result<Arc<Vec<ArchiveEntry>>> {
     Ok(out)
 }
 
+fn let_go() -> anyhow::Error {
+    anyhow!("It was only held in memory, and is gone: open its address again")
+}
+
 /// The direct children of folder `dir` ("" is the archive's top).
 pub fn children(entries: &[ArchiveEntry], dir: &str) -> Vec<ArchiveEntry> {
     entries
@@ -131,6 +208,10 @@ pub fn name_of(p: &str) -> &str {
 /// Reads one file of the archive into memory.
 pub fn read(path: &Path, entry: &str) -> Result<Arc<Vec<u8>>> {
     let entry = clean(entry);
+    if is_web(path) {
+        let found = held(path).filter(|(_, name, _)| *name == entry);
+        return Ok(found.ok_or_else(let_go)?.2);
+    }
     let key = (stamp(path), entry.clone());
     {
         let f = files().lock().unwrap();
@@ -175,7 +256,7 @@ fn unpack(r: &mut dyn Read, size: u64) -> std::io::Result<Vec<u8>> {
 /// One file of the archive, to read as it is needed: from a disc image
 /// it is read a part at a time; from other archives it is unpacked.
 pub fn blob(path: &Path, entry: &str) -> Result<crate::image::blob::BlobRef> {
-    if crate::image::handles(path) {
+    if !is_web(path) && crate::image::handles(path) {
         return crate::image::blob(path, &clean(entry));
     }
     Ok(Arc::new(crate::image::blob::Mem(read(path, entry)?)))
@@ -315,6 +396,40 @@ fn read_tar<R: Read>(r: R, entry: &str) -> Result<Vec<u8>> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn holds_a_file_in_memory() {
+        // (An address can end like a disc image.)
+        let url = "https://a.org/watch?v=1.iso";
+        let loc = hold(url, "Song.webm", b"sound".to_vec());
+        assert_eq!(loc.read().unwrap().as_slice(), b"sound");
+        assert_eq!(loc.size(), Some(5));
+        let Location::Archive { archive, entry } = &loc else {
+            panic!("{loc:?}");
+        };
+        assert_eq!(blob(archive, entry).unwrap().len(), 5);
+
+        // Another, at an address that goes on from that one.
+        let longer = hold(&format!("{url}/2"), "Song.webm", b"two".to_vec());
+        assert_eq!(longer.read().unwrap().as_slice(), b"two");
+        assert_eq!(loc.read().unwrap().as_slice(), b"sound");
+
+        // The browser finds it, and has nowhere to go up to.
+        let folder = crate::vfs::resolve(Path::new(url)).unwrap();
+        assert_eq!(folder, loc.parent_node());
+        assert_eq!(folder.parent(), None);
+        let listed = crate::vfs::list(&folder, false, &Default::default()).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].track.as_ref().unwrap().loc, loc);
+        let found = crate::vfs::resolve(&loc.vpath()).unwrap();
+        assert_eq!(found, Node::Tracks(loc.clone()));
+
+        release(|p| p == Path::new(url));
+        assert!(loc.read().is_ok());
+        release(|p| p != Path::new(url));
+        assert!(loc.read().is_err());
+        assert!(crate::vfs::resolve(&loc.vpath()).is_err());
+    }
 
     #[test]
     fn zip_listing_and_reading() {

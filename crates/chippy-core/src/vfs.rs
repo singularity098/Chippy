@@ -286,6 +286,8 @@ impl Node {
     pub fn parent(&self) -> Option<Node> {
         match self {
             Node::Dir(p) => p.parent().map(|p| Node::Dir(p.to_path_buf())),
+            // (A web page's sound, in memory, is in no folder.)
+            Node::ArchiveDir { archive, .. } if archive::is_web(archive) => None,
             Node::ArchiveDir { archive, dir } if dir.is_empty() => {
                 archive.parent().map(|p| Node::Dir(p.to_path_buf()))
             }
@@ -396,6 +398,10 @@ impl Entry {
 pub fn resolve(vpath: &Path) -> Result<Node> {
     if vpath.as_os_str().is_empty() {
         bail!("empty path");
+    }
+    if archive::is_web(vpath) {
+        return archive::held_node(vpath)
+            .ok_or_else(|| anyhow!("{} is not open any more", vpath.display()));
     }
     // A network share (an smb:// URL, or a path in a mount that has moved).
     let remote;

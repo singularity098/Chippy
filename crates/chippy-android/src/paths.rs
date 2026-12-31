@@ -20,7 +20,7 @@ pub fn pretty(p: &Path) -> String {
         .map(|(label, _)| label)
         .collect::<Vec<_>>()
         .join("/")
-        .replacen("//", "/", 1)
+        .replacen("//", "/", usize::from(p.has_root()))
 }
 
 /// A path as shown where room is short (the settings' folder lists): the
@@ -37,6 +37,10 @@ pub fn short(p: &Path) -> String {
 /// The levels of a path, for the path bar: (label, path). The shared
 /// storage and SD cards are one level each.
 pub fn crumbs(p: &Path) -> Vec<(String, PathBuf)> {
+    // A web page, whose sound is held in memory: no folders lead to it.
+    if chippy_core::archive::is_web(p) {
+        return vec![(p.to_string_lossy().into_owned(), p.to_path_buf())];
+    }
     let home = home();
     let mut out: Vec<(String, PathBuf)> = Vec::new();
     let mut acc = PathBuf::new();

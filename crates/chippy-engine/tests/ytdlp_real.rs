@@ -3,7 +3,7 @@
 //!     CHIPPY_URLS="https://… https://…" cargo test -p chippy-engine --test ytdlp_real -- --ignored --nocapture
 
 use chippy_core::decode::{self, DecodeOptions};
-use chippy_core::vfs::{Location, TrackRef};
+use chippy_core::vfs::TrackRef;
 use chippy_engine::remote::Fetch;
 use std::time::Duration;
 
@@ -16,7 +16,7 @@ fn plays_what_is_on_pages() {
     for url in urls.split_whitespace() {
         let f = Fetch::start(url, None, Vec::new()).unwrap();
         let mut stage = None;
-        let path = loop {
+        let loc = loop {
             if stage != Some(f.stage()) {
                 stage = Some(f.stage());
                 println!("{}", f.stage());
@@ -26,7 +26,7 @@ fn plays_what_is_on_pages() {
             }
             std::thread::sleep(Duration::from_millis(5));
         };
-        let track = TrackRef::file(Location::Fs(path.clone()));
+        let track = TrackRef::file(loc.clone());
         let mut d = decode::open_decoder(&track, &DecodeOptions::default()).unwrap();
         let mut heard = 0.0f32;
         let mut buf = vec![0.0f32; 8192];
@@ -36,7 +36,7 @@ fn plays_what_is_on_pages() {
         }
         println!(
             "{} ({:?} ms), peak {heard}",
-            path.display(),
+            loc.vpath().display(),
             d.duration_ms()
         );
         assert!(heard > 0.0, "{url} is silent");

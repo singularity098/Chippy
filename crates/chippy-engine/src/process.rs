@@ -1,8 +1,8 @@
-//! Running a program with its output read line by line, stoppable from
+//! Running a program with its output read as it comes, stoppable from
 //! another thread.
 
 use std::io::{BufRead, BufReader, Read};
-use std::process::{Command, Stdio};
+use std::process::{ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -16,9 +16,42 @@ pub struct Finished {
 /// Runs `cmd`, handing each line of its stdout to `line`. Once `cancel` is
 /// set it is asked to end, with whatever it started, then made to.
 pub fn run(
-    mut cmd: Command,
+    cmd: Command,
     cancel: &AtomicBool,
     mut line: impl FnMut(&str),
+) -> std::io::Result<Finished> {
+    run_with(cmd, cancel, |stdout| {
+        let mut reader = BufReader::new(stdout);
+        let mut buf = Vec::new();
+        loop {
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => line(String::from_utf8_lossy(&buf).trim_end()),
+            }
+        }
+    })
+}
+
+/// The same, handing over its stdout as it comes: `piece` by piece.
+pub fn run_bytes(
+    cmd: Command,
+    cancel: &AtomicBool,
+    mut piece: impl FnMut(&[u8]),
+) -> std::io::Result<Finished> {
+    run_with(cmd, cancel, |mut stdout| {
+        let mut buf = vec![0u8; 64 * 1024];
+        while let Ok(n @ 1..) = stdout.read(&mut buf) {
+            piece(&buf[..n]);
+        }
+    })
+}
+
+/// (`read` reads all of its stdout.)
+fn run_with(
+    mut cmd: Command,
+    cancel: &AtomicBool,
+    read: impl FnOnce(ChildStdout),
 ) -> std::io::Result<Finished> {
     #[cfg(unix)]
     {
@@ -75,15 +108,7 @@ pub fn run(
                 std::thread::sleep(Duration::from_millis(50));
             }
         });
-        let mut reader = BufReader::new(stdout);
-        let mut buf = Vec::new();
-        loop {
-            buf.clear();
-            match reader.read_until(b'\n', &mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(_) => line(String::from_utf8_lossy(&buf).trim_end()),
-            }
-        }
+        read(stdout);
         let status = child.wait();
         done.store(true, Ordering::Relaxed);
         Ok(Finished {

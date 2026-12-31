@@ -757,9 +757,26 @@ pub fn natural_cmp(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// Where a search from `here` starts: the top of the one of `folders` it is
-/// in (the deepest, should they nest), else `here` itself.
+/// The archive `here` is inside of, if it is in one.
+pub fn archive_of(here: &Node) -> Option<&Path> {
+    match here {
+        Node::ArchiveDir { archive, .. } | Node::Tracks(Location::Archive { archive, .. }) => {
+            Some(archive)
+        }
+        _ => None,
+    }
+}
+
+/// Where a search from `here` starts: inside an archive, the top of that
+/// archive; else the top of the one of `folders` it is in (the deepest,
+/// should they nest), else `here` itself.
 pub fn search_root(here: &Node, folders: &[PathBuf]) -> Node {
+    if let Some(archive) = archive_of(here) {
+        return Node::ArchiveDir {
+            archive: archive.to_path_buf(),
+            dir: String::new(),
+        };
+    }
     // Shares compare by URL: their local folder may move.
     let key = |p: &Path| {
         crate::smb::url_of(p)
@@ -784,9 +801,11 @@ pub fn search_root(here: &Node, folders: &[PathBuf]) -> Node {
 /// Whether `name` passes the browser's filter: every word of the filter
 /// appears in it, ignoring case.
 /// Looks for folders and files matching `query` (as the filter matches)
-/// anywhere below `root`: in its folders, and in the archives there. Hands
-/// each folder's matches to `found` as it goes, nearest folders first;
-/// stops when `found` returns false. Multi-track files are not opened.
+/// anywhere below `root`, a folder or a folder of an archive. Archives met
+/// on the way are matched by name but not looked into (big ones are slow to
+/// read). Hands each folder's matches to `found` as it goes, nearest folders
+/// first; stops when `found` returns false. Multi-track files are not
+/// opened.
 pub fn search(root: &Node, query: &str, show_all: bool, found: &mut dyn FnMut(Vec<Entry>) -> bool) {
     use std::collections::{HashSet, VecDeque};
     if query.trim().is_empty() {
@@ -808,10 +827,6 @@ pub fn search(root: &Node, query: &str, show_all: bool, found: &mut dyn FnMut(Ve
         for e in entries {
             let below = match (&node, e.kind) {
                 (Node::Dir(_), EntryKind::Dir) => Some(Node::Dir(e.vpath.clone())),
-                (Node::Dir(_), EntryKind::Archive) => Some(Node::ArchiveDir {
-                    archive: e.vpath.clone(),
-                    dir: String::new(),
-                }),
                 (Node::ArchiveDir { archive, .. }, EntryKind::Dir) => Some(Node::ArchiveDir {
                     archive: archive.clone(),
                     dir: e
@@ -1082,8 +1097,23 @@ mod tests {
             names.extend(hits.into_iter().map(|e| e.name));
             true
         });
-        // The text file is hidden unless every file is shown.
-        assert_eq!(names, ["Mega Man", "mega drive.vgm"]);
+        // The text file is hidden unless every file is shown, and the zip
+        // is not looked into from outside it.
+        assert_eq!(names, ["Mega Man"]);
+
+        // From inside the zip, the whole of it is searched, and only it.
+        let inside = Node::ArchiveDir {
+            archive: d.join("pack.zip"),
+            dir: "sub".into(),
+        };
+        let top = search_root(&inside, &[d.to_path_buf()]);
+        assert_eq!(top.vpath(), d.join("pack.zip"));
+        let mut names = Vec::new();
+        search(&top, "mega", false, &mut |hits| {
+            names.extend(hits.into_iter().map(|e| e.name));
+            true
+        });
+        assert_eq!(names, ["mega drive.vgm"]);
         let mut n = 0;
         search(&Node::Dir(d.to_path_buf()), "stage", false, &mut |hits| {
             n += hits.len();

@@ -82,7 +82,9 @@ info, PSF tags, vgmstream stream names).
   that shows only the entries containing what you type, and a search box
   (`Ctrl+F`) that looks through the whole music folder you are in, not
   only below the folder shown (outside your music folders, only below it),
-  and the archives there, listing what it finds with the folder each is in (the
+  listing what it finds with the folder each is in. It does not look inside
+  archives, which can be slow to read, unless you are inside one: then it
+  searches that archive (the
   filter then narrows the results; a track found plays with its folder).
   Extensions are
   drawn dimmer than names. By default only folders, archives and music are
@@ -681,6 +683,8 @@ export them (a folder's music, below it too; a game's songs), to a
 SoundFont as on the desktop, for one. The field above
 the listing filters the folder, or searches the whole music folder you are
 in (*All*; outside your music folders it searches below the folder, *Below*).
+As on the desktop, it looks inside an archive only when you are in it, and
+then searches that archive.
 In the playlist, swipe a track away to remove it, or pick several with a
 long press and remove or export them together; a track's menu shows it in the
 browser, its properties, or exports it. Under the timeline, one button

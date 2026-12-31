@@ -1706,9 +1706,13 @@ impl App {
             .map(PathBuf::as_path)
     }
 
-    /// The name of the music folder shown, which a search looks through
-    /// ("": the folder shown is in none, so only below it).
+    /// The name of what a search looks through: the archive one is inside
+    /// of, else the music folder shown ("": the folder shown is in none, so
+    /// only below it).
     fn search_place(&self) -> String {
+        if let Some(a) = self.node.as_ref().and_then(vfs::archive_of) {
+            return file_name(a);
+        }
         self.node
             .as_ref()
             .and_then(|n| self.music_dir_of(&n.vpath()))

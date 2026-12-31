@@ -16,6 +16,7 @@ pub mod pills;
 pub mod playlist;
 pub mod playlist_file;
 pub mod psf;
+pub mod replaygain;
 pub mod roms;
 pub mod settings;
 pub mod smb;

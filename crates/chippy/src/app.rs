@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use chippy_core::decode::midi;
 use chippy_core::meta::{self, format_ms, TrackMeta};
 use chippy_core::playlist::Playlist as Queue;
+use chippy_core::replaygain::Mode;
 use chippy_core::roms::RomState;
 use chippy_core::settings::{default_columns, Repeat, Session, Settings};
 use chippy_core::vfs::{self, Entry, EntryKind, Node, TrackRef};
@@ -317,6 +318,7 @@ impl App {
             output.rate,
             settings.decode_options(output.rate),
         );
+        player.send(Cmd::ReplayGain(settings.replaygain));
         let (meta_tx, meta_rx) = crossbeam_channel::unbounded();
         let (art_tx, art_rx) = crossbeam_channel::unbounded();
         let bands = settings.spectrum_bars as usize;
@@ -674,6 +676,8 @@ impl App {
         about.on_open_page(|| open_page(env!("CARGO_PKG_REPOSITORY")));
 
         let s = ui.global::<Prefs>();
+        let modes = Mode::ALL.map(|m| ss(m.label()));
+        s.set_replaygain_modes(ModelRc::new(VecModel::from(modes.to_vec())));
         on!(app, s, on_add_music_dir, |a, t: SharedString| {
             if !t.trim().is_empty() {
                 a.add_music_dir(expand(&t));
@@ -726,6 +730,7 @@ impl App {
             }
         });
         on!(app, s, on_pick_soundfont, |a, i: i32| a.pick_soundfont(i));
+        on!(app, s, on_pick_replaygain, |a, i: i32| a.pick_replaygain(i));
         on!(app, s, on_recheck_roms, |a| a.sync_roms());
         on!(app, s, on_choose_dir, |a, which: SharedString| a
             .choose_dir(&which));
@@ -1211,6 +1216,7 @@ impl App {
         p.set_restore_session(s.restore_session);
         p.set_reset_volume(s.reset_volume);
         p.set_start_volume(ss(format!("{}%", (s.start_volume * 100.0).round())));
+        p.set_replaygain(s.replaygain.index());
         p.set_embedded_art(s.prefer_embedded_art);
         p.set_usf_hle(s.usf_hle);
         p.set_gme_accuracy(s.gme_accuracy);
@@ -1507,6 +1513,13 @@ impl App {
                 true,
             );
         }
+    }
+
+    fn pick_replaygain(&mut self, i: i32) {
+        self.settings.replaygain = Mode::from_index(i);
+        self.player.send(Cmd::ReplayGain(self.settings.replaygain));
+        self.sync_prefs();
+        self.mark_dirty();
     }
 
     fn pick_soundfont(&mut self, i: i32) {

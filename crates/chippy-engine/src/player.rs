@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::audio::Shared;
 use crate::stems::{self, Stage, Step};
+use chippy_core::replaygain::{Mode, ReplayGain};
 use chippy_core::{open_decoder, DecodeOptions, Decoder, TrackRef};
 
 pub enum Cmd {
@@ -26,6 +27,8 @@ pub enum Cmd {
     },
     Stop,
     Options(DecodeOptions),
+    /// Levels the playing track and those after it by their ReplayGain.
+    ReplayGain(Mode),
 }
 
 pub enum Event {
@@ -82,6 +85,8 @@ struct Playing {
     /// further ahead. The [`crate::stems`] generation it was last told of.
     stage: Option<Stage>,
     stems: u64,
+    /// Its ReplayGain tags, read once they are first needed.
+    replaygain: Option<ReplayGain>,
     resampler: Option<Resample>,
     done: bool,
     /// Where a seek is still heading. Emulators seek by playing up to the
@@ -99,6 +104,7 @@ fn run(
     mut opts: DecodeOptions,
 ) {
     let mut playing: Option<Playing> = None;
+    let mut replaygain = Mode::Off;
     let mut buf = vec![0f32; CHUNK * 2];
     let mut out = Vec::with_capacity(CHUNK * 4);
     let ahead = (rate as u64 * AHEAD_MS / 1000) as usize;
@@ -132,7 +138,8 @@ fn run(
                     s.generation = generation;
                 }
                 match open(&track, &opts, rate, start_ms) {
-                    Ok(p) => {
+                    Ok(mut p) => {
+                        p.level(replaygain, &shared);
                         let _ = events.send(Event::Started {
                             generation,
                             duration_ms: p.dec.duration_ms(),
@@ -182,6 +189,12 @@ fn run(
                 s.producer_done = true;
             }
             Some(Cmd::Options(o)) => opts = o,
+            Some(Cmd::ReplayGain(mode)) => {
+                replaygain = mode;
+                if let Some(p) = &mut playing {
+                    p.level(mode, &shared);
+                }
+            }
             None => {}
         }
         let Some(p) = &mut playing else { continue };
@@ -290,6 +303,18 @@ fn run(
 }
 
 impl Playing {
+    /// Has the output play it at its ReplayGain (heard at once).
+    fn level(&mut self, mode: Mode, shared: &Mutex<Shared>) {
+        let factor = match mode {
+            Mode::Off => 1.0,
+            _ => self
+                .replaygain
+                .get_or_insert_with(|| ReplayGain::read(&self.track))
+                .factor(mode),
+        };
+        shared.lock().unwrap().replaygain = factor;
+    }
+
     /// Leaves other instruments out, or none.
     fn set_stems(&mut self, shared: &Mutex<Shared>, rate: u32) {
         let (model, muted) = stems::get();
@@ -381,6 +406,7 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
         cheap_seek: chippy_core::decode::plays_through_soundfont(&track.loc),
         stage: None,
         stems,
+        replaygain: None,
         resampler,
         done: false,
         seek_to: (start_ms > 0).then_some(start_ms),

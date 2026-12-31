@@ -489,6 +489,51 @@ pub fn lyrics(loc: &Location) -> Option<String> {
     })
 }
 
+/// A file's text tags by name, as stored or as the most common formats
+/// name them (`REPLAYGAIN_TRACK_GAIN`).
+pub fn raw_tags(loc: &Location) -> Vec<(String, String)> {
+    use lofty::file::TaggedFileExt;
+    use lofty::tag::{ItemKey, TagType};
+    if let Ok(f) = tagged(loc) {
+        let items = f.tags().iter().flat_map(|t| t.items());
+        return items
+            .filter_map(|i| {
+                let name = match i.key() {
+                    ItemKey::Unknown(k) => k,
+                    k => k.map_key(TagType::VorbisComments, false)?,
+                };
+                // (MP4's are "----:com.apple.iTunes:NAME".)
+                let name = name.rsplit(':').next().unwrap_or(name);
+                Some((name.to_string(), i.value().text()?.to_string()))
+            })
+            .collect();
+    }
+    // WebM and Matroska.
+    let Ok(mut d) = SymDecoder::open(loc) else {
+        return Vec::new();
+    };
+    let meta = d.format.metadata();
+    let tags = meta.current().map(|r| r.tags()).unwrap_or_default();
+    tags.iter()
+        .map(|t| (t.key.clone(), t.value.to_string()))
+        .collect()
+}
+
+/// The gain (dB) in the header of an Opus stream, which is to be applied
+/// before any in its tags; 0 for other files. The decoder doesn't.
+pub fn opus_header_gain(loc: &Location) -> f32 {
+    let Ok(d) = SymDecoder::open(loc) else {
+        return 0.0;
+    };
+    let track = d.format.tracks().iter().find(|t| t.id == d.track_id);
+    track
+        .filter(|t| t.codec_params.codec == CODEC_TYPE_OPUS)
+        .and_then(|t| t.codec_params.extra_data.as_deref())
+        .filter(|h| h.starts_with(b"OpusHead"))
+        .and_then(|h| h.get(16..18))
+        .map_or(0.0, |b| i16::from_le_bytes([b[0], b[1]]) as f32 / 256.0)
+}
+
 pub fn meta(loc: &Location) -> Result<TrackMeta> {
     lofty_meta(loc).or_else(|e| symphonia_meta(loc).map_err(|_| e))
 }

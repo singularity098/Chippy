@@ -176,6 +176,17 @@ fun SettingsScreen(
                 }
             }
             item {
+                val modes = listOf(
+                    stringResource(R.string.replaygain_off),
+                    stringResource(R.string.replaygain_track),
+                    stringResource(R.string.replaygain_album),
+                )
+                Picker(stringResource(R.string.replaygain), modes, s.replaygain, "") { i ->
+                    store.send { pickReplaygain(i.toUInt()) }
+                }
+            }
+            item { Hint(stringResource(R.string.replaygain_detail)) }
+            item {
                 SwitchRow(stringResource(R.string.show_all), stringResource(R.string.show_all_detail), s.showAll) {
                     store.send { setFlag("show-all", it) }
                 }
@@ -232,7 +243,14 @@ fun SettingsScreen(
                 item { Hint(stringResource(R.string.no_soundfonts)) }
             }
             if (s.soundfonts.isNotEmpty()) {
-                item { SoundFontPicker(s.soundfonts, s.soundfont) { i -> store.send { pickSoundfont(i.toUInt()) } } }
+                item {
+                    Picker(
+                        stringResource(R.string.soundfont),
+                        s.soundfonts,
+                        s.soundfont,
+                        stringResource(R.string.no_soundfont),
+                    ) { i -> store.send { pickSoundfont(i.toUInt()) } }
+                }
             }
             if (s.soundfontStatus.isNotEmpty()) {
                 item { Hint(s.soundfontStatus) }
@@ -288,10 +306,10 @@ fun SettingsScreen(
     }
 }
 
-/** The SoundFont in use, as a drop-down of the folder's SF2 files. */
+/** A choice from a list, as a drop-down ([none] shows when nothing is picked). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SoundFontPicker(fonts: List<String>, picked: Int, onPick: (Int) -> Unit) {
+private fun Picker(label: String, choices: List<String>, picked: Int, none: String, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = open,
@@ -299,18 +317,18 @@ private fun SoundFontPicker(fonts: List<String>, picked: Int, onPick: (Int) -> U
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         OutlinedTextField(
-            value = fonts.getOrNull(picked) ?: stringResource(R.string.no_soundfont),
+            value = choices.getOrNull(picked) ?: none,
             onValueChange = {},
             readOnly = true,
             singleLine = true,
-            label = { Text(stringResource(R.string.soundfont)) },
+            label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            fonts.forEachIndexed { i, name ->
+            choices.forEachIndexed { i, name ->
                 DropdownMenuItem(
                     text = { Text(name) },
                     trailingIcon = if (i == picked) { { Icon(ChippyIcons.Check, null) } } else null,

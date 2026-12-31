@@ -16,6 +16,7 @@ use chippy_core::meta::{self, format_ms, TrackMeta};
 use chippy_core::notes::staff::{Accidental, Clef};
 use chippy_core::notes::style::Style;
 use chippy_core::playlist::Playlist as Queue;
+use chippy_core::replaygain::Mode;
 use chippy_core::settings::{Repeat, Session, Settings};
 use chippy_core::vfs::{self, Entry, EntryKind, Node, TrackRef};
 use chippy_core::{decode, formats, DecodeOptions};
@@ -219,6 +220,7 @@ impl Core {
             output.rate,
             settings.decode_options(output.rate),
         );
+        player.send(Cmd::ReplayGain(settings.replaygain));
         let (meta_tx, meta_rx) = crossbeam_channel::unbounded();
         let (art_tx, art_rx) = crossbeam_channel::unbounded();
         let (font_tx, font_rx) = crossbeam_channel::unbounded();
@@ -638,6 +640,7 @@ impl Core {
             restore_session: s.restore_session,
             reset_volume: s.reset_volume,
             start_volume: format!("{}%", (s.start_volume * 100.0).round()),
+            replaygain: s.replaygain.index(),
             embedded_art: s.prefer_embedded_art,
             usf_hle: s.usf_hle,
             gme_accuracy: s.gme_accuracy,
@@ -1539,6 +1542,12 @@ impl Core {
         }
         self.settings.rom_dir = dir;
         chippy_core::roms::set_chosen_dir(self.settings.rom_dir.clone());
+        self.mark_dirty();
+    }
+
+    pub fn pick_replaygain(&mut self, i: i32) {
+        self.settings.replaygain = Mode::from_index(i);
+        self.player.send(Cmd::ReplayGain(self.settings.replaygain));
         self.mark_dirty();
     }
 

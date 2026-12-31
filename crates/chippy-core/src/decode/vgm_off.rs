@@ -69,3 +69,7 @@ impl Decoder for FfDecoder {
 pub fn ff_meta(_loc: &Location) -> Result<TrackMeta> {
     bail!("built without vgmstream")
 }
+
+pub fn ff_tags(_loc: &Location, _names: &[&str]) -> Vec<(String, String)> {
+    Vec::new()
+}

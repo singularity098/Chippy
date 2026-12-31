@@ -47,6 +47,8 @@ pub struct Shared {
     pub paused: bool,
     /// 0..1, as set by the slider.
     pub volume: f32,
+    /// What the track's ReplayGain multiplies it by (1 as it is).
+    pub replaygain: f32,
     /// How fast the track plays (1 as it is), keeping its pitch.
     pub speed: f32,
     /// Semitones the sound is shifted by (0 as it is), keeping its speed.
@@ -84,6 +86,7 @@ impl Shared {
             producer_done: true,
             paused: false,
             volume: 0.8,
+            replaygain: 1.0,
             speed: 1.0,
             semitones: 0,
             keep_formants: false,
@@ -142,6 +145,9 @@ struct Feed {
     epoch: u64,
     gain: f32,
     target: f32,
+    /// The track's ReplayGain, on its way to `level_target`.
+    level: f32,
+    level_target: f32,
     paused: bool,
     /// Frames played while the lock was busy, not yet counted.
     unreported: u64,
@@ -178,6 +184,8 @@ impl Feed {
             epoch: 0,
             gain: 0.0,
             target: 0.0,
+            level: 1.0,
+            level_target: 1.0,
             paused: false,
             unreported: 0,
             flowing: false,
@@ -216,6 +224,11 @@ impl Feed {
         s.frames_played += std::mem::take(&mut self.unreported);
         self.paused = s.paused;
         self.target = s.volume * s.volume;
+        self.level_target = s.replaygain;
+        if !self.flowing {
+            // A track starts at its own level rather than gliding to it.
+            self.level = self.level_target;
+        }
         self.speed = s.speed.clamp(0.25, 2.0);
         self.semitones = s.semitones.clamp(-24, 24);
         self.keep_formants = s.keep_formants;
@@ -350,12 +363,14 @@ impl Feed {
     #[inline]
     fn emit(&mut self, f: &mut [f32; 2], l: f32, r: f32, s: Option<&mut Shared>) {
         self.gain += (self.target - self.gain) * 0.002;
+        self.level += (self.level_target - self.level) * 0.002;
+        let gain = self.gain * self.level;
         if let Some(s) = s {
             s.scope[s.scope_pos] = (l + r) * 0.5;
             s.scope_pos = (s.scope_pos + 1) % SCOPE_LEN;
         }
-        f[0] = soft_clip(l * self.gain);
-        f[1] = soft_clip(r * self.gain);
+        f[0] = soft_clip(l * gain);
+        f[1] = soft_clip(r * gain);
     }
 }
 
@@ -805,6 +820,27 @@ mod tests {
         assert!(!feed.stretching);
         let s = shared.lock().unwrap();
         assert_eq!(s.frames_played, TOTAL - s.buffered_frames() as u64);
+    }
+
+    #[test]
+    fn plays_at_the_tracks_replaygain() {
+        let shared = Mutex::new(Shared::new());
+        let mut feed = Feed::new(48_000);
+        let mut out = vec![0f32; 9_600];
+        {
+            let mut s = shared.lock().unwrap();
+            s.volume = 1.0;
+            s.replaygain = 0.5;
+            s.buf.extend([0.5f32; 96_000]);
+        }
+        feed.gain = 1.0;
+        feed.fill(&shared, &mut out);
+        // From its first sample.
+        assert_eq!((out[0], out[9_599]), (0.25, 0.25));
+        // Changed while it plays, it glides there.
+        shared.lock().unwrap().replaygain = 1.0;
+        feed.fill(&shared, &mut out);
+        assert!(out[0] < 0.26 && out[9_599] > 0.49);
     }
 
     #[test]

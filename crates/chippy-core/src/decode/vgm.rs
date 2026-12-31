@@ -437,6 +437,18 @@ impl Decoder for FfDecoder {
     }
 }
 
+/// Those of the tags `names` that FFmpeg finds in a file.
+pub fn ff_tags(loc: &Location, names: &[&str]) -> Vec<(String, String)> {
+    let Ok(d) = FfDecoder::open(loc) else {
+        return Vec::new();
+    };
+    names
+        .iter()
+        .map(|n| (n.to_string(), d.tag(n)))
+        .filter(|(_, v)| !v.is_empty())
+        .collect()
+}
+
 pub fn ff_meta(loc: &Location) -> Result<TrackMeta> {
     let d = FfDecoder::open(loc)?;
     let codec = unsafe { CStr::from_ptr(ffi::chippy_ff_codec(d.ff)) }

@@ -153,6 +153,11 @@ fn read_stream(loc: &Location) -> Result<Stream> {
     })
 }
 
+/// The stream's tags: (lowercase name, value).
+pub fn raw_tags(loc: &Location) -> Vec<(String, String)> {
+    read_stream(loc).map(|s| s.tags).unwrap_or_default()
+}
+
 pub struct SpeexDecoder {
     state: *mut c_void,
     stereo: *mut c_void,

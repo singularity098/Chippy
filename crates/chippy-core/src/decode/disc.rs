@@ -783,6 +783,45 @@ pub fn meta(loc: &Location, sub: Option<u32>) -> Result<TrackMeta> {
     })
 }
 
+/// The ReplayGain tags a CUE sheet has for a track (`REM REPLAYGAIN_...`
+/// lines, the album's before the first TRACK), and the compressed file the
+/// track is part of, if it is.
+pub fn replaygain_tags(
+    loc: &Location,
+    sub: Option<u32>,
+) -> (Vec<(String, String)>, Option<Location>) {
+    let Ok(disc) = read_disc(loc) else {
+        return Default::default();
+    };
+    let Ok(t) = pick(&disc, sub) else {
+        return Default::default();
+    };
+    let file = match &t.source {
+        Source::Encoded { file, .. } => Some(file.clone()),
+        _ => None,
+    };
+    let mut tags = Vec::new();
+    if loc.extension() == "cue" {
+        // The track the lines are about (none yet: the album).
+        let mut about = None;
+        for line in text_of(loc).unwrap_or_default().lines() {
+            let w = words(line);
+            match &w[..] {
+                [cmd, n, ..] if cmd.eq_ignore_ascii_case("TRACK") => about = n.parse::<u32>().ok(),
+                [cmd, name, value @ ..]
+                    if cmd.eq_ignore_ascii_case("REM")
+                        && about.is_none_or(|n| n == t.number)
+                        && name.to_ascii_uppercase().starts_with("REPLAYGAIN_") =>
+                {
+                    tags.push((name.clone(), value.join(" ")))
+                }
+                _ => {}
+            }
+        }
+    }
+    (tags, file)
+}
+
 // ---------------------------------------------------------------- decoder
 
 enum Reader {

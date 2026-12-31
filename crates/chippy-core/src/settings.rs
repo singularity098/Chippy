@@ -66,6 +66,8 @@ pub struct Settings {
     /// last set.
     pub reset_volume: bool,
     pub start_volume: f32,
+    /// Evens out the loudness of files tagged with their ReplayGain.
+    pub replaygain: crate::replaygain::Mode,
     pub repeat: Repeat,
     pub shuffle: bool,
     pub theme: String,
@@ -182,6 +184,7 @@ impl Default for Settings {
             volume: 0.8,
             reset_volume: false,
             start_volume: 0.5,
+            replaygain: crate::replaygain::Mode::Off,
             repeat: Repeat::All,
             shuffle: false,
             theme: "Iris".into(),

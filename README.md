@@ -435,12 +435,22 @@ info, PSF tags, vgmstream stream names).
   them; see [Network shares](#network-shares)), browser behaviour,
   the length and fade of chiptunes that loop forever, vgmstream loop count,
   emulation options, the theme (Carlita's eleven), fullscreen, artwork
-  preference, spectrum bar count, and a volume to start at every time
-  (off unless turned on). Everything applies at once and is kept
+  preference, spectrum bar count, a volume to start at every time
+  (off unless turned on), and ReplayGain. Everything applies at once and is kept
   in `~/.config/chippy/settings.json` (on Windows
   `%APPDATA%\chippy\config\settings.json`, or the `chippy-settings` folder
   beside `chippy.exe` in the portable zip). Each start begins in the music folder
   with an empty playlist.
+* **ReplayGain** (in Settings, off at first): files tagged with their
+  loudness play equally loud, each track by itself (*By track*) or keeping
+  an album's quiet and loud tracks as they were (*By album*). The gain
+  comes from the `REPLAYGAIN_*` tags of MP3, FLAC, Ogg, M4A, APE, WavPack,
+  WMA... and PSF-family files, Opus's `R128_*` tags, or a CUE sheet's `REM
+  REPLAYGAIN_*` lines. A file with only one of the two gains uses it for
+  both, and where the peak is tagged a boost stops short of clipping it.
+  Chippy doesn't measure loudness itself, so untagged files (most
+  chiptunes) play as they are. A change is heard at once; exports are
+  never altered.
 * **MIDI**: plays at once through the built-in SoundFont,
   [GeneralUser GS](https://www.schristiancollins.com/generaluser) by
   S. Christian Collins (General MIDI and Roland GS; its licence is in

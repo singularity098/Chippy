@@ -21,6 +21,10 @@ export global Prefs {
     // Start every time at a set volume ("50%").
     in property <bool> reset-volume;
     in property <string> start-volume;
+    // ReplayGain: its modes, and the one in use.
+    in property <[string]> replaygain-modes;
+    in property <int> replaygain;
+    callback pick-replaygain(int);
     in property <bool> embedded-art;
     in property <bool> usf-hle;
     in property <bool> gme-accuracy;
@@ -258,6 +262,16 @@ export component SettingsPanel inherits Rectangle {
                         if Prefs.reset-volume: SettingRow {
                             label: "Start-up volume";
                             Stepper { text: Prefs.start-volume; step(d) => { root.interacted(); Prefs.step("start-volume", d); } }
+                        }
+                        SettingRow {
+                            label: "ReplayGain";
+                            detail: "Play files tagged with their ReplayGain equally loud, track by track or album by album. Untagged files, like most chiptunes, play as they are.";
+                            Dropdown {
+                                items: Prefs.replaygain-modes;
+                                current: Prefs.replaygain;
+                                list-width: 140px;
+                                picked(i) => { root.interacted(); Prefs.pick-replaygain(i); }
+                            }
                         }
                     }
 

@@ -188,6 +188,11 @@
     <string name="reset_volume">Reset the volume at start-up</string>
     <string name="reset_volume_detail">Start at the same volume every time, instead of where it was last left.</string>
     <string name="start_volume">Start-up volume</string>
+    <string name="replaygain">ReplayGain</string>
+    <string name="replaygain_off">Off</string>
+    <string name="replaygain_track">By track</string>
+    <string name="replaygain_album">By album</string>
+    <string name="replaygain_detail">Play files tagged with their ReplayGain equally loud, track by track or album by album. Untagged files, like most chiptunes, play as they are.</string>
     <string name="speed">Playback speed</string>
     <string name="pitch">Pitch</string>
     <string name="pitch_reset">Reset</string>

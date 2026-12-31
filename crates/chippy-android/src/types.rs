@@ -245,6 +245,8 @@ pub struct SettingsState {
     /// Every start begins at `start_volume` ("50%").
     pub reset_volume: bool,
     pub start_volume: String,
+    /// 0 off, 1 by track, 2 by album.
+    pub replaygain: i32,
     pub embedded_art: bool,
     pub usf_hle: bool,
     pub gme_accuracy: bool,

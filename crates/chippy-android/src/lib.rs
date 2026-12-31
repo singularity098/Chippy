@@ -287,6 +287,10 @@ impl Engine {
     pub fn step(&self, id: String, delta: i32) {
         self.act(|c| c.step(&id, delta));
     }
+    /// ReplayGain: 0 off, 1 by track, 2 by album.
+    pub fn pick_replaygain(&self, index: u32) {
+        self.act(|c| c.pick_replaygain(index as i32));
+    }
     pub fn set_theme(&self, name: String) {
         self.act(|c| c.set_theme(&name));
     }

@@ -3,6 +3,10 @@ package io.github.singularity098.chippy.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -74,10 +78,13 @@ import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.BrowserState
+import io.github.singularity098.chippy.core.Crumb
 import io.github.singularity098.chippy.core.Download
 import io.github.singularity098.chippy.core.FileItem
 import io.github.singularity098.chippy.core.FileKind
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private fun FileKind.icon(): ImageVector = when (this) {
     FileKind.FOLDER -> ChippyIcons.Folder
@@ -184,9 +191,9 @@ fun BrowserScreen(
     // Folders opened since the browser came in: Back retraces them, then
     // closes the browser.
     var depth by rememberSaveable { mutableIntStateOf(0) }
-    // The field filters this folder, or searches below it.
-    var searching by rememberSaveable { mutableStateOf(false) }
+    // What narrows this folder, and what is searched for below it.
     var text by rememberSaveable { mutableStateOf("") }
+    var words by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var askUrl by rememberSaveable { mutableStateOf(false) }
     // Rows picked with a long press (taps then pick more): played or
@@ -201,16 +208,20 @@ fun BrowserScreen(
     fun navigated() {
         depth++
         text = ""
-        searching = false
+        words = ""
         focus.clearFocus()
     }
 
     BackHandler {
         when {
             picking -> picked = emptySet()
-            text.isNotEmpty() -> {
+            text.isNotEmpty() || words.isNotEmpty() -> {
                 text = ""
-                store.send { if (searching) setSearch("") else setFilter("") }
+                words = ""
+                store.send {
+                    setSearch("")
+                    setFilter("")
+                }
             }
             depth > 0 -> {
                 depth--
@@ -225,10 +236,8 @@ fun BrowserScreen(
     LaunchedEffect(state?.serial) {
         picked = emptySet()
         val s = state ?: return@LaunchedEffect
-        if (s.filter.isEmpty() && s.search.isEmpty()) {
-            text = ""
-            searching = false
-        }
+        if (s.filter.isEmpty()) text = ""
+        if (s.search.isEmpty()) words = ""
         if (s.selected >= 0) listState.scrollToItem((s.selected - 2).coerceAtLeast(0))
         else listState.scrollToItem(0)
     }
@@ -401,106 +410,32 @@ fun BrowserScreen(
                 }
             }
 
-            // The path, a level a tap.
-            val crumbScroll = rememberScrollState()
-            // (How far it scrolls is known only once the new path is laid out.)
-            LaunchedEffect(state?.crumbs, crumbScroll.maxValue) { crumbScroll.scrollTo(crumbScroll.maxValue) }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(crumbScroll)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val crumbs = state?.crumbs.orEmpty()
-                crumbs.forEachIndexed { i, c ->
-                    if (i > 0) {
-                        Icon(
-                            ChippyIcons.ChevronRight, null, Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    TextButton(
-                        onClick = { navigated(); store.send { goPath(c.path) } },
-                        enabled = i < crumbs.size - 1,
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    ) {
-                        Text(c.label, maxLines = 1)
-                    }
-                }
-            }
-
-            // Filter this folder, or search below it.
-            OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    store.send { if (searching) setSearch(it) else setFilter(it) }
+            PathBar(
+                state?.crumbs.orEmpty(),
+                onGo = { navigated(); store.send { goPath(it) } },
+                complete = { typed ->
+                    withContext(Dispatchers.IO) { runCatching { store.engine?.complete(typed) }.getOrNull().orEmpty() }
                 },
-                placeholder = {
-                    val place = state?.searchPlace.orEmpty()
-                    Text(
-                        when {
-                            !searching -> stringResource(R.string.filter_folder)
-                            place.isEmpty() -> stringResource(R.string.search_below)
-                            else -> stringResource(R.string.search_in, place)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                leadingIcon = { Icon(if (searching) ChippyIcons.Search else ChippyIcons.Filter, null) },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (text.isNotEmpty()) {
-                            IconButton(onClick = {
-                                text = ""
-                                store.send { if (searching) setSearch("") else setFilter("") }
-                            }) { Icon(ChippyIcons.Close, stringResource(R.string.clear)) }
-                        }
-                        TextButton(onClick = {
-                            // Carry the words over to the other mode.
-                            val words = text
-                            store.send {
-                                if (searching) {
-                                    setSearch("")
-                                    setFilter(words)
-                                } else {
-                                    setFilter("")
-                                    setSearch(words)
-                                    runSearch()
-                                }
-                            }
-                            searching = !searching
-                        }) {
-                            Text(
-                                stringResource(
-                                    when {
-                                        searching -> R.string.this_folder
-                                        state?.searchPlace.isNullOrEmpty() -> R.string.below
-                                        else -> R.string.search_all
-                                    },
-                                ),
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = if (searching) ImeAction.Search else ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onSearch = { store.send { runSearch() }; focus.clearFocus() },
-                    onDone = { focus.clearFocus() },
-                ),
-                shape = RoundedCornerShape(28.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
             )
+
+            SearchBox(text, stringResource(R.string.filter_folder), ChippyIcons.Filter, onDone = { focus.clearFocus() }) {
+                text = it
+                store.send { setFilter(it) }
+            }
+            // Looks through the whole music folder the shown one is in.
+            val place = state?.searchPlace.orEmpty()
+            SearchBox(
+                words,
+                if (place.isEmpty()) stringResource(R.string.search_below) else stringResource(R.string.search_in, place),
+                ChippyIcons.Search,
+                onDone = {
+                    store.send { runSearch() }
+                    focus.clearFocus()
+                },
+            ) {
+                words = it
+                store.send { setSearch(it) }
+            }
 
             PullToRefreshBox(
                 isRefreshing = refreshing,
@@ -643,4 +578,133 @@ private fun FileRow(
             }
         } else null,
     )
+}
+
+/** A one-line box to filter or search by, with a button that empties it. */
+@Composable
+private fun SearchBox(
+    value: String,
+    hint: String,
+    icon: ImageVector,
+    onDone: () -> Unit,
+    onChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(icon, null) },
+        trailingIcon = if (value.isNotEmpty()) {
+            { IconButton(onClick = { onChange("") }) { Icon(ChippyIcons.Close, stringResource(R.string.clear)) } }
+        } else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onDone() }),
+        shape = RoundedCornerShape(28.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+    )
+}
+
+/**
+ * The folder's path: a tap on one of its levels goes there; one beside them,
+ * or on the pencil, has it typed as text.
+ */
+@Composable
+private fun PathBar(
+    levels: List<Crumb>,
+    // To a level, or to what was typed.
+    onGo: (String) -> Unit,
+    // How what is typed can be finished: folders, each ending in "/".
+    complete: suspend (String) -> List<String>,
+) {
+    val path = levels.lastOrNull()?.path.orEmpty()
+    // What is being typed (none: the levels are shown).
+    var edited by remember(path) { mutableStateOf<TextFieldValue?>(null) }
+    val focus = remember { FocusRequester() }
+    val manager = LocalFocusManager.current
+    fun edit() {
+        // (At its end, so that what is typed next is a folder in it.)
+        val start = path.trimEnd('/') + "/"
+        edited = TextFieldValue(start, TextRange(start.length))
+    }
+    fun done() {
+        edited = null
+        manager.clearFocus()
+    }
+    val margins = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+    val value = edited
+    if (value != null) {
+        BackHandler { done() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        var suggestions by remember { mutableStateOf(emptyList<String>()) }
+        LaunchedEffect(value.text) {
+            // (Not before anything is changed, nor at every letter.)
+            suggestions = if (value.text == path) {
+                emptyList()
+            } else {
+                delay(150)
+                complete(value.text)
+            }
+        }
+        OutlinedTextField(
+            value,
+            { edited = it },
+            margins.focusRequester(focus),
+            singleLine = true,
+            trailingIcon = { IconButton(onClick = ::done) { Icon(ChippyIcons.Close, "Leave the path as it was") } },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = {
+                done()
+                onGo(value.text)
+            }),
+        )
+        suggestions.forEach { s ->
+            Text(
+                s,
+                margins
+                    .clickable { edited = TextFieldValue(s, TextRange(s.length)) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                // (Not cut off: its end is what tells them apart.)
+            )
+        }
+        return
+    }
+    val scroll = rememberScrollState()
+    // The deepest levels stay in view.
+    LaunchedEffect(levels, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Surface(
+        onClick = ::edit,
+        modifier = margins,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).horizontalScroll(scroll).padding(start = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                levels.forEachIndexed { i, level ->
+                    if (i > 0) Text("/", color = MaterialTheme.colorScheme.outline)
+                    Text(
+                        level.label,
+                        Modifier.clickable { onGo(level.path) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (i == levels.lastIndex) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                    )
+                }
+            }
+            IconButton(onClick = ::edit) { Icon(ChippyIcons.Pencil, "Edit the path", Modifier.size(20.dp)) }
+        }
+    }
 }

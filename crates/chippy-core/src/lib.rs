@@ -6,6 +6,7 @@
 pub mod archive;
 pub mod art;
 pub mod builtin_font;
+pub mod complete;
 pub mod decode;
 pub mod files;
 pub mod formats;

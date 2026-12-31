@@ -351,6 +351,12 @@ object ChippyIcons {
     val FlagDown: ImageVector by lazy {
         icon("FlagDown", line = "M 2 23 C 3 18 12 17 10 9", weight = 2.2f)
     }
+    val Pencil: ImageVector by lazy {
+        icon(
+            "Pencil",
+            line = "M 4 20 L 5 15.5 L 16 4.5 L 19.5 8 L 8.5 19 Z M 13.5 7 L 17 10.5",
+        )
+    }
     val Close: ImageVector by lazy {
         icon(
             "Close",

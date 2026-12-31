@@ -23,7 +23,7 @@ use chippy_core::replaygain::Mode;
 use chippy_core::roms::RomState;
 use chippy_core::settings::{default_columns, Repeat, Session, Settings};
 use chippy_core::vfs::{self, Entry, EntryKind, Node, TrackRef};
-use chippy_core::{decode, formats, smb, DecodeOptions};
+use chippy_core::{complete, decode, formats, smb, DecodeOptions};
 
 use crate::art::{self, Picture};
 use crate::audio::Output;
@@ -172,6 +172,8 @@ pub struct App {
     /// Indices into `entries` that pass the filter, as listed.
     shown: Vec<usize>,
     filter: String,
+    /// Counts what was asked to finish a typed path: only the last counts.
+    suggested: u32,
     history: Vec<PathBuf>,
     hist_pos: usize,
     files: Rc<VecModel<FileItem>>,
@@ -265,6 +267,9 @@ pub struct App {
     font_request: Arc<AtomicU64>,
     font_tx: Sender<FontLoaded>,
     font_rx: Receiver<FontLoaded>,
+    /// How typed paths can be finished, with the count asked for.
+    suggest_tx: Sender<(u32, Vec<String>)>,
+    suggest_rx: Receiver<(u32, Vec<String>)>,
 
     // ---- dialogs
     #[cfg_attr(target_os = "android", allow(dead_code))]
@@ -330,6 +335,7 @@ impl App {
         let (art_tx, art_rx) = crossbeam_channel::unbounded();
         let bands = settings.spectrum_bars as usize;
         let (font_tx, font_rx) = crossbeam_channel::unbounded();
+        let (suggest_tx, suggest_rx) = crossbeam_channel::unbounded();
         let (pick_tx, pick_rx) = crossbeam_channel::unbounded();
         let (export_tx, export_rx) = crossbeam_channel::unbounded();
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
@@ -349,6 +355,7 @@ impl App {
             entries: Vec::new(),
             shown: Vec::new(),
             filter: String::new(),
+            suggested: 0,
             history: Vec::new(),
             hist_pos: 0,
             files: Rc::new(VecModel::default()),
@@ -410,6 +417,8 @@ impl App {
             font_request: Arc::new(AtomicU64::new(0)),
             font_tx,
             font_rx,
+            suggest_tx,
+            suggest_rx,
             pick_tx,
             pick_rx,
             picker_open: false,
@@ -522,6 +531,7 @@ impl App {
                 a.navigate(&p, true);
             });
         });
+        on!(app, b, on_suggest, |a, t: SharedString| a.suggest(&t));
         on!(app, b, on_set_filter, |a, t: SharedString| {
             a.filter = t.to_string();
             a.apply_filter();
@@ -1663,6 +1673,19 @@ impl App {
 
     // -------------------------------------------------------- file browser
 
+    /// Offers how the path being typed can be finished.
+    fn suggest(&mut self, typed: &str) {
+        self.suggested += 1;
+        let (asked, typed) = (self.suggested, typed.to_string());
+        let (all, opts) = (self.settings.show_all_files, self.decode_options());
+        // (A share can take a while to answer.)
+        let tx = self.suggest_tx.clone();
+        std::thread::spawn(move || {
+            let found = complete::completions(&typed, home().as_deref(), all, &opts, 8);
+            let _ = tx.send((asked, found));
+        });
+    }
+
     fn home_dir(&self) -> PathBuf {
         self.settings
             .music_dir
@@ -1831,6 +1854,7 @@ impl App {
         if let Some(d) = self.music_dir_of(&vp).map(Path::to_path_buf) {
             self.dir_places.insert(d, vp.clone());
         }
+        smb::opened(&vp);
         self.node = Some(node);
         self.entries = entries;
         self.filter.clear();
@@ -3340,6 +3364,16 @@ impl App {
             self.picked(p);
         }
         self.remote_tick();
+        while let Ok((asked, found)) = self.suggest_rx.try_recv() {
+            if asked != self.suggested {
+                continue;
+            }
+            if let Some(ui) = self.ui.upgrade() {
+                let found: Vec<SharedString> = found.iter().map(ss).collect();
+                let found = ModelRc::new(VecModel::from(found));
+                ui.global::<Browser>().set_suggestions(found);
+            }
+        }
         while let Ok(p) = self.export_rx.try_recv() {
             self.export_progress(p);
         }
@@ -3566,7 +3600,11 @@ thread_local! {
 
 /// Expands a leading `~` to the home folder.
 fn expand(s: &str) -> PathBuf {
-    let s = s.trim();
+    let mut s = s.trim();
+    // (A folder taken from the suggestions ends in "/".)
+    if s.len() > 1 && !s.ends_with("//") && !s.ends_with(":/") {
+        s = s.strip_suffix('/').unwrap_or(s);
+    }
     if let Some(rest) = s.strip_prefix('~') {
         if let Some(home) = home() {
             return home.join(rest.trim_start_matches(['/', '\\']));

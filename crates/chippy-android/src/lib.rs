@@ -130,6 +130,13 @@ impl Engine {
     pub fn go_path(&self, path: String) {
         self.act(|c| c.go_path(&path));
     }
+    /// How the path being typed can be finished (see `complete`). Reads a
+    /// folder, so not to be asked on the UI's thread.
+    pub fn complete(&self, text: String) -> Vec<String> {
+        let (all, opts) = self.lock().listing();
+        let home = paths::home();
+        chippy_core::complete::completions(&text, home.as_deref(), all, &opts, 6)
+    }
     /// Downloads the file at a web address, or the sound of what the page
     /// there plays, and plays it; how it goes is in
     /// [`BrowserState::download`]. `cookies`: a cookies.txt's text, or "".

@@ -306,6 +306,9 @@ export component TextField inherits Rectangle {
     callback accepted(string);
     callback escape;
     callback down;
+    callback up;
+    // Whether Tab did something here (else it moves on).
+    callback tab() -> bool;
     height: 38px;
     border-radius: 10px;
     background: Theme.surface-2;
@@ -314,6 +317,7 @@ export component TextField inherits Rectangle {
 
     public function focus-input() { input.focus(); }
     public function select-all() { input.select-all(); }
+    public function to-end() { input.set-selection-offsets(100000, 100000); }
 
     touch := TouchArea {
         mouse-cursor: MouseCursor.text;
@@ -357,6 +361,8 @@ export component TextField inherits Rectangle {
                 key-pressed(e) => {
                     if e.text == Key.Escape { root.escape(); return accept; }
                     if e.text == Key.DownArrow { root.down(); return accept; }
+                    if e.text == Key.UpArrow { root.up(); return accept; }
+                    if e.text == Key.Tab && root.tab() { return accept; }
                     reject
                 }
             }

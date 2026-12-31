@@ -77,7 +77,10 @@ info, PSF tags, vgmstream stream names).
   brought back at start, the browser opens in the folder of the track that
   was playing, with it selected; otherwise in your music folder. It has back, forward, up,
   refresh and home (your music folder), a path bar whose levels you click to
-  jump to (the home folder shows as `~`; click beside them to type a path),
+  jump to (the home folder shows as `~`; click beside them, or the pencil,
+  to type a path, with suggestions of the folders and archives to finish it:
+  Tab takes one, the arrows pick another; a network share you haven't been to
+  is not read for them),
   a filter box
   that shows only the entries containing what you type, and a search box
   (`Ctrl+F`) that looks through the whole music folder you are in, not
@@ -695,9 +698,11 @@ its folder (a setting makes it play alone). A long press picks a row,
 and taps then pick more (the bar at the top counts them, picks them all,
 or lets them go): play them all as the playlist, add them to it, or
 export them (a folder's music, below it too; a game's songs), to a
-SoundFont as on the desktop, for one. The field above
-the listing filters the folder, or searches the whole music folder you are
-in (*All*; outside your music folders it searches below the folder, *Below*).
+SoundFont as on the desktop, for one. A tap on a
+level of the path goes there, and one beside them, or on the pencil, has it
+typed, with the folders in it offered to tap. Above the listing are a filter
+for the folder, and a search that looks through the whole music folder you are
+in (outside your music folders, below the folder).
 As on the desktop, it looks inside an archive only when you are in it, and
 then searches that archive.
 In the playlist, swipe a track away to remove it, or pick several with a

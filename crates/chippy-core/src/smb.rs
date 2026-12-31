@@ -16,6 +16,7 @@
 
 use anyhow::{anyhow, bail, Result};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// A share and a path in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,6 +116,30 @@ pub fn url_of(p: &Path) -> Option<String> {
         return Url::parse(p.to_str()?).map(|u| u.to_string());
     }
     mounted_url(p).map(|u| u.to_string())
+}
+
+/// The shares gone to since Chippy started.
+static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn share_of(p: &Path) -> Option<String> {
+    let u = Url::parse(&url_of(p)?)?;
+    let host = u.authority.rsplit('@').next().unwrap_or(&u.authority);
+    Some(format!("{host}/{}", u.share).to_lowercase())
+}
+
+/// Notes that the user went to a share.
+pub fn opened(p: &Path) {
+    if let (Some(share), Ok(mut all)) = (share_of(p), OPENED.lock()) {
+        if !all.contains(&share) {
+            all.push(share);
+        }
+    }
+}
+
+/// Whether a path is on a share not gone to yet: nothing may read it
+/// unasked, as that can wake its disks.
+pub fn is_asleep(p: &Path) -> bool {
+    is_remote(p) && !share_of(p).is_some_and(|s| OPENED.lock().is_ok_and(|a| a.contains(&s)))
 }
 
 /// The local path to read `p` by: a URL's share is mounted (if it is not
@@ -228,7 +253,6 @@ fn unescape_gvfs(s: &str) -> String {
 #[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
 fn mount(url: &Url) -> Result<PathBuf> {
     use std::collections::HashMap;
-    use std::sync::Mutex;
     static MOUNTS: Mutex<Option<HashMap<String, PathBuf>>> = Mutex::new(None);
 
     let key = url.share_url().to_lowercase();

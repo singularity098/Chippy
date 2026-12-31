@@ -85,6 +85,9 @@ export global Browser {
     // browser was in that folder, or to its top when already in it.
     in property <[MusicDir]> music-dirs;
     callback go-music-dir(int);
+    // How the path being typed can be finished (each a folder).
+    in-out property <[string]> suggestions;
+    callback suggest(string);
     // Their pills wrap onto more lines (Rust lays them out, from the width
     // of each pill and of the room): how many lines, and how wide the
     // longest is (wider than the room when they scroll sideways).
@@ -268,6 +271,33 @@ export component BrowserPanel inherits Rectangle {
         if (Browser.selected + 1) * 38px > -list.viewport-y + list.visible-height {
             list.viewport-y = -((Browser.selected + 1) * 38px - list.visible-height);
         }
+    }
+
+    // The suggestion the arrows are on (-1: none).
+    property <int> suggested: -1;
+    // Puts one in the path's text, and offers what is in it.
+    function take(path: string) {
+        root.suggested = -1;
+        path-field.text = path;
+        path-field.to-end();
+        Browser.suggest(path);
+    }
+    // The path as text, to be typed over.
+    function edit-path() {
+        root.interacted();
+        root.editing-path = true;
+        Browser.suggestions = [];
+        root.suggested = -1;
+        path-field.focus-input();
+        path-field.select-all();
+    }
+    // Goes there, from the path's text.
+    function enter(path: string) {
+        root.interacted();
+        Browser.suggestions = [];
+        Browser.go(path);
+        root.editing-path = false;
+        keys.focus();
     }
 
     keys := FocusScope {
@@ -454,8 +484,27 @@ export component BrowserPanel inherits Rectangle {
                     visible: root.editing-path;
                     placeholder: "Path";
                     clearable: false;
-                    accepted(t) => { root.interacted(); Browser.go(t); root.editing-path = false; keys.focus(); }
-                    escape => { self.text = Browser.path; root.editing-path = false; keys.focus(); }
+                    edited(t) => { root.interacted(); root.suggested = -1; Browser.suggest(t); }
+                    down => { root.suggested = min(Browser.suggestions.length - 1, root.suggested + 1); }
+                    up => { root.suggested = max(-1, root.suggested - 1); }
+                    tab => {
+                        if Browser.suggestions.length == 0 { return false; }
+                        root.take(Browser.suggestions[max(0, root.suggested)]);
+                        true
+                    }
+                    accepted(t) => {
+                        root.enter(root.suggested >= 0 && root.suggested < Browser.suggestions.length ? Browser.suggestions[root.suggested] : t);
+                    }
+                    escape => {
+                        if Browser.suggestions.length > 0 {
+                            Browser.suggestions = [];
+                            root.suggested = -1;
+                        } else {
+                            self.text = Browser.path;
+                            root.editing-path = false;
+                            keys.focus();
+                        }
+                    }
                 }
                 if !root.editing-path: Rectangle {
                     border-radius: 10px;
@@ -466,12 +515,7 @@ export component BrowserPanel inherits Rectangle {
                     // Beside the levels: edit the path as text.
                     crumb-touch := TouchArea {
                         mouse-cursor: MouseCursor.text;
-                        clicked => {
-                            root.interacted();
-                            root.editing-path = true;
-                            path-field.focus-input();
-                            path-field.select-all();
-                        }
+                        clicked => { root.edit-path(); }
                     }
                     if Browser.remote && !Browser.waiting: Icon {
                         x: 9px;
@@ -491,7 +535,7 @@ export component BrowserPanel inherits Rectangle {
                     }
                     crumbs := Flickable {
                         x: Browser.remote || Browser.waiting ? 28px : 6px;
-                        width: parent.width - self.x - 6px;
+                        width: parent.width - self.x - 34px;
                         viewport-width: max(self.width, crumb-row.preferred-width);
                         // The deepest levels stay in view (again in the
                         // next folder, once dragged aside).
@@ -499,6 +543,14 @@ export component BrowserPanel inherits Rectangle {
                         viewport-x: self.deepest;
                         changed deepest => { self.viewport-x = self.deepest; }
                         interactive: true;
+                        // Beside the levels: edit the path as text. (In
+                        // here too: what flicks takes the clicks of its area.)
+                        TouchArea {
+                            x: 0;
+                            width: parent.viewport-width;
+                            mouse-cursor: MouseCursor.text;
+                            clicked => { root.edit-path(); }
+                        }
                         crumb-row := HorizontalLayout {
                             spacing: 0;
                             alignment: start;
@@ -529,6 +581,15 @@ export component BrowserPanel inherits Rectangle {
                                 }
                             }
                         }
+                    }
+                    IconButton {
+                        x: parent.width - self.width - 3px;
+                        y: (parent.height - self.height) / 2;
+                        size: 30px;
+                        icon-size: 15px;
+                        icon: Icons.pencil-line;
+                        tip: "Edit the path (or click beside it)";
+                        clicked => { root.edit-path(); }
                     }
                 }
             }
@@ -609,6 +670,46 @@ export component BrowserPanel inherits Rectangle {
                 font-size: Theme.font-small;
                 font-weight: Theme.regular;
                 overflow: elide;
+            }
+        }
+    }
+
+    if root.editing-path && Browser.suggestions.length > 0: Rectangle {
+        x: path-field.absolute-position.x - root.absolute-position.x;
+        y: path-field.absolute-position.y - root.absolute-position.y + path-field.height + 2px;
+        width: path-field.width;
+        height: Browser.suggestions.length * 30px + 12px;
+        background: Theme.popup;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 16px;
+        drop-shadow-color: #000000a0;
+        // (Nothing under it is reached through it.)
+        TouchArea { }
+        for s[i] in Browser.suggestions: Rectangle {
+            x: 6px;
+            y: 6px + i * 30px;
+            width: parent.width - 12px;
+            height: 30px;
+            border-radius: 6px;
+            background: i == root.suggested ? Theme.pressed : row.has-hover ? #ffffff14 : transparent;
+            Text {
+                x: 8px;
+                width: parent.width - 16px;
+                text: s;
+                color: Theme.text;
+                font-size: Theme.font-small + 1px;
+                vertical-alignment: center;
+                // (Its end is what tells them apart.)
+                horizontal-alignment: self.preferred-width > self.width ? right : left;
+                overflow: clip;
+            }
+            row := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => {
+                    root.take(s);
+                }
             }
         }
     }

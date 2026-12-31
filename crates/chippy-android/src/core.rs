@@ -1393,6 +1393,12 @@ impl Core {
         last
     }
 
+    /// Whether every file is shown, and how tracks are decoded: what
+    /// listing a folder asks for.
+    pub(crate) fn listing(&self) -> (bool, DecodeOptions) {
+        (self.settings.show_all_files, self.decode_options())
+    }
+
     fn decode_options(&self) -> DecodeOptions {
         self.settings.decode_options(self.output.rate)
     }
@@ -1933,6 +1939,7 @@ impl Core {
         if let Some(d) = self.music_dir_of(&vp).map(Path::to_path_buf) {
             self.dir_places.insert(d, vp.clone());
         }
+        chippy_core::smb::opened(&vp);
         self.node = Some(node);
         self.entries = entries;
         self.filter.clear();
@@ -1953,7 +1960,15 @@ impl Core {
     }
 
     pub fn go_path(&mut self, path: &str) {
-        let p = PathBuf::from(path.trim());
+        let mut path = path.trim();
+        // (A folder taken from the suggestions ends in "/".)
+        if path.len() > 1 && !path.ends_with("//") && !path.ends_with(":/") {
+            path = path.strip_suffix('/').unwrap_or(path);
+        }
+        let p = match (path.strip_prefix('~'), paths::home()) {
+            (Some(rest), Some(home)) => home.join(rest.trim_start_matches('/')),
+            _ => PathBuf::from(path),
+        };
         self.navigate(&p, true);
     }
 

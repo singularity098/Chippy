@@ -139,7 +139,7 @@ component AdjustButton inherits Rectangle {
         height: 22px;
         line: Icons.adjust-line;
         solid: Icons.adjust-solid;
-        weight: 1.6;
+        weight: 1.8;
         tint: root.on ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
         // Pulsing while the notes for MIDI mode are worked out.
         opacity: root.midi-on && Now.midi-state == 2 ? 0.3 + 0.7 * abs(sin(360deg * animation-tick() / 1.2s)) : 1;
@@ -200,6 +200,7 @@ component AdjustButton inherits Rectangle {
                                 width: 190px;
                                 list-width: 190px;
                                 above: true;
+                                wheel: true;
                                 items: ["0.25×", "0.5×", "0.75×", "1× (normal)", "1.25×", "1.5×", "1.75×", "2×"];
                                 current: round(Now.speed * 4) - 1;
                                 picked(i) => { Now.set-speed((i + 1) / 4); }
@@ -300,6 +301,7 @@ component AdjustButton inherits Rectangle {
                                 width: 190px;
                                 list-width: 190px;
                                 above: true;
+                                wheel: true;
                                 enabled: root.can-midi;
                                 items: Now.midi-choices;
                                 current: Now.midi-mode ? Now.midi-style + 1 : 0;
@@ -320,6 +322,7 @@ component AdjustButton inherits Rectangle {
                                 width: 190px;
                                 list-width: 300px;
                                 above: true;
+                                wheel: true;
                                 items: Prefs.soundfonts;
                                 current: Prefs.soundfont;
                                 picked(i) => { Prefs.pick-soundfont(i); }

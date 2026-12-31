@@ -6,9 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
@@ -82,15 +84,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
+import io.github.singularity098.chippy.core.Engine
+import io.github.singularity098.chippy.core.Fretboard
 import io.github.singularity098.chippy.core.LyricsInfo
 import io.github.singularity098.chippy.core.NowState
 import io.github.singularity098.chippy.core.PlayState
-import io.github.singularity098.chippy.core.Engine
-import io.github.singularity098.chippy.core.Fretboard
 import io.github.singularity098.chippy.core.TabBar
 import io.github.singularity098.chippy.core.TabLine
 import io.github.singularity098.chippy.core.TabPart
 import io.github.singularity098.chippy.core.TabsState
+import kotlin.math.abs
 import kotlin.math.floor
 
 /** Where playback is, in ms, followed every display frame. */
@@ -353,11 +356,41 @@ internal fun Dropdown(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     placeholder: String = "–",
+    // A mouse's wheel over it steps through the choices.
+    wheel: Boolean = false,
     onPick: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val usable = enabled && items.isNotEmpty()
-    Box(modifier) {
+    val chosen by rememberUpdatedState(selected)
+    val count by rememberUpdatedState(items.size)
+    val pick by rememberUpdatedState(onPick)
+    val stepping = if (wheel && usable) {
+        Modifier.pointerInput(Unit) {
+            // A notch is a step; a touchpad's small moves add up to one.
+            var wheeled = 0f
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type != PointerEventType.Scroll) continue
+                    val dy = event.changes.fold(0f) { sum, c -> sum + c.scrollDelta.y }
+                    if (dy == 0f) continue
+                    // So the sheet doesn't scroll as well.
+                    event.changes.forEach { it.consume() }
+                    if (wheeled * dy < 0f) wheeled = 0f
+                    wheeled += dy
+                    if (abs(wheeled) >= 0.9f) {
+                        val to = chosen + if (wheeled > 0f) 1 else -1
+                        wheeled = 0f
+                        if (to in 0 until count) pick(to)
+                    }
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+    Box(modifier.then(stepping)) {
         Surface(
             onClick = { open = true },
             enabled = usable,

@@ -210,7 +210,7 @@
     <string name="usf_hle">Fast N64 audio (USF)</string>
     <string name="next_track_note">Changes apply from the next track.</string>
     <string name="midi">MIDI</string>
-    <string name="midi_hint">MIDI files play through a SoundFont (SF2). Pick a folder of them; the one chosen can change while a song plays, under Adjustments &amp; Effects, the gear with a note below the timeline.</string>
+    <string name="midi_hint">MIDI files play through a SoundFont (SF2). Pick a folder of them; the one chosen can change while a song plays, under Adjustments &amp; Effects, the button with faders and a sparkle below the timeline.</string>
     <string name="soundfont_folder">SoundFont folder</string>
     <string name="none_chosen">None chosen</string>
     <string name="choose">Choose…</string>

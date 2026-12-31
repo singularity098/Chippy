@@ -157,13 +157,13 @@ object ChippyIcons {
             weight = 1.7f,
         )
     }
-    // The settings' gear with a note in it: adjustments and effects.
+    // Three faders and a sparkle: adjustments and effects.
     val Adjust: ImageVector by lazy {
         icon(
             "Adjust",
-            line = "M 18.98 9.53 L 21.39 10.00 L 21.39 14.00 L 18.98 14.47 L 18.68 15.19 L 20.05 17.22 L 17.22 20.05 L 15.19 18.68 L 14.47 18.98 L 14.00 21.39 L 10.00 21.39 L 9.53 18.98 L 8.81 18.68 L 6.78 20.05 L 3.95 17.22 L 5.32 15.19 L 5.02 14.47 L 2.61 14.00 L 2.61 10.00 L 5.02 9.53 L 5.32 8.81 L 3.95 6.78 L 6.78 3.95 L 8.81 5.32 L 9.53 5.02 L 10.00 2.61 L 14.00 2.61 L 14.47 5.02 L 15.19 5.32 L 17.22 3.95 L 20.05 6.78 L 18.68 8.81 Z M 12.6 14.6 L 12.6 8 C 12.9 9.4 15.2 9.6 15 11.7",
-            solid = "M 12.6 14.6 A 2.1 1.75 0 1 1 8.4 14.6 A 2.1 1.75 0 1 1 12.6 14.6 Z",
-            weight = 1.6f,
+            line = "M 5 4 L 5 12.8 M 5 17.2 L 5 20 M 12 4 L 12 6.8 M 12 11.2 L 12 20 M 19 13 L 19 14.3 M 19 18.7 L 19 20 M 7.2 15 A 2.2 2.2 0 1 1 2.8 15 A 2.2 2.2 0 1 1 7.2 15 Z M 14.2 9 A 2.2 2.2 0 1 1 9.8 9 A 2.2 2.2 0 1 1 14.2 9 Z M 21.2 16.5 A 2.2 2.2 0 1 1 16.8 16.5 A 2.2 2.2 0 1 1 21.2 16.5 Z",
+            solid = "M 19 1.8 Q 19 6 23.2 6 Q 19 6 19 10.2 Q 19 6 14.8 6 Q 19 6 19 1.8 Z",
+            weight = 1.8f,
         )
     }
     val Info: ImageVector by lazy {

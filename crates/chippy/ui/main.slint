@@ -109,7 +109,6 @@ component TopBar inherits Rectangle {
     callback toggle-maximize;
     callback minimize;
     callback close-window;
-    callback toggle-fullscreen;
     callback open-settings;
     callback open-browser;
     background: #00000066;
@@ -180,7 +179,6 @@ component TopBar inherits Rectangle {
             overflow: elide;
         }
         IconButton { y: (parent.height - self.height) / 2; size: 34px; icon-size: 18px; icon: Icons.gear-line; weight: 1.6; tip: "Settings"; clicked => { root.open-settings(); } }
-        if !Theme.mobile: IconButton { y: (parent.height - self.height) / 2; size: 34px; icon-size: 18px; icon: root.fullscreen ? Icons.fullscreen-exit-line : Icons.fullscreen-line; tip: root.fullscreen ? "Leave fullscreen (F11)" : "Fullscreen (F11)"; clicked => { root.toggle-fullscreen(); } }
         if !Theme.mobile && !root.fullscreen: IconButton { y: (parent.height - self.height) / 2; size: 34px; icon-size: 18px; icon: Icons.minimize-line; tip: "Minimise"; clicked => { root.minimize(); } }
         if !Theme.mobile && !root.fullscreen: IconButton { y: (parent.height - self.height) / 2; size: 34px; icon-size: 18px; icon: root.maximized ? Icons.restore-line : Icons.maximize-line; weight: 1.6; tip: root.maximized ? "Restore" : "Maximise"; clicked => { root.toggle-maximize(); } }
         if !Theme.mobile: IconButton { y: (parent.height - self.height) / 2; size: 34px; icon-size: 18px; icon: Icons.close; hot: corner.has-hover; held: corner.pressed; tip: "Quit"; clicked => { root.close-window(); } }
@@ -283,6 +281,9 @@ export component MainWindow inherits Window {
     public function close-left() { root.left-pos = 0; root.left-by-hover = false; keys.focus(); }
     public function open-right() { root.right-pos = 1; root.left-pos = 0; root.left-by-hover = false; root.right-by-hover = false; }
     public function close-right() { root.right-pos = 0; root.right-by-hover = false; keys.focus(); }
+    // The title bar's buttons: a second click puts the panel away.
+    public function toggle-left() { if root.left-pos > 0 { root.close-left(); } else { root.open-left(); } }
+    public function toggle-right() { if root.right-pos > 0 { root.close-right(); } else { root.open-right(); } }
     public function focus-main() { keys.focus(); }
     public function show-top() { root.top-pos = 1; root.top-by-hover = false; }
     public function hide-top() { root.top-pos = 0; root.top-by-hover = false; }
@@ -480,9 +481,8 @@ export component MainWindow inherits Window {
         toggle-maximize => { root.toggle-maximize(); }
         minimize => { root.minimize-window(); }
         close-window => { root.close-window(); }
-        toggle-fullscreen => { root.toggle-fullscreen(); }
-        open-settings => { root.open-right(); }
-        open-browser => { root.open-left(); }
+        open-settings => { root.toggle-right(); }
+        open-browser => { root.toggle-left(); }
     }
 
     // ----------------------------------------------------------- sidebars
@@ -650,10 +650,9 @@ export component MainWindow inherits Window {
         background: Theme.bg.with-alpha(0.92);
         fullscreen: true;
         subtitle: root.subtitle;
-        toggle-fullscreen => { root.toggle-fullscreen(); }
         close-window => { root.close-window(); }
-        open-settings => { root.hide-top(); root.open-right(); }
-        open-browser => { root.hide-top(); root.open-left(); }
+        open-settings => { root.hide-top(); root.toggle-right(); }
+        open-browser => { root.hide-top(); root.toggle-left(); }
     }
 
     // ---------------------------------------------------------- the toast

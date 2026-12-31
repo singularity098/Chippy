@@ -172,7 +172,7 @@ private fun DropdownRow(
             }
         }
         Spacer(Modifier.width(12.dp))
-        Dropdown(items, selected, enabled, Modifier.width(190.dp), onPick = onPick)
+        Dropdown(items, selected, enabled, Modifier.width(190.dp), wheel = true, onPick = onPick)
     }
 }
 

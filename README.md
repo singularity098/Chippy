@@ -71,7 +71,8 @@ info, PSF tags, vgmstream stream names).
 ## Using it
 
 * **File browser (left edge).** Rest the mouse on the left edge, swipe in,
-  tap the edge, press `B`, or click the ☰ button. Drag its right edge to
+  tap the edge, press `B`, or click the ☰ button (click it again to close
+  the browser; the gear does the same for Settings). Drag its right edge to
   make it wider or narrower; it keeps that width. When the last session is
   brought back at start, the browser opens in the folder of the track that
   was playing, with it selected; otherwise in your music folder. It has back, forward, up,
@@ -408,12 +409,13 @@ info, PSF tags, vgmstream stream names).
   the spectrum shrinks and goes, then repeat, the guitar tab or lyrics,
   and *Adjustments & Effects* (their keys still work), so the volume
   always stays in view.
-* **Adjustments & Effects** (the gear with a note in it, in the bottom
+* **Adjustments & Effects** (three faders and a sparkle, in the bottom
   bar; on Android under the timeline, beside the guitar tab or lyrics):
   one panel with everything that changes how a track is played: the speed,
   the pitch, MIDI mode and its instruments, and the SoundFont. It stays
   open while they are tried by ear, and its button is lit while the speed,
-  the pitch or MIDI mode is changing the sound.
+  the pitch or MIDI mode is changing the sound. The mouse wheel over one
+  of its drop-downs steps through the choices.
 * **Playback speed** (under *Adjustments & Effects*, or `<` and `>`): from
   0.25× to 2× in quarters, with the pitch kept (by
   [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)),
@@ -595,7 +597,7 @@ browser, its properties, or exports it. Under the timeline, one button
 shows the playing track's guitar tab, or its lyrics if its notes can't be
 found (and both buttons if it has both), over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
-play from a note. The gear with a note beside it opens *Adjustments &
+play from a note. The faders button beside it opens *Adjustments &
 Effects*: the speed, the pitch, MIDI mode and the SoundFont.
 
 At the first start Chippy asks for *All files access*, as the file browser

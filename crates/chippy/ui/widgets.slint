@@ -491,6 +491,10 @@ export component Dropdown inherits Rectangle {
     in property <length> list-width: 300px;
     // The list comes up over it, near the bottom of the window.
     in property <bool> above;
+    // The mouse wheel over it steps through the choices (not where the
+    // dropdown sits in a long page, whose scrolling would change it).
+    in property <bool> wheel;
+    property <length> wheeled;
     // Shown when nothing is chosen.
     in property <string> placeholder: "–";
     callback picked(int);
@@ -525,6 +529,19 @@ export component Dropdown inherits Rectangle {
         enabled: root.enabled && root.items.length > 0;
         mouse-cursor: self.enabled ? pointer : default;
         clicked => { list.show(); }
+        scroll-event(e) => {
+            if !root.wheel || e.delta-y == 0 { return reject; }
+            // A notch is a step; a touchpad's small moves add up to one.
+            if root.wheeled * (e.delta-y / 1px) < 0px { root.wheeled = 0px; }
+            root.wheeled += e.delta-y;
+            if abs(root.wheeled) >= 59px {
+                // Up for the one above in the list, down for the one below.
+                let to = root.current + (root.wheeled > 0px ? -1 : 1);
+                root.wheeled = 0px;
+                if to >= 0 && to < root.items.length { root.picked(to); }
+            }
+            accept
+        }
     }
     Tip { text: root.tip; hover: touch.has-hover && !touch.pressed; pressed: touch.pressed; }
     list := PopupWindow {

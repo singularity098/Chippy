@@ -5,6 +5,7 @@ import { Theme } from "theme.slint";
 import { Chip, Dropdown, IconButton, PlayButton, Scrubber, Tip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { Prefs } from "settings.slint";
+import { Stems, StemsDropdown } from "stems.slint";
 import { ScrollView } from "scrollview.slint";
 
 export global Now {
@@ -110,7 +111,7 @@ component AdjustRow inherits HorizontalLayout {
 }
 
 // Adjustments & Effects: everything that changes how the track is played
-// (speed, pitch, MIDI mode, the SoundFont), in one panel over the bar. The
+// (speed, pitch, muted instruments, MIDI mode, the SoundFont), in one panel over the bar. The
 // button is lit while any of it is on.
 component AdjustButton inherits Rectangle {
     // The bar's width (the window's), and the room for the panel above it.
@@ -119,10 +120,11 @@ component AdjustButton inherits Rectangle {
     property <length> size: 40px;
     property <bool> midi-on: Now.midi-mode && root.can-midi;
     property <bool> failed: root.midi-on && Now.midi-state == 4;
-    property <bool> on: Now.speed != 1 || Now.pitch != 0 || root.midi-on;
+    property <bool> on: Now.speed != 1 || Now.pitch != 0 || root.muting || root.midi-on;
+    property <bool> muting: Stems.text != "All playing";
     property <bool> can-midi: Now.has-track && Now.has-notes && !Now.midi;
     // Its rows, the title and the padding, where there is room.
-    property <length> panel-height: min(root.room-above - 16px, 282px);
+    property <length> panel-height: min(root.room-above - 16px, 330px);
     width: self.size;
     height: self.size;
     border-radius: self.size / 2;
@@ -151,6 +153,7 @@ component AdjustButton inherits Rectangle {
         text: "Adjustments & Effects"
             + (Now.speed != 1 ? " · " + Now.speed-text : "")
             + (Now.pitch != 0 ? " · pitch " + Now.pitch-text : "")
+            + (!root.muting ? "" : " · " + Stems.text + (Stems.status != "" ? " (" + Stems.status + ")" : ""))
             + (!root.midi-on ? ""
                 : Now.midi-state == 2 ? " · MIDI mode: finding the notes…"
                 : root.failed ? " · MIDI mode: couldn't play this track as MIDI"
@@ -284,6 +287,17 @@ component AdjustButton inherits Rectangle {
                                     selected: Now.keep-highs;
                                     clicked => { Now.set-keep-highs(!Now.keep-highs); }
                                 }
+                            }
+                        }
+                        AdjustRow {
+                            text: "Mute Instruments";
+                            detail: Stems.status != "" ? Stems.status : "In any recording";
+                            detail-color: Stems.failed ? #e05a5a : Theme.text-dim;
+                            StemsDropdown {
+                                y: (parent.height - self.height) / 2;
+                                width: 190px;
+                                above: true;
+                                room: min(520px, root.room-above - 40px);
                             }
                         }
                         AdjustRow {

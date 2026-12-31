@@ -24,6 +24,7 @@ use chippy_engine::export::{self, Format, Progress};
 use chippy_engine::midimode;
 use chippy_engine::player::{Cmd, Event, Player};
 use chippy_engine::spectrum::{Spectrum, FFT_LEN};
+use chippy_engine::stems::{self, Panel};
 use chippy_engine::tabs::{Available, TabView};
 
 use crate::paths::{self, file_name, found_in, human_size, pretty, short};
@@ -41,6 +42,15 @@ enum State {
     Stopped,
     Playing,
     Paused,
+}
+
+fn stem_rows(rows: &[stems::Row]) -> Vec<StemRow> {
+    rows.iter()
+        .map(|r| StemRow {
+            name: r.name.into(),
+            playing: r.playing,
+        })
+        .collect()
 }
 
 /// The parts of the screen that changed since they were last sent.
@@ -160,6 +170,8 @@ pub struct Core {
     speed: f32,
     /// Pitch shift in semitones (0 as it is); every start begins at 0.
     pitch: i32,
+    /// The instruments muted, in what plays and in exports.
+    stems: Panel,
     seek_serial: u64,
     art_tx: Sender<(u64, Option<Vec<u8>>)>,
     art_rx: Receiver<(u64, Option<Vec<u8>>)>,
@@ -213,6 +225,7 @@ impl Core {
         let (export_tx, export_rx) = crossbeam_channel::unbounded();
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
         let bands = settings.spectrum_bars as usize;
+        let stems = Panel::new(&settings.stem_model);
         let mut core = Core {
             settings,
             settings_dirty: None,
@@ -256,6 +269,7 @@ impl Core {
             muted: false,
             speed: 1.0,
             pitch: 0,
+            stems,
             seek_serial: 0,
             art_tx,
             art_rx,
@@ -597,6 +611,7 @@ impl Core {
             pitch_text: chippy_core::settings::pitch_label(self.pitch),
             keep_formants: self.settings.keep_formants,
             keep_highs: self.settings.keep_highs,
+            stems: self.stems_state(),
             position_ms: if self.state == State::Stopped {
                 0
             } else if !self.started {
@@ -744,6 +759,33 @@ impl Core {
             sf2_midi: s.export_sf2_midi,
             sf2_kit_per_track: s.export_sf2_kit_per_track,
             sf2_combine: s.export_sf2_combine,
+            stems: stem_rows(&self.stems.view().export_rows),
+            stems_text: self.stems.view().export_text.clone(),
+        }
+    }
+
+    fn stems_state(&self) -> StemsState {
+        let v = self.stems.view();
+        StemsState {
+            rows: stem_rows(&v.rows),
+            text: v.text.clone(),
+            any_muted: v.rows.iter().any(|r| !r.playing),
+            status: v.status.clone(),
+            failed: v.failed,
+            models: v
+                .models
+                .iter()
+                .map(|m| StemModelRow {
+                    name: m.name.into(),
+                    detail: m.detail.clone(),
+                    size: m.size.clone(),
+                    installed: m.installed,
+                    chosen: m.chosen,
+                    progress: m.progress,
+                    failed: m.failed,
+                })
+                .collect(),
+            ready: v.ready,
         }
     }
 
@@ -2420,6 +2462,32 @@ impl Core {
         self.dirty.now = true;
     }
 
+    /// Mutes instruments, or chooses and downloads the models that tell
+    /// them apart.
+    pub fn with_stems(&mut self, f: impl FnOnce(&mut Panel)) {
+        f(&mut self.stems);
+        self.show_stems();
+    }
+
+    pub fn delete_stem_model(&mut self, i: usize) {
+        if let Err(e) = self.stems.delete(i) {
+            self.toast(format!("{e:#}"), true);
+        }
+        self.show_stems();
+    }
+
+    fn show_stems(&mut self) {
+        if !self.stems.refresh() {
+            return;
+        }
+        if self.settings.stem_model != self.stems.model() {
+            self.settings.stem_model = self.stems.model().into();
+            self.mark_dirty();
+        }
+        self.dirty.now = true;
+        self.dirty.export = true;
+    }
+
     pub fn set_keep_formants(&mut self, on: bool) {
         self.settings.keep_formants = on;
         self.apply_pitch_options();
@@ -2827,6 +2895,7 @@ impl Core {
                     },
                     combine: self.settings.export_sf2_combine,
                 },
+                muted: self.stems.for_export(),
             },
             cancel,
             self.export_tx.clone(),
@@ -2989,6 +3058,7 @@ impl Core {
             self.export_progress(p);
         }
         self.pads_tick();
+        self.show_stems();
         while let Ok(f) = self.font_rx.try_recv() {
             self.font_loaded(f);
         }

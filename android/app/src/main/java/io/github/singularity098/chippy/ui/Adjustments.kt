@@ -45,14 +45,14 @@ private val NowState?.canMidiMode get() = this != null && hasTrack && hasNotes &
 
 /**
  * Adjustments & Effects: everything that changes how the track is played
- * (speed, pitch, MIDI mode, the SoundFont), in one sheet. The button is
+ * (speed, pitch, muted instruments, MIDI mode, the SoundFont), in one sheet. The button is
  * lit while any of it is on.
  */
 @Composable
 fun AdjustmentsButton(store: Store, now: NowState?, onOpenSettings: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val midiOn = now.canMidiMode && now?.midiMode == true
-    val on = midiOn || (now?.speed ?: 1f) != 1f || (now?.pitch ?: 0) != 0
+    val on = midiOn || (now?.speed ?: 1f) != 1f || (now?.pitch ?: 0) != 0 || now?.stems?.anyMuted == true
     IconButton(onClick = { open = true }) {
         Icon(
             ChippyIcons.Adjust,
@@ -112,6 +112,14 @@ internal fun Adjustments(store: Store, now: NowState?, onOpenSettings: () -> Uni
         Column {
             PitchRow(store, now)
             KeepRow(store, now)
+        }
+        now?.stems?.let { stems ->
+            MuteInstrumentsRow(
+                store, stems, stems.rows, stems.text,
+                note = stems.status, failed = stems.failed,
+                onToggle = { i -> store.send { toggleStem(i) } },
+                onClear = { store.send { clearStems() } },
+            )
         }
         val on = now?.midiMode == true
         DropdownRow(

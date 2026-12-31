@@ -137,6 +137,9 @@ pub struct Settings {
     /// the brightness.
     pub keep_formants: bool,
     pub keep_highs: bool,
+    /// The model that tells instruments apart, to mute them (its id; what
+    /// is muted is never saved).
+    pub stem_model: String,
 }
 
 pub fn default_columns() -> Vec<Column> {
@@ -211,6 +214,7 @@ impl Default for Settings {
             rom_dir: None,
             keep_formants: false,
             keep_highs: false,
+            stem_model: "demucs6".into(),
             gme_accuracy: true,
             spectrum_bars: 32,
             soundfont_dir: None,

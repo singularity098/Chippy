@@ -212,6 +212,33 @@ impl Engine {
     pub fn set_keep_highs(&self, on: bool) {
         self.act(|c| c.set_keep_highs(on));
     }
+    /// Mutes instrument `index` of [`StemsState::rows`] in what plays, or
+    /// lets it back in.
+    pub fn toggle_stem(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.toggle(index as usize)));
+    }
+    /// Every instrument plays.
+    pub fn clear_stems(&self) {
+        self.act(|c| c.with_stems(|s| s.clear()));
+    }
+    /// The same for exports.
+    pub fn toggle_export_stem(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.toggle_export(index as usize)));
+    }
+    pub fn clear_export_stems(&self) {
+        self.act(|c| c.with_stems(|s| s.clear_export()));
+    }
+    /// Chooses model `index` of [`StemsState::models`], or downloads it if
+    /// it isn't there.
+    pub fn pick_stem_model(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.pick(index as usize)));
+    }
+    pub fn cancel_stem_model(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.cancel(index as usize)));
+    }
+    pub fn delete_stem_model(&self, index: u32) {
+        self.act(|c| c.delete_stem_model(index as usize));
+    }
     pub fn toggle_mute(&self) {
         self.act(|c| c.toggle_mute());
     }

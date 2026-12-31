@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.ExportFormat
@@ -191,6 +192,19 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.bitrate), Modifier.weight(1f))
                         Stepper("${s.bitrate} kbps", { d -> store.send { stepExportBitrate(d) } }, stringResource(R.string.bitrate))
+                    }
+                }
+                if (s.format in listOf(ExportFormat.WAV, ExportFormat.FLAC, ExportFormat.MP3, ExportFormat.OPUS)) {
+                    val now by store.now.collectAsStateWithLifecycle()
+                    now?.stems?.let { stems ->
+                        val any = s.stems.any { !it.playing }
+                        MuteInstrumentsRow(
+                            store, stems, s.stems, s.stemsText,
+                            note = if (any) stringResource(R.string.mute_instruments_export) else "",
+                            enabled = !s.running,
+                            onToggle = { i -> store.send { toggleExportStem(i) } },
+                            onClear = { store.send { clearExportStems() } },
+                        )
                     }
                 }
                 if (s.format != ExportFormat.SF2 || s.sf2Into.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {

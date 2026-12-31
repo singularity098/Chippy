@@ -448,6 +448,31 @@ info, PSF tags, vgmstream stream names).
   others. The built-in one stays in the list beside them. The SoundFont in
   use can change while a song plays (the drop-down in Settings, the
   list under *Adjustments & Effects*, or `[` and `]`); the song crossfades to it.
+* **Mute instruments** in any recording: *Mute Instruments* under
+  *Adjustments & Effects* lists the instruments, and unchecking one takes it
+  out of what plays: the drums, or everything but the vocals. A neural
+  network, run on your own computer or phone, tells them apart, so it works
+  on an MP3 as on a chiptune. The networks are optional downloads, chosen at
+  the bottom of the list (the bin beside one deletes it):
+
+  | Model | Tells apart | Download |
+  | --- | --- | --- |
+  | Demucs v4, 6 instruments | drums, bass, vocals, guitar, piano, the rest | 137 MB |
+  | Demucs v4, 4 instruments | drums, bass, vocals, the rest (cleaner) | 166 MB |
+  | Spleeter | drums, bass, vocals, the rest (rougher, much faster) | 79 MB |
+
+  On the desktop the first one also brings the library that runs them, ONNX
+  Runtime (17 to 28 MB; the APK has it inside). Turned on in the middle of a track, the
+  original goes on until the instruments are ready; a new track or a seek
+  waits for them. A computer needs a few seconds; where separating is slower
+  than playing (Demucs on many phones), playback waits until enough is ready
+  and the line says how long. It runs on the processor only, not the
+  graphics card. No separation is perfect: traces of what is muted stay, and
+  networks trained on songs do best on songs. Everything plays again at
+  each start. *Export* has the same list, for files without those
+  instruments (they come out at 44.1 kHz). On Windows, ONNX Runtime needs
+  Microsoft's [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+  which most computers have; Chippy says so if it is missing.
 * **Media keys** and the desktop's player controls work (MPRIS on Linux,
   the media overlay on Windows).
 * **Touch**: panels follow a swipe, lists scroll with a finger (on a
@@ -522,8 +547,8 @@ No GitHub account needed:
 Once a day the desktop app looks whether there's a newer build and shows a
 notice that opens its release page; turn that off, pick development builds or
 check at once with Check Now in About. It never downloads or installs anything. The
-Android app has no network access, so it doesn't check: look at the pages
-above.
+Android app doesn't check: look at the pages above. (It uses the network
+only to download the models of *Mute Instruments*, when asked to.)
 
 GitHub Actions builds every package on every push, kept as workflow
 artifacts on the run's page (the *Artifacts* section of the Actions tab).
@@ -598,7 +623,7 @@ shows the playing track's guitar tab, or its lyrics if its notes can't be
 found (and both buttons if it has both), over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
 play from a note. The faders button beside it opens *Adjustments &
-Effects*: the speed, the pitch, MIDI mode and the SoundFont.
+Effects*: the speed, the pitch, *Mute Instruments*, MIDI mode and the SoundFont.
 
 At the first start Chippy asks for *All files access*, as the file browser
 reads folders anywhere in shared storage (it starts in *Internal storage*;
@@ -701,7 +726,8 @@ crates/
   chippy-android/  the Android app's engine: the same logic with no UI,
                    exposed to Kotlin through UniFFI (a cdylib)
   chippy-engine/   playback, shared by both: audio output, player thread,
-                   resampling, spectrum, album art, exporting
+                   resampling, spectrum, album art, exporting, muting
+                   instruments (stems/)
   chippy-core/     no UI: virtual file system (folders, archives, disc
                    images, multi-track files), decoders, tags, album art,
                    playlist, settings
@@ -791,6 +817,16 @@ Sound System; the GBA engine search follows saptapper (LGPL-3.0). The Linux
 and Windows packages and the APK also carry mpg123 (LGPL-2.1), libvorbis and libogg
 (BSD) and FFmpeg (built under the GPL). The Jost font
 is under the SIL Open Font Licence (`assets/fonts/OFL.txt`).
+
+*Mute Instruments* uses ONNX Runtime (MIT; downloaded from its PyPI package
+on the desktop, inside the APK on Android) and models downloaded from Hugging
+Face, checked against the hashes in `crates/chippy-engine/src/stems/fetch.rs`:
+[Demucs v4](https://github.com/adefossez/demucs) by Alexandre Défossez (MIT),
+as converted in [htdemucs-6s-onnx](https://huggingface.co/StemSplitio/htdemucs-6s-onnx)
+and [htdemucs-onnx](https://huggingface.co/StemSplitio/htdemucs-onnx), and
+[Spleeter](https://github.com/deezer/spleeter) by Deezer (MIT), as converted in
+[spleeter-4stems-onnx](https://huggingface.co/Best-Practice/spleeter-4stems-onnx)
+(Apache-2.0).
 
 <p align="center">
   <sub>Chippy is free software by</sub><br><br>

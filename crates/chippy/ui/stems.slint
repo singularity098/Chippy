@@ -1,0 +1,253 @@
+// Muting instruments: the list of what a model tells apart in a recording,
+// and the models, to download and choose. Under Adjustments & Effects for
+// what plays, and in the export dialog for what is exported.
+import { Theme } from "theme.slint";
+import { IconButton, MenuItem } from "widgets.slint";
+import { Icon, Icons } from "icons.slint";
+import { ScrollView } from "scrollview.slint";
+
+export struct StemItem {
+    name: string,
+    // Heard, not muted.
+    playing: bool,
+}
+
+export struct StemModel {
+    name: string,
+    // What it is good for, or how its download failed.
+    detail: string,
+    size: string,
+    installed: bool,
+    chosen: bool,
+    // 0..1 while it downloads, else below 0.
+    progress: float,
+    failed: bool,
+}
+
+export global Stems {
+    in property <[StemItem]> items;
+    // "No drums".
+    in property <string> text: "All playing";
+    // "Separating the instruments…", or what went wrong.
+    in property <string> status;
+    in property <bool> failed;
+    // The same for exports.
+    in property <[StemItem]> export-items;
+    in property <string> export-text: "All playing";
+    in property <[StemModel]> models;
+    // A model is downloaded.
+    in property <bool> ready;
+    callback toggle(int);
+    callback clear;
+    callback toggle-export(int);
+    callback clear-export;
+    // Chooses a model, or downloads it.
+    callback pick(int);
+    callback cancel(int);
+    callback delete(int);
+}
+
+component Heading inherits Text {
+    height: 24px;
+    color: Theme.text-faint;
+    font-size: Theme.font-small - 1px;
+    font-weight: Theme.regular;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// A model: a click chooses it, or downloads it first.
+component ModelLine inherits Rectangle {
+    in property <StemModel> m;
+    callback pick;
+    callback cancel;
+    callback delete;
+    property <bool> going: root.m.progress >= 0;
+    // (An error may take two lines.)
+    height: root.m.failed ? 64px : 48px;
+    border-radius: 6px;
+    background: touch.has-hover && touch.enabled ? #ffffff14 : transparent;
+    touch := TouchArea {
+        enabled: !root.going;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { root.pick(); }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: root.going || root.m.installed ? 4px : 10px;
+        spacing: 10px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            width: 16px;
+            height: 16px;
+            line: root.m.chosen ? Icons.check : root.m.installed ? "" : Icons.export-line;
+            weight: root.m.chosen ? 2.4 : 1.8;
+            tint: root.m.chosen ? Theme.accent : Theme.text-dim;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.m.name;
+                color: Theme.text;
+                font-size: Theme.font-small + 1px;
+                overflow: elide;
+            }
+            Text {
+                text: root.m.detail;
+                color: root.m.failed ? #e05a5a : Theme.text-dim;
+                font-size: Theme.font-small - 1px;
+                font-weight: Theme.regular;
+                wrap: root.m.failed ? word-wrap : no-wrap;
+                max-height: root.m.failed ? 34px : 18px;
+                overflow: elide;
+            }
+        }
+        if root.going || !root.m.installed: Text {
+            text: root.going ? floor(root.m.progress * 100) + "%" : root.m.size;
+            color: root.going ? Theme.accent : Theme.text-dim;
+            font-size: Theme.font-small;
+            vertical-alignment: center;
+        }
+        if root.going || root.m.installed: IconButton {
+            y: (parent.height - self.height) / 2;
+            size: 30px;
+            icon-size: 14px;
+            icon: root.going ? Icons.close : Icons.trash-line;
+            clicked => { if root.going { root.cancel(); } else { root.delete(); } }
+        }
+    }
+    Rectangle {
+        x: 10px;
+        y: parent.height - 3px;
+        width: (parent.width - 20px) * max(0, root.m.progress);
+        height: 2px;
+        border-radius: 1px;
+        background: Theme.paint;
+    }
+}
+
+// Which instruments are heard, and a list to pick them from: it stays open,
+// as several may be muted.
+export component StemsDropdown inherits Rectangle {
+    // For exports, rather than what plays.
+    in property <bool> for-export;
+    in property <bool> enabled: true;
+    // The list comes up over it.
+    in property <bool> above;
+    // The room for the list.
+    in property <length> room: 520px;
+    property <[StemItem]> items: root.for-export ? Stems.export-items : Stems.items;
+    property <string> text: root.for-export ? Stems.export-text : Stems.text;
+    property <bool> any: root.text != "All playing";
+    preferred-width: 190px;
+    min-width: 100px;
+    height: 34px;
+    border-radius: Theme.radius;
+    background: touch.pressed ? Theme.pressed : Theme.surface-3;
+    border-width: 1px;
+    border-color: touch.has-hover && root.enabled ? Theme.border-hover : Theme.border-strong;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: "Mute Instruments: " + root.text;
+    accessible-action-default => { touch.clicked(); }
+    Text {
+        x: 12px;
+        width: parent.width - 42px;
+        height: parent.height;
+        text: root.text;
+        color: root.any ? Theme.accent : Theme.text-dim;
+        font-weight: Theme.regular;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Icon {
+        x: parent.width - 26px;
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        line: Icons.chevron-down;
+        weight: 2;
+        tint: Theme.text-dim;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { list.show(); }
+    }
+    list := PopupWindow {
+        close-policy: close-on-click-outside;
+        // (Its right edge stays with the choice's.)
+        x: root.width - self.width;
+        y: root.above ? - self.height - 4px : root.height + 4px;
+        width: 350px;
+        height: min(root.room, root.items.length * 34px + Stems.models.length * 48px + (Stems.ready ? 62px : 76px));
+        Rectangle {
+            background: Theme.popup;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #000000a0;
+            // Clicks between the rows stay on the list.
+            TouchArea { }
+            ScrollView {
+                VerticalLayout {
+                    padding: 6px;
+                    alignment: start;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        height: Stems.ready ? 24px : 38px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: Stems.ready ? "Uncheck to mute" : "Download a model below first: it tells the instruments of a recording apart.";
+                            color: Stems.ready ? Theme.text-faint : Theme.text;
+                            font-size: Theme.font-small - 1px;
+                            font-weight: Theme.regular;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "All on";
+                            opacity: root.any ? 1 : 0;
+                            color: all.has-hover ? Theme.text : Theme.accent;
+                            font-size: Theme.font-small - 1px;
+                            vertical-alignment: center;
+                            all := TouchArea {
+                                enabled: root.any;
+                                mouse-cursor: self.enabled ? pointer : default;
+                                clicked => {
+                                    if root.for-export { Stems.clear-export(); } else { Stems.clear(); }
+                                }
+                            }
+                        }
+                    }
+                    for s[i] in root.items: MenuItem {
+                        height: 34px;
+                        opacity: Stems.ready ? 1 : 0.4;
+                        text: s.name;
+                        checkable: true;
+                        checked: s.playing;
+                        clicked => {
+                            if Stems.ready {
+                                if root.for-export { Stems.toggle-export(i); } else { Stems.toggle(i); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        Heading { text: "Told apart by"; }
+                    }
+                    for m[i] in Stems.models: ModelLine {
+                        m: m;
+                        pick => { Stems.pick(i); }
+                        cancel => { Stems.cancel(i); }
+                        delete => { Stems.delete(i); }
+                    }
+                }
+            }
+        }
+    }
+}

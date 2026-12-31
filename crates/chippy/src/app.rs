@@ -32,7 +32,7 @@ use crate::spectrum::{Spectrum, FFT_LEN};
 use crate::update;
 use crate::{
     About, Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now,
-    Pads, PlRow, Playlist, Prefs, RomRow, Tabs, Theme,
+    Pads, PlRow, Playlist, Prefs, RomRow, StemItem, StemModel, Stems, Tabs, Theme,
 };
 
 mod columns;
@@ -239,6 +239,8 @@ pub struct App {
     speed: f32,
     /// Pitch shift in semitones (0 as it is); every start begins at 0.
     pitch: i32,
+    /// The instruments muted, in what plays and in exports.
+    stems: crate::stems::Panel,
     art_tx: Sender<(u64, Option<Picture>)>,
     art_rx: Receiver<(u64, Option<Picture>)>,
     /// The latest request for a picture: older ones' answers are dropped.
@@ -324,6 +326,7 @@ impl App {
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
         let (nav_tx, nav_rx) = crossbeam_channel::unbounded();
 
+        let stems = crate::stems::Panel::new(&settings.stem_model);
         let app = App {
             ui: ui.as_weak(),
             settings,
@@ -382,6 +385,7 @@ impl App {
             muted: false,
             speed: 1.0,
             pitch: 0,
+            stems,
             art_tx,
             art_rx,
             art_gen: 0,
@@ -609,6 +613,24 @@ impl App {
             a.settings.keep_highs = on;
             a.apply_pitch_options();
             a.mark_dirty();
+        });
+        let st = ui.global::<Stems>();
+        on!(app, st, on_toggle, |a, i: i32| a
+            .with_stems(|s| s.toggle(i as usize)));
+        on!(app, st, on_clear, |a| a.with_stems(|s| s.clear()));
+        on!(app, st, on_toggle_export, |a, i: i32| a
+            .with_stems(|s| s.toggle_export(i as usize)));
+        on!(app, st, on_clear_export, |a| a
+            .with_stems(|s| s.clear_export()));
+        on!(app, st, on_pick, |a, i: i32| a
+            .with_stems(|s| s.pick(i as usize)));
+        on!(app, st, on_cancel, |a, i: i32| a
+            .with_stems(|s| s.cancel(i as usize)));
+        on!(app, st, on_delete, |a, i: i32| {
+            if let Err(e) = a.stems.delete(i as usize) {
+                a.toast(&format!("{e:#}"), true);
+            }
+            a.show_stems();
         });
         on!(app, n, on_toggle_mute, |a| {
             a.muted = !a.muted;
@@ -2853,6 +2875,67 @@ impl App {
         n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
     }
 
+    fn with_stems(&mut self, f: impl FnOnce(&mut crate::stems::Panel)) {
+        f(&mut self.stems);
+        self.show_stems();
+    }
+
+    /// Shows which instruments are muted, and the models, if any of it
+    /// changed.
+    fn show_stems(&mut self) {
+        if !self.stems.refresh() {
+            return;
+        }
+        if self.settings.stem_model != self.stems.model() {
+            self.settings.stem_model = self.stems.model().into();
+            self.mark_dirty();
+        }
+        let v = self.stems.view();
+        // (Changed in place: a list open stays as it is.)
+        fn put<T: Clone + 'static>(rows: Vec<T>, now: ModelRc<T>) -> ModelRc<T> {
+            if now.row_count() != rows.len() {
+                return ModelRc::new(VecModel::from(rows));
+            }
+            for (i, r) in rows.into_iter().enumerate() {
+                now.set_row_data(i, r);
+            }
+            now
+        }
+        let rows = |rows: &[crate::stems::Row], now: ModelRc<StemItem>| {
+            let rows: Vec<StemItem> = rows
+                .iter()
+                .map(|r| StemItem {
+                    name: ss(r.name),
+                    playing: r.playing,
+                })
+                .collect();
+            put(rows, now)
+        };
+        let models: Vec<StemModel> = v
+            .models
+            .iter()
+            .map(|m| StemModel {
+                name: ss(m.name),
+                detail: ss(&m.detail),
+                size: ss(&m.size),
+                installed: m.installed,
+                chosen: m.chosen,
+                progress: m.progress.unwrap_or(-1.0),
+                failed: m.failed,
+            })
+            .collect();
+        let ui = self.ui();
+        let s = ui.global::<Stems>();
+        s.set_items(rows(&v.rows, s.get_items()));
+        s.set_text(ss(&v.text));
+        s.set_status(ss(&v.status));
+        s.set_failed(v.failed);
+        s.set_export_items(rows(&v.export_rows, s.get_export_items()));
+        s.set_export_text(ss(&v.export_text));
+        s.set_models(put(models, s.get_models()));
+        s.set_ready(v.ready);
+    }
+
     /// How a pitch shift is made: formants kept, highs moved.
     fn apply_pitch_options(&mut self) {
         {
@@ -3071,6 +3154,7 @@ impl App {
             self.export_progress(p);
         }
         self.pads_tick();
+        self.show_stems();
 
         while let Ok(f) = self.font_rx.try_recv() {
             self.font_loaded(f);

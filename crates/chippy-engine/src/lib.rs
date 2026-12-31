@@ -14,6 +14,7 @@ pub mod pads;
 pub mod player;
 pub mod sf2;
 pub mod spectrum;
+pub mod stems;
 pub mod tabs;
 pub mod xpn;
 

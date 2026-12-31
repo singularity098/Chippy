@@ -157,6 +157,19 @@ pub struct Job {
     pub xpn_programs: HashMap<TrackRef, String>,
     /// `Format::Sf2`: how to make the SoundFont.
     pub sf2: Sf2Options,
+    /// The sound (not the notes or samples) without some instruments: the
+    /// model that tells them apart, and those left out (see
+    /// [`crate::stems`]).
+    pub muted: Option<(crate::stems::Model, u8)>,
+}
+
+impl Job {
+    /// The instruments to leave out, if any.
+    fn left_out(&self) -> Option<(crate::stems::Model, u8)> {
+        let sound = !self.format.is_notes() && !self.format.is_samples();
+        self.muted
+            .filter(|(model, muted)| sound && model.muted(*muted) != 0)
+    }
 }
 
 /// How an export to a SoundFont goes.
@@ -242,7 +255,7 @@ fn one_at_a_time(track: &TrackRef) -> bool {
     matches!(track.loc.kind(), FileKind::Audio(Codec::Wsr))
 }
 
-fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
+fn run(job: Job, cancel: &Arc<AtomicBool>, tx: &Sender<Progress>) {
     if job.format == Format::Xpn {
         return run_xpn(job, cancel, tx);
     }
@@ -286,7 +299,10 @@ fn run(job: Job, cancel: &AtomicBool, tx: &Sender<Progress>) {
     let results: Mutex<Vec<(usize, Result<()>)>> = Mutex::new(Vec::new());
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     std::thread::scope(|s| {
-        for _ in 0..workers(total) {
+        // (The separation takes every core by itself: another track is only
+        // got ready meanwhile.)
+        let most = if job.left_out().is_some() { 2 } else { 8 };
+        for _ in 0..workers(total).min(most) {
             s.spawn(|| {
                 crate::background_thread();
                 loop {
@@ -455,11 +471,20 @@ struct Pcm {
 
 impl Pcm {
     /// `rate`: the rate wanted, or None for the decoder's own.
-    fn open(track: &TrackRef, opts: &DecodeOptions, rate: Option<u32>) -> Result<Pcm> {
+    /// `without`: instruments to leave out, until it is cancelled.
+    fn open(
+        track: &TrackRef,
+        opts: &DecodeOptions,
+        rate: Option<u32>,
+        without: Option<(crate::stems::Model, u8, &Arc<AtomicBool>)>,
+    ) -> Result<Pcm> {
         let mut opts = opts.clone();
         if let Some(r) = rate {
             // Emulated formats render at this rate directly.
             opts.sample_rate = r;
+        }
+        if without.is_some() {
+            opts.sample_rate = crate::stems::RATE;
         }
         // The WonderSwan core is shared with playback, which may still be
         // letting go of it.
@@ -472,6 +497,12 @@ impl Pcm {
                 }
                 r => break r?,
             }
+        };
+        let decoder = match without {
+            Some((model, muted, cancel)) => {
+                crate::stems::filter(decoder, model, muted, cancel.clone())?
+            }
+            None => decoder,
         };
         let in_rate = decoder.sample_rate();
         let rate = rate.unwrap_or(in_rate);
@@ -541,7 +572,7 @@ pub(crate) fn decode_whole(
     opts: &DecodeOptions,
     max_s: u32,
 ) -> Result<Option<(Vec<f32>, u32)>> {
-    let mut pcm = Pcm::open(track, opts, None)?;
+    let mut pcm = Pcm::open(track, opts, None, None)?;
     let most = max_s as usize * pcm.rate as usize * 2;
     let mut all = Vec::new();
     while let Some(chunk) = pcm.next_chunk()? {
@@ -565,7 +596,7 @@ fn export_track(
     meta: &TrackMeta,
     path: &Path,
     job: &Job,
-    cancel: &AtomicBool,
+    cancel: &Arc<AtomicBool>,
     progress: &Fraction,
 ) -> Result<()> {
     let shown = job.shown.iter().find(|s| &s.track == track);
@@ -582,18 +613,19 @@ fn export_audio(
     meta: &TrackMeta,
     path: &Path,
     job: &Job,
-    cancel: &AtomicBool,
+    cancel: &Arc<AtomicBool>,
     progress: &Fraction,
 ) -> Result<()> {
+    let without = job.left_out().map(|(model, muted)| (model, muted, cancel));
     let rate = match job.format {
         Format::Mp3 => Some(44_100),
         Format::Opus => Some(48_000),
         _ => None,
     };
-    let mut pcm = Pcm::open(track, &job.opts, rate)?;
+    let mut pcm = Pcm::open(track, &job.opts, rate, without)?;
     // MP3 takes 48 kHz as is.
     if job.format == Format::Mp3 && pcm.in_rate == 48_000 && pcm.resample.is_some() {
-        pcm = Pcm::open(track, &job.opts, Some(48_000))?;
+        pcm = Pcm::open(track, &job.opts, Some(48_000), without)?;
     }
     let mut last = 0.0f32;
     let mut report = |pcm: &Pcm| -> Result<()> {
@@ -1630,6 +1662,7 @@ fn write_tags(path: &Path, meta: &TrackMeta) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::stems;
 
     /// A 2 s, 44.1 kHz stereo sine WAV.
     fn tone(path: &Path) {
@@ -1688,8 +1721,9 @@ mod tests {
                 xpn_name: None,
                 xpn_programs: HashMap::new(),
                 sf2: Sf2Options::default(),
+                muted: None,
             };
-            run(job, &AtomicBool::new(false), &tx);
+            run(job, &Arc::default(), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
                 Progress::Finished {
                     written, failed, ..
@@ -1720,6 +1754,64 @@ mod tests {
         }
     }
 
+    /// (The stand-in network's drums are the upper half of the wave.)
+    #[test]
+    fn leaves_instruments_out_of_the_sound() {
+        let _one = stems::stage::tests::alone(0);
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("tone.wav");
+        tone(&src);
+        let track = TrackRef::file(chippy_core::Location::Fs(src));
+        let out = dir.path().join("out");
+        std::fs::create_dir(&out).unwrap();
+        let (tx, rx) = crossbeam_channel::unbounded();
+        let job = Job {
+            tracks: vec![(track, TrackMeta::default())],
+            folder: out.clone(),
+            format: Format::Wav,
+            kbps: 160,
+            sample_rate: 0,
+            opts: DecodeOptions::default(),
+            shown: Vec::new(),
+            pads: Vec::new(),
+            xpn_into: None,
+            xpn_name: None,
+            xpn_programs: HashMap::new(),
+            sf2: Sf2Options::default(),
+            muted: Some((stems::Model::Demucs4, stems::Stem::Drums.bit())),
+        };
+        run(job, &Arc::default(), &tx);
+        let finished = rx.try_iter().find_map(|p| match p {
+            Progress::Finished {
+                written, failed, ..
+            } => Some((written, failed)),
+            _ => None,
+        });
+        assert_eq!(finished, Some((1, vec![])));
+        let file = std::fs::read_dir(&out).unwrap().next().unwrap().unwrap();
+        let chippy_core::vfs::Node::Tracks(loc) = chippy_core::vfs::resolve(&file.path()).unwrap()
+        else {
+            panic!("not a track");
+        };
+        let mut dec =
+            chippy_core::open_decoder(&TrackRef::file(loc), &DecodeOptions::default()).unwrap();
+        let (mut top, mut bottom, mut frames) = (0f32, 0f32, 0);
+        let mut buf = vec![0f32; 4096];
+        loop {
+            let n = dec.read(&mut buf).unwrap();
+            if n == 0 {
+                break;
+            }
+            frames += n;
+            for s in &buf[..n * 2] {
+                top = top.max(*s);
+                bottom = bottom.min(*s);
+            }
+        }
+        assert!(top < 0.01 && bottom < -0.05, "{top} {bottom}");
+        assert!((frames as i64 - 88_200).abs() < 2_000, "{frames}");
+    }
+
     #[test]
     fn exports_a_modules_samples_to_a_folder() {
         let src = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1748,8 +1840,9 @@ mod tests {
                 xpn_name: None,
                 xpn_programs: HashMap::new(),
                 sf2: Sf2Options::default(),
+                muted: None,
             };
-            run(job, &AtomicBool::new(false), &tx);
+            run(job, &Arc::default(), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
                 Progress::Finished {
                     written, failed, ..
@@ -1797,6 +1890,7 @@ mod tests {
             xpn_name: None,
             xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
+            muted: None,
         };
         let finished = |rx: crossbeam_channel::Receiver<Progress>| {
             rx.try_iter().find_map(|p| match p {
@@ -1807,13 +1901,13 @@ mod tests {
             })
         };
         let (tx, rx) = crossbeam_channel::unbounded();
-        run(job(None), &AtomicBool::new(false), &tx);
+        run(job(None), &Arc::default(), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
         let path = dir.path().join("Gaffeltruck.xpn");
         assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Gaffeltruck"]);
         // Again into the same expansion: a second program.
         let (tx, rx) = crossbeam_channel::unbounded();
-        run(job(Some(path.clone())), &AtomicBool::new(false), &tx);
+        run(job(Some(path.clone())), &Arc::default(), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
         assert_eq!(
             crate::xpn::programs_in(&path).unwrap(),
@@ -1845,7 +1939,7 @@ mod tests {
         let mut named = job(None);
         named.xpn_name = Some(" My Kits ".into());
         named.xpn_programs.insert(track.clone(), "Truck kit".into());
-        run(named, &AtomicBool::new(false), &tx);
+        run(named, &Arc::default(), &tx);
         assert_eq!(finished(rx), Some((1, vec![])));
         let path = dir.path().join("My Kits.xpn");
         assert_eq!(crate::xpn::programs_in(&path).unwrap(), ["Truck kit"]);
@@ -1881,13 +1975,10 @@ mod tests {
                 into,
                 ..Default::default()
             },
+            muted: None,
         };
         let (tx, rx) = crossbeam_channel::unbounded();
-        run(
-            job(None, &["Title", "Title again"]),
-            &AtomicBool::new(false),
-            &tx,
-        );
+        run(job(None, &["Title", "Title again"]), &Arc::default(), &tx);
         let progress: Vec<Progress> = rx.try_iter().collect();
         let summary = progress.iter().find_map(|p| match p {
             Progress::Summary(s) => Some(s.clone()),
@@ -1918,11 +2009,7 @@ mod tests {
         assert!(rustysynth::SoundFont::new(&mut cur).is_ok());
         // Added to again: nothing new, and the MIDI files don't overwrite.
         let (tx, rx) = crossbeam_channel::unbounded();
-        run(
-            job(Some(path.clone()), &["Title"]),
-            &AtomicBool::new(false),
-            &tx,
-        );
+        run(job(Some(path.clone()), &["Title"]), &Arc::default(), &tx);
         let summary = rx.try_iter().find_map(|p| match p {
             Progress::Summary(s) => Some(s),
             _ => None,
@@ -2011,12 +2098,13 @@ mod tests {
             xpn_name: None,
             xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
+            muted: None,
         }
     }
 
     fn written(job: Job) -> (usize, Vec<String>) {
         let (tx, rx) = crossbeam_channel::unbounded();
-        run(job, &AtomicBool::new(false), &tx);
+        run(job, &Arc::default(), &tx);
         rx.try_iter()
             .find_map(|p| match p {
                 Progress::Finished {

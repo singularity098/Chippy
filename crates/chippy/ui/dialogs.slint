@@ -2,6 +2,7 @@
 // playlist to audio files), and the panels that slide up over the player
 // with the playing track's lyrics and guitar tab, the bottom bar left in
 // view below them.
+import { Stems, StemsDropdown } from "stems.slint";
 import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
 import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField, Toggle } from "widgets.slint";
@@ -725,6 +726,17 @@ export component ExportDialog inherits Modal {
                         text: Export.bitrate + " kbps";
                         tip: "Change the bitrate";
                         step(d) => { if !Export.running { Export.step-bitrate(d); } }
+                    }
+                }
+                if Export.format < 4: SettingRow {
+                    stacked: root.stacked;
+                    label: "Mute Instruments";
+                    detail: Stems.export-text == "All playing" ? "Leave the drums out, keep only the vocals..." : "Left out of the files. Exporting takes longer.";
+                    StemsDropdown {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        width: 260px;
+                        for-export: true;
+                        enabled: !Export.running;
                     }
                 }
                 if Export.format != 9 || Export.sf2-into == "": SettingRow {

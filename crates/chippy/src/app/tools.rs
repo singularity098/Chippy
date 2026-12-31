@@ -867,6 +867,7 @@ impl App {
                     },
                     combine: self.settings.export_sf2_combine,
                 },
+                muted: self.stems.for_export(),
             },
             cancel,
             self.export_tx.clone(),

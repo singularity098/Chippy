@@ -174,10 +174,50 @@ pub struct NowState {
     /// rather than scaled (saved).
     pub keep_formants: bool,
     pub keep_highs: bool,
+    /// The instruments muted in what plays, and the models that tell them
+    /// apart.
+    pub stems: StemsState,
     /// Where playback is, as this state was sent (for the media session).
     pub position_ms: u64,
     /// Changes with every seek (the media session is told afresh).
     pub seek_serial: u64,
+}
+
+/// An instrument a model tells apart in a recording.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StemRow {
+    pub name: String,
+    /// Heard, not muted.
+    pub playing: bool,
+}
+
+/// A model that tells instruments apart, to choose or download.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StemModelRow {
+    pub name: String,
+    /// What it is good for, or how its download failed.
+    pub detail: String,
+    /// "136 MB".
+    pub size: String,
+    pub installed: bool,
+    pub chosen: bool,
+    /// 0..1 while it downloads.
+    pub progress: Option<f32>,
+    pub failed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StemsState {
+    pub rows: Vec<StemRow>,
+    /// "No drums", "All playing".
+    pub text: String,
+    pub any_muted: bool,
+    /// How it is getting on; "" when there is nothing to say.
+    pub status: String,
+    pub failed: bool,
+    pub models: Vec<StemModelRow>,
+    /// A model is downloaded: the instruments can be muted.
+    pub ready: bool,
 }
 
 /// What moves on every display frame.
@@ -312,6 +352,9 @@ pub struct ExportState {
     pub sf2_midi: bool,
     pub sf2_kit_per_track: bool,
     pub sf2_combine: bool,
+    /// The instruments left out of the sound, and "No drums".
+    pub stems: Vec<StemRow>,
+    pub stems_text: String,
 }
 
 /// The MPC export: the samples of each track being exported, a program

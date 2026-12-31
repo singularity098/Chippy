@@ -63,6 +63,9 @@ pub struct Shared {
     /// Times the output ran out of samples mid-track (the decoder fell
     /// behind), each one heard as a click.
     pub underruns: u64,
+    /// The player is waiting for instruments to be separated
+    /// ([`crate::stems`]): running out is no fault.
+    pub waiting: bool,
     /// Bumped by every seek asked for ([`Shared::seek`]), so an older one the
     /// player only now gets to doesn't move the place back to it.
     pub sought: u64,
@@ -89,6 +92,7 @@ impl Shared {
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
             underruns: 0,
+            waiting: false,
             sought: 0,
             epoch: 0,
             held: 0,
@@ -108,6 +112,7 @@ impl Shared {
         self.frames_played = 0;
         self.base_ms = ms;
         self.producer_done = false;
+        self.waiting = false;
     }
 
     /// Shows a seek to `ms` at once, before the player gets to it: its
@@ -238,7 +243,7 @@ impl Feed {
         if n > 0 {
             self.flowing = true;
         }
-        if self.flowing && n < frames && !self.paused && !s.producer_done {
+        if self.flowing && n < frames && !self.paused && !s.producer_done && !s.waiting {
             s.underruns += 1;
         }
         s.frames_played += counted;

@@ -97,6 +97,8 @@ android {
         jniLibs {
             // The libraries are loaded from the APK as they are.
             useLegacyPackaging false
+            // ONNX Runtime's Java side: the engine uses the library itself.
+            excludes += "**/libonnxruntime4j_jni.so"
         }
     }
 }
@@ -116,4 +118,7 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
     // UniFFI's Kotlin bindings call the Rust library through JNA.
     implementation "net.java.dev.jna:jna:5.15.0@aar"
+    // libonnxruntime.so, which runs the models that tell instruments apart
+    // (the desktop downloads the same version: stems/fetch.rs).
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"
 }

@@ -36,7 +36,9 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 rustysynth = "1.3.8"
 # Measures text for the playlist's automatic column widths.
 ttf-parser = "0.25"
-slint = { version = "~1.14", default-features = false, features = [
+# Not below 1.15: before it, the software renderer panics when a layout drops an
+# element in the middle of a redraw (as the bar does when the window narrows).
+slint = { version = "~1.15", default-features = false, features = [
     "std",
     "compat-1-2",
     "backend-winit",
@@ -54,6 +56,6 @@ rfd = "0.15"
 tempfile.workspace = true
 
 [build-dependencies]
-slint-build = "~1.14"
+slint-build = "~1.15"
 # The icon, version info and manifest built into chippy.exe.
 embed-resource = "3"

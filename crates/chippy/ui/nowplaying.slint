@@ -644,7 +644,7 @@ export component BottomBar inherits Rectangle {
             // both (a karaoke MIDI file, say) shows the two.
             // (Buttons that change or hide, not elements that come and go
             // with the track: those could go in the middle of a redraw,
-            // which Slint's software renderer panics on.)
+            // which Slint's software renderer panicked on before 1.15.)
             if root.extras >= 2: Rectangle {
                 width: root.both ? 88px : 40px;
                 IconButton {

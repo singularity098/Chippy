@@ -65,6 +65,9 @@ pub struct BrowserState {
     pub can_forward: bool,
     pub filter: String,
     pub search: String,
+    /// The music folder the listed one is in, which a search looks through
+    /// ("": none of them, so only below the folder).
+    pub search_place: String,
     /// A search is still looking.
     pub searching: bool,
     /// The listing shows search results, not the folder.

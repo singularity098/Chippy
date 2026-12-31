@@ -427,7 +427,16 @@ fun BrowserScreen(
                     store.send { if (searching) setSearch(it) else setFilter(it) }
                 },
                 placeholder = {
-                    Text(stringResource(if (searching) R.string.search_below else R.string.filter_folder))
+                    val place = state?.searchPlace.orEmpty()
+                    Text(
+                        when {
+                            !searching -> stringResource(R.string.filter_folder)
+                            place.isEmpty() -> stringResource(R.string.search_below)
+                            else -> stringResource(R.string.search_in, place)
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
                 leadingIcon = { Icon(if (searching) ChippyIcons.Search else ChippyIcons.Filter, null) },
                 trailingIcon = {
@@ -453,7 +462,15 @@ fun BrowserScreen(
                             }
                             searching = !searching
                         }) {
-                            Text(stringResource(if (searching) R.string.this_folder else R.string.below))
+                            Text(
+                                stringResource(
+                                    when {
+                                        searching -> R.string.this_folder
+                                        state?.searchPlace.isNullOrEmpty() -> R.string.below
+                                        else -> R.string.search_all
+                                    },
+                                ),
+                            )
                         }
                     }
                 },
@@ -495,7 +512,8 @@ fun BrowserScreen(
                             if (state.inResults) ChippyIcons.Search else ChippyIcons.Folder,
                             when {
                                 state.inResults && state.searching -> stringResource(R.string.searching)
-                                state.inResults -> stringResource(R.string.nothing_found)
+                                state.inResults && state.searchPlace.isEmpty() -> stringResource(R.string.nothing_found)
+                                state.inResults -> stringResource(R.string.nothing_found_in, state.searchPlace)
                                 state.filter.isNotEmpty() -> stringResource(R.string.nothing_matches, state.filter)
                                 state.statusError -> state.status
                                 else -> stringResource(R.string.nothing_here)

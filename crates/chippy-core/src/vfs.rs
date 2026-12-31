@@ -757,6 +757,30 @@ pub fn natural_cmp(a: &str, b: &str) -> Ordering {
     }
 }
 
+/// Where a search from `here` starts: the top of the one of `folders` it is
+/// in (the deepest, should they nest), else `here` itself.
+pub fn search_root(here: &Node, folders: &[PathBuf]) -> Node {
+    // Shares compare by URL: their local folder may move.
+    let key = |p: &Path| {
+        crate::smb::url_of(p)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| p.to_path_buf())
+    };
+    let vpath = here.vpath();
+    let at = key(&vpath);
+    let folder = folders
+        .iter()
+        .map(|f| key(f))
+        .filter(|f| at.starts_with(f))
+        .max_by_key(|f| f.components().count());
+    folder
+        // The folder as `here` writes it.
+        .and_then(|f| vpath.ancestors().find(|a| key(a) == f))
+        .filter(|&top| top != vpath)
+        .map(|top| Node::Dir(top.to_path_buf()))
+        .unwrap_or_else(|| here.clone())
+}
+
 /// Whether `name` passes the browser's filter: every word of the filter
 /// appears in it, ignoring case.
 /// Looks for folders and files matching `query` (as the filter matches)
@@ -943,6 +967,21 @@ pub fn matches_filter(name: &str, filter: &str) -> bool {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn searches_the_whole_folder_one_is_in() {
+        let at = |p: &str, folders: &[&str]| {
+            let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
+            search_root(&Node::Dir(p.into()), &folders).vpath()
+        };
+        assert_eq!(at("/m/Music/a/b", &["/m/Music"]), Path::new("/m/Music"));
+        assert_eq!(at("/m/Music", &["/m/Music"]), Path::new("/m/Music"));
+        assert_eq!(
+            at("/m/Music/a/b", &["/m", "/m/Music/a"]),
+            Path::new("/m/Music/a")
+        );
+        assert_eq!(at("/m/Musical", &["/m/Music"]), Path::new("/m/Musical"));
+    }
 
     #[test]
     fn huge_files_are_not_read_as_tunes() {

@@ -144,6 +144,8 @@ pub struct Core {
     status_error: bool,
     search: String,
     search_due: Option<Instant>,
+    /// The folder searched, which results are shown relative to.
+    search_top: PathBuf,
     in_results: bool,
     searching: bool,
     search_gen: Arc<AtomicU64>,
@@ -217,6 +219,13 @@ pub struct Core {
     midi_status: midimode::Status,
 }
 
+/// A music folder as it is named on its button.
+fn music_dir_label(d: &Path) -> String {
+    Some(file_name(d))
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| pretty(d))
+}
+
 impl Core {
     pub fn new() -> Core {
         let mut settings = Settings::load();
@@ -256,6 +265,7 @@ impl Core {
             status_error: false,
             search: String::new(),
             search_due: None,
+            search_top: PathBuf::new(),
             in_results: false,
             searching: false,
             search_gen: Arc::new(AtomicU64::new(0)),
@@ -412,6 +422,7 @@ impl Core {
             can_forward: self.hist_pos + 1 < self.history.len(),
             filter: self.filter.clone(),
             search: self.search.clone(),
+            search_place: self.search_place(),
             searching: self.searching,
             in_results: self.in_results,
             music_dirs: self.music_dirs(),
@@ -426,7 +437,6 @@ impl Core {
 
     fn file_items(&self) -> Vec<FileItem> {
         let playing = self.current_track();
-        let here = self.node.as_ref().map(Node::vpath);
         self.shown
             .iter()
             .map(|&i| {
@@ -446,7 +456,7 @@ impl Core {
                     EntryKind::Other => FileKind::Other,
                 };
                 let detail = match e.kind {
-                    _ if self.in_results => found_in(here.as_deref(), &e.vpath),
+                    _ if self.in_results => found_in(Some(&self.search_top), &e.vpath),
                     EntryKind::Track => e.length_ms.map(format_ms).unwrap_or_default(),
                     EntryKind::Image | EntryKind::Other => human_size(e.size),
                     _ => String::new(),
@@ -474,9 +484,7 @@ impl Core {
             .music_dirs
             .iter()
             .map(|d| MusicDir {
-                label: Some(file_name(d))
-                    .filter(|n| !n.is_empty())
-                    .unwrap_or_else(|| pretty(d)),
+                label: music_dir_label(d),
                 path: short(d),
                 home: self.settings.music_dir.as_ref() == Some(d),
                 current: current == Some(d.as_path()),
@@ -1674,6 +1682,16 @@ impl Core {
             .map(PathBuf::as_path)
     }
 
+    /// The name of the music folder shown, which a search looks through
+    /// ("": the folder shown is in none, so only below it).
+    fn search_place(&self) -> String {
+        self.node
+            .as_ref()
+            .and_then(|n| self.music_dir_of(&n.vpath()))
+            .map(music_dir_label)
+            .unwrap_or_default()
+    }
+
     pub fn add_music_dir(&mut self, p: PathBuf) {
         if !p.is_dir() {
             self.toast(format!("{} is not a folder", pretty(&p)), true);
@@ -1899,17 +1917,22 @@ impl Core {
         let mut status = parts.join(" · ");
         if self.in_results {
             let shown = self.shown.len();
+            let place = self.search_place();
             status = if self.searching {
                 format!("Searching… {status}")
             } else if self.entries.is_empty() {
-                format!(
-                    "Nothing below this folder matches \"{}\"",
-                    self.search.trim()
-                )
+                let within = match place.as_str() {
+                    "" => "below this folder".to_string(),
+                    p => format!("in {p}"),
+                };
+                format!("Nothing {within} matches \"{}\"", self.search.trim())
             } else if !self.filter.is_empty() {
                 format!("{status} found, {shown} matching the filter")
             } else {
-                format!("{status} found below this folder")
+                match place.as_str() {
+                    "" => format!("{status} found below this folder"),
+                    p => format!("{status} found in {p}"),
+                }
             };
             if self.entries.len() >= SEARCH_LIMIT {
                 status = format!("{status} (the first {SEARCH_LIMIT})");
@@ -1974,6 +1997,8 @@ impl Core {
         if query.is_empty() {
             return;
         }
+        let top = vfs::search_root(&node, &self.settings.music_dirs);
+        self.search_top = top.vpath();
         let gen = self.search_gen.fetch_add(1, Ordering::SeqCst) + 1;
         self.in_results = true;
         self.searching = true;
@@ -1988,7 +2013,7 @@ impl Core {
         std::thread::spawn(move || {
             chippy_engine::background_thread();
             let mut count = 0;
-            vfs::search(&node, &query, show_all, &mut |hits| {
+            vfs::search(&top, &query, show_all, &mut |hits| {
                 if current.load(Ordering::SeqCst) != gen {
                     return false;
                 }

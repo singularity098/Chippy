@@ -186,6 +186,8 @@ pub struct App {
     /// and their threads stop.
     search: String,
     search_due: Option<Instant>,
+    /// The folder searched, which results are shown relative to.
+    search_top: PathBuf,
     in_results: bool,
     searching: bool,
     search_gen: Arc<AtomicU64>,
@@ -354,6 +356,7 @@ impl App {
             dir_places: HashMap::new(),
             search: String::new(),
             search_due: None,
+            search_top: PathBuf::new(),
             in_results: false,
             searching: false,
             search_gen: Arc::new(AtomicU64::new(0)),
@@ -1245,6 +1248,8 @@ impl App {
             p.set_music_dirs(ModelRc::from(pills.model.clone()));
         }
         p.set_browser_dir(ss(here.as_deref().map(tilde).unwrap_or_default()));
+        ui.global::<Browser>()
+            .set_search_place(ss(self.search_place()));
         p.set_show_all(s.show_all_files);
         p.set_single_click(s.single_click);
         p.set_hover_opens(s.hover_opens_browser);
@@ -1701,6 +1706,20 @@ impl App {
             .map(PathBuf::as_path)
     }
 
+    /// The name of the music folder shown, which a search looks through
+    /// ("": the folder shown is in none, so only below it).
+    fn search_place(&self) -> String {
+        self.node
+            .as_ref()
+            .and_then(|n| self.music_dir_of(&n.vpath()))
+            .map(|d| {
+                Some(file_name(d))
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or_else(|| tilde(d))
+            })
+            .unwrap_or_default()
+    }
+
     fn add_music_dir(&mut self, p: PathBuf) {
         // A network share is kept as its smb:// URL (also one picked or
         // browsed to in its mount), and mounted to check it.
@@ -1946,17 +1965,22 @@ impl App {
         let mut status = parts.join(" · ");
         if self.in_results {
             let shown = self.shown.len();
+            let place = self.search_place();
             status = if self.searching {
                 format!("Searching… {status}")
             } else if self.entries.is_empty() {
-                format!(
-                    "Nothing below this folder matches \"{}\"",
-                    self.search.trim()
-                )
+                let within = match place.as_str() {
+                    "" => "below this folder".to_string(),
+                    p => format!("in {p}"),
+                };
+                format!("Nothing {within} matches \"{}\"", self.search.trim())
             } else if !self.filter.is_empty() {
                 format!("{status} found, {shown} matching the filter")
             } else {
-                format!("{status} found below this folder")
+                match place.as_str() {
+                    "" => format!("{status} found below this folder"),
+                    p => format!("{status} found in {p}"),
+                }
             };
             if self.entries.len() >= SEARCH_LIMIT {
                 status = format!("{status} (the first {SEARCH_LIMIT})");
@@ -2015,6 +2039,8 @@ impl App {
         if query.is_empty() {
             return;
         }
+        let top = vfs::search_root(&node, &self.settings.music_dirs);
+        self.search_top = top.vpath();
         let gen = self.search_gen.fetch_add(1, Ordering::SeqCst) + 1;
         self.in_results = true;
         self.searching = true;
@@ -2033,7 +2059,7 @@ impl App {
         std::thread::spawn(move || {
             crate::background_thread();
             let mut count = 0;
-            vfs::search(&node, &query, show_all, &mut |hits| {
+            vfs::search(&top, &query, show_all, &mut |hits| {
                 if current.load(Ordering::SeqCst) != gen {
                     return false;
                 }
@@ -2079,7 +2105,7 @@ impl App {
 
     fn rebuild_files(&mut self) {
         let playing = self.current_track().cloned();
-        let here = self.node.as_ref().map(Node::vpath);
+        let top = self.search_top.clone();
         let items: Vec<FileItem> = self
             .shown
             .iter()
@@ -2101,7 +2127,7 @@ impl App {
                 };
                 let detail = match e.kind {
                     // Search results: the folder each was found in.
-                    _ if self.in_results => found_in(here.as_deref(), &e.vpath),
+                    _ if self.in_results => found_in(Some(&top), &e.vpath),
                     EntryKind::Track => e.length_ms.map(format_ms).unwrap_or_default(),
                     EntryKind::Image | EntryKind::Other => human_size(e.size),
                     _ => String::new(),

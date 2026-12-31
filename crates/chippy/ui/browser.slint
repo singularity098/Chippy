@@ -39,6 +39,9 @@ export global Browser {
     in-out property <string> search;
     in property <bool> searching;
     in property <bool> in-results;
+    // The music folder the shown one is in, which a search looks through
+    // ("": none of them, so only below the folder).
+    in property <string> search-place;
     // Bumped by Rust when the folder changes, to scroll back to the top.
     in property <int> folder-serial;
     // Open (play) or add row i: every row picked, when i is one of them.
@@ -549,7 +552,7 @@ export component BrowserPanel inherits Rectangle {
             // there) as you type; the filter then narrows what it found.
             search-field := TextField {
                 icon: Icons.search-line;
-                placeholder: "Search below this folder (Ctrl+F)";
+                placeholder: (Browser.search-place == "" ? "Search below this folder" : "Search " + Browser.search-place) + " (Ctrl+F)";
                 text <=> Browser.search;
                 edited(t) => { root.interacted(); Browser.set-search(t); }
                 escape => {
@@ -592,7 +595,7 @@ export component BrowserPanel inherits Rectangle {
                     }
                 }
                 if Browser.items.length == 0: Text {
-                    text: Browser.in-results ? (Browser.searching ? "Searching…" : "Nothing found below this folder")
+                    text: Browser.in-results ? (Browser.searching ? "Searching…" : Browser.search-place == "" ? "Nothing found below this folder" : "Nothing found in " + Browser.search-place)
                         : Browser.filter != "" ? "Nothing matches \"" + Browser.filter + "\"" : Browser.status-error ? "" : "Nothing to play here";
                     color: Theme.text-faint;
                     horizontal-alignment: center;

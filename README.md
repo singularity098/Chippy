@@ -394,8 +394,16 @@ info, PSF tags, vgmstream stream names).
   whose notes can be found shows the guitar tab's, any other the lyrics'
   (greyed out when it has none). A track with both (a karaoke MIDI file,
   or one with an `.lrc` beside it) shows the two buttons.
-* **Open a file** with the button in the title bar (`Ctrl+O`), or drop
-  files on the window: the first plays, the rest join the playlist.
+* **Open a file** with the button at the top of the file browser
+  (`Ctrl+O`), or drop files on the window: the first plays, the rest join
+  the playlist.
+* **Open a web address** (the chain button at the top of the file browser,
+  on Android too): type or paste the `http` or `https` address of a music
+  file or an archive. It is downloaded whole, then plays like any other
+  file (an archive opens in the browser), so seeking and every format work.
+  Downloads (up to 2 GB each) are kept in a `remote` folder beside the
+  settings, the oldest cleared once they pass 1 GB. Web pages, playlists
+  and live streams (internet radio) aren't opened.
 * **Album art** on the right: an embedded picture, or `cover.jpg`,
   `folder.jpg`, `front.jpg`, `album.jpg`, `albumart*.jpg`, `artwork.jpg`
   and similar next to the music (any image as a last resort). For music in

@@ -24,6 +24,7 @@ use chippy_engine::audio::Output;
 use chippy_engine::export::{self, Format, Progress};
 use chippy_engine::midimode;
 use chippy_engine::player::{Cmd, Event, Player};
+use chippy_engine::remote;
 use chippy_engine::spectrum::{Spectrum, FFT_LEN};
 use chippy_engine::stems::{self, Panel};
 use chippy_engine::tabs::{Available, TabView};
@@ -163,6 +164,10 @@ pub struct Core {
     /// The track was brought back from the last session, paused: if it
     /// cannot be played, nothing else starts in its place.
     resumed: bool,
+    /// The file at a web address being downloaded, to play, and how much
+    /// of it was last shown to have come.
+    remote: Option<remote::Fetch>,
+    remote_shown: Option<f32>,
     start_ms: u64,
     session_dirty: Option<Instant>,
     session_saved: Instant,
@@ -265,6 +270,8 @@ impl Core {
             duration_ms: None,
             failures: 0,
             resumed: false,
+            remote: None,
+            remote_shown: None,
             start_ms: 0,
             session_dirty: None,
             session_saved: Instant::now(),
@@ -406,6 +413,10 @@ impl Core {
             music_dirs: self.music_dirs(),
             selected: self.selected,
             serial: self.browser_serial,
+            download: self.remote.as_ref().map(|f| Download {
+                name: f.name.clone(),
+                progress: self.remote_shown,
+            }),
         }
     }
 
@@ -1366,7 +1377,10 @@ impl Core {
         if tracks.is_empty() {
             return None;
         }
-        let last = current.map(|c| tracks[c].loc.clone());
+        // (Not where downloads are kept: that's no folder of the person's.)
+        let last = current
+            .map(|c| tracks[c].loc.clone())
+            .filter(|l| !remote::is_download(&l.vpath()));
         self.set_queue(tracks, current);
         if let Some(c) = current {
             self.play_index_at(c, session.position_ms, true);
@@ -1998,6 +2012,65 @@ impl Core {
         }
         if changed {
             self.relist(true);
+        }
+    }
+
+    // ------------------------------------------------------ web addresses
+
+    /// Downloads the file at a web address, to play it once it is here. A
+    /// download still going on is called off.
+    pub fn open_url(&mut self, address: &str) {
+        let keep = self.queue.items.iter().map(|i| i.track.loc.vpath());
+        match remote::Fetch::start(address, keep.collect()) {
+            Ok(f) => self.remote = Some(f),
+            Err(e) => self.toast(format!("{e:#}"), true),
+        }
+        self.remote_shown = None;
+        self.dirty.browser = true;
+    }
+
+    pub fn cancel_url(&mut self) {
+        self.remote = None;
+        self.dirty.browser = true;
+    }
+
+    fn remote_tick(&mut self) {
+        let Some(f) = &self.remote else { return };
+        // (In steps: each one sends the whole listing.)
+        let progress = f.progress().map(|p| (p * 20.0).floor() / 20.0);
+        if progress != self.remote_shown {
+            self.remote_shown = progress;
+            self.dirty.browser = true;
+        }
+        let Some(result) = f.finished() else { return };
+        self.remote = None;
+        self.dirty.browser = true;
+        match result {
+            Ok(path) => self.open_download(path),
+            Err(e) => self.toast(format!("{e:#}"), true),
+        }
+    }
+
+    /// Plays a downloaded file on its own; an archive or a file of several
+    /// tracks opens in the browser, the tracks playing.
+    fn open_download(&mut self, path: PathBuf) {
+        let loc = vfs::Location::Fs(path.clone());
+        let tracks = match loc.kind() {
+            formats::FileKind::Audio(_) => {
+                decode::track_list(&loc, &self.decode_options()).map_or(1, |t| t.len())
+            }
+            _ => 0,
+        };
+        if tracks == 1 {
+            self.set_queue(vec![TrackRef::file(loc)], Some(0));
+            self.play_index(0);
+        } else if !self.navigate(&path, true) {
+            let status = self.status.clone();
+            self.toast(status, true);
+        } else if tracks > 1 {
+            if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
+                self.play_from_listing(i, true);
+            }
         }
     }
 
@@ -3067,6 +3140,7 @@ impl Core {
         while let Ok(p) = self.export_rx.try_recv() {
             self.export_progress(p);
         }
+        self.remote_tick();
         self.pads_tick();
         self.show_stems();
         while let Ok(f) = self.font_rx.try_recv() {

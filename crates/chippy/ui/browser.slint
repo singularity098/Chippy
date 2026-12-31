@@ -64,6 +64,15 @@ export global Browser {
     callback set-search(string);
     callback run-search;
     callback toggle-show-all;
+    // The system's file picker.
+    callback open-file;
+    // Opens a file by its web address: it is downloaded, then played.
+    callback open-url(string);
+    callback cancel-url;
+    // "Downloading Song.mp3 · 40%" while one is ("" for none).
+    in property <string> downloading;
+    // Bumped by Rust when one was opened: the address is done with.
+    in property <int> url-opened;
     // The music folders (set in Settings): a tap goes back to where the
     // browser was in that folder, or to its top when already in it.
     in property <[MusicDir]> music-dirs;
@@ -229,6 +238,10 @@ export component BrowserPanel inherits Rectangle {
     changed serial => {
         list.viewport-y = -max(0, min(Browser.selected - 2, Browser.items.length - floor(list.visible-height / 38px))) * 38px;
     }
+    // The field for a web address, brought in by its button.
+    property <bool> url-shown;
+    property <int> url-opened: Browser.url-opened;
+    changed url-opened => { root.url-shown = false; url-field.text = ""; }
     property <int> menu-index: -1;
     property <length> menu-x;
     property <length> menu-y;
@@ -273,28 +286,83 @@ export component BrowserPanel inherits Rectangle {
             padding-top: 10px;
             spacing: 8px;
 
-            HorizontalLayout {
+            VerticalLayout {
+                HorizontalLayout {
+                    spacing: 8px;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        width: 22px;
+                        height: 22px;
+                        line: Icons.folder-line;
+                        weight: 1.6;
+                        tint: Theme.paint;
+                    }
+                    Text {
+                        text: Browser.title;
+                        font-size: Theme.font-large;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                    if !Theme.mobile: IconButton {
+                        icon: Icons.open-line;
+                        weight: 1.6;
+                        tip: "Open a file (Ctrl+O)";
+                        clicked => { root.interacted(); Browser.open-file(); }
+                    }
+                    IconButton {
+                        icon: Icons.link-line;
+                        active: root.url-shown;
+                        tip: "Open a web address (URL)";
+                        clicked => {
+                            root.interacted();
+                            root.url-shown = !root.url-shown;
+                            if root.url-shown { url-field.focus-input(); url-field.select-all(); } else { keys.focus(); }
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.chevron-left;
+                        tip: "Close the file browser (Esc)";
+                        clicked => { root.close(); }
+                    }
+                }
+                // (Kept while hidden, for its button to put the cursor in it.)
+                Rectangle {
+                    visible: root.url-shown;
+                    height: root.url-shown ? 46px : 0px;
+                    url-field := TextField {
+                        y: 8px;
+                        icon: Icons.link-line;
+                        placeholder: "https://… of a music file, then Enter";
+                        accepted(t) => { root.interacted(); if t != "" { Browser.open-url(t); } }
+                        escape => { root.url-shown = false; keys.focus(); }
+                    }
+                }
+            }
+            if Browser.downloading != "": HorizontalLayout {
+                height: 32px;
                 spacing: 8px;
-                Icon {
+                Spinner {
                     y: (parent.height - self.height) / 2;
-                    width: 22px;
-                    height: 22px;
-                    line: Icons.folder-line;
-                    weight: 1.6;
-                    tint: Theme.paint;
+                    width: 18px;
+                    height: 18px;
+                    tint: Theme.paint-a;
                 }
                 Text {
-                    text: Browser.title;
-                    font-size: Theme.font-large;
-                    color: Theme.text;
+                    text: Browser.downloading;
+                    color: Theme.text-dim;
+                    font-size: Theme.font-small;
                     vertical-alignment: center;
                     overflow: elide;
                     horizontal-stretch: 1;
                 }
                 IconButton {
-                    icon: Icons.chevron-left;
-                    tip: "Close the file browser (Esc)";
-                    clicked => { root.close(); }
+                    size: 32px;
+                    icon-size: 16px;
+                    icon: Icons.close;
+                    tip: "Stop the download";
+                    clicked => { root.interacted(); Browser.cancel-url(); }
                 }
             }
 

@@ -35,6 +35,7 @@ use crate::{
     About, Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now,
     Pads, PlRow, Playlist, Prefs, RomRow, StemItem, StemModel, Stems, Tabs, Theme,
 };
+use chippy_engine::remote;
 
 mod columns;
 mod pads;
@@ -269,6 +270,8 @@ pub struct App {
     pick_rx: Receiver<Picked>,
     /// A file picker is showing (one at a time).
     picker_open: bool,
+    /// The file at a web address being downloaded, to play.
+    remote: Option<remote::Fetch>,
     export: ExportState,
     export_tx: Sender<crate::export::Progress>,
     export_rx: Receiver<crate::export::Progress>,
@@ -405,6 +408,7 @@ impl App {
             pick_tx,
             pick_rx,
             picker_open: false,
+            remote: None,
             export: ExportState::default(),
             lyrics: Default::default(),
             tabs: Default::default(),
@@ -566,6 +570,13 @@ impl App {
         on!(app, p, on_show_info, |a, i: i32| a.show_info(i));
         on!(app, p, on_export, |a, i: i32| a.open_export(i));
         on!(app, p, on_open_file, |a| a.pick_open());
+        let b = ui.global::<Browser>();
+        on!(app, b, on_open_file, |a| a.pick_open());
+        on!(app, b, on_open_url, |a, url: SharedString| a.open_url(&url));
+        on!(app, b, on_cancel_url, |a| {
+            a.remote = None;
+            a.show_download();
+        });
         on!(app, p, on_reset_columns, |a| {
             a.settings.columns = default_columns();
             a.settings.auto_columns = true;
@@ -1316,7 +1327,10 @@ impl App {
         if tracks.is_empty() {
             return None;
         }
-        let last = current.map(|c| tracks[c].loc.clone());
+        // (Not where downloads are kept: that's no folder of the person's.)
+        let last = current
+            .map(|c| tracks[c].loc.clone())
+            .filter(|l| !remote::is_download(&l.vpath()));
         self.set_queue(tracks, current);
         if let Some(c) = current {
             self.play_index_at(c, session.position_ms, true);
@@ -2410,6 +2424,62 @@ impl App {
         }
     }
 
+    // ------------------------------------------------------ web addresses
+
+    /// Downloads the file at a web address, to play it once it is here. A
+    /// download still going on is called off.
+    fn open_url(&mut self, address: &str) {
+        let keep = self.queue.items.iter().map(|i| i.track.loc.vpath());
+        match remote::Fetch::start(address, keep.collect()) {
+            Ok(f) => self.remote = Some(f),
+            Err(e) => self.toast(&format!("{e:#}"), true),
+        }
+        self.show_download();
+    }
+
+    /// Shows how the download goes, if there is one.
+    fn show_download(&self) {
+        let text = self.remote.as_ref().map(|f| match f.progress() {
+            Some(p) => format!("Downloading {} · {}%", f.name, (p * 100.0) as u32),
+            None => format!("Downloading {}…", f.name),
+        });
+        let ui = self.ui();
+        ui.global::<Browser>()
+            .set_downloading(ss(text.unwrap_or_default()));
+    }
+
+    fn remote_tick(&mut self) {
+        let Some(f) = &self.remote else { return };
+        let finished = f.finished();
+        if let Some(result) = finished {
+            self.remote = None;
+            match result {
+                Ok(path) => {
+                    self.open_download(path);
+                    let ui = self.ui();
+                    let b = ui.global::<Browser>();
+                    b.set_url_opened(b.get_url_opened() + 1);
+                }
+                Err(e) => self.toast(&format!("{e:#}"), true),
+            }
+        }
+        self.show_download();
+    }
+
+    /// Plays a downloaded file on its own; an archive or a file of several
+    /// tracks opens in the browser as any other does.
+    fn open_download(&mut self, path: PathBuf) {
+        let loc = vfs::Location::Fs(path.clone());
+        let single = matches!(loc.kind(), formats::FileKind::Audio(_))
+            && !decode::track_list(&loc, &self.decode_options()).is_ok_and(|t| t.len() > 1);
+        if single {
+            self.set_queue(vec![TrackRef::file(loc)], Some(0));
+            self.play_index(0);
+        } else {
+            self.open_external(&path);
+        }
+    }
+
     fn reveal(&mut self, i: i32) {
         let Some(item) = self.queue.items.get(i.max(0) as usize) else {
             return;
@@ -3166,6 +3236,7 @@ impl App {
         while let Ok(p) = self.pick_rx.try_recv() {
             self.picked(p);
         }
+        self.remote_tick();
         while let Ok(p) = self.export_rx.try_recv() {
             self.export_progress(p);
         }

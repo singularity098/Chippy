@@ -76,6 +76,15 @@ pub struct BrowserState {
     /// Changes whenever another folder is listed (scroll back to the top,
     /// or to `selected`).
     pub serial: u64,
+    /// The file at a web address on its way here.
+    pub download: Option<Download>,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct Download {
+    pub name: String,
+    /// 0..1, if the server says how much there is.
+    pub progress: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

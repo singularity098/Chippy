@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -59,11 +63,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.BrowserState
+import io.github.singularity098.chippy.core.Download
 import io.github.singularity098.chippy.core.FileItem
 import io.github.singularity098.chippy.core.FileKind
 import kotlinx.coroutines.delay
@@ -82,6 +88,62 @@ private val FileKind.opens: Boolean
     get() = this == FileKind.FOLDER || this == FileKind.ARCHIVE || this == FileKind.MULTI_TRACK ||
         this == FileKind.PLAYLIST
 
+/** Asks for the web address of a file to play. */
+@Composable
+private fun UrlDialog(onOpen: (String) -> Unit, onClose: () -> Unit) {
+    var address by rememberSaveable { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onClose,
+        icon = { PaintedIcon(ChippyIcons.Link) },
+        title = { Text(stringResource(R.string.open_url)) },
+        text = {
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it },
+                placeholder = { Text(stringResource(R.string.open_url_hint)) },
+                supportingText = { Text(stringResource(R.string.open_url_detail)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (address.isNotBlank()) onOpen(address) }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onOpen(address) }, enabled = address.isNotBlank()) {
+                Text(stringResource(R.string.open))
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** A file on its way from the web, and how much of it has come. */
+@Composable
+private fun DownloadRow(d: Download, onStop: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.downloading, d.name),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val bar = Modifier.fillMaxWidth().padding(top = 6.dp)
+            val progress = d.progress
+            if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = bar)
+            else LinearProgressIndicator(modifier = bar)
+        }
+        IconButton(onClick = onStop) {
+            Icon(ChippyIcons.Close, stringResource(R.string.stop_download))
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExport: (List<Int>) -> Unit) {
@@ -92,6 +154,7 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExp
     var searching by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    var askUrl by rememberSaveable { mutableStateOf(false) }
     // Rows picked with a long press (taps then pick more): played or
     // added to the playlist together.
     var picked by remember { mutableStateOf(emptySet<Int>()) }
@@ -138,6 +201,16 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExp
 
     // Another filter or search lists other rows: what was picked goes.
     LaunchedEffect(state?.filter, state?.search) { picked = emptySet() }
+
+    if (askUrl) {
+        UrlDialog(
+            onOpen = { address ->
+                askUrl = false
+                store.send { openUrl(address) }
+            },
+            onClose = { askUrl = false },
+        )
+    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -220,6 +293,9 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExp
                     IconButton(onClick = { navigated(); store.send { goHome() } }) {
                         Icon(ChippyIcons.Home, stringResource(R.string.home))
                     }
+                    IconButton(onClick = { askUrl = true }) {
+                        Icon(ChippyIcons.Link, stringResource(R.string.open_url))
+                    }
                     IconButton(onClick = { menu = true }) {
                         Icon(ChippyIcons.More, stringResource(R.string.more))
                     }
@@ -250,6 +326,8 @@ fun BrowserScreen(store: Store, state: BrowserState?, onClose: () -> Unit, onExp
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            state?.download?.let { d -> DownloadRow(d) { store.send { cancelUrl() } } }
+
             // The music folders, to switch between.
             val dirs = state?.musicDirs.orEmpty()
             if (dirs.isNotEmpty()) {

@@ -121,6 +121,14 @@ impl Engine {
     pub fn go_path(&self, path: String) {
         self.act(|c| c.go_path(&path));
     }
+    /// Downloads the file at a web address and plays it; how it goes is in
+    /// [`BrowserState::download`].
+    pub fn open_url(&self, address: String) {
+        self.act(|c| c.open_url(&address));
+    }
+    pub fn cancel_url(&self) {
+        self.act(|c| c.cancel_url());
+    }
     pub fn go_music_dir(&self, index: u32) {
         self.act(|c| c.go_music_dir(index as i32));
     }

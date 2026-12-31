@@ -145,15 +145,6 @@ component TopBar inherits Rectangle {
             tip: "File browser";
             clicked => { root.open-browser(); }
         }
-        if !Theme.mobile: IconButton {
-            y: (parent.height - self.height) / 2;
-            size: 34px;
-            icon-size: 18px;
-            icon: Icons.open-line;
-            weight: 1.6;
-            tip: "Open a file (Ctrl+O)";
-            clicked => { Playlist.open-file(); }
-        }
         Icon {
             y: (parent.height - self.height) / 2;
             width: 22px;

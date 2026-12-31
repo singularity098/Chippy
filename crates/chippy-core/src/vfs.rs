@@ -9,11 +9,14 @@
 use anyhow::{anyhow, bail, Result};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
+use std::collections::HashSet;
+use std::io::ErrorKind::{InvalidInput, PermissionDenied, TimedOut};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::archive;
 use crate::decode::{self, DecodeOptions};
+use crate::files;
 use crate::formats::{self, FileKind};
 use crate::image;
 
@@ -50,7 +53,7 @@ impl Location {
     /// The file's size in bytes, if it can be found without reading it.
     pub fn size(&self) -> Option<u64> {
         match self {
-            Location::Fs(p) => std::fs::metadata(p).ok().map(|m| m.len()),
+            Location::Fs(p) => files::metadata(p).ok().map(|m| m.len),
             Location::Archive { archive, entry } => {
                 let entry = archive::clean(entry);
                 archive::list(archive)
@@ -73,7 +76,7 @@ impl Location {
             );
         }
         match self {
-            Location::Fs(p) => Ok(Arc::new(std::fs::read(p)?)),
+            Location::Fs(p) => Ok(Arc::new(files::read(p)?)),
             Location::Archive { archive, entry } => archive::read(archive, entry),
         }
     }
@@ -84,7 +87,7 @@ impl Location {
     /// Anything else, and a share that can't be mounted, is as it was.
     pub fn remounted(&self) -> Location {
         let fix = |p: &Path| -> Option<PathBuf> {
-            if !crate::smb::is_remote(p) || p.exists() {
+            if !crate::smb::is_remote(p) || files::on_share(p) || p.exists() {
                 return None;
             }
             crate::smb::local(p).ok()
@@ -123,7 +126,7 @@ impl Location {
             Location::Fs(p) => {
                 let dir = p.parent()?;
                 let exact = dir.join(&rel);
-                if exact.is_file() {
+                if files::is_file(&exact) {
                     return Some(Location::Fs(exact));
                 }
                 // Case-insensitive match on the last component.
@@ -132,9 +135,8 @@ impl Location {
                     full.parent()?,
                     full.file_name()?.to_string_lossy().to_lowercase(),
                 );
-                std::fs::read_dir(pdir).ok()?.flatten().find_map(|e| {
-                    (e.file_name().to_string_lossy().to_lowercase() == name && e.path().is_file())
-                        .then(|| Location::Fs(e.path()))
+                files::read_dir(pdir).ok()?.iter().find_map(|e| {
+                    (e.name().to_lowercase() == name && e.is_file()).then(|| Location::Fs(e.path()))
                 })
             }
             Location::Archive { archive, entry } => {
@@ -159,12 +161,11 @@ impl Location {
         match self {
             Location::Fs(p) => p
                 .parent()
-                .and_then(|d| std::fs::read_dir(d).ok())
+                .and_then(|d| files::read_dir(d).ok())
                 .map(|rd| {
-                    rd.flatten()
-                        .map(|e| e.path())
-                        .filter(|p| p.is_file())
-                        .map(Location::Fs)
+                    rd.iter()
+                        .filter(|e| e.is_file())
+                        .map(|e| Location::Fs(e.path()))
                         .collect()
                 })
                 .unwrap_or_default(),
@@ -213,9 +214,9 @@ impl Location {
                 use std::io::Read;
                 let mut head = Vec::with_capacity(formats::SNIFF_LEN);
                 // (Opening a pipe would wait for something to write to it.)
-                std::fs::metadata(p)
-                    .and_then(|m| match m.is_file() {
-                        true => std::fs::File::open(p),
+                files::metadata(p)
+                    .and_then(|m| match m.file {
+                        true => files::File::open(p),
                         false => Err(std::io::ErrorKind::InvalidInput.into()),
                     })
                     .and_then(|f| f.take(formats::SNIFF_LEN as u64).read_to_end(&mut head))
@@ -285,7 +286,7 @@ impl Node {
     /// The node one level up, if there is one.
     pub fn parent(&self) -> Option<Node> {
         match self {
-            Node::Dir(p) => p.parent().map(|p| Node::Dir(p.to_path_buf())),
+            Node::Dir(p) => files::parent(p).map(|p| Node::Dir(p.to_path_buf())),
             // (A web page's sound, in memory, is in no folder.)
             Node::ArchiveDir { archive, .. } if archive::is_web(archive) => None,
             Node::ArchiveDir { archive, dir } if dir.is_empty() => {
@@ -411,19 +412,32 @@ pub fn resolve(vpath: &Path) -> Result<Node> {
     } else {
         vpath
     };
-    if vpath.is_dir() {
-        return Ok(Node::Dir(vpath.to_path_buf()));
-    }
+    let missing = match files::metadata(vpath) {
+        Ok(m) if m.dir => return Ok(Node::Dir(vpath.to_path_buf())),
+        Ok(_) => None,
+        // The server says why, or doesn't answer: what is asked of it next
+        // would end the same way.
+        Err(e)
+            if files::on_share(vpath)
+                && matches!(e.kind(), PermissionDenied | TimedOut | InvalidInput) =>
+        {
+            return Err(e.into())
+        }
+        Err(e) => Some(e),
+    };
+    // (A share's error says more: the server may be what is missing.)
+    let not_found = || match missing {
+        Some(e) if files::on_share(vpath) => e.into(),
+        _ => anyhow!("{} not found", vpath.display()),
+    };
     let mut prefix = vpath.to_path_buf();
     let mut rest: Vec<String> = Vec::new();
-    while !prefix.is_file() {
-        let name = prefix
-            .file_name()
-            .ok_or_else(|| anyhow!("{} not found", vpath.display()))?;
+    while !files::is_file(&prefix) {
+        let (Some(name), Some(up)) = (prefix.file_name(), files::parent(&prefix)) else {
+            return Err(not_found());
+        };
         rest.push(name.to_string_lossy().into_owned());
-        if !prefix.pop() {
-            bail!("{} not found", vpath.display());
-        }
+        prefix = up.to_path_buf();
     }
     rest.reverse();
     let inner = rest.join("/");
@@ -456,7 +470,7 @@ pub fn resolve(vpath: &Path) -> Result<Node> {
     if inner.is_empty() {
         Ok(Node::Tracks(Location::Fs(prefix)))
     } else {
-        bail!("{} not found", vpath.display())
+        Err(not_found())
     }
 }
 
@@ -512,15 +526,13 @@ fn shown(e: &Entry, show_all: bool) -> bool {
 
 fn list_dir(dir: &Path, show_all: bool) -> Result<Vec<Entry>> {
     let mut out = Vec::new();
-    for e in std::fs::read_dir(dir)? {
-        let Ok(e) = e else { continue };
-        let name = e.file_name().to_string_lossy().into_owned();
-        let path = e.path();
+    for e in files::read_dir(dir)? {
+        let (name, path) = (e.name(), e.path());
         // Follows symlinks.
-        let Ok(md) = std::fs::metadata(&path) else {
+        let Ok(md) = e.metadata() else {
             continue;
         };
-        let entry = if md.is_dir() {
+        let entry = if md.dir {
             Entry {
                 name,
                 kind: EntryKind::Dir,
@@ -530,8 +542,8 @@ fn list_dir(dir: &Path, show_all: bool) -> Result<Vec<Entry>> {
                 length_ms: None,
                 may_hold_tracks: false,
             }
-        } else if md.is_file() {
-            file_entry(name, path.clone(), md.len(), Location::Fs(path))
+        } else if md.file {
+            file_entry(name, path.clone(), md.len, Location::Fs(path))
         } else {
             // A pipe, a socket or a device: nothing to play, and reading
             // one can wait for ever.
@@ -788,16 +800,15 @@ pub fn search_root(here: &Node, folders: &[PathBuf]) -> Node {
 /// each folder's matches to `found` as it goes, nearest folders first;
 /// stops when `found` returns false. Multi-track files are not opened.
 pub fn search(root: &Node, query: &str, show_all: bool, found: &mut dyn FnMut(Vec<Entry>) -> bool) {
-    use std::collections::{HashSet, VecDeque};
+    use std::collections::VecDeque;
     if query.trim().is_empty() {
         return;
     }
     let mut queue = VecDeque::from([root.clone()]);
-    // Symlinked folders can loop.
     let mut seen: HashSet<PathBuf> = HashSet::new();
     while let Some(node) = queue.pop_front() {
         if let Node::Dir(d) = &node {
-            if !seen.insert(std::fs::canonicalize(d).unwrap_or_else(|_| d.clone())) {
+            if !first_time(d, &mut seen) {
                 continue;
             }
         }
@@ -862,7 +873,7 @@ pub fn tracks_for_export(e: &Entry, opts: &DecodeOptions, max: usize) -> Vec<Tra
         }
         EntryKind::Dir | EntryKind::Archive => {
             if let Ok(n) = resolve(&e.vpath) {
-                let mut seen = std::collections::HashSet::new();
+                let mut seen = HashSet::new();
                 walk_for_export(&n, opts, max, &mut seen, &mut out);
             }
         }
@@ -891,19 +902,29 @@ fn file_tracks(e: &Entry, opts: &DecodeOptions, out: &mut Vec<TrackRef>) {
     out.push(t.clone());
 }
 
+/// Whether a folder gone through is new to `seen`. Symlinked folders can
+/// loop; those on a share don't say where they lead, so of them only the
+/// folder started from is gone into.
+fn first_time(d: &Path, seen: &mut HashSet<PathBuf>) -> bool {
+    if files::on_share(d) {
+        let link = !seen.is_empty() && files::metadata(d).is_ok_and(|m| m.link);
+        return !link && seen.insert(d.to_path_buf());
+    }
+    seen.insert(std::fs::canonicalize(d).unwrap_or_else(|_| d.to_path_buf()))
+}
+
 fn walk_for_export(
     node: &Node,
     opts: &DecodeOptions,
     max: usize,
-    seen: &mut std::collections::HashSet<PathBuf>,
+    seen: &mut HashSet<PathBuf>,
     out: &mut Vec<TrackRef>,
 ) {
     if out.len() >= max {
         return;
     }
     if let Node::Dir(d) = node {
-        // Symlinked folders can loop.
-        if !seen.insert(std::fs::canonicalize(d).unwrap_or_else(|_| d.clone())) {
+        if !first_time(d, seen) {
             return;
         }
     }

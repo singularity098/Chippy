@@ -36,7 +36,7 @@ pub fn tags_of(loc: &crate::vfs::Location) -> Vec<(String, String)> {
     use std::io::Read;
     let mut head = [0u8; 3];
     let read = match loc {
-        Location::Fs(p) => std::fs::File::open(p)
+        Location::Fs(p) => crate::files::File::open(p)
             .and_then(|mut f| f.read_exact(&mut head))
             .is_ok(),
         Location::Archive { archive, entry } => crate::archive::blob(archive, entry)

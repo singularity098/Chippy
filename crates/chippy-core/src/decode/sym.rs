@@ -3,7 +3,7 @@
 //! tags and embedded pictures through lofty.
 
 use anyhow::{anyhow, Result};
-use std::io::{Cursor, Seek, SeekFrom};
+use std::io::{Cursor, Read, Seek, SeekFrom};
 use std::sync::Arc;
 
 use symphonia::core::audio::SampleBuffer;
@@ -16,6 +16,7 @@ use symphonia::core::probe::{Hint, Probe};
 use symphonia::core::units::Time;
 
 use super::{to_stereo, Decoder};
+use crate::files::{File, Source};
 use crate::meta::TrackMeta;
 use crate::vfs::Location;
 
@@ -49,9 +50,34 @@ fn probe() -> &'static Probe {
     })
 }
 
+/// A file on a network share.
+struct OnShare(Box<dyn Source>, u64);
+
+impl Read for OnShare {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(buf)
+    }
+}
+impl Seek for OnShare {
+    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+        self.0.seek(to)
+    }
+}
+impl MediaSource for OnShare {
+    fn is_seekable(&self) -> bool {
+        true
+    }
+    fn byte_len(&self) -> Option<u64> {
+        Some(self.1)
+    }
+}
+
 fn source(loc: &Location) -> Result<Box<dyn MediaSource>> {
     let mut src: Box<dyn MediaSource> = match loc {
-        Location::Fs(p) => Box::new(std::fs::File::open(p)?),
+        Location::Fs(p) => match File::open(p)? {
+            File::Disk(f) => Box::new(f),
+            File::Share(f, len) => Box::new(OnShare(f, len)),
+        },
         Location::Archive { .. } => Box::new(Cursor::new(Bytes(loc.read()?))),
     };
     if aiff_rate(&mut *src) == Some(0) {

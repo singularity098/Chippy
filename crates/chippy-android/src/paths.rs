@@ -15,6 +15,9 @@ pub fn home() -> Option<PathBuf> {
 
 /// A path as shown: "Internal storage/Music/NES".
 pub fn pretty(p: &Path) -> String {
+    if let Some(a) = smb_shares::Address::of(p) {
+        return a.to_string();
+    }
     crumbs(p)
         .into_iter()
         .map(|(label, _)| label)
@@ -40,6 +43,13 @@ pub fn crumbs(p: &Path) -> Vec<(String, PathBuf)> {
     // A web page, whose sound is held in memory: no folders lead to it.
     if chippy_core::archive::is_web(p) {
         return vec![(p.to_string_lossy().into_owned(), p.to_path_buf())];
+    }
+    // A share: its server, then the folders.
+    if smb_shares::is_share(p) {
+        let up = std::iter::successors(Some(p.to_path_buf()), |p| smb_shares::parent(p));
+        let mut out: Vec<_> = up.map(|p| (file_name(&p), p)).collect();
+        out.reverse();
+        return out;
     }
     let home = home();
     let mut out: Vec<(String, PathBuf)> = Vec::new();
@@ -136,5 +146,11 @@ mod tests {
         );
         assert_eq!(found_in(Some(Path::new("/a")), Path::new("/a/c.nsf")), "");
         assert_eq!(human_size(2048), "2.0 KB");
+        let nes = Path::new("smb://nas/music/NES");
+        assert_eq!(short(nes), "smb://nas/music/NES");
+        let c = crumbs(nes);
+        assert_eq!(c.len(), 3);
+        assert_eq!(c[0], ("nas".into(), PathBuf::from("smb://nas")));
+        assert_eq!(c[2], ("NES".into(), nes.to_path_buf()));
     }
 }

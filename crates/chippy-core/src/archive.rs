@@ -5,12 +5,12 @@
 
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeSet, HashMap, VecDeque};
-use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
+use crate::files::{self, File};
 use crate::formats::{kind_of_path, ArchiveKind, FileKind, MAX_READ};
 use crate::vfs::{Location, Node};
 
@@ -25,11 +25,11 @@ pub struct ArchiveEntry {
 type Stamp = (PathBuf, Option<SystemTime>, u64);
 
 fn stamp(path: &Path) -> Stamp {
-    let md = std::fs::metadata(path).ok();
+    let md = files::metadata(path).ok();
     (
         path.to_path_buf(),
-        md.as_ref().and_then(|m| m.modified().ok()),
-        md.map(|m| m.len()).unwrap_or(0),
+        md.as_ref().and_then(|m| m.modified),
+        md.map(|m| m.len).unwrap_or(0),
     )
 }
 
@@ -320,9 +320,16 @@ fn read_zip(path: &Path, entry: &str) -> Result<Vec<u8>> {
 
 // ------------------------------------------------------------------- 7z
 
+fn open_7z(path: &Path) -> Result<sevenz_rust::SevenZReader<BufReader<File>>> {
+    let file = File::open(path).with_context(|| format!("can't open {}", path.display()))?;
+    let len = file.size()?;
+    let none = sevenz_rust::Password::empty();
+    sevenz_rust::SevenZReader::new(BufReader::new(file), len, none)
+        .map_err(|e| anyhow!("reading 7z: {e}"))
+}
+
 fn list_7z(path: &Path) -> Result<Vec<ArchiveEntry>> {
-    let r = sevenz_rust::SevenZReader::open(path, sevenz_rust::Password::empty())
-        .map_err(|e| anyhow!("reading 7z: {e}"))?;
+    let r = open_7z(path)?;
     Ok(r.archive()
         .files
         .iter()
@@ -335,8 +342,7 @@ fn list_7z(path: &Path) -> Result<Vec<ArchiveEntry>> {
 }
 
 fn read_7z(path: &Path, entry: &str) -> Result<Vec<u8>> {
-    let mut r = sevenz_rust::SevenZReader::open(path, sevenz_rust::Password::empty())
-        .map_err(|e| anyhow!("reading 7z: {e}"))?;
+    let mut r = open_7z(path)?;
     let mut found = None;
     let done = r.for_each_entries(|e, rd| {
         // (Stopping ends only the block of files being read: the ones
@@ -436,7 +442,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("t.zip");
         {
-            let mut w = zip::ZipWriter::new(File::create(&p).unwrap());
+            let mut w = zip::ZipWriter::new(std::fs::File::create(&p).unwrap());
             let o = zip::write::SimpleFileOptions::default();
             w.start_file("Game/01 Intro.nsf", o).unwrap();
             w.write_all(b"hello").unwrap();
@@ -517,15 +523,41 @@ mod tests {
 
 mod rar {
     //! RAR (versions 1.5 to 5) through libarchive.
-    use super::{clean, room_for, ArchiveEntry, MAX_READ};
+    use super::{clean, files, room_for, stamp, ArchiveEntry, Stamp, MAX_READ};
     use anyhow::{bail, Result};
     use archive_sys as ffi;
     use std::ffi::CStr;
     #[cfg(not(windows))]
     use std::ffi::CString;
     use std::path::Path;
+    use std::sync::{Arc, Mutex};
 
-    struct Reader(*mut ffi::archive);
+    /// The archive open, and its bytes when it is read from memory (after
+    /// it, so that they are let go last).
+    struct Reader(*mut ffi::archive, Option<Arc<Vec<u8>>>);
+
+    /// The biggest RAR on a share that is read, and that is kept for the
+    /// next file wanted from it.
+    const MAX_ON_SHARE: u64 = 512 << 20;
+    const KEPT: usize = 96 << 20;
+
+    /// A RAR on a share, whole: libarchive opens files by path.
+    fn from_share(path: &Path) -> Result<Arc<Vec<u8>>> {
+        static LAST: Mutex<Option<(Stamp, Arc<Vec<u8>>)>> = Mutex::new(None);
+        let key = stamp(path);
+        if let Some((k, d)) = &*LAST.lock().unwrap() {
+            if *k == key {
+                return Ok(d.clone());
+            }
+        }
+        if key.2 > MAX_ON_SHARE {
+            bail!("{} is too big a RAR to read from a share", path.display());
+        }
+        let data = Arc::new(files::read(path)?);
+        let kept = (data.len() <= KEPT).then(|| (key, data.clone()));
+        *LAST.lock().unwrap() = kept;
+        Ok(data)
+    }
 
     impl Drop for Reader {
         fn drop(&mut self) {
@@ -539,7 +571,19 @@ mod rar {
             if a.is_null() {
                 bail!("out of memory");
             }
-            let r = Reader(a);
+            let mut r = Reader(a, None);
+            unsafe {
+                ffi::archive_read_support_format_rar(a);
+                ffi::archive_read_support_format_rar5(a);
+            }
+            if files::on_share(path) {
+                let data = r.1.insert(from_share(path)?);
+                let (at, len) = (data.as_ptr().cast(), data.len());
+                if unsafe { ffi::archive_read_open_memory(a, at, len) } != ffi::ARCHIVE_OK {
+                    bail!("cannot read {}: {}", path.display(), r.error());
+                }
+                return Ok(r);
+            }
             #[cfg(unix)]
             let name = {
                 use std::os::unix::ffi::OsStrExt;
@@ -559,8 +603,6 @@ mod rar {
             #[cfg(not(windows))]
             let open = ffi::archive_read_open_filename;
             unsafe {
-                ffi::archive_read_support_format_rar(a);
-                ffi::archive_read_support_format_rar5(a);
                 if open(a, name.as_ptr(), 1 << 16) != ffi::ARCHIVE_OK {
                     bail!("cannot read {}: {}", path.display(), r.error());
                 }

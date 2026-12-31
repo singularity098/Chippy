@@ -90,7 +90,7 @@ pub enum Source {
 /// A file's size, without reading it when it is on disk.
 pub(crate) fn file_len(loc: &Location) -> Result<u64> {
     match loc {
-        Location::Fs(p) => Ok(std::fs::metadata(p)?.len()),
+        Location::Fs(p) => Ok(crate::files::metadata(p)?.len),
         Location::Archive { archive, entry } => archive::list(archive)?
             .iter()
             .find(|e| &e.path == entry)
@@ -115,7 +115,7 @@ impl<T: Read + Seek + Send> ReadSeek for T {}
 pub(crate) fn open_file(loc: &Location) -> Result<Box<dyn ReadSeek>> {
     Ok(match loc {
         Location::Fs(p) => Box::new(std::io::BufReader::new(
-            std::fs::File::open(p).with_context(|| format!("can't open {}", p.display()))?,
+            crate::files::File::open(p).with_context(|| format!("can't open {}", p.display()))?,
         )),
         Location::Archive { .. } => Box::new(Cursor::new(Shared(loc.read()?))),
     })

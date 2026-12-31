@@ -1,0 +1,22 @@
+[package]
+name = "smb-shares"
+description = "Reads network shares (SMB 2 and 3) by smb:// path, where the system mounts none for apps: Android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+# Serves the shares' files to a player on this device over HTTP.
+serve = []
+
+[dependencies]
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+smb2 = "0.46"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync"] }
+
+[dev-dependencies]
+tempfile.workspace = true

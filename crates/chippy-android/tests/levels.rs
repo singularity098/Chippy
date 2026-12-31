@@ -16,6 +16,16 @@ struct Seen {
 
 struct Collect(Arc<Mutex<Seen>>);
 
+struct NoVault;
+impl Vault for NoVault {
+    fn seal(&self, _: Vec<u8>) -> Option<Vec<u8>> {
+        None
+    }
+    fn open(&self, _: Vec<u8>) -> Option<Vec<u8>> {
+        None
+    }
+}
+
 impl Listener for Collect {
     fn browser(&self, s: BrowserState) {
         self.0.lock().unwrap().browser = Some(s);
@@ -67,6 +77,7 @@ fn levels_last_as_long_as_the_playlist() {
     let engine = Engine::new(
         data.path().to_string_lossy().into(),
         storage.path().to_string_lossy().into(),
+        Box::new(NoVault),
         Box::new(Collect(seen.clone())),
     );
     // Files as big as Spleeter's, with nothing in them: it counts as

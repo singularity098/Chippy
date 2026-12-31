@@ -147,7 +147,7 @@ fn songlengths_for(file: &Path) -> Option<Arc<Lengths>> {
             ];
             let found = candidates
                 .iter()
-                .find_map(|c| std::fs::read(c).ok())
+                .find_map(|c| crate::files::read(c).ok())
                 .map(|b| Arc::new(parse_songlengths(&String::from_utf8_lossy(&b))));
             dbs.lock().unwrap().insert(d.to_path_buf(), found.clone());
             if found.is_some() {

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 
+use crate::files;
 use crate::vfs::Location;
 
 /// A ROM Chippy can use when it is found.
@@ -178,7 +179,8 @@ pub fn is_good(rom: &Rom, data: &[u8]) -> bool {
 /// dump is preferred to another file of the right size.
 pub fn status(music: &[PathBuf]) -> Vec<RomStatus> {
     let mut folders: Vec<PathBuf> = Vec::new();
-    for m in music {
+    // (Asked for with every change of the settings: not over a network.)
+    for m in music.iter().filter(|m| !files::on_share(m)) {
         for d in m.ancestors() {
             if !folders.iter().any(|f| f == d) {
                 folders.push(d.to_path_buf());
@@ -271,16 +273,16 @@ fn in_folder(rom: &Rom, dir: &Path) -> Found {
 
 /// The ROM's file in `dir`, if one of its names with its size is there.
 fn file_in(rom: &Rom, dir: &Path) -> Option<(PathBuf, Vec<u8>)> {
-    std::fs::read_dir(dir).ok()?.flatten().find_map(|e| {
-        let name = e.file_name().to_string_lossy().to_lowercase();
+    files::read_dir(dir).ok()?.iter().find_map(|e| {
+        let name = e.name().to_lowercase();
         if !rom.names.contains(&name.as_str()) {
             return None;
         }
-        let md = std::fs::metadata(e.path()).ok()?;
-        if !md.is_file() || md.len() != rom.size as u64 {
+        let md = e.metadata().ok()?;
+        if !md.file || md.len != rom.size as u64 {
             return None;
         }
-        std::fs::read(e.path()).ok().map(|d| (e.path(), d))
+        files::read(&e.path()).ok().map(|d| (e.path(), d))
     })
 }
 

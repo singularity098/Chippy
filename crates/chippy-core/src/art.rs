@@ -4,6 +4,7 @@
 //! archive ("Mega Man 2.zip" + "Mega Man 2.jpg").
 
 use crate::archive;
+use crate::files;
 use crate::formats::{self, Codec, FileKind};
 use crate::vfs::Location;
 use std::path::Path;
@@ -80,15 +81,15 @@ pub fn pick<'a>(names: impl IntoIterator<Item = &'a str>, stem: Option<&str>) ->
 }
 
 fn from_dir(dir: &Path, stem: Option<&str>) -> Option<Art> {
-    let names: Vec<String> = std::fs::read_dir(dir)
+    let names: Vec<String> = files::read_dir(dir)
         .ok()?
-        .flatten()
-        .filter(|e| e.path().is_file())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .iter()
+        .filter(|e| e.is_file())
+        .map(|e| e.name())
         .collect();
     let name = pick(names.iter().map(String::as_str), stem)?;
     let p = dir.join(name);
-    std::fs::read(&p).ok().map(|data| Art {
+    files::read(&p).ok().map(|data| Art {
         data,
         source: p.to_string_lossy().into_owned(),
     })

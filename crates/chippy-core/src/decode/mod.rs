@@ -124,11 +124,11 @@ pub(crate) fn stamp(loc: &Location) -> Stamp {
         Location::Fs(p) => p,
         Location::Archive { archive, .. } => archive,
     };
-    let md = std::fs::metadata(on_disk).ok();
+    let md = crate::files::metadata(on_disk).ok();
     (
         loc.vpath(),
-        md.as_ref().and_then(|m| m.modified().ok()),
-        md.map(|m| m.len()).unwrap_or(0),
+        md.as_ref().and_then(|m| m.modified),
+        md.map(|m| m.len).unwrap_or(0),
     )
 }
 

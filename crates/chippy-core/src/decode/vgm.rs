@@ -8,12 +8,13 @@
 use anyhow::{bail, Result};
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int, c_void};
-use std::path::PathBuf;
-use std::sync::Once;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Once};
 
 use super::{to_stereo, DecodeOptions, Decoder, SubTrack};
 use crate::archive;
-use crate::image::blob::BlobRef;
+use crate::files;
+use crate::image::blob::{BlobRef, FileBlob};
 use crate::meta::TrackMeta;
 use crate::vfs::Location;
 use vgmstream_sys as ffi;
@@ -106,7 +107,25 @@ unsafe extern "C" fn mem_open(
         });
     }
     // Something outside the archive: a real file, if it exists.
+    let outside = Path::new(&want);
+    if files::on_share(outside) {
+        return share_sf(outside).unwrap_or(std::ptr::null_mut());
+    }
     ffi::libstreamfile_open_from_stdio(filename)
+}
+
+/// A file on a network share, which only Chippy can read.
+fn share_sf(path: &Path) -> Result<*mut ffi::libstreamfile_t> {
+    // (vgmstream tries many names: the folder's listing, which is kept,
+    // answers for those that aren't there.)
+    if !files::is_file(path) {
+        bail!("{} not found", path.display());
+    }
+    Ok(new_mem_sf(MemFile {
+        data: Arc::new(FileBlob::open(path)?),
+        name: CString::new(path.to_string_lossy().as_bytes())?,
+        archive: path.to_path_buf(),
+    }))
 }
 
 unsafe extern "C" fn mem_close(sf: *mut ffi::libstreamfile_t) {
@@ -140,6 +159,7 @@ impl Drop for Sf {
 
 fn open_sf(loc: &Location) -> Result<Sf> {
     let sf = match loc {
+        Location::Fs(p) if files::on_share(p) => share_sf(p)?,
         Location::Fs(p) => {
             let c = CString::new(p.to_string_lossy().as_bytes())?;
             unsafe { ffi::libstreamfile_open_from_stdio(c.as_ptr()) }

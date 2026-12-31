@@ -6,7 +6,8 @@
 //! remote files to other programs; the passwords come from KWallet), else
 //! through GNOME's GVfs (`gio mount`; the passwords come from the keyring).
 //! Either gives a local folder, which is then read like any other. On
-//! Windows the URL becomes a UNC path (`\\host\share\folder`).
+//! Windows the URL becomes a UNC path (`\\host\share\folder`). On Android,
+//! which mounts none, the app reads them itself ([`crate::files`]).
 //!
 //! The local folder of a kio-fuse mount changes each time kio-fuse starts,
 //! so a path saved inside one (a playlist's, the browser's last folder) is
@@ -129,6 +130,9 @@ pub fn local(p: &Path) -> Result<PathBuf> {
             _ => return Ok(p.to_path_buf()),
         }
     };
+    if crate::files::on_share(p) {
+        return Ok(p.to_path_buf());
+    }
     if url.share.is_empty() {
         bail!("{url}: name a share too (smb://host/share)");
     }

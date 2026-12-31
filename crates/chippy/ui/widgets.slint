@@ -378,7 +378,11 @@ export component TextField inherits Rectangle {
 // A horizontal slider: a thin track that thickens under the mouse, with a
 // knob that shows while hovering or dragging. `changed` fires while
 // dragging, `released` once at the end (seek on release).
+// With `edge` it is a line along the top of a bar: put `edge-above` higher
+// than the bar, so that a click just over the line still counts.
 export component Scrubber inherits Rectangle {
+    in property <bool> edge;
+    out property <length> edge-above: 5px;
     in property <float> value; // 0..1
     in property <bool> enabled: true;
     in property <string> tip;
@@ -388,15 +392,15 @@ export component Scrubber inherits Rectangle {
     out property <float> hover-value: max(0, min(1, touch.mouse-x / root.width));
     callback changed(float);
     callback released(float);
-    height: 24px;
+    height: root.edge ? 19px : 24px;
     property <float> drag-fraction;
     property <float> shown: touch.pressed ? root.drag-fraction : root.value;
     property <bool> lit: touch.has-hover || touch.pressed;
 
     track := Rectangle {
-        y: (parent.height - self.height) / 2;
+        y: root.edge ? root.edge-above : (parent.height - self.height) / 2;
         height: root.lit ? 6px : 4px;
-        border-radius: self.height / 2;
+        border-radius: root.edge ? 0px : self.height / 2;
         background: Theme.track;
         animate height { duration: 100ms; }
         Rectangle {
@@ -407,8 +411,10 @@ export component Scrubber inherits Rectangle {
         }
     }
     if root.lit && root.enabled: Rectangle {
-        x: (root.width) * max(0, min(1, root.shown)) - self.width / 2;
-        y: (root.height - self.height) / 2;
+        property <length> along: root.width * max(0, min(1, root.shown)) - self.width / 2;
+        // (At the window's edges the whole knob stays in it.)
+        x: root.edge ? max(0px, min(root.width - self.width, self.along)) : self.along;
+        y: track.y + (track.height - self.height) / 2;
         width: 14px;
         height: 14px;
         border-radius: 7px;

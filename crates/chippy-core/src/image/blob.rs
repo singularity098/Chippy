@@ -2,8 +2,8 @@
 //! blob, or a compressed image unpacked a block at a time. Disc images
 //! are too big to read whole, so their files are read as they are played.
 
+use crate::files::File;
 use anyhow::{bail, Result};
-use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -87,7 +87,7 @@ pub struct FileBlob {
 impl FileBlob {
     pub fn open(path: &Path) -> Result<FileBlob> {
         let file = File::open(path)?;
-        let len = file.metadata()?.len();
+        let len = file.size()?;
         Ok(FileBlob {
             file: Mutex::new(file),
             len,

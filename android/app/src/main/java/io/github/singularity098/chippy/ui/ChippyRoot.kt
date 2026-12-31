@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,6 +93,8 @@ fun ChippyRoot(store: Store, host: Host) {
         var panel by rememberSaveable { mutableStateOf<Page?>(null) }
         var showExport by rememberSaveable { mutableStateOf(false) }
         var info by remember { mutableStateOf<TrackInfo?>(null) }
+        // A network share to add, or one that wants a login.
+        var share by remember { mutableStateOf<ShareRequest?>(null) }
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val pull = remember { PanelPull(panel.pullTarget(), scope) }
@@ -113,6 +116,8 @@ fun ChippyRoot(store: Store, host: Host) {
                         )
                     }
                     is UiEvent.OpenBrowser -> panel = Page.Browser
+                    is UiEvent.OpenExport -> showExport = true
+                    is UiEvent.SignIn -> share = ShareRequest(e.address, e.user, e.reason)
                 }
             }
         }
@@ -247,11 +252,9 @@ fun ChippyRoot(store: Store, host: Host) {
                     ) {
                         BrowserScreen(
                             store, browser, host, onClose = { panel = null },
+                            onAddShare = { share = ShareRequest() },
                             onExport = { rows ->
-                                scope.launch {
-                                    val ok = store.ask { prepareExportEntries(rows.map { it.toUInt() }) }
-                                    if (ok == true) showExport = true
-                                }
+                                store.send { prepareExportEntries(rows.map { it.toUInt() }) }
                             },
                         )
                     }
@@ -266,6 +269,7 @@ fun ChippyRoot(store: Store, host: Host) {
                             store, settings,
                             onClose = { panel = null },
                             onPickFolder = host::pickFolder,
+                            onAddShare = { share = ShareRequest() },
                         )
                     }
                 }
@@ -287,6 +291,21 @@ fun ChippyRoot(store: Store, host: Host) {
                 e.pads?.let {
                     PadsDialog(store, e, it, onPickFolder = { host.pickFolder("export") }, onPickFile = host::pickPadFile)
                 }
+            }
+        }
+        share?.let { r ->
+            // (Another request, another dialog.)
+            key(r) {
+                val adding = r.address.isEmpty()
+                ShareDialog(
+                    r,
+                    onOpen = { address, user, password ->
+                        store.openShare(address, user, password, adding).also {
+                            if (it == null && adding) panel = Page.Browser
+                        }
+                    },
+                    onClose = { share = null },
+                )
             }
         }
         info?.let { InfoSheet(it, onClose = { info = null }) }

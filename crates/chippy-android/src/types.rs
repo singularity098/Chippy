@@ -49,6 +49,14 @@ pub struct MusicDir {
     pub home: bool,
     /// The browser is in it now.
     pub current: bool,
+    /// It is on a network share.
+    pub remote: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct SignedIn {
+    pub server: String,
+    pub user: String,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -81,6 +89,8 @@ pub struct BrowserState {
     pub serial: u64,
     /// What is at a web address, on its way here.
     pub download: Option<Download>,
+    /// A network share is being read; the listing is still the last one.
+    pub waiting: bool,
 }
 
 /// How to run the yt-dlp in the APK.
@@ -269,6 +279,8 @@ pub struct Frame {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct SettingsState {
     pub music_dirs: Vec<MusicDir>,
+    /// The servers of network shares that a login is kept for.
+    pub servers: Vec<SignedIn>,
     /// The browser's folder, written for people ("" if none).
     pub browser_dir: String,
     pub show_all: bool,
@@ -691,4 +703,15 @@ pub enum UiEvent {
     /// Show the file browser (a track revealed, a downloaded archive, or
     /// play with nothing to play).
     OpenBrowser,
+    /// Show the export dialog: what [`Engine::prepare_export_entries`] was
+    /// asked for is ready.
+    OpenExport,
+    /// A share wants a login (another one, if `user` is signed in): ask for
+    /// it, then call [`Engine::open_share`].
+    SignIn {
+        address: String,
+        user: String,
+        /// What the server said.
+        reason: String,
+    },
 }

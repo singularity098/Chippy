@@ -530,20 +530,6 @@ export component BottomBar inherits Rectangle {
     // The window above the bar, for what pops up from it.
     in property <length> room-above;
     background: #0000009c;
-    Rectangle {
-        y: 0;
-        height: 1px;
-        background: Theme.border;
-    }
-    // A thin glow along the top while playing.
-    Rectangle {
-        x: 0;
-        y: 0;
-        height: 1px;
-        width: parent.width * Now.position;
-        background: Theme.paint;
-        opacity: Now.has-track ? 0.9 : 0;
-    }
 
     // What fits. As the bar narrows (a small window, or one zoomed in) the
     // least important things give way first, so the volume and the
@@ -568,15 +554,11 @@ export component BottomBar inherits Rectangle {
     property <bool> covered: root.width >= 548px;
     property <bool> full-transport: root.width >= 442px;
     property <length> right-width: 48px + root.volume-width + root.buttons * 48px;
-    // The timeline is 70% longer than it once was, the room taken from
-    // the now playing part (which seldom needs it all): what the bar used
-    // to be, then the now playing part shortened by 70% of it.
     property <length> rest: root.width - 32px - 2 * 18px - root.right-width - (root.spectrum-width > 0 ? root.spectrum-width + 18px : 0px);
-    property <length> was-now: root.spectrum-width > 0 ? min(470px, root.width * 0.34) : min(300px, root.width * 0.3);
-    property <length> was-bar: max(0px, root.rest - 2 * 54px - 2 * 10px - root.was-now);
+    property <length> wanted-now: root.spectrum-width > 0 ? min(470px, root.width * 0.34) : min(300px, root.width * 0.3);
     // Never so wide that the transport is short of room.
     property <length> now-width: !root.titled ? 72px
-        : max(root.both && root.extras < 3 ? 142px : 190px, min(root.rest - 320px, max(250px, root.was-now - root.was-bar * 0.7)));
+        : max(root.both && root.extras < 3 ? 142px : 190px, min(root.rest - 320px, max(250px, root.wanted-now)));
 
     HorizontalLayout {
         padding-left: 14px;
@@ -649,7 +631,7 @@ export component BottomBar inherits Rectangle {
             }
         }
 
-        // ---- transport and timeline
+        // ---- transport
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
@@ -693,31 +675,6 @@ export component BottomBar inherits Rectangle {
                     active: Now.shuffle;
                     tip: Now.shuffle ? "Shuffle: on" : "Shuffle: off";
                     clicked => { Now.toggle-shuffle(); }
-                }
-            }
-            HorizontalLayout {
-                spacing: 10px;
-                Text {
-                    text: scrub.dragging ? Now.time-at(scrub.drag-value) : Now.elapsed;
-                    width: 54px;
-                    horizontal-alignment: right;
-                    vertical-alignment: center;
-                    color: Theme.text-dim;
-                    font-size: Theme.font-small;
-                    font-weight: Theme.regular;
-                }
-                scrub := Scrubber {
-                    value: Now.position;
-                    enabled: Now.seekable;
-                    released(v) => { Now.seek(v); }
-                }
-                Text {
-                    text: Now.total;
-                    width: 54px;
-                    vertical-alignment: center;
-                    color: Theme.text-dim;
-                    font-size: Theme.font-small;
-                    font-weight: Theme.regular;
                 }
             }
         }
@@ -808,5 +765,38 @@ export component BottomBar inherits Rectangle {
                 }
             }
         }
+    }
+
+    // ---- the timeline, along the top edge
+    scrub := Scrubber {
+        x: 0;
+        y: -self.edge-above;
+        width: root.width;
+        edge: true;
+        value: Now.position;
+        enabled: Now.seekable;
+        released(v) => { Now.seek(v); }
+    }
+    // The times, in the corner below its end: over the volume, clear of the
+    // controls, which stay in the middle of the bar.
+    Text {
+        x: root.width - self.width - 18px;
+        y: 8px;
+        text: (scrub.dragging ? Now.time-at(scrub.drag-value) : Now.elapsed) + " / " + Now.total;
+        color: Theme.text-dim;
+        font-size: Theme.font-small;
+        font-weight: Theme.regular;
+    }
+    // The time under the mouse.
+    if (scrub.hovered || scrub.dragging) && Now.seekable: Rectangle {
+        x: max(6px, min(root.width - self.width - 6px, root.width * scrub.hover-value - self.width / 2));
+        y: -34px;
+        width: hover-time.preferred-width + 14px;
+        height: 22px;
+        border-radius: 6px;
+        background: Theme.popup;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        hover-time := Text { text: Now.time-at(scrub.hover-value); color: Theme.text; font-size: Theme.font-small - 1px; horizontal-alignment: center; vertical-alignment: center; }
     }
 }

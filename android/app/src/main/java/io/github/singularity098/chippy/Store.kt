@@ -17,6 +17,7 @@ import io.github.singularity098.chippy.core.SettingsState
 import io.github.singularity098.chippy.core.TabsState
 import io.github.singularity098.chippy.core.UiEvent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -76,6 +77,7 @@ class Store(private val context: Context) : Listener {
                 engine = Engine(
                     context.filesDir.absolutePath,
                     Environment.getExternalStorageDirectory().absolutePath,
+                    KeystoreVault(),
                     this,
                 ).apply { setYtdlp(Ytdlp(context)) }
                 _ready.value = true
@@ -106,6 +108,21 @@ class Store(private val context: Context) : Listener {
             null
         }
     }
+
+    /**
+     * Signs in to a network share and shows it, [add]ed as a music folder
+     * if wanted; what went wrong, or null. It waits for the server, so not
+     * on the thread of the other calls.
+     */
+    suspend fun openShare(address: String, user: String, password: String, add: Boolean): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                engine?.openShare(address, user, password, add)
+            } catch (t: Throwable) {
+                Log.e("chippy", "engine call failed", t)
+                t.toString()
+            }
+        }
 
     /** Saves the settings and the session, and stops for good. */
     fun shutdown() {

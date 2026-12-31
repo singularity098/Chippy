@@ -19,7 +19,7 @@ use chippy_core::playlist::Playlist as Queue;
 use chippy_core::replaygain::Mode;
 use chippy_core::settings::{Repeat, Session, Settings};
 use chippy_core::vfs::{self, Entry, EntryKind, Node, TrackRef};
-use chippy_core::{decode, formats, DecodeOptions};
+use chippy_core::{decode, files, formats, DecodeOptions};
 use chippy_engine::audio::Output;
 use chippy_engine::export::{self, Format, Progress};
 use chippy_engine::midimode;
@@ -30,6 +30,7 @@ use chippy_engine::stems::{self, Panel};
 use chippy_engine::tabs::{Available, TabView};
 
 use crate::paths::{self, file_name, found_in, human_size, pretty, short};
+use crate::shares;
 use crate::types::*;
 
 mod pads;
@@ -121,6 +122,12 @@ struct ExportJob {
     summary: Option<String>,
 }
 
+/// The most tracks exported from the browser at once.
+const MAX_EXPORTED: usize = 2000;
+
+/// What is done once what it needs has been read.
+type Then = Box<dyn FnOnce(&mut Core) + Send>;
+
 pub struct Core {
     settings: Settings,
     settings_dirty: Option<Instant>,
@@ -140,6 +147,11 @@ pub struct Core {
     dir_places: HashMap<PathBuf, PathBuf>,
     selected: i32,
     browser_serial: u64,
+    /// What is waiting for a network share to be read (the latest thing
+    /// asked for: the one before it is let go).
+    waiting: Option<u64>,
+    fetched_tx: Sender<(u64, Then)>,
+    fetched_rx: Receiver<(u64, Then)>,
     status: String,
     status_error: bool,
     search: String,
@@ -244,6 +256,7 @@ impl Core {
         let (font_tx, font_rx) = crossbeam_channel::unbounded();
         let (export_tx, export_rx) = crossbeam_channel::unbounded();
         let (search_tx, search_rx) = crossbeam_channel::unbounded();
+        let (fetched_tx, fetched_rx) = crossbeam_channel::unbounded();
         let bands = settings.spectrum_bars as usize;
         let stems = Panel::new(&settings.stem_model, false);
         let mut core = Core {
@@ -261,6 +274,9 @@ impl Core {
             dir_places: HashMap::new(),
             selected: -1,
             browser_serial: 0,
+            waiting: None,
+            fetched_tx,
+            fetched_rx,
             status: String::new(),
             status_error: false,
             search: String::new(),
@@ -336,8 +352,9 @@ impl Core {
         } else {
             None
         };
-        if !last.is_some_and(|l| core.show_file(&l)) {
-            core.go_home();
+        match last {
+            Some(l) => core.show_file(&l),
+            None => core.go_home(),
         }
         core
     }
@@ -432,6 +449,7 @@ impl Core {
                 text: f.stage().to_string(),
                 progress: self.remote_shown.as_ref().and_then(|s| s.1),
             }),
+            waiting: self.waiting.is_some(),
         }
     }
 
@@ -488,6 +506,7 @@ impl Core {
                 path: short(d),
                 home: self.settings.music_dir.as_ref() == Some(d),
                 current: current == Some(d.as_path()),
+                remote: smb_shares::is_share(d),
             })
             .collect()
     }
@@ -652,6 +671,10 @@ impl Core {
         let s = &self.settings;
         SettingsState {
             music_dirs: self.music_dirs(),
+            servers: shares::signed_in()
+                .into_iter()
+                .map(|(server, user)| SignedIn { server, user })
+                .collect(),
             browser_dir: self
                 .node
                 .as_ref()
@@ -917,43 +940,9 @@ impl Core {
         Some((item.track.clone(), title, length))
     }
 
-    pub fn lyrics(&mut self) -> Option<LyricsInfo> {
-        let (track, title, _) = self.sheet_track()?;
-        Some(match chippy_core::lyrics::find(&track) {
-            Some(l) => LyricsInfo {
-                title,
-                source: format!(
-                    "From {}{}",
-                    l.source,
-                    if l.synced { " · timed" } else { "" }
-                ),
-                synced: l.synced,
-                lines: l
-                    .lines
-                    .into_iter()
-                    .map(|x| LyricLine {
-                        ms: x.ms.map_or(-1, |m| m as i64),
-                        text: x.text,
-                    })
-                    .collect(),
-                message: String::new(),
-            },
-            None => {
-                let name = track.loc.name();
-                let (stem, _) = formats::split_name(&name);
-                LyricsInfo {
-                    title,
-                    source: String::new(),
-                    synced: false,
-                    lines: Vec::new(),
-                    message: format!(
-                        "No lyrics found for this track. Put them in a file beside it, \
-                         “{stem}.lrc” (timed, so they follow the song) or “{stem}.txt”; \
-                         lyrics in the file's own tags are found too."
-                    ),
-                }
-            }
-        })
+    /// The playing track and its title, to find its lyrics.
+    pub fn track_with_lyrics(&self) -> Option<(TrackRef, String)> {
+        self.sheet_track().map(|(track, title, _)| (track, title))
     }
 
     pub fn open_tabs(&mut self) {
@@ -1376,11 +1365,13 @@ impl Core {
         let mut tracks = Vec::new();
         let mut current = None;
         for (i, t) in session.tracks.into_iter().enumerate() {
-            let exists = match &t.loc {
-                vfs::Location::Fs(p) => p.is_file(),
-                vfs::Location::Archive { archive, .. } => archive.is_file(),
+            let file = match &t.loc {
+                vfs::Location::Fs(p) => p,
+                vfs::Location::Archive { archive, .. } => archive,
             };
-            if !exists {
+            // (One on a share is taken to be: the start doesn't wait for
+            // the network.)
+            if !files::on_share(file) && !file.is_file() {
                 continue;
             }
             if session.current == Some(i) {
@@ -1497,6 +1488,10 @@ impl Core {
     }
 
     pub fn set_soundfont_dir(&mut self, dir: PathBuf) {
+        if files::on_share(&dir) {
+            self.toast("SoundFonts have to be in a folder on this device", true);
+            return;
+        }
         if !dir.is_dir() {
             self.toast(format!("{} is not a folder", pretty(&dir)), true);
             return;
@@ -1650,26 +1645,25 @@ impl Core {
         self.settings
             .music_dir
             .clone()
-            .filter(|d| d.is_dir())
+            .filter(|d| files::on_share(d) || d.is_dir())
             .or_else(paths::home)
             .unwrap_or_else(|| PathBuf::from("/"))
     }
 
-    /// Shows the folder a file is in, with the file selected. Returns
-    /// false when it cannot.
-    fn show_file(&mut self, loc: &vfs::Location) -> bool {
-        if !self.navigate(&loc.parent_node().vpath(), true) {
-            return false;
-        }
+    /// Shows the folder a file is in, with the file selected; the home
+    /// folder when it cannot.
+    fn show_file(&mut self, loc: &vfs::Location) {
         let file = loc.vpath();
-        if let Some(i) = self
-            .shown
-            .iter()
-            .position(|&j| self.entries[j].vpath == file)
-        {
-            self.selected = i as i32;
-        }
-        true
+        self.visit(&loc.parent_node().vpath(), true, move |c, ok| {
+            if !ok {
+                c.go_home();
+                return;
+            }
+            let at = c.shown.iter().position(|&j| c.entries[j].vpath == file);
+            if let Some(i) = at {
+                c.selected = i as i32;
+            }
+        });
     }
 
     /// The music folder a path is in (the deepest, should they nest).
@@ -1700,7 +1694,8 @@ impl Core {
     }
 
     pub fn add_music_dir(&mut self, p: PathBuf) {
-        if !p.is_dir() {
+        // (On a share it has just been read.)
+        if !files::on_share(&p) && !p.is_dir() {
             self.toast(format!("{} is not a folder", pretty(&p)), true);
             return;
         }
@@ -1776,32 +1771,152 @@ impl Core {
                 .cloned()
                 .unwrap_or_else(|| d.clone())
         };
-        if !self.navigate(&target, true) && target != d {
-            self.navigate(&d, true);
-        }
+        let gone_back = target != d;
+        self.visit(&target, true, move |c, ok| {
+            if !ok && gone_back {
+                c.navigate(&d, true);
+            }
+        });
     }
 
     pub fn go_home(&mut self) {
         let h = self.home_dir();
-        self.navigate(&h, true);
+        self.visit(&h, true, |c, ok| {
+            // A share that is away, at the start: there has to be some
+            // folder to go on from.
+            let Some(top) = paths::home().filter(|_| !ok && c.node.is_none()) else {
+                return;
+            };
+            let status = std::mem::take(&mut c.status);
+            c.navigate(&top, true);
+            c.toast(status, true);
+        });
     }
 
-    /// Shows a virtual path in the browser. Returns false when it cannot.
-    pub fn navigate(&mut self, vpath: &Path, push: bool) -> bool {
-        let node = match vfs::resolve(vpath) {
-            Ok(n) => n,
-            Err(e) => {
-                self.set_status(format!("{e:#}"), true);
-                return false;
+    /// Signed in to a share, whose folder `path` is there to show.
+    pub fn signed_in(&mut self, path: PathBuf, kept: bool, add: bool) {
+        if add {
+            self.add_music_dir(path.clone());
+        }
+        if !kept {
+            self.toast(
+                "The password could not be encrypted, so it isn't kept: it will be asked for again",
+                true,
+            );
+        }
+        self.dirty.settings = true;
+        self.navigate(&path, true);
+    }
+
+    pub fn signed_out(&mut self) {
+        self.dirty.settings = true;
+    }
+
+    /// Reads something, then goes on with it: at once, or, when a network
+    /// share is read, on a thread of its own, with the engine free
+    /// meanwhile. Whatever is asked for next takes its place.
+    fn fetch<T: Send + 'static>(
+        &mut self,
+        on_share: bool,
+        read: impl FnOnce() -> T + Send + 'static,
+        then: impl FnOnce(&mut Core, T) + Send + 'static,
+    ) {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let was_waiting = self.waiting.take().is_some();
+        if !on_share {
+            self.dirty.browser |= was_waiting;
+            return then(self, read());
+        }
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        self.waiting = Some(id);
+        self.dirty.browser = true;
+        let tx = self.fetched_tx.clone();
+        std::thread::spawn(move || {
+            // (A panic, in a decoder say, must not leave it waiting.)
+            let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(read));
+            let then: Then = match read {
+                Ok(v) => Box::new(move |c| then(c, v)),
+                Err(_) => Box::new(|c| c.toast("That can't be read", true)),
+            };
+            let _ = tx.send((id, then));
+        });
+    }
+
+    fn take_fetched(&mut self) {
+        while let Ok((id, then)) = self.fetched_rx.try_recv() {
+            if self.waiting == Some(id) {
+                self.waiting = None;
+                self.dirty.browser = true;
+                then(self);
             }
-        };
-        let entries = match vfs::list(&node, self.settings.show_all_files, &self.decode_options()) {
-            Ok(e) => e,
-            Err(e) => {
-                self.set_status(format!("Cannot open {}: {e:#}", pretty(vpath)), true);
-                return false;
+        }
+    }
+
+    /// Shows a virtual path in the browser.
+    pub fn navigate(&mut self, vpath: &Path, push: bool) {
+        self.visit(vpath, push, |_, _| ());
+    }
+
+    /// Shows a virtual path in the browser, then calls `then` with whether
+    /// it could.
+    fn visit(
+        &mut self,
+        vpath: &Path,
+        push: bool,
+        then: impl FnOnce(&mut Core, bool) + Send + 'static,
+    ) {
+        let p = vpath.to_path_buf();
+        let (show_all, opts) = (self.settings.show_all_files, self.decode_options());
+        self.fetch(
+            files::on_share(vpath),
+            move || {
+                let read = vfs::resolve(&p).map_err(|e| (e, false)).and_then(|n| {
+                    match vfs::list(&n, show_all, &opts) {
+                        Ok(l) => Ok((n, l)),
+                        Err(e) => Err((e, true)),
+                    }
+                });
+                (p, read)
+            },
+            move |c, (p, read)| {
+                let ok = match read {
+                    Ok((node, entries)) => {
+                        c.show(node, entries, push);
+                        true
+                    }
+                    Err((e, found)) => {
+                        c.cannot_show(&p, &e, found);
+                        false
+                    }
+                };
+                then(c, ok);
+            },
+        );
+    }
+
+    fn cannot_show(&mut self, p: &Path, e: &anyhow::Error, found: bool) {
+        let denied = e
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied);
+        if files::on_share(p) {
+            let reason = shares::sentence(&format!("{e:#}"));
+            self.set_status(reason.clone(), true);
+            if denied {
+                self.events.push(UiEvent::SignIn {
+                    address: pretty(p),
+                    user: shares::user_of(p),
+                    reason,
+                });
             }
-        };
+        } else if found {
+            self.set_status(format!("Cannot open {}: {e:#}", pretty(p)), true);
+        } else {
+            self.set_status(format!("{e:#}"), true);
+        }
+    }
+
+    /// Lists a node's entries in the browser.
+    fn show(&mut self, node: Node, entries: Vec<Entry>, push: bool) {
         let came_from = self.node.as_ref().map(Node::vpath);
         let vp = node.vpath();
         if push
@@ -1835,7 +1950,6 @@ impl Core {
             .map(|i| i as i32)
             .unwrap_or(-1);
         self.dirty.settings = true;
-        true
     }
 
     pub fn go_path(&mut self, path: &str) {
@@ -1849,16 +1963,21 @@ impl Core {
             return;
         }
         if let Some(n) = self.node.clone() {
+            let vpath = n.vpath();
+            files::refresh(&vpath);
             let (sel, filter, serial) = (self.selected, self.filter.clone(), self.browser_serial);
-            if self.navigate(&n.vpath(), false) {
-                // The same folder: keep the place in it.
-                self.browser_serial = serial;
-                if !filter.is_empty() {
-                    self.filter = filter;
-                    self.relist(false);
+            self.visit(&vpath, false, move |c, ok| {
+                if !ok {
+                    return;
                 }
-                self.selected = sel.min(self.shown.len() as i32 - 1);
-            }
+                // The same folder: keep the place in it.
+                c.browser_serial = serial;
+                if !filter.is_empty() {
+                    c.filter = filter;
+                    c.relist(false);
+                }
+                c.selected = sel.min(c.shown.len() as i32 - 1);
+            });
         }
     }
 
@@ -1874,9 +1993,11 @@ impl Core {
             return;
         }
         let p = self.history[pos as usize].clone();
-        if self.navigate(&p, false) {
-            self.hist_pos = pos as usize;
-        }
+        self.visit(&p, false, move |c, ok| {
+            if ok {
+                c.hist_pos = pos as usize;
+            }
+        });
     }
 
     fn set_status(&mut self, text: String, error: bool) {
@@ -1964,15 +2085,23 @@ impl Core {
             self.end_search();
             if was {
                 // Back to the folder, keeping the filter.
-                if let Some(n) = &self.node {
-                    if let Ok(e) =
-                        vfs::list(n, self.settings.show_all_files, &self.decode_options())
-                    {
-                        self.entries = e;
-                    }
-                }
+                self.entries.clear();
                 self.browser_serial += 1;
                 self.relist(false);
+                let (show_all, opts) = (self.settings.show_all_files, self.decode_options());
+                if let Some(n) = self.node.clone() {
+                    self.fetch(
+                        files::on_share(&n.vpath()),
+                        move || vfs::list(&n, show_all, &opts),
+                        |c, read| {
+                            if let Ok(e) = read {
+                                c.entries = e;
+                                c.browser_serial += 1;
+                                c.relist(false);
+                            }
+                        },
+                    );
+                }
             }
         } else {
             self.search_due = Some(Instant::now() + Duration::from_millis(300));
@@ -2107,17 +2236,26 @@ impl Core {
         if tracks == 1 {
             self.set_queue(vec![TrackRef::file(loc)], Some(0));
             self.play_index(0);
-        } else if !self.navigate(&loc.vpath(), true) {
-            let status = self.status.clone();
-            self.toast(status, true);
-        } else {
-            // (The app shows the player while it downloads.)
-            self.events.push(UiEvent::OpenBrowser);
-            if tracks > 1 {
-                if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
-                    self.play_from_listing(i, true);
-                }
+            return;
+        }
+        self.visit(&loc.vpath(), true, move |c, ok| {
+            if !ok {
+                let status = c.status.clone();
+                c.toast(status, true);
+                return;
             }
+            // (The app shows the player while it downloads.)
+            c.events.push(UiEvent::OpenBrowser);
+            if tracks > 1 {
+                c.play_listing();
+            }
+        });
+    }
+
+    /// Plays all of what is listed, from its first track.
+    fn play_listing(&mut self) {
+        if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
+            self.play_from_listing(i, true);
         }
     }
 
@@ -2140,29 +2278,30 @@ impl Core {
             }
             // A playlist: its tracks in the browser, all of them playing.
             EntryKind::Playlist => {
-                if self.navigate(&e.vpath, true) {
-                    if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
-                        self.play_from_listing(i, true);
+                self.visit(&e.vpath, true, |c, ok| {
+                    if ok {
+                        c.play_listing();
                     }
-                }
+                });
             }
             EntryKind::Audio => {
-                if e.may_hold_tracks {
-                    if let Some(t) = &e.track {
-                        match decode::track_list(&t.loc, &self.decode_options()) {
-                            Ok(t) if t.len() > 1 => {
-                                self.navigate(&e.vpath, true);
-                                return;
-                            }
-                            Ok(_) => {}
-                            Err(err) => {
-                                self.toast(format!("Cannot open {}: {err:#}", e.name), true);
-                                return;
-                            }
-                        }
-                    }
-                }
-                self.play_from_listing(i, self.settings.browser_folder_playlist);
+                let whole = self.settings.browser_folder_playlist;
+                let Some(t) = e.track.clone().filter(|_| e.may_hold_tracks) else {
+                    self.play_from_listing(i, whole);
+                    return;
+                };
+                let (opts, serial) = (self.decode_options(), self.browser_serial);
+                self.fetch(
+                    files::on_share(&e.vpath),
+                    move || decode::track_list(&t.loc, &opts).map(|t| t.len()),
+                    move |c, tracks| match tracks {
+                        Ok(n) if n > 1 => c.navigate(&e.vpath, true),
+                        // (Unless another folder is listed by now.)
+                        Ok(_) if c.browser_serial == serial => c.play_from_listing(i, whole),
+                        Ok(_) => {}
+                        Err(err) => c.toast(format!("Cannot open {}: {err:#}", e.name), true),
+                    },
+                );
             }
             EntryKind::Track => self.play_from_listing(i, self.settings.browser_folder_playlist),
             EntryKind::Image | EntryKind::Other => {
@@ -2182,47 +2321,38 @@ impl Core {
                 return;
             }
         }
-        if self.in_results {
-            let e = &self.entries[i];
-            let folder = e
-                .vpath
-                .parent()
-                .and_then(|p| vfs::resolve(p).ok())
-                .and_then(|n| vfs::list(&n, false, &self.decode_options()).ok());
-            if let Some(list) = folder {
-                let opts = self.decode_options();
-                let tracks: Vec<TrackRef> = list
-                    .iter()
-                    .filter(|x| {
-                        x.kind.is_playable() && (x.track == e.track || x.plays_with_folder(&opts))
-                    })
-                    .filter_map(|x| x.track.clone())
-                    .collect();
-                if let Some(current) = tracks.iter().position(|t| Some(t) == e.track.as_ref()) {
-                    self.set_queue(tracks, Some(current));
-                    self.play_index(current);
-                    return;
-                }
-            }
-        }
+        let (entries, opts) = (self.entries.clone(), self.decode_options());
+        let in_results = self.in_results;
         // In a folder, files holding several tracks stay out of the
         // playlist unless chosen; a playlist's or a file's tracks all play.
         let in_folder = !matches!(self.node, Some(Node::Tracks(_)));
-        let opts = self.decode_options();
-        let mut tracks = Vec::new();
-        let mut current = 0;
-        for (j, e) in self.entries.iter().enumerate() {
-            let joins =
-                e.kind.is_playable() && (j == i || !in_folder || e.plays_with_folder(&opts));
-            if let (true, Some(t)) = (joins, &e.track) {
-                if j == i {
-                    current = tracks.len();
+        self.fetch(
+            files::on_share(&self.entries[i].vpath),
+            move || {
+                if in_results {
+                    if let Some(found) = folder_of_result(&entries[i], &opts) {
+                        return found;
+                    }
                 }
-                tracks.push(t.clone());
-            }
-        }
-        self.set_queue(tracks, Some(current));
-        self.play_index(current);
+                let mut tracks = Vec::new();
+                let mut current = 0;
+                for (j, e) in entries.iter().enumerate() {
+                    let joins = e.kind.is_playable()
+                        && (j == i || !in_folder || e.plays_with_folder(&opts));
+                    if let (true, Some(t)) = (joins, &e.track) {
+                        if j == i {
+                            current = tracks.len();
+                        }
+                        tracks.push(t.clone());
+                    }
+                }
+                (tracks, current)
+            },
+            |c, (tracks, current)| {
+                c.set_queue(tracks, Some(current));
+                c.play_index(current);
+            },
+        );
     }
 
     /// Adds a listed entry (a folder: its music) to the playlist.
@@ -2233,59 +2363,53 @@ impl Core {
     /// Adds listed entries (folders: their music) to the playlist, in
     /// order: the rows picked with a long press.
     pub fn add_many_to_queue(&mut self, shown: &[usize]) {
-        let tracks: Vec<TrackRef> = shown.iter().flat_map(|&r| self.tracks_of(r)).collect();
-        if tracks.is_empty() {
-            self.toast("Nothing to add", true);
-            return;
-        }
-        let n = tracks.len();
-        let start = self.queue.len();
-        self.queue.append(tracks);
-        self.queue_rebuilt();
-        self.load_meta_from(start);
-        self.toast(
-            format!("Added {n} {}", if n == 1 { "track" } else { "tracks" }),
-            false,
-        );
+        self.with_tracks_of(shown, |c, tracks| {
+            if tracks.is_empty() {
+                c.toast("Nothing to add", true);
+                return;
+            }
+            let n = tracks.len();
+            let start = c.queue.len();
+            c.queue.append(tracks);
+            c.queue_rebuilt();
+            c.load_meta_from(start);
+            c.toast(
+                format!("Added {n} {}", if n == 1 { "track" } else { "tracks" }),
+                false,
+            );
+        });
     }
 
     /// Plays listed entries (folders: their music) as the playlist, in
     /// order: the rows picked with a long press.
     pub fn play_many(&mut self, shown: &[usize]) {
-        let tracks: Vec<TrackRef> = shown.iter().flat_map(|&r| self.tracks_of(r)).collect();
-        if tracks.is_empty() {
-            self.toast("Nothing to play there", true);
-            return;
-        }
-        self.set_queue(tracks, Some(0));
-        self.play_index(0);
+        self.with_tracks_of(shown, |c, tracks| {
+            if tracks.is_empty() {
+                c.toast("Nothing to play there", true);
+                return;
+            }
+            c.set_queue(tracks, Some(0));
+            c.play_index(0);
+        });
     }
 
-    /// What listed entry `shown_index` adds to the playlist: a music file
-    /// or track; the music of a folder, archive or playlist.
-    fn tracks_of(&self, shown_index: usize) -> Vec<TrackRef> {
-        let Some(&i) = self.shown.get(shown_index) else {
-            return Vec::new();
-        };
-        let e = self.entries[i].clone();
-        match e.kind {
-            EntryKind::Audio | EntryKind::Track => e.track.into_iter().collect(),
-            // A folder's files holding several tracks (or none), and its
-            // CD images and game ROMs, stay out, as when playing a folder;
-            // a playlist's tracks all go in.
-            EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => vfs::resolve(&e.vpath)
-                .and_then(|n| vfs::list(&n, false, &self.decode_options()))
-                .map(|l| {
-                    let opts = self.decode_options();
-                    let whole = e.kind == EntryKind::Playlist;
-                    l.into_iter()
-                        .filter(|x| x.kind.is_playable() && (whole || x.plays_with_folder(&opts)))
-                        .filter_map(|x| x.track)
-                        .collect()
-                })
-                .unwrap_or_default(),
-            _ => Vec::new(),
-        }
+    fn listed(&self, shown: &[usize]) -> Vec<Entry> {
+        let at = shown.iter().filter_map(|&r| self.shown.get(r));
+        at.map(|&i| self.entries[i].clone()).collect()
+    }
+
+    /// Goes on with what listed entries add to the playlist.
+    fn with_tracks_of(
+        &mut self,
+        shown: &[usize],
+        then: impl FnOnce(&mut Core, Vec<TrackRef>) + Send + 'static,
+    ) {
+        let (entries, opts) = (self.listed(shown), self.decode_options());
+        self.fetch(
+            entries.iter().any(|e| files::on_share(&e.vpath)),
+            move || entries.iter().flat_map(|e| tracks_of(e, &opts)).collect(),
+            then,
+        );
     }
 
     /// Shows a playlist row's file in the browser.
@@ -2300,17 +2424,20 @@ impl Core {
         } else {
             loc.parent_node().vpath()
         };
-        if self.navigate(&target, true) {
-            if let Some(pos) = self.shown.iter().position(|&j| {
-                self.entries[j]
+        self.visit(&target, true, move |c, ok| {
+            if !ok {
+                return;
+            }
+            if let Some(pos) = c.shown.iter().position(|&j| {
+                c.entries[j]
                     .track
                     .as_ref()
                     .is_some_and(|t| t.loc == loc && (sub.is_none() || t.sub == sub))
             }) {
-                self.selected = pos as i32;
+                c.selected = pos as i32;
             }
-            self.events.push(UiEvent::OpenBrowser);
-        }
+            c.events.push(UiEvent::OpenBrowser);
+        });
     }
 
     // ---------------------------------------------------------- playlist
@@ -2759,41 +2886,49 @@ impl Core {
     /// Gets the export dialog ready for listed entries of the browser (the
     /// rows picked with a long press): a folder's music, below it too; a
     /// game's songs; a music file.
-    pub fn prepare_export_entries(&mut self, shown: &[usize]) -> bool {
+    pub fn prepare_export_entries(&mut self, shown: &[usize]) {
         if self.export.cancel.is_some() {
-            return true;
+            self.events.push(UiEvent::OpenExport);
+            return;
         }
-        const MAX: usize = 2000;
-        let opts = self.decode_options();
-        let mut tracks: Vec<TrackRef> = Vec::new();
-        for &r in shown {
-            let Some(&i) = self.shown.get(r) else {
-                continue;
-            };
-            let left = MAX.saturating_sub(tracks.len());
-            tracks.extend(vfs::tracks_for_export(&self.entries[i], &opts, left));
-        }
+        let (entries, opts) = (self.listed(shown), self.decode_options());
+        let known: HashMap<TrackRef, TrackMeta> = self
+            .queue
+            .items
+            .iter()
+            .filter_map(|i| Some((i.track.clone(), i.meta.clone()?)))
+            .collect();
+        self.fetch(
+            entries.iter().any(|e| files::on_share(&e.vpath)),
+            move || {
+                let mut tracks: Vec<TrackRef> = Vec::new();
+                for e in &entries {
+                    let left = MAX_EXPORTED.saturating_sub(tracks.len());
+                    tracks.extend(vfs::tracks_for_export(e, &opts, left));
+                }
+                let with_meta = |t: TrackRef| {
+                    let m = known.get(&t).cloned();
+                    let m = m.unwrap_or_else(|| meta::read(&t, &opts));
+                    (t, m)
+                };
+                (entries, tracks.into_iter().map(with_meta).collect())
+            },
+            |c, (entries, tracks)| c.export_entries(&entries, tracks),
+        );
+    }
+
+    fn export_entries(&mut self, entries: &[Entry], tracks: Vec<(TrackRef, TrackMeta)>) {
         if tracks.is_empty() {
             self.toast("Nothing to export there", true);
-            return false;
+            return;
         }
-        if tracks.len() >= MAX {
-            self.toast(format!("Only the first {MAX} tracks are exported"), true);
+        if tracks.len() >= MAX_EXPORTED {
+            self.toast(
+                format!("Only the first {MAX_EXPORTED} tracks are exported"),
+                true,
+            );
         }
-        let tracks: Vec<(TrackRef, TrackMeta)> = tracks
-            .into_iter()
-            .map(|t| {
-                let m = self
-                    .queue
-                    .items
-                    .iter()
-                    .find(|i| i.track == t)
-                    .and_then(|i| i.meta.clone())
-                    .unwrap_or_else(|| meta::read(&t, &opts));
-                (t, m)
-            })
-            .collect();
-        let what = match (&tracks[..], shown) {
+        let what = match (&tracks[..], entries) {
             ([(t, m)], _) => format!(
                 "“{}”",
                 if m.title.is_empty() {
@@ -2802,21 +2937,14 @@ impl Core {
                     m.title.clone()
                 }
             ),
-            (_, [r]) => format!(
-                "“{}” ({} tracks)",
-                self.shown
-                    .get(*r)
-                    .map(|&i| self.entries[i].name.clone())
-                    .unwrap_or_default(),
-                tracks.len()
-            ),
+            (_, [e]) => format!("“{}” ({} tracks)", e.name, tracks.len()),
             _ => format!("{} tracks", tracks.len()),
         };
         self.forget_export_names();
         self.export.rows.clear();
         self.export.browsed = Some(tracks);
         self.show_export(what);
-        true
+        self.events.push(UiEvent::OpenExport);
     }
 
     /// Another set of tracks: the names typed for the last are let go.
@@ -3104,24 +3232,10 @@ impl Core {
 
     // -------------------------------------------------------- properties
 
-    pub fn track_info(&self, i: usize) -> Option<TrackInfo> {
+    /// A playlist row's track, for [`track_info`].
+    pub fn track_to_show(&self, i: usize) -> Option<(TrackRef, Option<TrackMeta>, DecodeOptions)> {
         let item = self.queue.items.get(i)?;
-        let t = item.track.clone();
-        let m = item
-            .meta
-            .clone()
-            .unwrap_or_else(|| meta::read(&t, &self.decode_options()));
-        Some(TrackInfo {
-            title: if m.title.is_empty() {
-                t.loc.name()
-            } else {
-                m.title.clone()
-            },
-            fields: info_fields(&t, &m)
-                .into_iter()
-                .map(|(label, value)| InfoField { label, value })
-                .collect(),
-        })
+        Some((item.track.clone(), item.meta.clone(), self.decode_options()))
     }
 
     /// Where a folder picker should open for a setting.
@@ -3138,7 +3252,7 @@ impl Core {
                 let mut node = self.node.clone();
                 while let Some(n) = node {
                     if let Node::Dir(d) = &n {
-                        return Some(d.clone());
+                        return Some(d.clone()).filter(|d| !files::on_share(d));
                     }
                     node = n.parent();
                 }
@@ -3207,6 +3321,7 @@ impl Core {
             self.start_search();
         }
         self.take_search_results();
+        self.take_fetched();
 
         while let Ok(ev) = self.player.events.try_recv() {
             match ev {
@@ -3311,6 +3426,7 @@ impl Core {
         self.state == State::Playing
             || tabs_busy
             || self.searching
+            || self.waiting.is_some()
             || self.search_due.is_some()
             || self.export.cancel.is_some()
     }
@@ -3320,6 +3436,97 @@ impl Core {
         self.save_session();
         self.player.send(Cmd::Stop);
         self.state = State::Stopped;
+    }
+}
+
+/// A track's lyrics, or what to say without any.
+pub fn lyrics(track: TrackRef, title: String) -> LyricsInfo {
+    match chippy_core::lyrics::find(&track) {
+        Some(l) => LyricsInfo {
+            title,
+            source: format!(
+                "From {}{}",
+                l.source,
+                if l.synced { " · timed" } else { "" }
+            ),
+            synced: l.synced,
+            lines: l
+                .lines
+                .into_iter()
+                .map(|x| LyricLine {
+                    ms: x.ms.map_or(-1, |m| m as i64),
+                    text: x.text,
+                })
+                .collect(),
+            message: String::new(),
+        },
+        None => {
+            let name = track.loc.name();
+            let (stem, _) = formats::split_name(&name);
+            LyricsInfo {
+                title,
+                source: String::new(),
+                synced: false,
+                lines: Vec::new(),
+                message: format!(
+                    "No lyrics found for this track. Put them in a file beside it, \
+                     “{stem}.lrc” (timed, so they follow the song) or “{stem}.txt”; \
+                     lyrics in the file's own tags are found too."
+                ),
+            }
+        }
+    }
+}
+
+/// A track's properties, to show; `m`: its tags, if they are read already.
+pub fn track_info(t: TrackRef, m: Option<TrackMeta>, opts: &DecodeOptions) -> TrackInfo {
+    let m = m.unwrap_or_else(|| meta::read(&t, opts));
+    TrackInfo {
+        title: if m.title.is_empty() {
+            t.loc.name()
+        } else {
+            m.title.clone()
+        },
+        fields: info_fields(&t, &m)
+            .into_iter()
+            .map(|(label, value)| InfoField { label, value })
+            .collect(),
+    }
+}
+
+/// The folder a search result is in as a playlist, and where in it the
+/// result is.
+fn folder_of_result(e: &Entry, opts: &DecodeOptions) -> Option<(Vec<TrackRef>, usize)> {
+    let node = vfs::resolve(e.vpath.parent()?).ok()?;
+    let tracks: Vec<TrackRef> = vfs::list(&node, false, opts)
+        .ok()?
+        .into_iter()
+        .filter(|x| x.kind.is_playable() && (x.track == e.track || x.plays_with_folder(opts)))
+        .filter_map(|x| x.track)
+        .collect();
+    let current = tracks.iter().position(|t| Some(t) == e.track.as_ref())?;
+    Some((tracks, current))
+}
+
+/// What a listed entry adds to the playlist: a music file or track; the
+/// music of a folder, archive or playlist.
+fn tracks_of(e: &Entry, opts: &DecodeOptions) -> Vec<TrackRef> {
+    match e.kind {
+        EntryKind::Audio | EntryKind::Track => e.track.clone().into_iter().collect(),
+        // A folder's files holding several tracks (or none), and its CD
+        // images and game ROMs, stay out, as when playing a folder; a
+        // playlist's tracks all go in.
+        EntryKind::Dir | EntryKind::Archive | EntryKind::Playlist => vfs::resolve(&e.vpath)
+            .and_then(|n| vfs::list(&n, false, opts))
+            .map(|l| {
+                let whole = e.kind == EntryKind::Playlist;
+                l.into_iter()
+                    .filter(|x| x.kind.is_playable() && (whole || x.plays_with_folder(opts)))
+                    .filter_map(|x| x.track)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        _ => Vec::new(),
     }
 }
 
@@ -3367,7 +3574,7 @@ fn info_fields(t: &TrackRef, m: &TrackMeta) -> Vec<(String, String)> {
     add("File name", t.loc.name());
     add("Location", pretty(&t.loc.vpath()));
     let size = match &t.loc {
-        vfs::Location::Fs(p) => std::fs::metadata(p).ok().map(|m| m.len()),
+        vfs::Location::Fs(_) => t.loc.size(),
         vfs::Location::Archive { .. } => t.loc.read().ok().map(|d| d.len() as u64),
     };
     if let Some(size) = size {

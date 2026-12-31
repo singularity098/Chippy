@@ -11,6 +11,7 @@ use anyhow::{bail, Result};
 use std::path::{Component, Path, PathBuf};
 
 use crate::decode::wsr::decode_text;
+use crate::files;
 use crate::formats::{self, FileKind};
 use crate::vfs::{self, Location, Node, TrackRef};
 
@@ -352,7 +353,7 @@ fn find(playlist: &Location, target: &str) -> Option<Location> {
 /// made on Windows); as far as the disk goes, the rest (into an archive)
 /// left as it is.
 fn fix_case(p: &Path) -> Option<PathBuf> {
-    if p.exists() {
+    if files::exists(p) {
         return None;
     }
     let mut out = PathBuf::new();
@@ -363,20 +364,20 @@ fn fix_case(p: &Path) -> Option<PathBuf> {
             continue;
         };
         let exact = out.join(name);
-        if exact.exists() {
+        if files::exists(&exact) {
             out = exact;
-            if out.is_file() {
+            if files::is_file(&out) {
                 break;
             }
             continue;
         }
         let want = name.to_string_lossy().to_lowercase();
-        let found = std::fs::read_dir(&out)
+        let found = files::read_dir(&out)
             .ok()?
-            .flatten()
-            .find(|e| e.file_name().to_string_lossy().to_lowercase() == want)?;
-        out.push(found.file_name());
-        if out.is_file() {
+            .into_iter()
+            .find(|e| e.name().to_lowercase() == want)?;
+        out = found.path();
+        if files::is_file(&out) {
             break;
         }
     }

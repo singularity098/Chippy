@@ -97,11 +97,11 @@ pub fn has_files(path: &Path) -> bool {
 type Stamp = (PathBuf, Option<SystemTime>, u64);
 
 fn stamp(path: &Path) -> Stamp {
-    let md = std::fs::metadata(path).ok();
+    let md = crate::files::metadata(path).ok();
     (
         path.to_path_buf(),
-        md.as_ref().and_then(|m| m.modified().ok()),
-        md.map(|m| m.len()).unwrap_or(0),
+        md.as_ref().and_then(|m| m.modified),
+        md.map(|m| m.len).unwrap_or(0),
     )
 }
 

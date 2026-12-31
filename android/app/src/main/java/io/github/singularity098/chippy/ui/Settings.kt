@@ -67,6 +67,7 @@ fun SettingsScreen(
     state: SettingsState?,
     onClose: () -> Unit,
     onPickFolder: (String) -> Unit,
+    onAddShare: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
     var about by remember { mutableStateOf(false) }
@@ -154,6 +155,33 @@ fun SettingsScreen(
                     }
                     OutlinedButton(onClick = { store.send { addBrowserDir() } }, enabled = s.browserDir.isNotEmpty()) {
                         Text(stringResource(R.string.browsers_folder))
+                    }
+                }
+            }
+
+            item {
+                OutlinedButton(onClick = onAddShare, Modifier.padding(horizontal = 16.dp)) {
+                    Icon(ChippyIcons.Network, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.add_share), Modifier.padding(start = 8.dp))
+                }
+            }
+            if (s.servers.isNotEmpty()) {
+                item { Hint(stringResource(R.string.signed_in_hint)) }
+            }
+            s.servers.forEach { l ->
+                item(key = "server:${l.server}") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.signed_in_as, l.user, l.server),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        IconButton(onClick = { store.send { signOut(l.server) } }) {
+                            Icon(ChippyIcons.Trash, stringResource(R.string.sign_out_of, l.server))
+                        }
                     }
                 }
             }

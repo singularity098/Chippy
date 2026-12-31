@@ -17,8 +17,10 @@ use std::time::Duration;
 mod android_context;
 mod core;
 mod paths;
+mod shares;
 mod types;
 
+pub use shares::Vault;
 pub use types::*;
 
 uniffi::setup_scaffolding!();
@@ -60,15 +62,22 @@ impl Engine {
     /// Starts the engine: the sound output, the player, the settings and
     /// the last session. `data_dir` is the app's private folder (settings,
     /// the session); `storage_dir` the shared storage the browser starts in
-    /// (`/storage/emulated/0`). One engine per process.
+    /// (`/storage/emulated/0`); `vault` encrypts the network shares' logins,
+    /// which are kept in `data_dir`. One engine per process.
     #[uniffi::constructor]
-    pub fn new(data_dir: String, storage_dir: String, listener: Box<dyn Listener>) -> Arc<Engine> {
+    pub fn new(
+        data_dir: String,
+        storage_dir: String,
+        vault: Box<dyn Vault>,
+        listener: Box<dyn Listener>,
+    ) -> Arc<Engine> {
         init_logging();
         let data = PathBuf::from(&data_dir);
         std::env::set_var("CHIPPY_HOME", &data);
         std::env::set_var("TMPDIR", data.join("tmp"));
         let _ = std::fs::create_dir_all(data.join("tmp"));
         std::env::set_var("HOME", &storage_dir);
+        shares::start(&data, vault);
 
         let engine = Arc::new(Engine {
             core: Mutex::new(core::Core::new()),
@@ -174,7 +183,9 @@ impl Engine {
         self.act(|c| c.reveal(index as usize));
     }
     pub fn track_info(&self, index: u32) -> Option<TrackInfo> {
-        self.lock().track_info(index as usize)
+        // (Read without holding up the engine: it may be on a share.)
+        let (track, meta, opts) = self.lock().track_to_show(index as usize)?;
+        Some(core::track_info(track, meta, &opts))
     }
 
     // ----------------------------------------------------------- playback
@@ -330,6 +341,30 @@ impl Engine {
     pub fn add_browser_dir(&self) {
         self.act(|c| c.use_browser_dir());
     }
+    /// Signs in to a network share (`nas/music`, `smb://nas/music`; no user:
+    /// as a guest), keeps the login if it works, and shows the share in the
+    /// browser; with `add`, as a music folder. Gives back what went wrong.
+    /// Waits for the server: not on the thread the other calls are made on.
+    pub fn open_share(
+        &self,
+        address: String,
+        user: String,
+        password: String,
+        add: bool,
+    ) -> Option<String> {
+        match shares::sign_in(&address, &user, &password) {
+            Ok((path, kept)) => {
+                self.act(|c| c.signed_in(path, kept, add));
+                None
+            }
+            Err(e) => Some(e),
+        }
+    }
+    /// Forgets the login for a server.
+    pub fn sign_out(&self, server: String) {
+        shares::sign_out(&server);
+        self.act(|c| c.signed_out());
+    }
     pub fn remove_music_dir(&self, index: u32) {
         self.act(|c| c.remove_music_dir(index as i32));
     }
@@ -386,8 +421,9 @@ impl Engine {
         self.act(|c| c.prepare_export_rows(&rows))
     }
     /// Gets the export dialog ready for listed entries of the browser
-    /// (those picked): a folder's music, below it too; a game's songs.
-    pub fn prepare_export_entries(&self, rows: Vec<u32>) -> bool {
+    /// (those picked): a folder's music, below it too; a game's songs. Then
+    /// comes [`UiEvent::OpenExport`], if there is something to export.
+    pub fn prepare_export_entries(&self, rows: Vec<u32>) {
         let rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
         self.act(|c| c.prepare_export_entries(&rows))
     }
@@ -503,7 +539,8 @@ impl Engine {
 
     /// The playing track's lyrics (None: nothing is playing).
     pub fn lyrics(&self) -> Option<LyricsInfo> {
-        self.act(|c| c.lyrics())
+        let (track, title) = self.lock().track_with_lyrics()?;
+        Some(core::lyrics(track, title))
     }
 
     /// Shows the guitar tab of the playing track (and of each track after

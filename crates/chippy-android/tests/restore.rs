@@ -11,6 +11,16 @@ use std::time::Duration;
 
 struct Browsed(Mutex<Sender<BrowserState>>);
 
+struct NoVault;
+impl Vault for NoVault {
+    fn seal(&self, _: Vec<u8>) -> Option<Vec<u8>> {
+        None
+    }
+    fn open(&self, _: Vec<u8>) -> Option<Vec<u8>> {
+        None
+    }
+}
+
 impl Listener for Browsed {
     fn browser(&self, s: BrowserState) {
         let _ = self.0.lock().unwrap().send(s);
@@ -51,6 +61,7 @@ fn starts_in_the_last_tracks_folder() {
     let _engine = Engine::new(
         data.path().to_string_lossy().into(),
         storage.path().to_string_lossy().into(),
+        Box::new(NoVault),
         Box::new(Browsed(Mutex::new(tx))),
     );
     let b = rx.recv_timeout(Duration::from_secs(10)).unwrap();

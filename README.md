@@ -436,9 +436,12 @@ info, PSF tags, vgmstream stream names).
   an archive, images in the archive and next to it (including one named like
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
-  stop/previous/play/next, shuffle, the timeline, a live spectrum, repeat
+  stop/previous/play/next, shuffle, the times, a live spectrum, repeat
   (off/all/one), the guitar tab or lyrics, *Adjustments & Effects*, and
-  volume.
+  volume. The timeline is the line along its top edge, from side to side:
+  click or drag anywhere on it. (Android's player fills the screen and has no
+  such bar, so there the timeline stays between the spectrum and the
+  transport.)
   In a small window, or one zoomed in, the least important give way first:
   the spectrum shrinks and goes, then repeat, the guitar tab or lyrics,
   and *Adjustments & Effects* (their keys still work), so the volume
@@ -583,7 +586,8 @@ open, the file plays in that window, which comes to the front (turn off
 
 ## Network shares
 
-A music folder can be a Windows / Samba network share: type it in
+A music folder can be a Windows / Samba network share, on the desktop and on
+Android (which goes about it differently, see below). On the desktop, type it in
 Settings as `smb://server/share` (or `smb://server/share/folder`), or
 pick a share's folder with *Choose…*. It is opened the way the desktop's
 file manager opens it, with the logins it has saved, so nothing else
@@ -603,6 +607,16 @@ over the network. Chippy doesn't wake shares when it starts: if the last
 session's playlist had any tracks on a share, it starts with an empty
 playlist instead.
 
+**On Android**, *Add a network share…* (in the browser's menu and in Settings)
+asks for the server and share, a user name and a password (or none, for a share
+open to everyone). Android mounts no shares for apps and has no place where
+apps share such logins, so Chippy speaks SMB 2 and 3 itself
+(`crates/smb-shares`). The password is encrypted with a key that the Android
+Keystore holds and never gives out, in the app's own folder, which other apps
+can't read and backups leave out. Settings lists the servers signed in to, and
+forgets them. A SoundFont folder, a ROM folder and exports have to be on the
+phone itself.
+
 ## Downloads
 
 No GitHub account needed:
@@ -614,7 +628,8 @@ Once a day the desktop app looks whether there's a newer build and shows a
 notice that opens its release page; turn that off, pick development builds or
 check at once with Check Now in About. It never downloads or installs anything. The
 Android app doesn't check: look at the pages above. (It uses the network
-only to download the models of *Mute Instruments*, when asked to.)
+only to download the models of *Mute Instruments* when asked to, for
+music opened by its web address, and for network shares.)
 
 GitHub Actions builds every package on every push, kept as workflow
 artifacts on the run's page (the *Artifacts* section of the Actions tab).
@@ -800,6 +815,8 @@ crates/
   chippy-core/     no UI: virtual file system (folders, archives, disc
                    images, multi-track files), decoders, tags, album art,
                    playlist, settings
+  smb-shares/      reads network shares for Android (the same crate is in
+                   Viddy: change both)
   chippy-tab/      MIDI files and chiptunes imported as guitar tab, for
                    Tabby (chippy-core's notes, fingered and put in bars)
   uniffi-bindgen/  generates chippy-android's Kotlin bindings

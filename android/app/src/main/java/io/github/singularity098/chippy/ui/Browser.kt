@@ -178,6 +178,7 @@ fun BrowserScreen(
     state: BrowserState?,
     host: Host,
     onClose: () -> Unit,
+    onAddShare: () -> Unit,
     onExport: (List<Int>) -> Unit,
 ) {
     // Folders opened since the browser came in: Back retraces them, then
@@ -353,6 +354,11 @@ fun BrowserScreen(
                             onClick = { menu = false; store.send { addBrowserDir() } },
                         )
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.add_share)) },
+                            leadingIcon = { Icon(ChippyIcons.Network, null) },
+                            onClick = { menu = false; onAddShare() },
+                        )
+                        DropdownMenuItem(
                             text = { Text(stringResource(R.string.forward)) },
                             leadingIcon = { Icon(ChippyIcons.Forward, null) },
                             enabled = state?.canForward == true,
@@ -370,6 +376,9 @@ fun BrowserScreen(
         ) {
             state?.download?.let { d -> DownloadRow(d) { store.send { cancelUrl() } } }
 
+            // A network share being asked (its disks may have to spin up).
+            if (state?.waiting == true) LinearProgressIndicator(Modifier.fillMaxWidth())
+
             // The music folders, to switch between.
             val dirs = state?.musicDirs.orEmpty()
             if (dirs.isNotEmpty()) {
@@ -382,7 +391,9 @@ fun BrowserScreen(
                             selected = d.current,
                             onClick = { navigated(); store.send { goMusicDir(i.toUInt()) } },
                             label = { Text(d.label) },
-                            leadingIcon = if (d.home) {
+                            leadingIcon = if (d.remote) {
+                                { Icon(ChippyIcons.Network, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else if (d.home) {
                                 { Icon(ChippyIcons.Home, null, Modifier.size(FilterChipDefaults.IconSize)) }
                             } else null,
                         )
@@ -516,9 +527,10 @@ fun BrowserScreen(
                                 state.inResults -> stringResource(R.string.nothing_found_in, state.searchPlace)
                                 state.filter.isNotEmpty() -> stringResource(R.string.nothing_matches, state.filter)
                                 state.statusError -> state.status
+                                state.waiting -> stringResource(R.string.asking_share)
                                 else -> stringResource(R.string.nothing_here)
                             },
-                            if (state.statusError || state.inResults || state.filter.isNotEmpty()) ""
+                            if (state.statusError || state.waiting || state.inResults || state.filter.isNotEmpty()) ""
                             else stringResource(R.string.nothing_here_hint),
                         )
                     }

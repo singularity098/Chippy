@@ -15,6 +15,7 @@ members = [
     "crates/ymfm-sys",
     "crates/stretch-sys",
     "crates/speex-sys",
+    "crates/smb-shares",
     "crates/chippy-core",
     "crates/chippy-tab",
     "crates/chippy-engine",
@@ -48,6 +49,7 @@ stretch-sys = { path = "crates/stretch-sys" }
 speex-sys = { path = "crates/speex-sys" }
 # The tablature crate lives in Tabby, the tab editor.
 tablature = { git = "https://github.com/singularity098/Tabby", branch = "main" }
+smb-shares = { path = "crates/smb-shares" }
 chippy-core = { path = "crates/chippy-core" }
 anyhow = "1"
 log = "0.4"

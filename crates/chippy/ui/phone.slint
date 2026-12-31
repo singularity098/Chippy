@@ -10,6 +10,7 @@ import { IconButton, PlayButton, Scrubber } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { MenuItem, BigButton } from "widgets.slint";
 import { Busy, Now, Spectrum } from "nowplaying.slint";
+import { DevicePill, Stems } from "stems.slint";
 import { Browser } from "browser.slint";
 import { Playlist } from "playlist.slint";
 import { ListView } from "scrollview.slint";
@@ -147,11 +148,20 @@ export component PhonePlayer inherits Rectangle {
                         color: Theme.text;
                         overflow: elide;
                     }
-                    Text {
-                        text: Busy.opening || Busy.separating ? Busy.below : Now.has-track ? Now.artist : "Open the file browser to find some music";
-                        font-size: Theme.font;
-                        color: Theme.paint-a;
-                        overflow: elide;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        if Now.has-track && Stems.device != "": DevicePill {
+                            y: (parent.height - self.height) / 2;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            min-width: 0;
+                            text: Busy.opening || Busy.separating ? Busy.below : Now.has-track ? Now.artist : "Open the file browser to find some music";
+                            font-size: Theme.font;
+                            color: Theme.paint-a;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
                     }
                     if !Now.midi: Text {
                         text: Now.has-track ? Now.album : "";

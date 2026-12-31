@@ -791,6 +791,8 @@ impl Core {
             any_muted: v.set,
             status: v.status.clone(),
             failed: v.failed,
+            device: v.device.into(),
+            device_text: v.device_text.clone(),
             models: v
                 .models
                 .iter()

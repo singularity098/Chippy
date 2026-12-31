@@ -2,7 +2,7 @@
 // and the models, to download and choose. Under Adjustments & Effects for
 // what plays, and in the export dialog for what is exported.
 import { Theme } from "theme.slint";
-import { IconButton, MixToggle, Scrubber } from "widgets.slint";
+import { IconButton, MixToggle, Scrubber, Tip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { ScrollView } from "scrollview.slint";
 
@@ -39,6 +39,10 @@ export global Stems {
     // "Separating the instruments…", or what went wrong.
     in property <string> status;
     in property <bool> failed;
+    // "GPU" or "CPU", where the instruments are being separated ("" while
+    // they aren't), and that in a sentence.
+    in property <string> device;
+    in property <string> device-text;
     // The same for exports.
     in property <[StemItem]> export-items;
     in property <string> export-text: "All playing";
@@ -69,6 +73,35 @@ export global Stems {
     callback pick-gpu;
     callback cancel-gpu;
     callback delete-gpu;
+}
+
+// Where the instruments of what plays are separated, plain to see: green on
+// the graphics card, amber on the processor. Only while they are.
+export component DevicePill inherits Rectangle {
+    // With what it is about, where there is room.
+    in property <bool> long;
+    width: label.preferred-width + 16px;
+    height: 18px;
+    border-radius: self.height / 2;
+    background: Stems.device == "GPU" ? Theme.ok : Theme.warn;
+    accessible-role: text;
+    accessible-label: Stems.device-text;
+    label := Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.long ? "Instruments on " + Stems.device : Stems.device;
+        color: Theme.on-paint;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea { }
+    Tip {
+        text: Stems.device-text;
+        hover: touch.has-hover;
+    }
 }
 
 component Heading inherits Text {

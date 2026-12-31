@@ -226,6 +226,10 @@ private fun ColumnScope.Controls(
             CircularProgressIndicator(Modifier.size(16.dp), color = look.accent, strokeWidth = 2.dp)
             Spacer(Modifier.width(10.dp))
         }
+        now?.stems?.takeIf { hasTrack && it.device.isNotEmpty() }?.let {
+            DevicePill(it.device, it.deviceText)
+            Spacer(Modifier.width(10.dp))
+        }
         Text(
             when {
                 download != null && now?.state == PlayState.PLAYING -> stringResource(R.string.opening_until_then, now.title)

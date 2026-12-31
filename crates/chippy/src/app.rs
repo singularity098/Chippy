@@ -3084,6 +3084,8 @@ impl App {
         s.set_set(v.set);
         s.set_status(ss(&v.status));
         s.set_failed(v.failed);
+        s.set_device(ss(v.device));
+        s.set_device_text(ss(&v.device_text));
         s.set_export_items(rows(&v.export_rows, s.get_export_items()));
         s.set_split(v.split);
         s.set_export_text(ss(&v.export_text));

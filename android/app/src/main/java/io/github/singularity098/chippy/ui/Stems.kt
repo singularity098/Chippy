@@ -1,6 +1,7 @@
 package io.github.singularity098.chippy.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
@@ -44,6 +47,25 @@ import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.StemModelRow
 import io.github.singularity098.chippy.core.StemRow
 import io.github.singularity098.chippy.core.StemsState
+
+/**
+ * Where the instruments of what plays are separated ("GPU" or "CPU"), plain to see. Only for while they
+ * are.
+ */
+@Composable
+internal fun DevicePill(device: String, text: String) {
+    Text(
+        device,
+        Modifier
+            .background(if (device == "GPU") Color(0xFF4CC97A) else Color(0xFFF0C040), CircleShape)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .semantics { contentDescription = text },
+        color = Color(0xFF101218),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+    )
+}
 
 /**
  * Mute Instruments: which are heard, and a list to mute and solo them in, with the models that tell them

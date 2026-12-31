@@ -520,9 +520,12 @@ info, PSF tags, vgmstream stream names).
   for any card with Vulkan (Linux; its driver and `libvulkan.so.1` are all it
   needs, not ROCm or CUDA) or Direct3D 12 (Windows). Each model is tried on
   the card first; one that comes out wrong, or too slowly, stays on the
-  processor, and the row says why. That is on the desktop only: there is no
-  such library for Android, where the separation uses half the cores, 4 at
-  most. No separation is perfect: traces of what is muted stay, and
+  processor, and the row says why. While instruments are separated a pill
+  beside the track says where that runs: a green *GPU* or an amber *CPU*
+  (on the desktop, point at it for why). The graphics card is for the
+  desktop only: there is no such library for Android, where the separation
+  uses half the cores, 4 at most, and the pill always says *CPU*.
+  No separation is perfect: traces of what is muted stay, and
   networks trained on songs do best on songs. What is muted and the faders
   stay from track to track of a playlist, and go back when a file that isn't
   in it is played, when files are opened from outside Chippy (or dropped on

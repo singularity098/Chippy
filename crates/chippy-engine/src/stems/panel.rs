@@ -45,6 +45,11 @@ pub struct View {
     /// How it is getting on ("" when there is nothing to say).
     pub status: String,
     pub failed: bool,
+    /// "GPU" or "CPU": where what plays is being separated. "" while nothing
+    /// is, or it isn't known yet.
+    pub device: &'static str,
+    /// The same in a sentence, and why it isn't the GPU, if it should be.
+    pub device_text: String,
     /// The same for exports.
     pub export_rows: Vec<Row>,
     pub export_text: String,
@@ -270,7 +275,14 @@ impl Panel {
         let rows_ = rows(self.model, &levels);
         let export_rows = rows(self.model, &export);
         let lit = |r: &Row| r.muted || r.soloed;
+        let (device, device_text) = device(
+            &status,
+            net::runs_on_gpu(self.model),
+            net::gpu_trouble(self.model).filter(|_| self.gpu),
+        );
         let view = View {
+            device,
+            device_text,
             set: rows_.iter().any(|r| lit(r) || r.level != super::db_text(0)),
             export_set: export_rows.iter().any(lit),
             rows: rows_,
@@ -336,6 +348,26 @@ impl Panel {
     }
 }
 
+/// What the pill beside the track says of where it is separated, and at
+/// length. `gpu`: whether it runs on the graphics card, if known.
+fn device(status: &Status, gpu: Option<bool>, trouble: Option<String>) -> (&'static str, String) {
+    if !matches!(status, Status::On | Status::Preparing(_)) {
+        return ("", String::new());
+    }
+    match (gpu, trouble) {
+        (None, _) => ("", String::new()),
+        (Some(true), _) => (
+            "GPU",
+            "The graphics card separates the instruments".to_string(),
+        ),
+        (Some(false), None) => ("CPU", "The processor separates the instruments".to_string()),
+        (Some(false), Some(e)) => (
+            "CPU",
+            format!("The processor separates the instruments, not the graphics card: {e}"),
+        ),
+    }
+}
+
 fn rows(model: Model, levels: &Levels) -> Vec<Row> {
     model
         .listed()
@@ -367,6 +399,22 @@ mod tests {
         assert_eq!(flip(Model::Spleeter, m, 0), 0);
         assert_eq!(flip(Model::Spleeter, m, 9), m);
         assert_eq!(rows(Model::Demucs6, &Levels::default()).len(), 6);
+    }
+
+    #[test]
+    fn says_where_it_is_separated() {
+        let of = |s: &Status, gpu, trouble: Option<&str>| device(s, gpu, trouble.map(Into::into));
+        let preparing = Status::Preparing(None);
+        for s in [&Status::On, &preparing] {
+            assert_eq!(of(s, Some(true), None).0, "GPU");
+            assert_eq!(of(s, Some(false), None).0, "CPU");
+            assert_eq!(of(s, None, None).0, "");
+        }
+        let (short, long) = of(&Status::On, Some(false), Some("it is too slow"));
+        assert!(short == "CPU" && long.ends_with("it is too slow"));
+        // Nothing is separated.
+        assert_eq!(of(&Status::Off, Some(true), None).0, "");
+        assert_eq!(of(&Status::Failed("no".into()), Some(false), None).0, "");
     }
 
     #[test]

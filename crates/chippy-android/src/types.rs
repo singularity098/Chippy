@@ -241,6 +241,11 @@ pub struct StemsState {
     /// How it is getting on; "" when there is nothing to say.
     pub status: String,
     pub failed: bool,
+    /// "GPU" or "CPU": where what plays is being separated; "" while nothing
+    /// is.
+    pub device: String,
+    /// The same in a sentence.
+    pub device_text: String,
     pub models: Vec<StemModelRow>,
     /// A model is downloaded: the instruments can be muted.
     pub ready: bool,

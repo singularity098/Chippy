@@ -138,6 +138,7 @@ fn loaded(net: &mut Option<Net>, model: Model) -> Result<&mut Net> {
             break;
         }
         *net = None;
+        RUNS_ON.lock().unwrap()[model as usize] = None;
         let fresh = Net::load(model, on);
         *net = Some(if on == On::Gpu {
             match fresh.and_then(checked) {
@@ -150,8 +151,18 @@ fn loaded(net: &mut Option<Net>, model: Model) -> Result<&mut Net> {
         } else {
             fresh?
         });
+        RUNS_ON.lock().unwrap()[model as usize] = Some(on);
     }
     Ok(net.as_mut().expect("loaded above"))
+}
+
+/// What each model was last loaded on: where it does run, whatever was asked
+/// for. `None` until then.
+static RUNS_ON: Mutex<[Option<On>; 3]> = Mutex::new([None; 3]);
+
+/// Whether a model runs on the graphics card, once that is known.
+pub fn runs_on_gpu(model: Model) -> Option<bool> {
+    RUNS_ON.lock().unwrap()[model as usize].map(|on| on == On::Gpu)
 }
 
 fn wanted(model: Model) -> On {

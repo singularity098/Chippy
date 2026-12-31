@@ -634,20 +634,11 @@ export component BottomBar inherits Rectangle {
                     font-weight: Theme.regular;
                     overflow: elide;
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    if Now.has-track && Stems.device != "": DevicePill {
-                        y: (parent.height - self.height) / 2;
-                    }
-                    Text {
-                        horizontal-stretch: 1;
-                        min-width: 0;
-                        text: Busy.opening || Busy.separating ? Busy.below : Now.artist;
-                        color: Busy.separating ? Theme.paint-a : Theme.text-dim;
-                        font-size: Theme.font-small;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
+                Text {
+                    text: Busy.opening || Busy.separating ? Busy.below : Now.artist;
+                    color: Busy.separating ? Theme.paint-a : Theme.text-dim;
+                    font-size: Theme.font-small;
+                    overflow: elide;
                 }
                 Text {
                     text: Now.album;

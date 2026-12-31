@@ -133,10 +133,10 @@ pub fn transcribe(loc: &Location, sub: Option<u32>, max_ms: Option<u64>) -> Resu
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     /// A PSID whose play routine gates A4 (pulse) on for 16 frames, off for
     /// 16.
-    fn psid() -> Vec<u8> {
+    pub(crate) fn psid() -> Vec<u8> {
         let mut d = vec![0u8; 0x7C];
         d[..4].copy_from_slice(b"PSID");
         d[4..6].copy_from_slice(&2u16.to_be_bytes());

@@ -32,7 +32,7 @@ mod psx;
 mod sampled;
 mod sdat;
 mod sgc;
-mod sid;
+pub(crate) mod sid;
 pub mod smf;
 mod spc;
 pub mod style;

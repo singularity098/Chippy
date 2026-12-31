@@ -370,6 +370,45 @@ pub fn meta(loc: &Location, sub: Option<u32>, opts: &DecodeOptions) -> Result<Tr
 mod tests {
     use super::*;
 
+    /// (The first ones of all took each other's tables away.)
+    #[test]
+    fn starts_on_many_threads_at_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.sid");
+        std::fs::write(&path, crate::notes::sid::tests::psid()).unwrap();
+        let ready = std::sync::Barrier::new(8);
+        std::thread::scope(|s| {
+            for _ in 0..8 {
+                s.spawn(|| {
+                    ready.wait();
+                    let mut notes = 0;
+                    let loc = Location::Fs(path.clone());
+                    capture(&loc, None, Some(200), |_, _, _, _| notes += 1).unwrap();
+                    assert!(notes > 0);
+                });
+            }
+        });
+    }
+
+    /// (They were read as notes.)
+    #[test]
+    fn starts_with_clear_registers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.sid");
+        std::fs::write(&path, crate::notes::sid::tests::psid()).unwrap();
+        let mut tune = Tune::open(&Location::Fs(path)).unwrap();
+        let mut buf = vec![0i16; 2048 * 2];
+        let mut regs = [0u8; 32];
+        for _ in 0..3 {
+            tune.start(1, 22_050).unwrap();
+            assert_eq!(unsafe { ffi::csid_regs(tune.p, 0, regs.as_mut_ptr()) }, 1);
+            assert_eq!(regs, [0; 32]);
+            unsafe { ffi::csid_play(tune.p, buf.as_mut_ptr(), 2048) };
+            unsafe { ffi::csid_regs(tune.p, 0, regs.as_mut_ptr()) };
+            assert_ne!(regs, [0; 32]);
+        }
+    }
+
     #[test]
     fn reads_songlengths() {
         let db = parse_songlengths(

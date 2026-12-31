@@ -2,6 +2,7 @@
 // song, render stereo 16-bit samples with reSIDfp.
 #include <cstring>
 #include <cstdint>
+#include <mutex>
 #include <new>
 
 #include "sidplayfp/sidplayfp.h"
@@ -10,10 +11,22 @@
 #include "sidplayfp/SidConfig.h"
 #include "sidplayfp/SidInfo.h"
 #include "builders/residfp-builder/residfp.h"
+#include "sidemu.h"
+
+// The registers a chip was last sent, which csid_regs reads, are only cleared
+// by a reset libsidplayfp never does: a new chip would start with whatever
+// was in its memory, and one started again with the song before.
+struct Builder : ReSIDfpBuilder {
+    using ReSIDfpBuilder::ReSIDfpBuilder;
+    void clear() {
+        for (libsidplayfp::sidemu *chip : sidobjs)
+            static_cast<libsidplayfp::c64sid *>(chip)->reset();
+    }
+};
 
 struct csid {
     sidplayfp player;
-    ReSIDfpBuilder builder;
+    Builder builder;
     SidTune tune;
     csid(const uint8_t *data, uint32_t len)
         : builder("chippy"), tune(data, len) {}
@@ -80,6 +93,11 @@ void csid_set_roms(csid *s, const uint8_t *kernal, const uint8_t *basic, const u
 
 // Starts song `song` (1-based) at `rate` Hz; returns 0 on success.
 int csid_start(csid *s, unsigned song, uint32_t rate, char *err, size_t errlen) {
+    // reSIDfp makes the tables all its chips share with the first of them,
+    // unguarded: two threads at it at once, and one is left with tables the
+    // other has freed.
+    static std::mutex one_at_a_time;
+    std::lock_guard<std::mutex> lock(one_at_a_time);
     s->tune.selectSong(song);
     if (!s->builder.getStatus()) {
         copy_err(err, errlen, s->builder.error());
@@ -90,6 +108,7 @@ int csid_start(csid *s, unsigned song, uint32_t rate, char *err, size_t errlen) 
         copy_err(err, errlen, s->builder.error());
         return -1;
     }
+    s->builder.clear();
     s->builder.filter(true);
     SidConfig cfg;
     cfg.frequency = rate;

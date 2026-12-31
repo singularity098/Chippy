@@ -9,7 +9,7 @@
 //! and the app says where ([`set_supply`]).
 
 use crate::process;
-use crate::remote::{self, Progress, Stage};
+use crate::remote::{self, Music, Progress, Stage};
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -271,12 +271,6 @@ pub(crate) fn read_cookies(text: &str) -> Result<String> {
     Ok(text.trim_start_matches('\u{feff}').to_string())
 }
 
-/// The sound of what a page plays.
-pub(crate) struct Sound {
-    pub name: String,
-    pub data: Vec<u8>,
-}
-
 /// Downloads the sound of what the page `url` plays, of at most `max` bytes,
 /// into memory. `cookies`: a cookies.txt's text.
 pub(crate) fn fetch(
@@ -284,7 +278,7 @@ pub(crate) fn fetch(
     cookies: Option<&str>,
     max: u64,
     progress: &Progress,
-) -> Result<Sound> {
+) -> Result<Music> {
     let p = programs(false, progress)?;
     let result = fetch_with(&p, url, cookies, max, progress);
     let failed = match &result {
@@ -351,7 +345,7 @@ fn fetch_with(
     cookies: Option<&str>,
     max: u64,
     progress: &Progress,
-) -> Result<Sound> {
+) -> Result<Music> {
     let work = Work::new()?;
     // (A copy: yt-dlp writes the site's new cookies back to it.)
     let jar = work.0.join("cookies.txt");
@@ -435,34 +429,32 @@ fn fetch_with(
     // To its stdout. (What a site has in pieces, it still puts each piece in
     // a file of the folder it runs in, for as long as it passes it on.)
     c.args(["-o", "-"]).current_dir(&work.0);
-    let mut data: Vec<u8> = Vec::new();
+    let mut music = Music {
+        name,
+        ..Music::default()
+    };
     let mut failed = None;
     let done = process::run_bytes(c, &progress.cancel, |piece| {
         if failed.is_some() {
             return;
         }
-        // (Memory that isn't there is an error, not the end of Chippy.)
-        if (data.len() + piece.len()) as u64 > max {
-            failed = Some(remote::too_big(max));
-        } else if data.try_reserve(piece.len()).is_err() {
-            failed = Some(anyhow::anyhow!("There is not enough memory for it"));
-        } else {
-            data.extend_from_slice(piece);
-            progress.done.store(data.len() as u64, Ordering::Relaxed);
-            return;
+        if let Err(e) = music.add(piece, max) {
+            failed = Some(e);
+            music.data = Vec::new();
+            progress.cancel.store(true, Ordering::Relaxed);
         }
-        data = Vec::new();
-        progress.cancel.store(true, Ordering::Relaxed);
+        let done = music.data.len() as u64;
+        progress.done.store(done, Ordering::Relaxed);
     });
     if let Some(e) = failed {
         return Err(e);
     }
     check(done)?;
-    if data.is_empty() {
+    if music.data.is_empty() {
         bail!("yt-dlp downloaded nothing");
     }
-    data.shrink_to_fit();
-    Ok(Sound { name, data })
+    music.data.shrink_to_fit();
+    Ok(music)
 }
 
 #[cfg(test)]

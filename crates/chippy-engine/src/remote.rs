@@ -1,16 +1,17 @@
 //! Opening a file by its web address: it is downloaded whole, then played
 //! like any other, so everything Chippy plays (and archives) works, and
-//! seeks. Downloads are kept beside the settings, for the last session's
-//! playlist to find them again; the oldest go once they take up much room.
+//! seeks. An address that is a page, not a file, goes to yt-dlp (`ytdlp.rs`).
 //!
-//! An address that is a page, not a file, goes to yt-dlp (`ytdlp.rs`). Its
-//! sound is only ever held in memory, for as long as the app wants it
-//! ([`release`]).
+//! Music, a page's sound included, is only ever held in memory, for as long
+//! as the app wants it ([`release`]). Archives and disc images, which are
+//! read as files, are kept beside the settings, for the last session's
+//! playlist to find them again; the oldest go once they take up much room.
 
 use crate::ytdlp;
 use anyhow::{bail, Context, Result};
 use chippy_core::archive;
 use chippy_core::formats::{self, FileKind};
+use chippy_core::image;
 use chippy_core::playlist_file::percent_decode;
 use chippy_core::vfs::{Location, Node};
 use sha2::{Digest, Sha256};
@@ -20,10 +21,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// The biggest file downloaded.
+/// The biggest archive or disc image downloaded.
 const MAX_FILE: u64 = 2 << 30;
-/// The most of a page's sound held in memory. (Hours of it; a phone has less
-/// to spare.)
+/// The biggest music file held in memory. (Hours of it; a phone has less to
+/// spare.)
 const MAX_HELD: u64 = if cfg!(target_os = "android") {
     512 << 20
 } else {
@@ -42,7 +43,7 @@ pub fn is_download(p: &Path) -> bool {
     p.starts_with(dir())
 }
 
-/// Lets go of the sounds of pages held in memory that are neither in the
+/// Lets go of the music held in memory that is neither in the
 /// playlist nor open in the browser.
 pub fn release<'a>(playlist: impl Iterator<Item = &'a Location> + Clone, open: Option<&Node>) {
     archive::release(|held| {
@@ -79,17 +80,37 @@ impl std::fmt::Display for Stage {
 
 /// A download going on; dropping it calls it off.
 pub struct Fetch {
+    url: String,
     shared: Arc<Progress>,
     rx: crossbeam_channel::Receiver<Result<Got>>,
 }
 
+#[derive(Debug)]
 enum Got {
     File(PathBuf),
-    /// Of the page at `url`.
-    Sound {
-        url: String,
-        sound: ytdlp::Sound,
-    },
+    Music(Music),
+}
+
+/// Music downloaded into memory.
+#[derive(Debug, Default)]
+pub(crate) struct Music {
+    pub name: String,
+    pub data: Vec<u8>,
+}
+
+impl Music {
+    /// Adds what came next, up to `max` bytes in all.
+    pub fn add(&mut self, piece: &[u8], max: u64) -> Result<()> {
+        if (self.data.len() + piece.len()) as u64 > max {
+            return Err(too_big(max));
+        }
+        // (Memory that isn't there is an error, not the end of Chippy.)
+        if self.data.try_reserve(piece.len()).is_err() {
+            bail!("There is not enough memory for it");
+        }
+        self.data.extend_from_slice(piece);
+        Ok(())
+    }
 }
 
 #[derive(Default)]
@@ -127,18 +148,19 @@ impl Fetch {
         let (tx, rx) = crossbeam_channel::bounded(1);
         shared.stage(Stage::Opening(host(&url).to_string()));
         let progress = shared.clone();
+        let at = url.clone();
         std::thread::Builder::new()
             .name("open-url".into())
             .spawn(move || {
                 crate::background_thread();
                 let dir = dir();
-                let mut result = fetch(&url, &dir, &progress).map(Got::File);
+                let mut result = fetch(&url, &dir, &progress);
                 let ask = |n: &NoFile| !n.kept_back || cookies.is_some();
                 if let Some(n) = result.as_ref().err().and_then(|e| e.downcast_ref()) {
                     if ask(n) {
                         log::info!("{url}: {n}; asking yt-dlp");
                         result = ytdlp::fetch(&url, cookies.as_deref(), MAX_HELD, &progress)
-                            .map(|sound| Got::Sound { url, sound });
+                            .map(Got::Music);
                     }
                 }
                 if let Ok(Got::File(path)) = &result {
@@ -148,7 +170,11 @@ impl Fetch {
                 }
                 let _ = tx.send(result);
             })?;
-        Ok(Fetch { shared, rx })
+        Ok(Fetch {
+            url: at,
+            shared,
+            rx,
+        })
     }
 
     /// What it is at, to show.
@@ -164,13 +190,13 @@ impl Fetch {
         (total > 0).then(|| (done as f32 / total as f32).min(1.0))
     }
 
-    /// The file, or why there is none, once it is over. A page's sound is
+    /// The file, or why there is none, once it is over. Music is
     /// held in memory from now on, until [`release`] finds it unwanted.
     pub fn finished(&self) -> Option<Result<Location>> {
         match self.rx.try_recv() {
             Ok(r) => Some(r.map(|got| match got {
                 Got::File(p) => Location::Fs(p),
-                Got::Sound { url, sound } => archive::hold(&url, &sound.name, sound.data),
+                Got::Music(m) => archive::hold(&self.url, &m.name, m.data),
             })),
             Err(crossbeam_channel::TryRecvError::Empty) => None,
             Err(_) => Some(Err(anyhow::anyhow!("the download failed"))),
@@ -367,7 +393,14 @@ fn kept(dir: &Path) -> Option<PathBuf> {
     files.next()
 }
 
-fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
+/// Whether a file is read as one on disk: an archive, or an image of a disc
+/// or cartridge, which the browser opens as a folder.
+fn needs_disk(name: &str) -> bool {
+    matches!(formats::kind_of(name), FileKind::Archive(_)) || image::handles(Path::new(name))
+}
+
+/// Downloads a file: music into memory, what [`needs_disk`] below `root`.
+fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<Got> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
@@ -410,10 +443,77 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
         return Err(too_big(MAX_FILE));
     }
 
-    let dir = folder(root, url);
-    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    let mut body = response
+        .body_mut()
+        .with_config()
+        .limit(MAX_FILE + 1)
+        .reader();
+    // Enough of it to tell what it is, before the rest is fetched.
+    let mut head = Vec::new();
+    (&mut body)
+        .take(formats::SNIFF_LEN as u64)
+        .read_to_end(&mut head)
+        .context("The download broke off")?;
+    let name = name_for(name, &head, &content_type)?;
+    if head.is_empty() {
+        bail!("The file is empty");
+    }
+    progress.stage(Stage::Downloading(name.clone()));
+    progress.total.store(total, Ordering::Relaxed);
+    if needs_disk(&name) {
+        return save(name, &head, body, total, &folder(root, url), progress).map(Got::File);
+    }
+    if total > MAX_HELD {
+        return Err(too_big(MAX_HELD));
+    }
+    let mut music = Music {
+        name,
+        ..Music::default()
+    };
+    copy(&head, body, progress, |piece| music.add(piece, MAX_HELD))?;
+    music.data.shrink_to_fit();
+    Ok(Got::Music(music))
+}
+
+/// Hands `head`, then the rest of the download, to `out` in pieces.
+fn copy(
+    head: &[u8],
+    mut body: impl Read,
+    progress: &Progress,
+    mut out: impl FnMut(&[u8]) -> Result<()>,
+) -> Result<()> {
+    out(head)?;
+    let mut done = head.len() as u64;
+    let mut buf = vec![0u8; 128 * 1024];
+    loop {
+        progress.done.store(done, Ordering::Relaxed);
+        if progress.cancel.load(Ordering::Relaxed) {
+            bail!("cancelled");
+        }
+        let n = body.read(&mut buf).context("The download broke off")?;
+        if n == 0 {
+            return Ok(());
+        }
+        done += n as u64;
+        if done > MAX_FILE {
+            return Err(too_big(MAX_FILE));
+        }
+        out(&buf[..n])?;
+    }
+}
+
+/// Downloads into the folder `dir`, unless it is there from before.
+fn save(
+    name: String,
+    head: &[u8],
+    body: impl Read,
+    total: u64,
+    dir: &Path,
+    progress: &Progress,
+) -> Result<PathBuf> {
+    std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     // Downloaded before, and the same as far as can be told: played again.
-    if let Some(p) = kept(&dir) {
+    if let Some(p) = kept(dir) {
         if total > 0 && std::fs::metadata(&p).is_ok_and(|m| m.len() == total) {
             return Ok(p);
         }
@@ -423,45 +523,13 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
     let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
     let part = dir.join(format!("{}-{serial}.part", std::process::id()));
     let result = (|| {
-        let mut body = response
-            .body_mut()
-            .with_config()
-            .limit(MAX_FILE + 1)
-            .reader();
-        // Enough of it to tell what it is, before the rest is fetched.
-        let mut head = Vec::new();
-        (&mut body)
-            .take(formats::SNIFF_LEN as u64)
-            .read_to_end(&mut head)
-            .context("The download broke off")?;
-        let name = name_for(name, &head, &content_type)?;
-        progress.stage(Stage::Downloading(name.clone()));
-        progress.total.store(total, Ordering::Relaxed);
         let mut out =
             std::fs::File::create(&part).with_context(|| format!("writing {}", part.display()))?;
-        out.write_all(&head).context("writing the download")?;
-        let mut done = head.len() as u64;
-        let mut buf = vec![0u8; 128 * 1024];
-        loop {
-            progress.done.store(done, Ordering::Relaxed);
-            if progress.cancel.load(Ordering::Relaxed) {
-                bail!("cancelled");
-            }
-            let n = body.read(&mut buf).context("The download broke off")?;
-            if n == 0 {
-                break;
-            }
-            done += n as u64;
-            if done > MAX_FILE {
-                return Err(too_big(MAX_FILE));
-            }
-            out.write_all(&buf[..n]).context("writing the download")?;
-        }
+        copy(head, body, progress, |piece| {
+            out.write_all(piece).context("writing the download")
+        })?;
         drop(out);
-        if done == 0 {
-            bail!("The file is empty");
-        }
-        if let Some(old) = kept(&dir) {
+        if let Some(old) = kept(dir) {
             let _ = std::fs::remove_file(old);
         }
         let to = dir.join(name);
@@ -471,7 +539,7 @@ fn fetch(url: &str, root: &Path, progress: &Progress) -> Result<PathBuf> {
     if result.is_err() {
         let _ = std::fs::remove_file(&part);
         // (Only if there is nothing else in it.)
-        let _ = std::fs::remove_dir(&dir);
+        let _ = std::fs::remove_dir(dir);
     }
     result
 }
@@ -527,9 +595,15 @@ mod tests {
 
     fn get(root: &Path, path: &str, headers: &str, body: &[u8]) -> Result<String> {
         let url = tidy(&serve(path, headers, body)).unwrap();
-        let p = fetch(&url, root, &Progress::default())?;
-        assert_eq!(std::fs::read(&p).unwrap(), body);
-        Ok(p.file_name().unwrap().to_string_lossy().into_owned())
+        let (name, got) = match fetch(&url, root, &Progress::default())? {
+            Got::Music(m) => (m.name, m.data),
+            Got::File(p) => {
+                assert!(p.starts_with(root));
+                (Location::Fs(p.clone()).name(), std::fs::read(&p).unwrap())
+            }
+        };
+        assert_eq!(got, body);
+        Ok(name)
     }
 
     #[test]
@@ -578,6 +652,13 @@ mod tests {
         assert_eq!(get(d, "x", ogg, b"?").unwrap(), "x.ogg");
         let named = "Content-Disposition: attachment; filename=\"t.nsf\"\r\n";
         assert_eq!(get(d, "dl", named, b"NESM\x1a\x01").unwrap(), "t.nsf");
+        // All of them in memory; only what is read as a file is one.
+        let files = || std::fs::read_dir(d).unwrap().count();
+        assert_eq!(files(), 0);
+        assert_eq!(get(d, "nes.zip", "", b"PK\x03\x04").unwrap(), "nes.zip");
+        assert_eq!(files(), 1);
+        assert_eq!(get(d, "game.nds", "", b"rom").unwrap(), "game.nds");
+        assert_eq!(files(), 2);
     }
 
     #[test]
@@ -591,7 +672,16 @@ mod tests {
         assert!(why("x.m3u", "", b"http://a/b.mp3").contains("playlist"));
         assert!(why("x.m3u8", "", b"#EXTM3U\n#EXT-X-VERSION:3\n").contains("in pieces"));
         assert!(why("x.exe", "", b"MZ").contains("not a file"));
+        assert!(why("x.mp3", "", b"").contains("empty"));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn music_in_memory_has_a_limit() {
+        let mut m = Music::default();
+        m.add(b"abc", 4).unwrap();
+        assert!(m.add(b"de", 4).is_err());
+        assert_eq!(m.data, b"abc");
     }
 
     #[test]
@@ -599,7 +689,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = Progress::default();
         p.cancel.store(true, Ordering::Relaxed);
-        assert!(fetch(&serve("a.mp3", "", b"abc"), dir.path(), &p).is_err());
+        for name in ["a.mp3", "a.zip"] {
+            assert!(fetch(&serve(name, "", b"abc"), dir.path(), &p).is_err());
+        }
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 

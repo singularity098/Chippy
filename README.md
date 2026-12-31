@@ -405,14 +405,14 @@ info, PSF tags, vgmstream stream names).
   sound is taken, where the site has it apart. It is downloaded whole, then
   plays like any other file (an archive opens in the browser), so seeking
   and every format work.
-  A page's sound is held in memory only, never saved (up to 1 GB, 512 MB on
-  Android), until it leaves the playlist; so the next start doesn't bring
-  it back. Where a site has it in many small pieces (YouTube mostly
+  Music, from a page or by its own address, is held in memory only, never
+  saved (up to 1 GB, 512 MB on Android), until it leaves the playlist; so
+  the next start doesn't bring it back. Where a page has it in many small pieces (YouTube mostly
   doesn't), yt-dlp puts each piece in a file for the moment it takes to pass
   it on: in memory too on Linux, but on disk on Windows and Android, which
   have no such folder.
-  Files opened by their own address (up to 2 GB each) are kept in a `remote`
-  folder beside the settings, the oldest cleared once they pass 1 GB.
+  Archives and disc or cartridge images (up to 2 GB each), which are read
+  as files, are kept in a `remote` folder beside the settings, the oldest cleared once they pass 1 GB.
   Playlists and live streams (internet radio) aren't opened.
   * *Use a cookies.txt*, under the address, is for sites you have to be
     signed in to: a file exported from your browser (extensions do it, in

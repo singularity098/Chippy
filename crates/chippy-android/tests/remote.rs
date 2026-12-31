@@ -97,6 +97,8 @@ fn plays_a_file_by_its_web_address() {
         // The browser stays where it was.
         assert_eq!(s.browser.as_ref().unwrap().title, "Internal storage");
     }
+    // Held in memory, not saved.
+    assert!(!data.path().join("remote").exists());
     let start = Instant::now();
     while engine.frame().position_ms < 100 {
         assert!(start.elapsed() < Duration::from_secs(10), "it never played");

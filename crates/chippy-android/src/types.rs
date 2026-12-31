@@ -355,6 +355,8 @@ pub struct ExportState {
     /// The instruments left out of the sound, and "No drums".
     pub stems: Vec<StemRow>,
     pub stems_text: String,
+    /// A file for each instrument that isn't left out.
+    pub stems_split: bool,
 }
 
 /// The MPC export: the samples of each track being exported, a program

@@ -470,7 +470,9 @@ info, PSF tags, vgmstream stream names).
   graphics card. No separation is perfect: traces of what is muted stay, and
   networks trained on songs do best on songs. Everything plays again at
   each start. *Export* has the same list, for files without those
-  instruments (they come out at 44.1 kHz). On Windows, ONNX Runtime needs
+  instruments (they come out at 44.1 kHz), and *Separate Files* there gives
+  each checked instrument a file of its own: `01 Song (Drums).flac`,
+  `01 Song (Bass).flac`, all six with everything checked. On Windows, ONNX Runtime needs
   Microsoft's [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe),
   which most computers have; Chippy says so if it is missing.
 * **Media keys** and the desktop's player controls work (MPRIS on Linux,

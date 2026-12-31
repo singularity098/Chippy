@@ -228,6 +228,10 @@ impl Engine {
     pub fn clear_export_stems(&self) {
         self.act(|c| c.with_stems(|s| s.clear_export()));
     }
+    /// Exports have a file for each instrument, rather than one.
+    pub fn set_export_split(&self, on: bool) {
+        self.act(|c| c.with_stems(|s| s.set_split(on)));
+    }
     /// Chooses model `index` of [`StemsState::models`], or downloads it if
     /// it isn't there.
     pub fn pick_stem_model(&self, index: u32) {

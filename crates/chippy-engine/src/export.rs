@@ -16,6 +16,7 @@
 //! them all, or added to one made before), with each track as MIDI
 //! playing on it.
 
+use crate::stems::{Cut, Stem};
 use anyhow::{anyhow, bail, Context, Result};
 use chippy_core::decode::{open_decoder, DecodeOptions, Decoder};
 use chippy_core::notes::meter::{self, Meter};
@@ -157,18 +158,30 @@ pub struct Job {
     pub xpn_programs: HashMap<TrackRef, String>,
     /// `Format::Sf2`: how to make the SoundFont.
     pub sf2: Sf2Options,
-    /// The sound (not the notes or samples) without some instruments: the
-    /// model that tells them apart, and those left out (see
-    /// [`crate::stems`]).
-    pub muted: Option<(crate::stems::Model, u8)>,
+    /// The sound (not the notes or samples) without some instruments, or
+    /// with a file for each (see [`crate::stems`]).
+    pub cut: Option<Cut>,
 }
 
 impl Job {
-    /// The instruments to leave out, if any.
-    fn left_out(&self) -> Option<(crate::stems::Model, u8)> {
+    /// What is done with the instruments, if anything.
+    fn cut(&self) -> Option<Cut> {
         let sound = !self.format.is_notes() && !self.format.is_samples();
-        self.muted
-            .filter(|(model, muted)| sound && model.muted(*muted) != 0)
+        self.cut
+            .filter(|c| sound && (c.split || c.model.muted(c.muted) != 0))
+    }
+
+    /// The files each track makes: one, or one for each of these.
+    fn parts(&self) -> Vec<Option<Stem>> {
+        match self.cut() {
+            Some(c) if c.split => c
+                .model
+                .listed()
+                .filter(|s| c.muted & s.bit() == 0)
+                .map(Some)
+                .collect(),
+            _ => vec![None],
+        }
     }
 }
 
@@ -269,14 +282,21 @@ fn run(job: Job, cancel: &Arc<AtomicBool>, tx: &Sender<Progress>) {
     // Named up front, in the playlist's order, whichever finishes first.
     let mut used = std::collections::HashSet::new();
     let sources = Sources::of(&job.tracks);
-    let names: Vec<String> = job
+    let parts = job.parts();
+    let names: Vec<Vec<PathBuf>> = job
         .tracks
         .iter()
         .enumerate()
         .map(|(i, (_, meta))| {
-            file_name(i, width, meta, job.format, &mut used, |name| {
-                sources.has(&job.folder, name)
-            })
+            parts
+                .iter()
+                .map(|part| {
+                    let name = file_name(i, width, meta, *part, job.format, &mut used, |name| {
+                        sources.has(&job.folder, name)
+                    });
+                    job.folder.join(name)
+                })
+                .collect()
         })
         .collect();
     let next = AtomicUsize::new(0);
@@ -301,7 +321,7 @@ fn run(job: Job, cancel: &Arc<AtomicBool>, tx: &Sender<Progress>) {
     std::thread::scope(|s| {
         // (The separation takes every core by itself: another track is only
         // got ready meanwhile.)
-        let most = if job.left_out().is_some() { 2 } else { 8 };
+        let most = if job.cut().is_some() { 2 } else { 8 };
         for _ in 0..workers(total).min(most) {
             s.spawn(|| {
                 crate::background_thread();
@@ -320,13 +340,15 @@ fn run(job: Job, cancel: &Arc<AtomicBool>, tx: &Sender<Progress>) {
                         total,
                         name: meta.title.clone(),
                     });
-                    let path = job.folder.join(&names[i]);
+                    let paths = &names[i];
                     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        export_track(track, meta, &path, &job, cancel, &|f| report(i, f))
+                        export_track(track, meta, paths, &job, cancel, &|f| report(i, f))
                     }))
                     .unwrap_or_else(|_| Err(anyhow!("the decoder crashed")));
                     if result.is_err() {
-                        let _ = std::fs::remove_file(&path);
+                        for path in paths {
+                            let _ = std::fs::remove_file(path);
+                        }
                     }
                     report(i, 1.0);
                     results.lock().unwrap().push((i, result));
@@ -340,7 +362,7 @@ fn run(job: Job, cancel: &Arc<AtomicBool>, tx: &Sender<Progress>) {
     let (mut written, mut failed) = (0, Vec::new());
     for (i, r) in results {
         match r {
-            Ok(()) => written += 1,
+            Ok(()) => written += parts.len(),
             Err(e) if !cancelled => {
                 let title = &job.tracks[i].1.title;
                 log::warn!("export of {title} failed: {e:#}");
@@ -426,12 +448,13 @@ pub fn safe_name(title: &str) -> String {
     cut.trim_end_matches([' ', '.']).to_string()
 }
 
-/// "07 Title.flac", made safe for file systems, unique in the export and
+/// "07 Title.flac" ("07 Title (Drums).flac" for a part), made safe for file systems, unique in the export and
 /// not one that `taken` says can't be used.
 fn file_name(
     i: usize,
     width: usize,
     meta: &TrackMeta,
+    part: Option<Stem>,
     format: Format,
     used: &mut std::collections::HashSet<String>,
     taken: impl Fn(&str) -> bool,
@@ -441,6 +464,10 @@ fn file_name(
         format!("{:0width$}", i + 1)
     } else {
         format!("{:0width$} {title}", i + 1)
+    };
+    let base = match part {
+        Some(part) => format!("{base} ({})", part.name()),
+        None => base,
     };
     let ext = match format.extension() {
         "" => String::new(),
@@ -471,39 +498,48 @@ struct Pcm {
 
 impl Pcm {
     /// `rate`: the rate wanted, or None for the decoder's own.
-    /// `without`: instruments to leave out, until it is cancelled.
+    /// `cut`: instruments to leave out, until it is cancelled.
     fn open(
         track: &TrackRef,
         opts: &DecodeOptions,
         rate: Option<u32>,
-        without: Option<(crate::stems::Model, u8, &Arc<AtomicBool>)>,
+        cut: Option<(Cut, &Arc<AtomicBool>)>,
     ) -> Result<Pcm> {
         let mut opts = opts.clone();
         if let Some(r) = rate {
             // Emulated formats render at this rate directly.
             opts.sample_rate = r;
         }
-        if without.is_some() {
+        let decoder = match cut {
+            Some((cut, cancel)) => {
+                let decoder = Self::decoder(track, opts, true)?;
+                crate::stems::filter(decoder, cut.model, cut.muted, cancel.clone())?
+            }
+            None => Self::decoder(track, opts, false)?,
+        };
+        Self::of(decoder, rate)
+    }
+
+    fn decoder(track: &TrackRef, mut opts: DecodeOptions, cut: bool) -> Result<Box<dyn Decoder>> {
+        if cut {
             opts.sample_rate = crate::stems::RATE;
         }
         // The WonderSwan core is shared with playback, which may still be
         // letting go of it.
         let mut tries = 0;
-        let decoder = loop {
+        loop {
             match open_decoder(track, &opts) {
                 Err(e) if tries < 20 && format!("{e}").contains("another WonderSwan") => {
                     tries += 1;
                     std::thread::sleep(std::time::Duration::from_millis(100));
                 }
-                r => break r?,
+                r => return r,
             }
-        };
-        let decoder = match without {
-            Some((model, muted, cancel)) => {
-                crate::stems::filter(decoder, model, muted, cancel.clone())?
-            }
-            None => decoder,
-        };
+        }
+    }
+
+    /// `rate`: as for [`Pcm::open`].
+    fn of(decoder: Box<dyn Decoder>, rate: Option<u32>) -> Result<Pcm> {
         let in_rate = decoder.sample_rate();
         let rate = rate.unwrap_or(in_rate);
         let resample = if rate != in_rate {
@@ -594,17 +630,76 @@ type Fraction<'a> = dyn Fn(f32) + Sync + 'a;
 fn export_track(
     track: &TrackRef,
     meta: &TrackMeta,
-    path: &Path,
+    paths: &[PathBuf],
     job: &Job,
     cancel: &Arc<AtomicBool>,
     progress: &Fraction,
 ) -> Result<()> {
+    // (A part for each file; only the sound has several.)
+    let [path, ..] = paths else {
+        bail!("every instrument is muted");
+    };
     let shown = job.shown.iter().find(|s| &s.track == track);
     match job.format {
         Format::Midi => write_midi(track, meta, path, shown),
         Format::GuitarPro => write_tab(track, meta, path, shown),
         Format::Samples => write_samples(track, path, job.sample_rate, cancel, progress),
-        _ => export_audio(track, meta, path, job, cancel, progress),
+        _ => match job.cut() {
+            Some(cut) if cut.split => export_parts(track, meta, paths, cut, job, cancel, progress),
+            _ => export_audio(track, meta, path, job, cancel, progress),
+        },
+    }
+}
+
+/// A track's instruments, each to a file of its own.
+fn export_parts(
+    track: &TrackRef,
+    meta: &TrackMeta,
+    paths: &[PathBuf],
+    cut: Cut,
+    job: &Job,
+    cancel: &Arc<AtomicBool>,
+    progress: &Fraction,
+) -> Result<()> {
+    let wanted: Vec<Stem> = job.parts().into_iter().flatten().collect();
+    let decoder = Pcm::decoder(track, job.opts.clone(), true)?;
+    let decoders = crate::stems::split(decoder, cut.model, &wanted, cancel.clone())?;
+    // Written side by side, as they come out of the one separation.
+    std::thread::scope(|s| {
+        let writers: Vec<_> = decoders
+            .into_iter()
+            .zip(&wanted)
+            .zip(paths)
+            .map(|((decoder, part), path)| {
+                s.spawn(move || {
+                    crate::background_thread();
+                    let mut meta = meta.clone();
+                    if !meta.title.is_empty() {
+                        meta.title = format!("{} ({})", meta.title, part.name());
+                    }
+                    let pcm = Pcm::of(decoder, wanted_rate(job.format))?;
+                    write_audio(pcm, &meta, path, job, cancel, progress)
+                })
+            })
+            .collect();
+        // (All waited for, whichever fails.)
+        let results: Vec<Result<()>> = writers
+            .into_iter()
+            .map(|w| {
+                w.join()
+                    .unwrap_or_else(|_| Err(anyhow!("the encoder crashed")))
+            })
+            .collect();
+        results.into_iter().collect()
+    })
+}
+
+/// The rate a format's encoder needs, or `None` for the track's own.
+fn wanted_rate(format: Format) -> Option<u32> {
+    match format {
+        Format::Mp3 => Some(44_100),
+        Format::Opus => Some(48_000),
+        _ => None,
     }
 }
 
@@ -616,17 +711,24 @@ fn export_audio(
     cancel: &Arc<AtomicBool>,
     progress: &Fraction,
 ) -> Result<()> {
-    let without = job.left_out().map(|(model, muted)| (model, muted, cancel));
-    let rate = match job.format {
-        Format::Mp3 => Some(44_100),
-        Format::Opus => Some(48_000),
-        _ => None,
-    };
-    let mut pcm = Pcm::open(track, &job.opts, rate, without)?;
+    let cut = job.cut().map(|cut| (cut, cancel));
+    let rate = wanted_rate(job.format);
+    let mut pcm = Pcm::open(track, &job.opts, rate, cut)?;
     // MP3 takes 48 kHz as is.
     if job.format == Format::Mp3 && pcm.in_rate == 48_000 && pcm.resample.is_some() {
-        pcm = Pcm::open(track, &job.opts, Some(48_000), without)?;
+        pcm = Pcm::open(track, &job.opts, Some(48_000), cut)?;
     }
+    write_audio(pcm, meta, path, job, cancel, progress)
+}
+
+fn write_audio(
+    mut pcm: Pcm,
+    meta: &TrackMeta,
+    path: &Path,
+    job: &Job,
+    cancel: &Arc<AtomicBool>,
+    progress: &Fraction,
+) -> Result<()> {
     let mut last = 0.0f32;
     let mut report = |pcm: &Pcm| -> Result<()> {
         if cancel.load(Ordering::Relaxed) {
@@ -1721,7 +1823,7 @@ mod tests {
                 xpn_name: None,
                 xpn_programs: HashMap::new(),
                 sf2: Sf2Options::default(),
-                muted: None,
+                cut: None,
             };
             run(job, &Arc::default(), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1778,7 +1880,11 @@ mod tests {
             xpn_name: None,
             xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
-            muted: Some((stems::Model::Demucs4, stems::Stem::Drums.bit())),
+            cut: Some(Cut {
+                model: stems::Model::Demucs4,
+                muted: stems::Stem::Drums.bit(),
+                split: false,
+            }),
         };
         run(job, &Arc::default(), &tx);
         let finished = rx.try_iter().find_map(|p| match p {
@@ -1812,6 +1918,106 @@ mod tests {
         assert!((frames as i64 - 88_200).abs() < 2_000, "{frames}");
     }
 
+    /// (The stand-in network's drums and bass are the two halves of the
+    /// wave, and the rest silence.)
+    #[test]
+    fn splits_the_sound_into_a_file_for_each_instrument() {
+        use lofty::prelude::*;
+        let _one = stems::stage::tests::alone(0);
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("tone.wav");
+        tone(&src);
+        let track = TrackRef::file(chippy_core::Location::Fs(src));
+        let meta = TrackMeta {
+            title: "Tone".into(),
+            ..Default::default()
+        };
+        for format in [Format::Wav, Format::Flac, Format::Mp3, Format::Opus] {
+            let export = |muted: u8, folder: &Path| {
+                std::fs::create_dir_all(folder).unwrap();
+                let (tx, rx) = crossbeam_channel::unbounded();
+                let job = Job {
+                    tracks: vec![(track.clone(), meta.clone())],
+                    folder: folder.to_path_buf(),
+                    format,
+                    kbps: 160,
+                    sample_rate: 0,
+                    opts: DecodeOptions::default(),
+                    shown: Vec::new(),
+                    pads: Vec::new(),
+                    xpn_into: None,
+                    xpn_name: None,
+                    xpn_programs: HashMap::new(),
+                    sf2: Sf2Options::default(),
+                    cut: Some(Cut {
+                        model: stems::Model::Demucs6,
+                        muted,
+                        split: true,
+                    }),
+                };
+                run(job, &Arc::default(), &tx);
+                let mut names: Vec<String> = std::fs::read_dir(folder)
+                    .unwrap()
+                    .map(|f| f.unwrap().file_name().into_string().unwrap())
+                    .collect();
+                names.sort();
+                let finished = rx.try_iter().find_map(|p| match p {
+                    Progress::Finished {
+                        written, failed, ..
+                    } => Some((written, failed.len())),
+                    _ => None,
+                });
+                (names, finished.unwrap())
+            };
+            let ext = format.extension();
+            let out = dir.path().join(ext);
+            let (names, finished) = export(0, &out);
+            let want = [
+                "Bass",
+                "Drums",
+                "Everything else",
+                "Guitar",
+                "Piano",
+                "Vocals",
+            ]
+            .map(|p| format!("01 Tone ({p}).{ext}"));
+            assert_eq!(names, want);
+            assert_eq!(finished, (6, 0));
+            for name in &names {
+                let file = lofty::read_from_path(out.join(name)).unwrap();
+                let secs = file.properties().duration().as_secs_f32();
+                assert!((secs - 2.0).abs() < 0.1, "{name}: {secs} s");
+                let title = file.primary_tag().or(file.first_tag()).unwrap().title();
+                assert!(name.contains(&*title.unwrap()), "{name}");
+            }
+            // Only those checked; none at all is a failure.
+            let some = dir.path().join(format!("{ext}2"));
+            let (names, finished) = export(!stems::Stem::Drums.bit(), &some);
+            assert_eq!(names, [format!("01 Tone (Drums).{ext}")]);
+            assert_eq!(finished, (1, 0));
+            let (names, finished) = export(!0, &dir.path().join(format!("{ext}3")));
+            assert!(names.is_empty());
+            assert_eq!(finished, (0, 1));
+        }
+        // Each has its own instrument.
+        let range = |name: &str| {
+            let path = dir.path().join("wav").join(format!("01 Tone ({name}).wav"));
+            let track = TrackRef::file(chippy_core::Location::Fs(path));
+            let (sound, _) = decode_whole(&track, &DecodeOptions::default(), 10)
+                .unwrap()
+                .unwrap();
+            sound
+                .iter()
+                .fold((0f32, 0f32), |(lo, hi), s| (lo.min(*s), hi.max(*s)))
+        };
+        let ((a, b), (c, d)) = (range("Drums"), range("Bass"));
+        assert!(
+            a > -0.01 && b > 0.05 && c < -0.05 && d < 0.01,
+            "{a} {b} {c} {d}"
+        );
+        assert_eq!(range("Piano"), (0.0, 0.0));
+    }
+
     #[test]
     fn exports_a_modules_samples_to_a_folder() {
         let src = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1840,7 +2046,7 @@ mod tests {
                 xpn_name: None,
                 xpn_programs: HashMap::new(),
                 sf2: Sf2Options::default(),
-                muted: None,
+                cut: None,
             };
             run(job, &Arc::default(), &tx);
             let finished = rx.try_iter().find_map(|p| match p {
@@ -1890,7 +2096,7 @@ mod tests {
             xpn_name: None,
             xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
-            muted: None,
+            cut: None,
         };
         let finished = |rx: crossbeam_channel::Receiver<Progress>| {
             rx.try_iter().find_map(|p| match p {
@@ -1975,7 +2181,7 @@ mod tests {
                 into,
                 ..Default::default()
             },
-            muted: None,
+            cut: None,
         };
         let (tx, rx) = crossbeam_channel::unbounded();
         run(job(None, &["Title", "Title again"]), &Arc::default(), &tx);
@@ -2035,7 +2241,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            file_name(0, 2, &m, Format::Flac, &mut used, |_| false),
+            file_name(0, 2, &m, None, Format::Flac, &mut used, |_| false),
             "01 A_B_ C_.flac"
         );
         let m = TrackMeta {
@@ -2043,12 +2249,12 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            file_name(0, 2, &m, Format::Flac, &mut used, |_| false),
+            file_name(0, 2, &m, None, Format::Flac, &mut used, |_| false),
             "01 a_b_ c_ (2).flac"
         );
         // One that is taken already.
         assert_eq!(
-            file_name(0, 2, &m, Format::Flac, &mut Default::default(), |n| n
+            file_name(0, 2, &m, None, Format::Flac, &mut Default::default(), |n| n
                 == "01 a_b_ c_.flac"),
             "01 a_b_ c_ (2).flac"
         );
@@ -2067,9 +2273,15 @@ mod tests {
             title: "曲".repeat(300),
             ..Default::default()
         };
-        let name = file_name(0, 4, &m, Format::GuitarPro, &mut Default::default(), |_| {
-            false
-        });
+        let name = file_name(
+            0,
+            4,
+            &m,
+            None,
+            Format::GuitarPro,
+            &mut Default::default(),
+            |_| false,
+        );
         std::fs::write(dir.path().join(name), b"x").unwrap();
     }
 
@@ -2098,7 +2310,7 @@ mod tests {
             xpn_name: None,
             xpn_programs: HashMap::new(),
             sf2: Sf2Options::default(),
-            muted: None,
+            cut: None,
         }
     }
 

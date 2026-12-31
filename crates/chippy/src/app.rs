@@ -622,6 +622,8 @@ impl App {
             .with_stems(|s| s.toggle_export(i as usize)));
         on!(app, st, on_clear_export, |a| a
             .with_stems(|s| s.clear_export()));
+        on!(app, st, on_set_split, |a, on: bool| a
+            .with_stems(|s| s.set_split(on)));
         on!(app, st, on_pick, |a, i: i32| a
             .with_stems(|s| s.pick(i as usize)));
         on!(app, st, on_cancel, |a, i: i32| a
@@ -2931,6 +2933,7 @@ impl App {
         s.set_status(ss(&v.status));
         s.set_failed(v.failed);
         s.set_export_items(rows(&v.export_rows, s.get_export_items()));
+        s.set_split(v.split);
         s.set_export_text(ss(&v.export_text));
         s.set_models(put(models, s.get_models()));
         s.set_ready(v.ready);

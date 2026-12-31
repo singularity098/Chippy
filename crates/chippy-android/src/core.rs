@@ -761,6 +761,7 @@ impl Core {
             sf2_combine: s.export_sf2_combine,
             stems: stem_rows(&self.stems.view().export_rows),
             stems_text: self.stems.view().export_text.clone(),
+            stems_split: self.stems.view().split,
         }
     }
 
@@ -2895,7 +2896,7 @@ impl Core {
                     },
                     combine: self.settings.export_sf2_combine,
                 },
-                muted: self.stems.for_export(),
+                cut: self.stems.for_export(),
             },
             cancel,
             self.export_tx.clone(),

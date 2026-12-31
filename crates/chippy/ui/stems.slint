@@ -34,6 +34,8 @@ export global Stems {
     // The same for exports.
     in property <[StemItem]> export-items;
     in property <string> export-text: "All playing";
+    // Exports have a file for each instrument.
+    in property <bool> split;
     in property <[StemModel]> models;
     // A model is downloaded.
     in property <bool> ready;
@@ -41,6 +43,7 @@ export global Stems {
     callback clear;
     callback toggle-export(int);
     callback clear-export;
+    callback set-split(bool);
     // Chooses a model, or downloads it.
     callback pick(int);
     callback cancel(int);

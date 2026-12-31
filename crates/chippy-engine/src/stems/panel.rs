@@ -39,9 +39,20 @@ pub struct View {
     /// The same for exports.
     pub export_rows: Vec<Row>,
     pub export_text: String,
+    /// Exports have a file for each instrument that isn't muted.
+    pub split: bool,
     pub models: Vec<ModelRow>,
     /// A model is there: the instruments can be muted.
     pub ready: bool,
+}
+
+/// What an export does with the instruments.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cut {
+    pub model: Model,
+    pub muted: u8,
+    /// A file for each that isn't muted, rather than one of them together.
+    pub split: bool,
 }
 
 /// How often the files and downloads are looked at again.
@@ -51,6 +62,7 @@ pub struct Panel {
     model: Model,
     muted: u8,
     export: u8,
+    split: bool,
     view: View,
     looked: Option<Instant>,
 }
@@ -62,6 +74,7 @@ impl Panel {
             model: Model::from_id(model),
             muted: 0,
             export: 0,
+            split: false,
             view: View::default(),
             looked: None,
         }
@@ -76,10 +89,15 @@ impl Panel {
         self.model.id()
     }
 
-    /// What an export leaves out.
-    pub fn for_export(&self) -> Option<(Model, u8)> {
-        (self.model.muted(self.export) != 0 && self.model.installed())
-            .then_some((self.model, self.export))
+    /// What an export leaves out, or splits into files.
+    pub fn for_export(&self) -> Option<Cut> {
+        ((self.split || self.model.muted(self.export) != 0) && self.model.installed()).then_some(
+            Cut {
+                model: self.model,
+                muted: self.export,
+                split: self.split,
+            },
+        )
     }
 
     /// Mutes instrument `i` of the list, or lets it back in.
@@ -100,6 +118,12 @@ impl Panel {
 
     pub fn clear_export(&mut self) {
         self.export = 0;
+        self.apply();
+    }
+
+    /// A file for each instrument, or one without those muted.
+    pub fn set_split(&mut self, on: bool) {
+        self.split = on;
         self.apply();
     }
 
@@ -161,6 +185,7 @@ impl Panel {
             failed: matches!(status, Status::Failed(_)),
             export_rows: rows(self.model, export),
             export_text: super::muted_text(self.model, export),
+            split: ready && self.split,
             models: Model::ALL.iter().map(|m| self.model_row(*m)).collect(),
             ready,
         };

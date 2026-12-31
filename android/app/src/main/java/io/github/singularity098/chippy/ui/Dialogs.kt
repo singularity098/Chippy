@@ -205,6 +205,17 @@ fun ExportDialog(store: Store, state: ExportState?, onPickFolder: () -> Unit, on
                             onToggle = { i -> store.send { toggleExportStem(i) } },
                             onClear = { store.send { clearExportStems() } },
                         )
+                        SwitchRow(
+                            stringResource(R.string.separate_files),
+                            stringResource(
+                                when {
+                                    !stems.ready -> R.string.separate_files_none
+                                    s.stemsSplit -> R.string.separate_files_on
+                                    else -> R.string.separate_files_off
+                                },
+                            ),
+                            s.stemsSplit, stems.ready && !s.running,
+                        ) { v -> store.send { setExportSplit(v) } }
                     }
                 }
                 if (s.format != ExportFormat.SF2 || s.sf2Into.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {

@@ -12,8 +12,8 @@ mod panel;
 pub(crate) mod stage;
 
 pub use fetch::{cancel_download, delete, download, Download};
-pub use panel::{ModelRow, Panel, Row, View};
-pub use stage::{filter, Stage, Step};
+pub use panel::{Cut, ModelRow, Panel, Row, View};
+pub use stage::{filter, split, Stage, Step};
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::Mutex;

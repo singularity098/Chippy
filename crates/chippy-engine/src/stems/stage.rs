@@ -639,6 +639,107 @@ pub fn filter(
     if model.muted(muted) == 0 {
         return Ok(dec);
     }
+    Ok(Box::new(separated(dec, model, muted, cancel)?))
+}
+
+/// A decoder's sound as a decoder for each of `wanted`, for exports: it is
+/// separated once, on a thread of its own, as fast as the slowest of them is
+/// read. So each must be read on its own thread (or dropped). At [`RATE`].
+pub fn split(
+    dec: Box<dyn Decoder>,
+    model: Model,
+    wanted: &[super::Stem],
+    cancel: Arc<AtomicBool>,
+) -> Result<Vec<Box<dyn Decoder>>> {
+    let duration_ms = dec.duration_ms();
+    let mut from = separated(dec, model, 0, cancel)?;
+    let mut to = Vec::new();
+    let mut parts: Vec<Box<dyn Decoder>> = Vec::new();
+    for stem in wanted {
+        let Some(i) = model.stems().iter().position(|s| s == stem) else {
+            bail!("{} doesn't tell {} apart", model.name(), stem.name());
+        };
+        let (tx, rx) = crossbeam_channel::bounded(1);
+        to.push((i, tx));
+        parts.push(Box::new(Part {
+            rx,
+            duration_ms,
+            sound: Vec::new(),
+            at: 0,
+        }));
+    }
+    std::thread::Builder::new()
+        .name("split".into())
+        .spawn(move || {
+            crate::background_thread();
+            // (A crash drops `to`, which each part takes for a failure.)
+            while !to.is_empty() {
+                match from.stretch() {
+                    Ok(Some((_, stems))) => {
+                        to.retain(|(i, tx)| tx.send(Ok(stems[*i].clone())).is_ok());
+                    }
+                    Ok(None) => {
+                        for (_, tx) in &to {
+                            let _ = tx.send(Ok(Vec::new()));
+                        }
+                        return;
+                    }
+                    Err(e) => {
+                        for (_, tx) in &to {
+                            let _ = tx.send(Err(format!("{e:#}")));
+                        }
+                        return;
+                    }
+                }
+            }
+        })?;
+    Ok(parts)
+}
+
+/// One stem of [`split`].
+struct Part {
+    /// Stretches of it; an empty one is its end.
+    rx: Receiver<Result<Vec<f32>, String>>,
+    duration_ms: Option<u64>,
+    sound: Vec<f32>,
+    at: usize,
+}
+
+impl Decoder for Part {
+    fn sample_rate(&self) -> u32 {
+        RATE
+    }
+
+    fn duration_ms(&self) -> Option<u64> {
+        self.duration_ms
+    }
+
+    fn read(&mut self, out: &mut [f32]) -> Result<usize> {
+        if self.at >= self.sound.len() {
+            self.at = 0;
+            self.sound = match self.rx.recv() {
+                Ok(Ok(sound)) => sound,
+                Ok(Err(e)) => bail!("{e}"),
+                Err(_) => bail!("the separation stopped"),
+            };
+        }
+        let n = (self.sound.len() - self.at).min(out.len() & !1);
+        out[..n].copy_from_slice(&self.sound[self.at..][..n]);
+        self.at += n;
+        Ok(n / 2)
+    }
+
+    fn seek(&mut self, _ms: u64) -> Result<()> {
+        bail!("only read from start to end")
+    }
+}
+
+fn separated(
+    dec: Box<dyn Decoder>,
+    model: Model,
+    muted: u8,
+    cancel: Arc<AtomicBool>,
+) -> Result<Filter> {
     // (Tests have a stand-in for the network.)
     if !cfg!(test) && !model.installed() {
         bail!("{} isn't downloaded", model.name());
@@ -648,7 +749,7 @@ pub fn filter(
         .transpose()?;
     let mut gains_ = Vec::new();
     let mix_gain = gains(model, model.muted(muted), &mut gains_);
-    Ok(Box::new(Filter {
+    Ok(Filter {
         dec,
         resample,
         // (More care over the joins than there is time for in playback.)
@@ -663,7 +764,7 @@ pub fn filter(
         out_at: 0,
         cancel,
         _user: net::User::new(),
-    }))
+    })
 }
 
 struct Filter {
@@ -684,7 +785,12 @@ struct Filter {
 }
 
 impl Filter {
-    fn more(&mut self) -> Result<()> {
+    /// The next stretch of the original, and its stems; `None` at the end.
+    #[allow(clippy::type_complexity)]
+    fn stretch(&mut self) -> Result<Option<(Vec<f32>, Vec<Vec<f32>>)>> {
+        if self.done {
+            return Ok(None);
+        }
         let segment = self.joiner.segment * 2;
         let mut buf = vec![0f32; 4096 * 2];
         while !self.ended && self.sound.len() < segment {
@@ -699,20 +805,27 @@ impl Filter {
             }
             self.ended = n == 0;
         }
-        self.out.clear();
-        self.out_at = 0;
         if self.sound.is_empty() {
             self.done = true;
-            return Ok(());
+            return Ok(None);
         }
         let last = self.ended && self.sound.len() <= segment;
         let take = segment.min(self.sound.len());
         let stems = self.joiner.next(&self.sound[..take], self.first, last)?;
         self.first = false;
         self.done = last;
-        let n = stems[0].len();
-        self.out
-            .extend(self.sound[..n].iter().map(|x| x * self.mix_gain));
+        let rest = self.sound.split_off(stems[0].len());
+        let original = std::mem::replace(&mut self.sound, rest);
+        Ok(Some((original, stems)))
+    }
+
+    fn more(&mut self) -> Result<()> {
+        self.out.clear();
+        self.out_at = 0;
+        let Some((original, stems)) = self.stretch()? else {
+            return Ok(());
+        };
+        self.out.extend(original.iter().map(|x| x * self.mix_gain));
         for (s, g) in stems.iter().zip(&self.gains) {
             if *g != 0.0 {
                 for (o, x) in self.out.iter_mut().zip(s) {
@@ -720,7 +833,6 @@ impl Filter {
                 }
             }
         }
-        self.sound.drain(..n);
         Ok(())
     }
 }

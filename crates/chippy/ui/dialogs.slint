@@ -731,12 +731,23 @@ export component ExportDialog inherits Modal {
                 if Export.format < 4: SettingRow {
                     stacked: root.stacked;
                     label: "Mute Instruments";
-                    detail: Stems.export-text == "All playing" ? "Leave the drums out, keep only the vocals..." : "Left out of the files. Exporting takes longer.";
+                    detail: Stems.export-text == "All playing" ? "Leave the drums out, keep only the vocals..." : Stems.split ? "No files for these." : "Left out of the files. Exporting takes longer.";
                     StemsDropdown {
                         y: root.stacked ? 0 : (parent.height - self.height) / 2;
                         width: 260px;
                         for-export: true;
                         enabled: !Export.running;
+                    }
+                }
+                if Export.format < 4: SettingRow {
+                    stacked: root.stacked;
+                    label: "Separate Files";
+                    detail: !Stems.ready ? "Download a model in the list above first." : Stems.split ? "A file for each checked instrument." : "Each instrument in a file of its own.";
+                    Toggle {
+                        y: root.stacked ? 0 : (parent.height - self.height) / 2;
+                        checked: Stems.split;
+                        enabled: Stems.ready && !Export.running;
+                        toggled(on) => { Stems.set-split(on); }
                     }
                 }
                 if Export.format != 9 || Export.sf2-into == "": SettingRow {
@@ -763,7 +774,7 @@ export component ExportDialog inherits Modal {
                         ? "One file per track, named by track number and title. The notes are worked out from what the tune does to its sound chip, or from a module's patterns, one MIDI track per channel, with instruments guessed from the samples, in bars (as the file has them, or worked out from the notes). MIDI files are copied as they are." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
                         : Export.format > 4
                         ? "One file per track, named by track number and title: each pitched part as tab in bars, on a guitar (or a bass, if it is low), its times rounded to sixteenths and triplets. The track shown in the guitar tab goes as it is shown there: its instrument, its bars and its fingering as you moved them." + (Export.midi-note == "" ? "" : " " + Export.midi-note)
-                        : "One file per track, named by track number and title, with its tags. Looping chiptunes end as they do when played: at their length, with the fade.";
+                        : (Export.format < 4 && Stems.split ? "A file for each instrument of a track" : "One file per track") + ", named by track number and title, with its tags. Looping chiptunes end as they do when played: at their length, with the fade.";
                     color: Theme.text-faint;
                     font-size: Theme.font-small;
                     wrap: word-wrap;

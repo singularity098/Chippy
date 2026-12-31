@@ -51,6 +51,8 @@ fn stem_rows(rows: &[stems::Row]) -> Vec<StemRow> {
         .map(|r| StemRow {
             name: r.name.into(),
             playing: r.playing,
+            fader: r.fader,
+            level: r.level.clone(),
         })
         .collect()
 }
@@ -784,7 +786,10 @@ impl Core {
         StemsState {
             rows: stem_rows(&v.rows),
             text: v.text.clone(),
-            any_muted: v.rows.iter().any(|r| !r.playing),
+            any_muted: v
+                .rows
+                .iter()
+                .any(|r| !r.playing || r.fader != stems::fader_at(0)),
             status: v.status.clone(),
             failed: v.failed,
             models: v
@@ -2072,9 +2077,13 @@ impl Core {
         } else if !self.navigate(&loc.vpath(), true) {
             let status = self.status.clone();
             self.toast(status, true);
-        } else if tracks > 1 {
-            if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
-                self.play_from_listing(i, true);
+        } else {
+            // (The app shows the player while it downloads.)
+            self.events.push(UiEvent::OpenBrowser);
+            if tracks > 1 {
+                if let Some(i) = self.entries.iter().position(|e| e.kind.is_playable()) {
+                    self.play_from_listing(i, true);
+                }
             }
         }
     }
@@ -2274,6 +2283,9 @@ impl Core {
     // ---------------------------------------------------------- playlist
 
     fn set_queue(&mut self, tracks: Vec<TrackRef>, current: Option<usize>) {
+        let now = self.queue.items.iter().map(|i| &i.track);
+        self.stems
+            .new_playlist(now, current.and_then(|c| tracks.get(c)));
         self.queue.replace(tracks, current);
         self.queue.set_shuffle(self.settings.shuffle);
         self.queue_gen += 1;
@@ -2343,6 +2355,9 @@ impl Core {
         }
         let was_current = self.queue.current == Some(i);
         self.queue.remove(i);
+        if self.queue.is_empty() {
+            self.stems.reset();
+        }
         if was_current {
             self.duration_ms = None;
             self.stop();
@@ -2369,6 +2384,9 @@ impl Core {
         for &r in rows.iter().rev() {
             self.queue.remove(r);
         }
+        if self.queue.is_empty() {
+            self.stems.reset();
+        }
         if was_current {
             self.duration_ms = None;
             self.stop();
@@ -2381,6 +2399,7 @@ impl Core {
     pub fn clear_queue(&mut self) {
         self.stop();
         self.queue.clear();
+        self.stems.reset();
         self.queue_gen += 1;
         self.duration_ms = None;
         self.queue_rebuilt();

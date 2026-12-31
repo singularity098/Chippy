@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
+import io.github.singularity098.chippy.core.Download
 import io.github.singularity098.chippy.core.Frame
 import io.github.singularity098.chippy.core.NowState
 import io.github.singularity098.chippy.core.PlayState
@@ -85,6 +87,7 @@ fun rememberFrame(store: Store, playing: Boolean): Frame? {
 fun PlayerScreen(
     store: Store,
     now: NowState?,
+    download: Download?,
     onOpenBrowser: () -> Unit,
     onOpenPlaylist: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -151,7 +154,7 @@ fun PlayerScreen(
                 ) {
                     CoverArt(cover, now?.hasTrack == true, Modifier.weight(1f).fillMaxSize())
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Controls(store, now, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
+                        Controls(store, now, download, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
                     }
                 }
             } else {
@@ -168,7 +171,7 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(vertical = 12.dp),
                     )
-                    Controls(store, now, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
+                    Controls(store, now, download, frame, spectrumHeight, onOpenPlaylist, onOpenSettings, onLyrics, onTabs)
                 }
             }
         }
@@ -180,6 +183,7 @@ fun PlayerScreen(
 private fun ColumnScope.Controls(
     store: Store,
     now: NowState?,
+    download: Download?,
     frame: Frame?,
     spectrumHeight: Dp,
     onOpenPlaylist: () -> Unit,
@@ -191,26 +195,51 @@ private fun ColumnScope.Controls(
     val haptics = LocalHapticFeedback.current
     val hasTrack = now?.hasTrack == true
 
-    // Title, artist, album.
-    Text(
-        if (hasTrack) now!!.title else stringResource(R.string.nothing_playing),
-        style = MaterialTheme.typography.headlineSmall,
-        maxLines = 1,
-        modifier = Modifier
-            .basicMarquee(initialDelayMillis = 2500)
-            .clickable(enabled = hasTrack, onClick = onOpenPlaylist),
-    )
+    // Title, artist, album. A web address on its way takes the title's
+    // place, what plays meanwhile going below it; the instruments being
+    // separated take the artist's.
+    if (download != null) {
+        DownloadRow(
+            download,
+            onStop = { store.send { cancelUrl() } },
+            modifier = Modifier,
+            style = MaterialTheme.typography.titleLarge,
+        )
+    } else {
+        Text(
+            if (hasTrack) now!!.title else stringResource(R.string.nothing_playing),
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            modifier = Modifier
+                .basicMarquee(initialDelayMillis = 2500)
+                .clickable(enabled = hasTrack, onClick = onOpenPlaylist),
+        )
+    }
     val by = listOfNotNull(
         now?.artist?.takeIf { it.isNotEmpty() },
         now?.album?.takeIf { it.isNotEmpty() },
     ).joinToString("  ·  ")
-    Text(
-        if (hasTrack) by else stringResource(R.string.nothing_playing_hint),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+    val separating = now?.stems?.takeIf { hasTrack && !it.failed }?.status.orEmpty()
+    val busy = download == null && separating.isNotEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(16.dp), color = look.accent, strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(
+            when {
+                download != null && now?.state == PlayState.PLAYING -> stringResource(R.string.opening_until_then, now.title)
+                download != null -> stringResource(R.string.opening_hint)
+                busy -> separating
+                hasTrack -> by
+                else -> stringResource(R.string.nothing_playing_hint)
+            },
+            style = MaterialTheme.typography.titleMedium,
+            color = if (busy) look.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
     if (!now?.info.isNullOrEmpty()) {
         Text(
             now!!.info,

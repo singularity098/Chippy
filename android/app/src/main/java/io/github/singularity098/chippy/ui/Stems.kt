@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,8 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
@@ -58,8 +63,11 @@ internal fun MuteInstrumentsRow(
     enabled: Boolean = true,
     onToggle: (UInt) -> Unit,
     onClear: () -> Unit,
+    // Their faders, where they have any: how loud each plays.
+    onFader: ((UInt, Float) -> Unit)? = null,
+    onFaderReset: (UInt) -> Unit = {},
 ) {
-    val any = rows.any { !it.playing }
+    val any = if (onFader != null) stems.anyMuted else rows.any { !it.playing }
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -106,7 +114,9 @@ internal fun MuteInstrumentsRow(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (any) TextButton(onClick = onClear) { Text(stringResource(R.string.mute_instruments_clear)) }
+                        if (any) TextButton(onClick = onClear) { 
+                            Text(stringResource(if (onFader != null) R.string.mute_instruments_reset else R.string.mute_instruments_clear))
+                         }
                     }
                     rows.forEachIndexed { i, row ->
                         Row(
@@ -124,6 +134,9 @@ internal fun MuteInstrumentsRow(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (stems.ready) 1f else 0.4f),
                             )
                         }
+                        if (onFader != null && stems.ready) {
+                            StemFader(row, { onFader(i.toUInt(), it) }, { onFaderReset(i.toUInt()) })
+                        }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 6.dp))
                     Text(
@@ -135,6 +148,37 @@ internal fun MuteInstrumentsRow(
                     stems.models.forEachIndexed { i, m -> ModelRow(store, i.toUInt(), m) }
                 }
             }
+        }
+    }
+}
+
+/** How loud an instrument plays, silent to +12 dB; a tap on the level puts it back to 0. */
+@Composable
+private fun StemFader(row: StemRow, onChange: (Float) -> Unit, onReset: () -> Unit) {
+    // Where the finger is, until it lets go: the engine catches up a little later.
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val moved = row.level != "0 dB"
+    Row(
+        Modifier.fillMaxWidth().padding(start = 52.dp, end = 8.dp).alpha(if (row.playing) 1f else 0.4f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Slider(
+            value = dragging ?: row.fader,
+            onValueChange = {
+                dragging = it
+                onChange(it)
+            },
+            onValueChangeFinished = { dragging = null },
+            modifier = Modifier
+                .weight(1f)
+                .height(36.dp)
+                .semantics {
+                    contentDescription = row.name
+                    stateDescription = row.level
+                },
+        )
+        TextButton(onClick = onReset, enabled = moved, modifier = Modifier.width(80.dp)) {
+            Text(row.level, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }

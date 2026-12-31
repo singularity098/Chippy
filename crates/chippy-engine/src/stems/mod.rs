@@ -3,8 +3,10 @@
 //! bass, vocals...), and those muted are left out. Playback works a little
 //! ahead of what is heard ([`stage`]); exports go through [`filter`].
 //!
-//! What is muted is for whatever plays, as the speed and pitch are, and
-//! never saved; the model chosen is.
+//! Each also has a fader, to play it louder or quieter ([`Levels`]).
+//!
+//! Both last as long as the playlist does ([`Panel::reset`]), and are never
+//! saved; the model chosen is.
 
 mod fetch;
 mod net;
@@ -169,32 +171,132 @@ pub fn muted_text(model: Model, muted: u8) -> String {
     }
 }
 
-static CHOICE: Mutex<(Model, u8)> = Mutex::new((Model::Demucs6, 0));
+/// The quietest a fader goes: nothing of it is heard. The loudest: 12 dB.
+pub const SILENT: i8 = -60;
+pub const LOUDEST: i8 = 12;
+/// Where 0 dB is on a fader (0..1).
+const UNITY: f32 = 0.75;
+
+/// How loud a fader at `at` (0..1) has a stem, in whole dB: even steps
+/// above 0 dB, and below it ever bigger ones down to [`SILENT`].
+pub fn fader_db(at: f32) -> i8 {
+    // (It catches at 0.)
+    if (at - UNITY).abs() < 0.015 {
+        return 0;
+    }
+    let db = if at > UNITY {
+        (at.min(1.0) - UNITY) / (1.0 - UNITY) * LOUDEST as f32
+    } else {
+        40.0 * (at.max(1e-4) / UNITY).log10()
+    };
+    db.round().max(SILENT as f32) as i8
+}
+
+/// Where the fader is for that.
+pub fn fader_at(db: i8) -> f32 {
+    match db {
+        SILENT => 0.0,
+        0.. => UNITY + (1.0 - UNITY) * db as f32 / LOUDEST as f32,
+        _ => UNITY * 10f32.powf(db as f32 / 40.0),
+    }
+}
+
+/// "+3 dB", "−∞ dB".
+pub fn db_text(db: i8) -> String {
+    match db {
+        SILENT => "−∞ dB".into(),
+        0 => "0 dB".into(),
+        1.. => format!("+{db} dB"),
+        _ => format!("−{} dB", -db),
+    }
+}
+
+/// How loud each stem plays: those muted, and the faders. By default as
+/// they are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Levels {
+    /// The bits of those muted, wherever their faders are.
+    pub muted: u8,
+    db: [i8; 6],
+}
+
+impl Levels {
+    pub const fn without(muted: u8) -> Levels {
+        Levels { muted, db: [0; 6] }
+    }
+
+    pub fn set(&mut self, stem: Stem, db: i8) {
+        self.db[stem as usize] = db.clamp(SILENT, LOUDEST);
+    }
+
+    pub fn db(&self, stem: Stem) -> i8 {
+        self.db[stem as usize]
+    }
+
+    /// What it is multiplied by.
+    fn gain(&self, stem: Stem) -> f32 {
+        match self.db(stem) {
+            _ if self.muted & stem.bit() != 0 => 0.0,
+            SILENT => 0.0,
+            0 => 1.0,
+            db => 10f32.powf(db as f32 / 20.0),
+        }
+    }
+
+    /// All of them as they are.
+    pub fn plain(&self) -> bool {
+        *self == Levels::default()
+    }
+
+    /// Those of the stems that `model` tells apart.
+    fn of(mut self, model: Model) -> Levels {
+        self.muted = model.muted(self.muted);
+        for s in Stem::ALL {
+            if !model.stems().contains(&s) {
+                self.db[s as usize] = 0;
+            }
+        }
+        self
+    }
+}
+
+/// "No drums", "Drums +3 dB", "No drums, levels changed", or "All playing".
+pub fn levels_text(model: Model, levels: &Levels) -> String {
+    let levels = levels.of(model);
+    let moved: Vec<Stem> = model
+        .listed()
+        .filter(|s| levels.db(*s) != 0 && levels.muted & s.bit() == 0)
+        .collect();
+    match (moved.as_slice(), levels.muted) {
+        ([], _) => muted_text(model, levels.muted),
+        ([s], 0) => format!("{} {}", s.name(), db_text(levels.db(*s))),
+        (_, 0) => "Levels changed".into(),
+        _ => format!("{}, levels changed", muted_text(model, levels.muted)),
+    }
+}
+
+static CHOICE: Mutex<(Model, Levels)> = Mutex::new((Model::Demucs6, Levels::without(0)));
 static GENERATION: AtomicU64 = AtomicU64::new(1);
 /// The playback speed, as f32 bits: faster, it needs the stems sooner.
 static SPEED: AtomicU32 = AtomicU32::new(0x3f80_0000);
 static STATUS: Mutex<Status> = Mutex::new(Status::Off);
 
-/// What playback leaves out, and the model that finds it.
-pub fn set(model: Model, muted: u8) {
+/// How loud playback has each stem, and the model that finds them.
+pub fn set(model: Model, levels: Levels) {
     let mut c = CHOICE.lock().unwrap();
-    if *c != (model, muted) {
-        *c = (model, muted);
+    if *c != (model, levels) {
+        *c = (model, levels);
         GENERATION.fetch_add(1, Ordering::AcqRel);
     }
 }
 
-/// The model, and what is muted of what it tells apart: nothing until it is
-/// downloaded.
-pub fn get() -> (Model, u8) {
-    let (model, muted) = *CHOICE.lock().unwrap();
-    let muted = model.muted(muted);
-    let muted = if muted != 0 && model.installed() {
-        muted
-    } else {
-        0
-    };
-    (model, muted)
+/// The model, and how loud each stem it tells apart is: as they are until it
+/// is downloaded.
+pub fn get() -> (Model, Levels) {
+    let (model, levels) = *CHOICE.lock().unwrap();
+    let levels = levels.of(model);
+    let there = !levels.plain() && model.installed();
+    (model, if there { levels } else { Levels::default() })
 }
 
 /// Bumped each time that may have changed.
@@ -211,19 +313,18 @@ pub(crate) fn set_speed(speed: f32) {
 }
 
 fn speed() -> f64 {
-    f32::from_bits(SPEED.load(Ordering::Relaxed)).clamp(0.25, 4.0) as f64
+    f32::from_bits(SPEED.load(Ordering::Relaxed)).clamp(0.25, 100.0) as f64
 }
 
 /// How the muting of what plays is getting on.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum Status {
-    /// Nothing is muted.
+    /// Everything plays as it is.
     #[default]
     Off,
-    /// The original plays until the first of it is ready.
-    Preparing,
-    /// Playback waits for it, about this many seconds more if known.
-    Waiting(Option<u32>),
+    /// The original plays until enough of it is ready, about this many
+    /// seconds more if known.
+    Preparing(Option<u32>),
     /// Heard.
     On,
     Failed(String),
@@ -234,14 +335,13 @@ impl Status {
     pub fn text(&self) -> String {
         match self {
             Status::Off | Status::On => String::new(),
-            Status::Preparing => "Separating the instruments…".into(),
-            Status::Waiting(Some(s)) if *s >= 60 => {
-                format!("Separating: plays in about {} min", s.div_ceil(60))
+            Status::Preparing(Some(s)) if *s >= 60 => {
+                format!("Separating the instruments · about {} min", s.div_ceil(60))
             }
-            Status::Waiting(Some(s)) if *s >= 3 => {
-                format!("Separating: plays in about {s} s")
+            Status::Preparing(Some(s)) if *s >= 3 => {
+                format!("Separating the instruments · about {s} s")
             }
-            Status::Waiting(_) => "Separating: about to play…".into(),
+            Status::Preparing(_) => "Separating the instruments…".into(),
             Status::Failed(e) => format!("Couldn't separate this: {e}"),
         }
     }
@@ -273,6 +373,29 @@ mod tests {
         assert_eq!(muted_text(m, 0xff), "All muted");
         // It doesn't know a guitar from the rest.
         assert_eq!(muted_text(m, Stem::Guitar.bit()), "All playing");
+    }
+
+    #[test]
+    fn faders_go_from_silent_to_12_db() {
+        for db in SILENT..=LOUDEST {
+            // (Some of the lowest share a place.)
+            assert!((fader_db(fader_at(db)) - db).abs() <= 1, "{db}");
+        }
+        assert_eq!((fader_db(0.0), fader_db(0.75), fader_db(1.0)), (-60, 0, 12));
+        assert_eq!((fader_db(-1.0), fader_db(2.0)), (-60, 12));
+        let m = Model::Demucs4;
+        let mut l = Levels::default();
+        l.set(Stem::Bass, 40);
+        assert_eq!(levels_text(m, &l), "Bass +12 dB");
+        l.muted = Stem::Bass.bit();
+        assert_eq!(levels_text(m, &l), "No bass");
+        l.set(Stem::Vocals, -3);
+        assert_eq!(levels_text(m, &l), "No bass, levels changed");
+        // It doesn't know a guitar from the rest.
+        let mut l = Levels::default();
+        l.set(Stem::Guitar, SILENT);
+        assert_eq!(levels_text(m, &l), "All playing");
+        assert!(l.of(m).plain() && !l.of(Model::Demucs6).plain());
     }
 
     #[test]

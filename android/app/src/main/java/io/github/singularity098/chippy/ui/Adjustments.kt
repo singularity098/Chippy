@@ -119,6 +119,8 @@ internal fun Adjustments(store: Store, now: NowState?, onOpenSettings: () -> Uni
                 note = stems.status, failed = stems.failed,
                 onToggle = { i -> store.send { toggleStem(i) } },
                 onClear = { store.send { clearStems() } },
+                onFader = { i, at -> store.send { setStemFader(i, at) } },
+                onFaderReset = { i -> store.send { resetStemFader(i) } },
             )
         }
         val on = now?.midiMode == true

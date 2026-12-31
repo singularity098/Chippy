@@ -231,9 +231,17 @@ impl Engine {
     pub fn toggle_stem(&self, index: u32) {
         self.act(|c| c.with_stems(|s| s.toggle(index as usize)));
     }
-    /// Every instrument plays.
+    /// Moves the fader of instrument `index` (0..1: silent to +12 dB).
+    pub fn set_stem_fader(&self, index: u32, at: f32) {
+        self.act(|c| c.with_stems(|s| s.set_fader(index as usize, at)));
+    }
+    /// Puts it back to 0 dB.
+    pub fn reset_stem_fader(&self, index: u32) {
+        self.act(|c| c.with_stems(|s| s.reset_fader(index as usize)));
+    }
+    /// Every instrument plays, as loud as it is.
     pub fn clear_stems(&self) {
-        self.act(|c| c.with_stems(|s| s.clear()));
+        self.act(|c| c.with_stems(|s| s.reset()));
     }
     /// The same for exports.
     pub fn toggle_export_stem(&self, index: u32) {

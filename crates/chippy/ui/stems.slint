@@ -2,7 +2,7 @@
 // and the models, to download and choose. Under Adjustments & Effects for
 // what plays, and in the export dialog for what is exported.
 import { Theme } from "theme.slint";
-import { IconButton, MenuItem } from "widgets.slint";
+import { IconButton, MenuItem, Scrubber } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { ScrollView } from "scrollview.slint";
 
@@ -10,6 +10,9 @@ export struct StemItem {
     name: string,
     // Heard, not muted.
     playing: bool,
+    // Where its fader is (0..1: silent to +12 dB), and what it says.
+    fader: float,
+    level: string,
 }
 
 export struct StemModel {
@@ -41,6 +44,9 @@ export global Stems {
     in property <bool> ready;
     callback toggle(int);
     callback clear;
+    callback set-fader(int, float);
+    // Back to 0 dB.
+    callback reset-fader(int);
     callback toggle-export(int);
     callback clear-export;
     callback set-split(bool);
@@ -183,7 +189,7 @@ export component StemsDropdown inherits Rectangle {
         // (Its right edge stays with the choice's.)
         x: root.width - self.width;
         y: root.above ? - self.height - 4px : root.height + 4px;
-        width: 350px;
+        width: root.for-export ? 350px : 400px;
         height: min(root.room, root.items.length * 34px + Stems.models.length * 48px + (Stems.ready ? 62px : 76px));
         Rectangle {
             background: Theme.popup;
@@ -204,7 +210,7 @@ export component StemsDropdown inherits Rectangle {
                         height: Stems.ready ? 24px : 38px;
                         Text {
                             horizontal-stretch: 1;
-                            text: Stems.ready ? "Uncheck to mute" : "Download a model below first: it tells the instruments of a recording apart.";
+                            text: Stems.ready ? root.for-export ? "Uncheck to mute" : "Uncheck to mute; click a level for 0 dB" : "Download a model below first: it tells the instruments of a recording apart.";
                             color: Stems.ready ? Theme.text-faint : Theme.text;
                             font-size: Theme.font-small - 1px;
                             font-weight: Theme.regular;
@@ -212,7 +218,7 @@ export component StemsDropdown inherits Rectangle {
                             wrap: word-wrap;
                         }
                         Text {
-                            text: "All on";
+                            text: root.for-export ? "All on" : "Reset";
                             opacity: root.any ? 1 : 0;
                             color: all.has-hover ? Theme.text : Theme.accent;
                             font-size: Theme.font-small - 1px;
@@ -226,17 +232,55 @@ export component StemsDropdown inherits Rectangle {
                             }
                         }
                     }
-                    for s[i] in root.items: MenuItem {
+                    for s[i] in root.items: HorizontalLayout {
                         height: 34px;
+                        spacing: 6px;
                         opacity: Stems.ready ? 1 : 0.4;
-                        text: s.name;
-                        checkable: true;
-                        checked: s.playing;
-                        clicked => {
-                            if Stems.ready {
-                                if root.for-export { Stems.toggle-export(i); } else { Stems.toggle(i); }
+                        MenuItem {
+                            horizontal-stretch: 1;
+                            height: 34px;
+                            text: s.name;
+                            checkable: true;
+                            checked: s.playing;
+                            clicked => {
+                                if Stems.ready {
+                                    if root.for-export { Stems.toggle-export(i); } else { Stems.toggle(i); }
+                                }
                             }
                         }
+                        // Its fader, with a mark at 0 dB.
+                        if !root.for-export: Rectangle {
+                            width: 150px;
+                            opacity: s.playing ? 1 : 0.4;
+                            Rectangle {
+                                x: parent.width * 0.75 - 0.5px;
+                                width: 1px;
+                                height: 14px;
+                                background: Theme.border-hover;
+                            }
+                            Scrubber {
+                                y: (parent.height - self.height) / 2;
+                                enabled: Stems.ready;
+                                value: s.fader;
+                                changed(at) => { Stems.set-fader(i, at); }
+                                released(at) => { Stems.set-fader(i, at); }
+                            }
+                        }
+                        if !root.for-export: Text {
+                            width: 58px;
+                            text: s.level;
+                            color: level.has-hover && level.enabled ? Theme.text
+                                : s.level != "0 dB" ? Theme.accent : Theme.text-dim;
+                            font-size: Theme.font-small;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            level := TouchArea {
+                                enabled: Stems.ready && s.level != "0 dB";
+                                mouse-cursor: self.enabled ? pointer : default;
+                                clicked => { Stems.reset-fader(i); }
+                            }
+                        }
+                        if !root.for-export: Rectangle { width: 4px; }
                     }
                     HorizontalLayout {
                         padding-left: 10px;

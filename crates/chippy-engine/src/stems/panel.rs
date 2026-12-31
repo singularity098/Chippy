@@ -2,7 +2,8 @@
 //! the same list under Adjustments & Effects and in the export dialog, with
 //! the models below it.
 
-use super::{Download, Model, Status, Stem};
+use super::{Download, Levels, Model, Status, Stem};
+use chippy_core::TrackRef;
 use std::time::{Duration, Instant};
 
 /// An instrument of the list.
@@ -11,6 +12,9 @@ pub struct Row {
     pub name: &'static str,
     /// Heard, not muted.
     pub playing: bool,
+    /// Where its fader is (0..1), and what it says ("+3 dB").
+    pub fader: f32,
+    pub level: String,
 }
 
 /// A model to choose or download.
@@ -31,7 +35,7 @@ pub struct ModelRow {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct View {
     pub rows: Vec<Row>,
-    /// "No drums".
+    /// "No drums", "Drums +3 dB".
     pub text: String,
     /// How it is getting on ("" when there is nothing to say).
     pub status: String,
@@ -60,7 +64,7 @@ const LOOK: Duration = Duration::from_millis(200);
 
 pub struct Panel {
     model: Model,
-    muted: u8,
+    levels: Levels,
     export: u8,
     split: bool,
     view: View,
@@ -72,7 +76,7 @@ impl Panel {
     pub fn new(model: &str) -> Panel {
         Panel {
             model: Model::from_id(model),
-            muted: 0,
+            levels: Levels::default(),
             export: 0,
             split: false,
             view: View::default(),
@@ -102,13 +106,44 @@ impl Panel {
 
     /// Mutes instrument `i` of the list, or lets it back in.
     pub fn toggle(&mut self, i: usize) {
-        self.muted = flip(self.model, self.muted, i);
+        self.levels.muted = flip(self.model, self.levels.muted, i);
         self.apply();
     }
 
-    pub fn clear(&mut self) {
-        self.muted = 0;
+    /// Moves instrument `i`'s fader (0..1).
+    pub fn set_fader(&mut self, i: usize, at: f32) {
+        self.set_db(i, super::fader_db(at));
+    }
+
+    /// Puts it back to 0 dB.
+    pub fn reset_fader(&mut self, i: usize) {
+        self.set_db(i, 0);
+    }
+
+    fn set_db(&mut self, i: usize, db: i8) {
+        if let Some(stem) = self.model.listed().nth(i) {
+            self.levels.set(stem, db);
+            self.apply();
+        }
+    }
+
+    /// Everything plays as it is again: asked for, or for a new playlist.
+    pub fn reset(&mut self) {
+        self.levels = Levels::default();
         self.apply();
+    }
+
+    /// `next` is about to take the playlist `now`'s place, for this one of
+    /// it to play: what is set stays only if that was in the playlist too.
+    pub fn new_playlist<'a>(
+        &mut self,
+        now: impl IntoIterator<Item = &'a TrackRef>,
+        plays: Option<&TrackRef>,
+    ) {
+        let mut now = now.into_iter().peekable();
+        if now.peek().is_some() && plays.is_some_and(|t| !now.any(|n| n == t)) {
+            self.reset();
+        }
     }
 
     pub fn toggle_export(&mut self, i: usize) {
@@ -152,7 +187,7 @@ impl Panel {
     }
 
     fn apply(&mut self) {
-        super::set(self.model, self.muted);
+        super::set(self.model, self.levels);
         self.looked = None;
     }
 
@@ -168,22 +203,22 @@ impl Panel {
         if !self.model.installed() {
             if let Some(m) = Model::ALL.into_iter().find(|m| m.installed()) {
                 self.model = m;
-                super::set(self.model, self.muted);
+                super::set(self.model, self.levels);
             }
         }
         let ready = self.model.installed();
-        let (muted, export) = if ready {
-            (self.muted, self.export)
+        let (levels, export) = if ready {
+            (self.levels, self.export)
         } else {
-            (0, 0)
+            (Levels::default(), 0)
         };
         let status = super::status();
         let view = View {
-            rows: rows(self.model, muted),
-            text: super::muted_text(self.model, muted),
+            rows: rows(self.model, &levels),
+            text: super::levels_text(self.model, &levels),
             status: status.text(),
             failed: matches!(status, Status::Failed(_)),
-            export_rows: rows(self.model, export),
+            export_rows: rows(self.model, &Levels::without(export)),
             export_text: super::muted_text(self.model, export),
             split: ready && self.split,
             models: Model::ALL.iter().map(|m| self.model_row(*m)).collect(),
@@ -216,12 +251,14 @@ impl Panel {
     }
 }
 
-fn rows(model: Model, muted: u8) -> Vec<Row> {
+fn rows(model: Model, levels: &Levels) -> Vec<Row> {
     model
         .listed()
         .map(|s: Stem| Row {
             name: s.name(),
-            playing: muted & s.bit() == 0,
+            playing: levels.muted & s.bit() == 0,
+            fader: super::fader_at(levels.db(s)),
+            level: super::db_text(levels.db(s)),
         })
         .collect()
 }
@@ -239,9 +276,25 @@ mod tests {
         // Spleeter gives vocals first, but lists drums first.
         let m = flip(Model::Spleeter, 0, 0);
         assert_eq!(m, Stem::Drums.bit());
-        assert!(!rows(Model::Spleeter, m)[0].playing);
+        assert!(!rows(Model::Spleeter, &Levels::without(m))[0].playing);
         assert_eq!(flip(Model::Spleeter, m, 0), 0);
         assert_eq!(flip(Model::Spleeter, m, 9), m);
-        assert_eq!(rows(Model::Demucs6, 0).len(), 6);
+        assert_eq!(rows(Model::Demucs6, &Levels::default()).len(), 6);
+    }
+
+    #[test]
+    fn levels_last_as_long_as_the_playlist() {
+        // (Nothing is applied: that is for whatever plays in other tests.)
+        let track = |n: &str| TrackRef::file(chippy_core::vfs::Location::Fs(n.into()));
+        let (a, b, c) = (track("a"), track("b"), track("c"));
+        let mut p = Panel::new("demucs4");
+        let set = Levels::without(Stem::Drums.bit());
+        p.levels = set;
+        p.new_playlist([&a, &b], Some(&b));
+        assert_eq!(p.levels, set);
+        p.new_playlist([], Some(&c));
+        assert_eq!(p.levels, set);
+        p.new_playlist([&a, &b], Some(&c));
+        assert!(p.levels.plain());
     }
 }

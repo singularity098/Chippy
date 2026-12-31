@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.singularity098.chippy.R
@@ -140,17 +141,22 @@ private fun UrlDialog(host: Host, onOpen: (String) -> Unit, onClose: () -> Unit)
     )
 }
 
-/** A file on its way from the web, and how much of it has come. */
+/** A file on its way from the web, and how much of it has come: in the browser, and (larger) in the player. */
 @Composable
-private fun DownloadRow(d: Download, onStop: () -> Unit) {
+internal fun DownloadRow(
+    d: Download,
+    modifier: Modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    onStop: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 d.text,
-                style = MaterialTheme.typography.bodyMedium,
+                style = style,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -238,6 +244,8 @@ fun BrowserScreen(
                 val cookies = host.cookies
                 host.cookies = ""
                 store.send { openUrl(address, cookies) }
+                // The player shows how it is getting on.
+                onClose()
             },
             onClose = {
                 askUrl = false

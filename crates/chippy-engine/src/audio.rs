@@ -65,9 +65,6 @@ pub struct Shared {
     /// Times the output ran out of samples mid-track (the decoder fell
     /// behind), each one heard as a click.
     pub underruns: u64,
-    /// The player is waiting for instruments to be separated
-    /// ([`crate::stems`]): running out is no fault.
-    pub waiting: bool,
     /// Bumped by every seek asked for ([`Shared::seek`]), so an older one the
     /// player only now gets to doesn't move the place back to it.
     pub sought: u64,
@@ -78,7 +75,7 @@ pub struct Shared {
 }
 
 impl Shared {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Shared {
             buf: VecDeque::with_capacity(48_000),
             frames_played: 0,
@@ -95,7 +92,6 @@ impl Shared {
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
             underruns: 0,
-            waiting: false,
             sought: 0,
             epoch: 0,
             held: 0,
@@ -115,7 +111,6 @@ impl Shared {
         self.frames_played = 0;
         self.base_ms = ms;
         self.producer_done = false;
-        self.waiting = false;
     }
 
     /// Shows a seek to `ms` at once, before the player gets to it: its
@@ -124,6 +119,26 @@ impl Shared {
         self.reset(ms);
         self.sought += 1;
         self.sought
+    }
+
+    /// Puts `new` in place of the queue from `from_end` frames before its
+    /// end on, the old fading into it, so nothing is heard of the change
+    /// but what is different. (What has played by now is passed over.)
+    pub fn splice(&mut self, from_end: usize, new: &[f32], fade: usize) {
+        let len = self.buf.len() / 2;
+        let at = len.saturating_sub(from_end);
+        let new = &new[(from_end.saturating_sub(len) * 2).min(new.len())..];
+        let fade = fade.min(len - at).min(new.len() / 2);
+        for i in 0..fade {
+            let w = (i as f32 + 0.5) / fade as f32;
+            for c in 0..2 {
+                let old = &mut self.buf[(at + i) * 2 + c];
+                *old += (new[i * 2 + c] - *old) * w;
+            }
+        }
+        self.buf.truncate((at + fade) * 2);
+        self.buf.extend(&new[fade * 2..]);
+        self.producer_done = false;
     }
 
     /// The latest `n` scope samples, oldest first.
@@ -256,7 +271,7 @@ impl Feed {
         if n > 0 {
             self.flowing = true;
         }
-        if self.flowing && n < frames && !self.paused && !s.producer_done && !s.waiting {
+        if self.flowing && n < frames && !self.paused && !s.producer_done {
             s.underruns += 1;
         }
         s.frames_played += counted;

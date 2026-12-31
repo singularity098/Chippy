@@ -640,7 +640,11 @@ impl App {
         let st = ui.global::<Stems>();
         on!(app, st, on_toggle, |a, i: i32| a
             .with_stems(|s| s.toggle(i as usize)));
-        on!(app, st, on_clear, |a| a.with_stems(|s| s.clear()));
+        on!(app, st, on_clear, |a| a.with_stems(|s| s.reset()));
+        on!(app, st, on_set_fader, |a, i: i32, at: f32| a
+            .with_stems(|s| s.set_fader(i as usize, at)));
+        on!(app, st, on_reset_fader, |a, i: i32| a
+            .with_stems(|s| s.reset_fader(i as usize)));
         on!(app, st, on_toggle_export, |a, i: i32| a
             .with_stems(|s| s.toggle_export(i as usize)));
         on!(app, st, on_clear_export, |a| a
@@ -2396,9 +2400,11 @@ impl App {
                 self.navigate(&path, true);
             }
             Node::Tracks(loc) if loc.kind() == formats::FileKind::Playlist => {
+                self.stems.reset();
                 self.open_playlist(&path);
             }
             Node::Tracks(loc) => {
+                self.stems.reset();
                 let is_multi = decode::track_list(&loc, &self.decode_options())
                     .map(|t| t.len() > 1)
                     .unwrap_or(false);
@@ -2449,7 +2455,11 @@ impl App {
             Err(e) => Err(anyhow::anyhow!("Cannot read the cookies.txt: {e}")),
         };
         match started {
-            Ok(f) => self.remote = Some(f),
+            Ok(f) => {
+                self.remote = Some(f);
+                // The player shows how it is getting on.
+                self.ui().invoke_close_left();
+            }
             Err(e) => self.toast(&format!("{e:#}"), true),
         }
         self.show_download();
@@ -2509,6 +2519,7 @@ impl App {
             self.play_index(0);
         } else {
             self.open_external(&loc.vpath());
+            self.ui().invoke_open_left();
         }
     }
 
@@ -2539,6 +2550,9 @@ impl App {
     // ------------------------------------------------------------ playlist
 
     fn set_queue(&mut self, tracks: Vec<TrackRef>, current: Option<usize>) {
+        let now = self.queue.items.iter().map(|i| &i.track);
+        self.stems
+            .new_playlist(now, current.and_then(|c| tracks.get(c)));
         self.queue.replace(tracks, current);
         self.row_sel.clear();
         self.queue.set_shuffle(self.settings.shuffle);
@@ -2736,6 +2750,9 @@ impl App {
         for &r in rows.iter().rev() {
             self.queue.remove(r);
         }
+        if self.queue.is_empty() {
+            self.stems.reset();
+        }
         if was_current {
             self.duration_ms = None;
             self.stop();
@@ -2750,6 +2767,7 @@ impl App {
     fn clear_queue(&mut self) {
         self.stop();
         self.queue.clear();
+        self.stems.reset();
         self.row_sel.clear();
         self.queue_gen += 1;
         self.rebuild_rows();
@@ -3024,6 +3042,8 @@ impl App {
                 .map(|r| StemItem {
                     name: ss(r.name),
                     playing: r.playing,
+                    fader: r.fader,
+                    level: ss(&r.level),
                 })
                 .collect();
             put(rows, now)

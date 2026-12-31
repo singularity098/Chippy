@@ -9,7 +9,8 @@ import { Theme } from "theme.slint";
 import { IconButton, PlayButton, Scrubber } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { MenuItem, BigButton } from "widgets.slint";
-import { Now, Spectrum } from "nowplaying.slint";
+import { Busy, Now, Spectrum } from "nowplaying.slint";
+import { Browser } from "browser.slint";
 import { Playlist } from "playlist.slint";
 import { ListView } from "scrollview.slint";
 
@@ -140,14 +141,14 @@ export component PhonePlayer inherits Rectangle {
                 title-col := VerticalLayout {
                     spacing: 3px;
                     Text {
-                        text: Now.has-track ? Now.title : "Not playing";
+                        text: Busy.opening ? Browser.downloading : Now.has-track ? Now.title : "Not playing";
                         font-size: Theme.font-title - 2px;
                         font-weight: Theme.regular;
                         color: Theme.text;
                         overflow: elide;
                     }
                     Text {
-                        text: Now.has-track ? Now.artist : "Open the file browser to find some music";
+                        text: Busy.opening || Busy.separating ? Busy.below : Now.has-track ? Now.artist : "Open the file browser to find some music";
                         font-size: Theme.font;
                         color: Theme.paint-a;
                         overflow: elide;

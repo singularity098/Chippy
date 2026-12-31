@@ -208,6 +208,9 @@ pub struct StemRow {
     pub name: String,
     /// Heard, not muted.
     pub playing: bool,
+    /// Where its fader is (0..1), and what it says ("+3 dB").
+    pub fader: f32,
+    pub level: String,
 }
 
 /// A model that tells instruments apart, to choose or download.
@@ -230,6 +233,7 @@ pub struct StemsState {
     pub rows: Vec<StemRow>,
     /// "No drums", "All playing".
     pub text: String,
+    /// Something is muted, or its fader moved.
     pub any_muted: bool,
     /// How it is getting on; "" when there is nothing to say.
     pub status: String,
@@ -673,7 +677,7 @@ pub enum UiEvent {
         text: String,
         error: bool,
     },
-    /// Show the file browser (a track revealed, or play with nothing to
-    /// play).
+    /// Show the file browser (a track revealed, a downloaded archive, or
+    /// play with nothing to play).
     OpenBrowser,
 }

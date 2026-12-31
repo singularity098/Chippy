@@ -74,17 +74,31 @@ pub fn separate(model: Model, sound: &[f32]) -> Result<Vec<Vec<f32>>> {
         return Ok(vec![vec![0.0; sound.len()]; model.stems().len()]);
     }
     let mut net = NET.lock().unwrap_or_else(|e| e.into_inner());
-    if net.as_ref().is_none_or(|n| n.model != model) {
-        *net = None;
-        *net = Some(Net::load(model)?);
-    }
-    let mut stems = net.as_mut().unwrap().run(sound)?;
+    let mut stems = loaded(&mut net, model)?.run(sound)?;
     for s in stems.iter_mut().flatten() {
         if !s.is_finite() {
             *s = 0.0;
         }
     }
     Ok(stems)
+}
+
+/// Has a model's network ready, for [`separate`] to take only as long as the
+/// separating.
+pub fn load(model: Model) -> Result<()> {
+    if cfg!(test) && std::env::var_os("CHIPPY_REAL_STEMS").is_none() {
+        return Ok(());
+    }
+    let mut net = NET.lock().unwrap_or_else(|e| e.into_inner());
+    loaded(&mut net, model).map(|_| ())
+}
+
+fn loaded(net: &mut Option<Net>, model: Model) -> Result<&mut Net> {
+    if net.as_ref().is_none_or(|n| n.model != model) {
+        *net = None;
+        *net = Some(Net::load(model)?);
+    }
+    Ok(net.as_mut().expect("loaded above"))
 }
 
 /// ONNX Runtime, loaded the first time, and kept.

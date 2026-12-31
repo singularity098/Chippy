@@ -208,7 +208,7 @@ fun ChippyRoot(store: Store, host: Host) {
                                 },
                             )
                             else -> PlayerScreen(
-                                store, now,
+                                store, now, browser?.download,
                                 onOpenBrowser = { panel = Page.Browser },
                                 onOpenPlaylist = { base = Page.Playlist },
                                 onOpenSettings = { panel = Page.Settings },

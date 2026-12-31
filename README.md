@@ -404,7 +404,9 @@ info, PSF tags, vgmstream stream names).
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) knows. From a page only the
   sound is taken, where the site has it apart. It is downloaded whole, then
   plays like any other file (an archive opens in the browser), so seeking
-  and every format work.
+  and every format work. Until it plays, the player says how far it is in
+  the title's place (and the browser under the address), with a button to
+  stop it.
   A page's sound is held in memory only, never saved (up to 1 GB, 512 MB on
   Android), until it leaves the playlist; so the next start doesn't bring
   it back. Where a site has it in many small pieces (YouTube mostly
@@ -486,9 +488,11 @@ info, PSF tags, vgmstream stream names).
   others. The built-in one stays in the list beside them. The SoundFont in
   use can change while a song plays (the drop-down in Settings, the
   list under *Adjustments & Effects*, or `[` and `]`); the song crossfades to it.
-* **Mute instruments** in any recording: *Mute Instruments* under
-  *Adjustments & Effects* lists the instruments, and unchecking one takes it
-  out of what plays: the drums, or everything but the vocals. A neural
+* **Mute instruments** in any recording, or set how loud each is: *Mute
+  Instruments* under *Adjustments & Effects* lists the instruments.
+  Unchecking one takes it out of what plays: the drums, or everything but
+  the vocals. The fader beside it goes from silent to 12 dB louder (0 dB is
+  as it was; a click or tap on the level goes back there). A neural
   network, run on your own computer or phone, tells them apart, so it works
   on an MP3 as on a chiptune. The networks are optional downloads, chosen at
   the bottom of the list (the bin beside one deletes it):
@@ -500,14 +504,19 @@ info, PSF tags, vgmstream stream names).
   | Spleeter | drums, bass, vocals, the rest (rougher, much faster) | 79 MB |
 
   On the desktop the first one also brings the library that runs them, ONNX
-  Runtime (17 to 28 MB; the APK has it inside). Turned on in the middle of a track, the
-  original goes on until the instruments are ready; a new track or a seek
-  waits for them. A computer needs a few seconds; where separating is slower
-  than playing (Demucs on many phones), playback waits until enough is ready
-  and the line says how long. It runs on the processor only, not the
+  Runtime (17 to 28 MB; the APK has it inside). The sound never
+  stops for it: the original plays until the instruments are ready and fades
+  into them, when it is turned on in the middle of a track as for a new one
+  or a seek, and the player says so under the title meanwhile. A computer
+  needs a few seconds; where separating is slower than playing (Demucs on
+  many phones), the original plays until enough is ready for the rest of the
+  track, and the line says how long. It runs on the processor only, not the
   graphics card. No separation is perfect: traces of what is muted stay, and
-  networks trained on songs do best on songs. Everything plays again at
-  each start. *Export* has the same list, for files without those
+  networks trained on songs do best on songs. What is muted and the faders
+  stay from track to track of a playlist, and go back when a file that isn't
+  in it is played, when files are opened from outside Chippy (or dropped on
+  it), and at each start. *Export* has a list of its own, without the
+  faders, for files without those
   instruments (they come out at 44.1 kHz), and *Separate Files* there gives
   each checked instrument a file of its own: `01 Song (Drums).flac`,
   `01 Song (Bass).flac`, all six with everything checked. On Windows, ONNX Runtime needs

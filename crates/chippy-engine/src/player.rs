@@ -6,6 +6,7 @@ use crossbeam_channel::{Receiver, Sender};
 use rubato::{
     Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType, WindowFunction,
 };
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -69,6 +70,12 @@ const AHEAD_MS: u64 = 1000;
 const CHUNK: usize = 1024;
 /// How long a seek runs before the thread looks for newer commands.
 const SEEK_SLICE: Duration = Duration::from_millis(20);
+/// What the decoder gave last is kept this long, to start a stage over.
+const RECENT_MS: usize = 300;
+/// Sound made again for the queue is given this many frames to get a
+/// resampler going, and fades in over this part of a second.
+const WARM: usize = 2048;
+const JOIN: u32 = 50;
 
 struct Playing {
     dec: Box<dyn Decoder>,
@@ -88,6 +95,9 @@ struct Playing {
     /// Its ReplayGain tags, read once they are first needed.
     replaygain: Option<ReplayGain>,
     resampler: Option<Resample>,
+    /// The last of what the decoder gave, at its own rate: where that isn't
+    /// the stems', a stage starts from a little before.
+    recent: VecDeque<f32>,
     done: bool,
     /// Where a seek is still heading. Emulators seek by playing up to the
     /// place, a few steps at a time between commands: a newer seek takes
@@ -108,11 +118,8 @@ fn run(
     let mut buf = vec![0f32; CHUNK * 2];
     let mut out = Vec::with_capacity(CHUNK * 4);
     let ahead = (rate as u64 * AHEAD_MS / 1000) as usize;
-    // The stems aren't ready: there is nothing to do but look again.
-    let mut waiting = false;
     loop {
         let busy = playing.as_ref().is_some_and(|p| !p.done)
-            && !waiting
             && shared.lock().unwrap().buffered_frames() < ahead;
         let cmd = if busy {
             rx.try_recv().ok()
@@ -123,7 +130,6 @@ fn run(
                 Err(_) => return,
             }
         };
-        waiting = false;
         match cmd {
             Some(Cmd::Load {
                 track,
@@ -162,6 +168,7 @@ fn run(
                     // (What the stage holds needs no seeking.)
                     let held =
                         p.seek_to.is_none() && p.stage.as_mut().is_some_and(|stage| stage.seek(ms));
+                    p.recent.clear();
                     if !held {
                         p.seek_to = Some(ms);
                         if let Some(stage) = &mut p.stage {
@@ -222,6 +229,7 @@ fn run(
                         (ms, s.sought)
                     };
                     if p.dec.seek(ms).is_ok() {
+                        p.recent.clear();
                         if let Some(stage) = &mut p.stage {
                             stage.sought(ms);
                         }
@@ -261,8 +269,12 @@ fn run(
             continue;
         }
         if let Some(stage) = &mut p.stage {
-            stems::set_speed(shared.lock().unwrap().speed);
-            stage.pump(&mut *p.dec);
+            let plenty = {
+                let s = shared.lock().unwrap();
+                stems::set_speed(s.speed);
+                s.buffered_frames() >= ahead / 2
+            };
+            stage.pump(&mut *p.dec, plenty);
         }
         // Decode one chunk.
         if p.done || shared.lock().unwrap().buffered_frames() >= ahead {
@@ -273,14 +285,12 @@ fn run(
             Some(stage) => match stage.read(&mut *p.dec, &mut buf) {
                 Step::Frames(n) => n,
                 Step::End => 0,
-                Step::Wait => {
-                    waiting = true;
-                    shared.lock().unwrap().waiting = true;
-                    continue;
-                }
             },
             None => match p.dec.read(&mut buf) {
-                Ok(n) => n,
+                Ok(n) => {
+                    p.keep_recent(&buf[..n * 2]);
+                    n
+                }
                 Err(e) => {
                     log::warn!("decoding stopped: {e:#}");
                     0
@@ -293,7 +303,6 @@ fn run(
             None => out.extend_from_slice(&buf[..n * 2]),
         }
         let mut s = shared.lock().unwrap();
-        s.waiting = false;
         s.buf.extend(out.iter().copied());
         if n == 0 {
             p.done = true;
@@ -315,9 +324,9 @@ impl Playing {
         shared.lock().unwrap().replaygain = factor;
     }
 
-    /// Leaves other instruments out, or none.
+    /// Plays the instruments at other levels, or leaves some out.
     fn set_stems(&mut self, shared: &Mutex<Shared>, rate: u32) {
-        let (model, muted) = stems::get();
+        let (model, levels) = stems::get();
         let (heard, queued, sought) = {
             let s = shared.lock().unwrap();
             let ms = |frames: u64| frames * 1000 / rate.max(1) as u64;
@@ -328,59 +337,151 @@ impl Playing {
             )
         };
         match &mut self.stage {
-            Some(stage) if muted == 0 || stage.model() == model => {
+            Some(stage) if levels.plain() || stage.model() == model => {
                 // Heard now, not once what is queued has played.
-                if stage.set_muted(muted) && self.seek_to.is_none() && stage.seek(heard) {
-                    self.done = false;
-                    if let Some(r) = &mut self.resampler {
-                        r.reset();
-                    }
-                    let mut s = shared.lock().unwrap();
-                    if s.sought == sought {
-                        s.reset(heard);
-                    }
+                if stage.set_levels(levels) && self.seek_to.is_none() {
+                    self.requeue(shared, rate, sought);
                 }
             }
-            // Another model: it starts again from the place heard.
-            Some(_) => {
-                self.stage = None;
-                self.done = false;
-                self.seek_to.get_or_insert(heard);
-                self.add_stage(model, muted, heard, true, rate);
-                let mut s = shared.lock().unwrap();
-                if s.sought == sought {
-                    s.reset(heard);
+            Some(stage) => {
+                if let Err(e) = stage.set_model(model, levels, self.seek_to.is_none()) {
+                    log::warn!("instruments not muted: {e:#}");
+                    stems::set_status(stems::Status::Failed(format!("{e:#}")));
                 }
             }
-            None if muted != 0 && !self.done => {
+            None if !levels.plain() && !self.done => {
                 // (On its way to a place, nothing plays yet.)
-                let hold = self.seek_to.is_some();
+                let playing = self.seek_to.is_none();
                 let at = self.seek_to.unwrap_or(heard + queued);
-                self.add_stage(model, muted, at, hold, rate);
+                if let Some((from_end, new)) = self.add_stage(model, levels, at, playing, rate) {
+                    splice(shared, rate, sought, from_end, &new);
+                }
             }
             None => {}
         }
     }
 
-    /// Has a stage read the decoder, which is at (or going to) `ms`.
-    fn add_stage(&mut self, model: stems::Model, muted: u8, ms: u64, hold: bool, rate: u32) {
-        let made = Stage::new(&*self.dec, model, muted, ms, hold).and_then(|stage| {
-            let from = self.dec.sample_rate();
-            // What comes is at the stage's rate, not the decoder's.
-            if from != stems::RATE {
-                self.resampler = (stems::RATE != rate)
-                    .then(|| Resample::new(stems::RATE, rate))
-                    .transpose()?;
+    /// Keeps the end of what the decoder gives, if a stage would need it.
+    fn keep_recent(&mut self, sound: &[f32]) {
+        let rate = self.dec.sample_rate();
+        if rate == stems::RATE {
+            return;
+        }
+        self.recent.extend(sound);
+        let most = rate as usize * RECENT_MS / 1000 * 2;
+        let over = self.recent.len().saturating_sub(most);
+        self.recent.drain(..over);
+    }
+
+    /// Makes what is queued for the output again, from the stage as it is
+    /// now, and has the queue fade into it.
+    fn requeue(&mut self, shared: &Mutex<Shared>, rate: u32, sought: u64) {
+        let queued = shared.lock().unwrap().buf.len() / 2;
+        let Some(stage) = &mut self.stage else { return };
+        let ratio = rate as f64 / stems::RATE as f64;
+        let (warm, held) = match &self.resampler {
+            Some(r) => (WARM, r.held()),
+            None => (0, 0),
+        };
+        let back = (queued as f64 / ratio).ceil() as usize + held + warm;
+        let back = stage.back(back as u64) as usize;
+        if let Some(r) = &mut self.resampler {
+            r.reset();
+        }
+        self.done = false;
+        // How long before the queue's end the new sound starts, less what
+        // gets the resampler going.
+        let before = (back.saturating_sub(held) as f64 * ratio).round() as usize;
+        let skip = before.min((warm as f64 * ratio) as usize);
+        let new = self.produce(skip, rate);
+        splice(shared, rate, sought, before - skip, &new);
+    }
+
+    /// The next quarter of a second from the stage at the output's rate,
+    /// without the first `skip` frames.
+    fn produce(&mut self, skip: usize, rate: u32) -> Vec<f32> {
+        let mut out = Vec::new();
+        let mut buf = vec![0f32; CHUNK * 2];
+        let Some(stage) = &mut self.stage else {
+            return out;
+        };
+        while out.len() / 2 < skip + rate as usize / 4 {
+            // (The end is found again, and the resampler flushed, later.)
+            let Step::Frames(n) = stage.read(&mut *self.dec, &mut buf) else {
+                break;
+            };
+            match &mut self.resampler {
+                Some(r) => r.push(&buf[..n * 2], &mut out),
+                None => out.extend_from_slice(&buf[..n * 2]),
             }
-            Ok(stage)
+        }
+        out.drain(..(skip * 2).min(out.len()));
+        out
+    }
+
+    /// Has a stage read the decoder, which is at (or going to) `ms`. If
+    /// `playing`, the sound goes on without a break: where what is queued
+    /// was resampled otherwise, the last of it is made again, to
+    /// [`splice`] in that many frames before its end.
+    fn add_stage(
+        &mut self,
+        model: stems::Model,
+        levels: stems::Levels,
+        ms: u64,
+        playing: bool,
+        rate: u32,
+    ) -> Option<(usize, Vec<f32>)> {
+        let from = self.dec.sample_rate();
+        let made = Stage::new(&*self.dec, model, levels, ms, playing).and_then(|stage| {
+            // What comes is at the stage's rate, not the decoder's.
+            let resampler = (from != stems::RATE && stems::RATE != rate)
+                .then(|| Resample::new(stems::RATE, rate))
+                .transpose()?;
+            Ok((stage, resampler))
         });
-        match made {
-            Ok(stage) => self.stage = Some(stage),
+        let (mut stage, resampler) = match made {
+            Ok(m) => m,
             Err(e) => {
                 log::warn!("instruments not muted: {e:#}");
                 stems::set_status(stems::Status::Failed(format!("{e:#}")));
+                return None;
             }
+        };
+        if from == stems::RATE {
+            self.stage = Some(stage);
+            return None;
         }
+        // (In seconds: how far the queue's end is behind the decoder, and
+        // the new sound behind what goes in.)
+        let late =
+            |r: &Option<Resample>, to: u32| r.as_ref().map_or(0.0, |r| r.delay() / to as f64);
+        let held = self.resampler.as_ref().map_or(0, Resample::held) as f64 / from as f64;
+        let behind = held + late(&self.resampler, rate);
+        let delay = stage.delay() + late(&resampler, rate);
+        let recent: Vec<f32> = std::mem::take(&mut self.recent).into();
+        let primed = playing && !recent.is_empty();
+        if primed {
+            stage.prime(&recent, from);
+        }
+        self.stage = Some(stage);
+        self.resampler = resampler;
+        if !primed {
+            return None;
+        }
+        // The queue's end is this far into the new sound.
+        let end = recent.len() as f64 / 2.0 / from as f64 - behind + delay;
+        let end = (end * rate as f64).round().max(0.0) as usize;
+        let from_end = end.saturating_sub(WARM).min(rate as usize / 10);
+        Some((from_end, self.produce(end - from_end, rate)))
+    }
+}
+
+/// Puts sound made again in the queue ([`Shared::splice`]), unless it was
+/// emptied for a seek meanwhile.
+fn splice(shared: &Mutex<Shared>, rate: u32, sought: u64, from_end: usize, new: &[f32]) {
+    let mut s = shared.lock().unwrap();
+    if s.sought == sought {
+        s.splice(from_end, new, (rate / JOIN) as usize);
     }
 }
 
@@ -396,7 +497,7 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
         .then(|| Resample::new(dec.sample_rate(), rate))
         .transpose()?;
     let stems = stems::generation();
-    let (model, left_out) = stems::get();
+    let (model, levels) = stems::get();
     let mut playing = Playing {
         dec,
         track: track.clone(),
@@ -408,11 +509,12 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
         stems,
         replaygain: None,
         resampler,
+        recent: VecDeque::new(),
         done: false,
         seek_to: (start_ms > 0).then_some(start_ms),
     };
-    if left_out != 0 {
-        playing.add_stage(model, left_out, start_ms, true, rate);
+    if !levels.plain() {
+        playing.add_stage(model, levels, start_ms, false, rate);
     }
     Ok(playing)
 }
@@ -437,6 +539,16 @@ impl Resample {
             r,
             input: [Vec::with_capacity(CHUNK * 2), Vec::with_capacity(CHUNK * 2)],
         })
+    }
+
+    /// How late the sound comes out, in frames of the output.
+    pub(crate) fn delay(&self) -> f64 {
+        self.r.output_delay() as f64
+    }
+
+    /// Frames taken in that nothing has come of yet.
+    pub(crate) fn held(&self) -> usize {
+        self.input[0].len()
     }
 
     pub(crate) fn reset(&mut self) {
@@ -484,6 +596,162 @@ impl Resample {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A 200 Hz tone, for a minute, whose top half the stand-in network
+    /// takes for the first stem.
+    struct Tone(u32, u64);
+
+    impl Decoder for Tone {
+        fn sample_rate(&self) -> u32 {
+            self.0
+        }
+        fn duration_ms(&self) -> Option<u64> {
+            Some(60_000)
+        }
+        fn read(&mut self, out: &mut [f32]) -> Result<usize> {
+            let left = self.0 as u64 * 60 - self.1;
+            let n = (out.len() / 2).min(left as usize);
+            for f in out[..n * 2].as_chunks_mut::<2>().0 {
+                let t = self.1 as f64 / self.0 as f64;
+                *f = [(0.5 * (t * 200.0 * std::f64::consts::TAU).sin()) as f32; 2];
+                self.1 += 1;
+            }
+            Ok(n)
+        }
+        fn seek(&mut self, _: u64) -> Result<()> {
+            unreachable!("nothing seeks here")
+        }
+    }
+
+    fn playing(from: u32, rate: u32) -> Playing {
+        Playing {
+            dec: Box::new(Tone(from, 0)),
+            track: TrackRef::file(chippy_core::vfs::Location::Fs("tone".into())),
+            mutes: 0,
+            muted: 0,
+            voices: 0,
+            cheap_seek: false,
+            stage: None,
+            stems: 0,
+            replaygain: None,
+            resampler: (from != rate).then(|| Resample::new(from, rate).unwrap()),
+            recent: VecDeque::new(),
+            done: false,
+            seek_to: None,
+        }
+    }
+
+    /// Plays on as [`run`] does, for this many chunks.
+    fn play(p: &mut Playing, shared: &Mutex<Shared>, chunks: usize) {
+        let mut buf = vec![0f32; CHUNK * 2];
+        for _ in 0..chunks {
+            let n = match &mut p.stage {
+                Some(s) => {
+                    s.pump(&mut *p.dec, false);
+                    match s.read(&mut *p.dec, &mut buf) {
+                        Step::Frames(n) => n,
+                        Step::End => panic!("over already"),
+                    }
+                }
+                None => {
+                    let n = p.dec.read(&mut buf).unwrap();
+                    p.keep_recent(&buf[..n * 2]);
+                    n
+                }
+            };
+            let mut out = Vec::new();
+            match &mut p.resampler {
+                Some(r) => r.push(&buf[..n * 2], &mut out),
+                None => out.extend_from_slice(&buf[..n * 2]),
+            }
+            shared.lock().unwrap().buf.extend(out);
+        }
+    }
+
+    #[test]
+    fn separating_starts_and_changes_without_a_break() {
+        let _one = stems::stage::tests::alone(20);
+        let without = stems::Levels::without;
+        let (first, second) = (stems::Stem::Drums.bit(), stems::Stem::Bass.bit());
+        for (from, rate) in [
+            (44_100, 44_100),
+            (44_100, 48_000),
+            (48_000, 44_100),
+            (48_000, 48_000),
+            (32_000, 48_000),
+        ] {
+            let shared = Mutex::new(Shared::new());
+            let mut p = playing(from, rate);
+            play(&mut p, &shared, 40);
+            let model = stems::Model::Demucs4;
+            if let Some((from_end, new)) = p.add_stage(model, without(first), 900, true, rate) {
+                assert_ne!(from, stems::RATE);
+                splice(&shared, rate, 0, from_end, &new);
+            }
+            play(&mut p, &shared, 20);
+            // It is the same tone throughout: the next sample always follows
+            // from the two before (a sine's do), but for what the first
+            // moments of a resampler and 16 bits make of it.
+            let check = |what: &str| {
+                let s = shared.lock().unwrap();
+                let left: Vec<f64> = s.buf.iter().step_by(2).map(|x| *x as f64).collect();
+                let k = 2.0 * (200.0 * std::f64::consts::TAU / rate as f64).cos();
+                let (at, worst) = left[200..]
+                    .windows(3)
+                    .map(|w| (w[2] - (k * w[1] - w[0])).abs())
+                    .enumerate()
+                    .fold((0, 0.0), |m, (i, e)| if e > m.1 { (i, e) } else { m });
+                assert!(worst < 1.5e-3, "{from} {rate} {what}: {worst} at {at}");
+            };
+            check("started");
+            // Once it is heard, all of it back, at once and as smoothly.
+            let began = Instant::now();
+            while !p.stage.as_mut().unwrap().set_levels(without(first)) {
+                assert!(began.elapsed() < Duration::from_secs(20), "never ready");
+                shared.lock().unwrap().buf.clear();
+                play(&mut p, &shared, 1);
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            play(&mut p, &shared, 4);
+            shared.lock().unwrap().buf.clear();
+            play(&mut p, &shared, 40);
+            {
+                let s = shared.lock().unwrap();
+                assert!(s.buf.iter().skip(8000).all(|x| *x < 0.01));
+            }
+            assert!(p
+                .stage
+                .as_mut()
+                .unwrap()
+                .set_levels(without(first | second)));
+            p.requeue(&shared, rate, 0);
+            {
+                let s = shared.lock().unwrap();
+                // (The stage's own fade is a little longer.)
+                let fade = (rate / JOIN) as usize * 2 * 2;
+                assert!(s.buf.iter().skip(fade + 8).all(|x| x.abs() < 0.01));
+            }
+            shared.lock().unwrap().buf.clear();
+            play(&mut p, &shared, 40);
+            assert!(p.stage.as_mut().unwrap().set_levels(without(0)));
+            p.requeue(&shared, rate, 0);
+            play(&mut p, &shared, 20);
+            shared.lock().unwrap().buf.drain(..rate as usize / 25 * 2);
+            check("all back");
+        }
+    }
+
+    #[test]
+    fn a_splice_keeps_the_place() {
+        let mut s = Shared::new();
+        s.buf.extend((0..100).flat_map(|i| [i as f32; 2]));
+        let new: Vec<f32> = (40..140).flat_map(|i| [i as f32; 2]).collect();
+        // Up to 60 has played by the time it is there; the new starts at 40.
+        s.buf.drain(..120);
+        s.splice(60, &new, 10);
+        let left: Vec<f32> = s.buf.iter().step_by(2).copied().collect();
+        assert_eq!(left, (60..140).map(|i| i as f32).collect::<Vec<_>>());
+    }
 
     #[test]
     fn resamples_roughly_to_ratio() {

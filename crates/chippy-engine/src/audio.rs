@@ -21,6 +21,7 @@
 //! resampling adds to square waves) are rounded off rather than clipped:
 //! clipped, each one is a crackle.
 
+use crate::eq::Equalizer;
 use anyhow::{anyhow, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::collections::VecDeque;
@@ -57,6 +58,8 @@ pub struct Shared {
     /// what is above [`TONALITY_LIMIT_HZ`] is moved rather than scaled.
     pub keep_formants: bool,
     pub keep_highs: bool,
+    /// The equalizer's gains in dB, as they are to be heard (all 0: flat).
+    pub eq: [f32; 10],
     /// Bumped for every track loaded, so stale ends are ignored.
     pub generation: u64,
     /// Ring of the latest mono samples (before volume) for the spectrum.
@@ -88,6 +91,7 @@ impl Shared {
             semitones: 0,
             keep_formants: false,
             keep_highs: false,
+            eq: [0.0; 10],
             generation: 0,
             scope: vec![0.0; SCOPE_LEN],
             scope_pos: 0,
@@ -177,6 +181,7 @@ struct Feed {
     stretching: bool,
     keep_formants: bool,
     keep_highs: bool,
+    eq: Equalizer,
     /// What the stretcher was last given of those: (shift, formants, highs).
     given: (i32, bool, bool),
     /// The part of an input frame left over from the last call.
@@ -210,6 +215,7 @@ impl Feed {
             stretching: false,
             keep_formants: false,
             keep_highs: false,
+            eq: Equalizer::new(rate),
             given: (0, false, false),
             carry: 0.0,
             owed: 0,
@@ -248,6 +254,7 @@ impl Feed {
         self.semitones = s.semitones.clamp(-24, 24);
         self.keep_formants = s.keep_formants;
         self.keep_highs = s.keep_highs;
+        self.eq.aim(s.eq, frames);
         if !self.altered() && self.stretching {
             // Back to speed 1 and no shift: what the stretcher held is
             // skipped.
@@ -380,6 +387,8 @@ impl Feed {
         self.gain += (self.target - self.gain) * 0.002;
         self.level += (self.level_target - self.level) * 0.002;
         let gain = self.gain * self.level;
+        // (Before the spectrum, which shows what it does.)
+        let (l, r) = self.eq.run(l, r);
         if let Some(s) = s {
             s.scope[s.scope_pos] = (l + r) * 0.5;
             s.scope_pos = (s.scope_pos + 1) % SCOPE_LEN;

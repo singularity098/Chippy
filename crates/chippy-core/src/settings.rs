@@ -139,6 +139,10 @@ pub struct Settings {
     /// the brightness.
     pub keep_formants: bool,
     pub keep_highs: bool,
+    /// The equalizer: in use, and each of [`EQ_BANDS`]' gain in dB. Off, the
+    /// bands are kept but not heard.
+    pub eq_on: bool,
+    pub eq: [i32; 10],
     /// The model that tells instruments apart, to mute them (its id; what
     /// is muted is never saved).
     pub stem_model: String,
@@ -220,6 +224,8 @@ impl Default for Settings {
             rom_dir: None,
             keep_formants: false,
             keep_highs: false,
+            eq_on: true,
+            eq: [0; 10],
             stem_model: "demucs6".into(),
             stem_gpu: true,
             gme_accuracy: true,
@@ -333,6 +339,49 @@ impl Settings {
             usf_hle: self.usf_hle,
             gme_accuracy: self.gme_accuracy,
         }
+    }
+}
+
+/// The equalizer's bands, in Hz, how they read, and how far each goes
+/// either way (dB).
+pub const EQ_BANDS: [u32; 10] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+pub const EQ_LABELS: [&str; 10] = [
+    "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k",
+];
+pub const EQ_MAX: i32 = 12;
+
+/// "+3", "0", "−12".
+pub fn eq_label(db: i32) -> String {
+    match db {
+        0 => "0".into(),
+        d if d > 0 => format!("+{d}"),
+        d => format!("−{}", -d),
+    }
+}
+
+impl Settings {
+    /// Sets one band of the equalizer, within its reach.
+    pub fn set_eq_band(&mut self, band: usize, db: i32) {
+        if let Some(b) = self.eq.get_mut(band) {
+            *b = db.clamp(-EQ_MAX, EQ_MAX);
+        }
+    }
+
+    /// The gains to be heard: flat while the equalizer is off.
+    pub fn eq_gains(&self) -> [f32; 10] {
+        let on = self.eq_on;
+        self.eq.map(|db| {
+            if on {
+                db.clamp(-EQ_MAX, EQ_MAX) as f32
+            } else {
+                0.0
+            }
+        })
+    }
+
+    /// The equalizer changes the sound.
+    pub fn eq_active(&self) -> bool {
+        self.eq_on && self.eq.iter().any(|&db| db != 0)
     }
 }
 
@@ -491,6 +540,22 @@ mod tests {
         assert_eq!(s.columns[0].id, "title");
         assert_eq!(s.columns[0].width, 36.0);
         assert_eq!(s.columns.len(), crate::meta::COLUMNS.len());
+    }
+
+    #[test]
+    fn equalizer() {
+        let mut s = Settings::default();
+        assert!(!s.eq_active());
+        s.set_eq_band(0, 40);
+        s.set_eq_band(99, 3);
+        assert_eq!(s.eq_gains()[0], 12.0);
+        s.eq_on = false;
+        assert!(!s.eq_active() && s.eq_gains() == [0.0; 10]);
+        assert_eq!(s.eq[0], 12);
+        assert_eq!(
+            (eq_label(3), eq_label(0), eq_label(-2)),
+            ("+3".into(), "0".into(), "−2".into())
+        );
     }
 
     #[test]

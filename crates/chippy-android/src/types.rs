@@ -159,6 +159,14 @@ pub enum RepeatMode {
     One,
 }
 
+/// A band of the equalizer: its frequency, gain in dB, and how that reads.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct EqBand {
+    pub label: String,
+    pub gain: i32,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct NowState {
     pub state: PlayState,
@@ -206,6 +214,9 @@ pub struct NowState {
     /// rather than scaled (saved).
     pub keep_formants: bool,
     pub keep_highs: bool,
+    /// The equalizer (saved): on or off, and its bands low to high.
+    pub eq_on: bool,
+    pub eq_bands: Vec<EqBand>,
     /// The instruments muted in what plays, and the models that tell them
     /// apart.
     pub stems: StemsState,

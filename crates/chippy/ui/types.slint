@@ -85,3 +85,11 @@ export struct MusicDir {
     x: length,
     line: int,
 }
+
+// A band of the equalizer.
+export struct EqBand {
+    label: string,
+    // dB, and how it reads.
+    gain: int,
+    text: string,
+}

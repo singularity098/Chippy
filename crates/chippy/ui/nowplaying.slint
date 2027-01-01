@@ -2,7 +2,8 @@
 // with its spectrum, the transport and timeline, muting instruments,
 // shuffle, repeat, the adjustments and effects, volume).
 import { Theme } from "theme.slint";
-import { Chip, Dropdown, IconButton, PlayButton, Scrubber, Tip } from "widgets.slint";
+import { Chip, Dropdown, IconButton, PlayButton, Scrubber, Tip, Toggle } from "widgets.slint";
+import { EqBand } from "types.slint";
 import { Icon, Icons, Spinner } from "icons.slint";
 import { DevicePill, Stems, StemsButton } from "stems.slint";
 import { ScrollView } from "scrollview.slint";
@@ -56,6 +57,14 @@ export global Now {
     in property <bool> keep-highs;
     callback set-keep-formants(bool);
     callback set-keep-highs(bool);
+    // The equalizer (saved): on or off, its bands low to high, and whether
+    // it changes the sound.
+    in property <bool> eq-on: true;
+    in property <bool> eq-active;
+    in property <[EqBand]> eq-bands;
+    callback set-eq-on(bool);
+    callback set-eq-band(int, int);
+    callback reset-eq;
     callback toggle-mute;
     callback toggle-shuffle;
     callback cycle-repeat;
@@ -110,8 +119,74 @@ component AdjustRow inherits HorizontalLayout {
     @children
 }
 
+// A band of the equalizer: its gain, a bar from the middle up or down, and
+// its frequency. A double click goes back to 0.
+component EqBar inherits VerticalLayout {
+    in property <EqBand> band;
+    callback changed(int);
+    spacing: 4px;
+    // (All alike, however long their words.)
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    min-width: 0;
+    Text {
+        text: root.band.text;
+        color: root.band.gain != 0 ? Theme.accent : Theme.text-faint;
+        font-size: Theme.font-small - 2px;
+        horizontal-alignment: center;
+    }
+    Rectangle {
+        height: 110px;
+        property <float> at: (root.band.gain + 12) / 24;
+        Rectangle { width: 6px; border-radius: 3px; background: Theme.track; }
+        Rectangle {
+            width: 6px;
+            y: parent.height * (1 - max(parent.at, 0.5));
+            height: parent.height * abs(parent.at - 0.5);
+            border-radius: 3px;
+            background: Theme.paint;
+        }
+        Rectangle {
+            y: parent.height * (1 - parent.at) - self.height / 2;
+            width: 20px;
+            height: 10px;
+            border-radius: 5px;
+            background: root.band.gain != 0 || touch.has-hover ? Theme.text : Theme.text-dim;
+        }
+        touch := TouchArea {
+            function go() {
+                root.changed(round(24 * max(0, min(1, 1 - self.mouse-y / self.height))) - 12);
+            }
+            pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { self.go(); } }
+            moved => { if self.pressed { self.go(); } }
+            double-clicked => { root.changed(0); }
+            // A dB a notch; a touchpad's many small ones add up to it.
+            property <length> turned;
+            scroll-event(e) => {
+                if e.delta-y == 0 { return reject; }
+                if e.delta-y * self.turned / 1px < 0 { self.turned = 0; }
+                self.turned += e.delta-y;
+                if abs(self.turned) >= 30px {
+                    root.changed(root.band.gain + (self.turned > 0 ? 1 : -1));
+                    self.turned = 0;
+                }
+                accept
+            }
+        }
+    }
+    Text {
+        text: root.band.label;
+        color: root.band.gain != 0 ? Theme.text : Theme.text-dim;
+        font-size: Theme.font-small - 2px;
+        horizontal-alignment: center;
+    }
+    accessible-role: slider;
+    accessible-label: root.band.label + " Hz";
+    accessible-value: root.band.text + " dB";
+}
+
 // Adjustments & Effects: everything that changes how the track is played
-// (speed, pitch, MIDI mode), in one panel over the bar. The button is lit while
+// (speed, pitch, MIDI mode, the equalizer), in one panel over the bar. The button is lit while
 // any of it is on. (Muting instruments has a button of its own.)
 component AdjustButton inherits Rectangle {
     // The bar's width (the window's), and the room for the panel above it.
@@ -120,10 +195,10 @@ component AdjustButton inherits Rectangle {
     property <length> size: 40px;
     property <bool> midi-on: Now.midi-mode && root.can-midi;
     property <bool> failed: root.midi-on && Now.midi-state == 4;
-    property <bool> on: Now.speed != 1 || Now.pitch != 0 || root.midi-on;
+    property <bool> on: Now.speed != 1 || Now.pitch != 0 || root.midi-on || Now.eq-active;
     property <bool> can-midi: Now.has-track && Now.has-notes && !Now.midi;
     // Its rows, the title and the padding, where there is room.
-    property <length> panel-height: min(root.room-above - 16px, 234px);
+    property <length> panel-height: min(root.room-above - 16px, 438px);
     width: self.size;
     height: self.size;
     border-radius: self.size / 2;
@@ -152,6 +227,7 @@ component AdjustButton inherits Rectangle {
         text: "Adjustments & Effects"
             + (Now.speed != 1 ? " · " + Now.speed-text : "")
             + (Now.pitch != 0 ? " · pitch " + Now.pitch-text : "")
+            + (Now.eq-active ? " · equalizer" : "")
             + (!root.midi-on ? ""
                 : Now.midi-state == 2 ? " · MIDI mode: finding the notes…"
                 : root.failed ? " · MIDI mode: couldn't play this track as MIDI"
@@ -313,6 +389,36 @@ component AdjustButton inherits Rectangle {
                                         Now.toggle-midi-mode();
                                     }
                                 }
+                            }
+                        }
+                        HorizontalLayout {
+                            height: 40px;
+                            spacing: 8px;
+                            Text {
+                                text: "Equalizer";
+                                color: Theme.text;
+                                font-size: Theme.font-small + 1px;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            Chip {
+                                y: (parent.height - self.height) / 2;
+                                text: "Flat";
+                                height: 28px;
+                                border-radius: 14px;
+                                clicked => { Now.reset-eq(); }
+                            }
+                            Toggle {
+                                y: (parent.height - self.height) / 2;
+                                checked: Now.eq-on;
+                                toggled(v) => { Now.set-eq-on(v); }
+                            }
+                        }
+                        HorizontalLayout {
+                            opacity: Now.eq-on ? 1 : 0.45;
+                            for b[i] in Now.eq-bands: EqBar {
+                                band: b;
+                                changed(db) => { Now.set-eq-band(i, db); }
                             }
                         }
                     }

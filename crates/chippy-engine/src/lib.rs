@@ -7,6 +7,7 @@
 pub mod art;
 pub mod audio;
 mod download;
+pub mod eq;
 pub mod export;
 pub mod instrument;
 pub mod midimode;

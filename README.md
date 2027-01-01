@@ -452,9 +452,9 @@ info, PSF tags, vgmstream stream names).
 * **Adjustments & Effects** (three faders and a sparkle, in the bottom
   bar; on Android under the timeline, beside the guitar tab or lyrics):
   one panel with what changes how a track is played: the speed, the
-  pitch, and MIDI mode and its instruments. It stays
+  pitch, MIDI mode and its instruments, and the equalizer. It stays
   open while they are tried by ear, and its button is lit while the speed,
-  the pitch or MIDI mode is changing the sound. The mouse wheel over one
+  the pitch, MIDI mode or the equalizer is changing the sound. The mouse wheel over one
   of its drop-downs steps through the choices.
 * **Playback speed** (under *Adjustments & Effects*, or `<` and `>`): from
   0.25× to 2× in quarters, with the pitch kept (by
@@ -470,6 +470,12 @@ info, PSF tags, vgmstream stream names).
   character where they were, so a shift doesn't make them sound smaller or
   bigger; *Highs* moves what is above about 8 kHz rather than scaling it,
   keeping more of the brightness.
+* **Equalizer** (under *Adjustments & Effects*): ten upright bars, from
+  31 Hz to 16 kHz, each up to 12 dB either way, heard at once. Its switch
+  turns it off and on and leaves the bars where they stand; *Flat* sets them
+  all to 0, a double click (a double tap) just one. What is raised is held
+  back from clipping. Both the bars and the switch are kept between starts.
+  It is for listening only: exports are made without it.
 * **Settings (right edge, or the gear)**: music folders (typed, or picked
   with *Choose…*; the arrows put them in the order the browser lists
   them; see [Network shares](#network-shares)), browser behaviour,
@@ -714,7 +720,8 @@ shows the playing track's guitar tab, or its lyrics if its notes can't be
 found (and both buttons if it has both), over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
 play from a note. Beside it, the drum is *Mute Instruments*, and the faders
-open *Adjustments & Effects*: the speed, the pitch and MIDI mode.
+open *Adjustments & Effects*: the speed, the pitch, MIDI mode and the
+equalizer.
 
 At the first start Chippy asks for *All files access*, as the file browser
 reads folders anywhere in shared storage (it starts in *Internal storage*;

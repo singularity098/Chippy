@@ -344,6 +344,7 @@ impl Core {
         };
         core.queue.set_shuffle(core.settings.shuffle);
         core.apply_pitch_options();
+        core.apply_eq();
         core.scan_soundfonts();
         core.load_soundfont();
         midimode::set(core.settings.midi_mode.then(|| core.midi_style()));
@@ -655,6 +656,14 @@ impl Core {
             pitch_text: chippy_core::settings::pitch_label(self.pitch),
             keep_formants: self.settings.keep_formants,
             keep_highs: self.settings.keep_highs,
+            eq_on: self.settings.eq_on,
+            eq_bands: (self.settings.eq.iter().enumerate())
+                .map(|(i, &db)| EqBand {
+                    label: chippy_core::settings::EQ_LABELS[i].into(),
+                    gain: db,
+                    text: chippy_core::settings::eq_label(db),
+                })
+                .collect(),
             stems: self.stems_state(),
             position_ms: if self.state == State::Stopped {
                 0
@@ -2780,6 +2789,30 @@ impl Core {
         self.settings.keep_highs = on;
         self.apply_pitch_options();
         self.mark_dirty();
+    }
+
+    pub fn set_eq_on(&mut self, on: bool) {
+        self.settings.eq_on = on;
+        self.apply_eq();
+        self.mark_dirty();
+    }
+
+    pub fn set_eq_band(&mut self, band: usize, db: i32) {
+        self.settings.set_eq_band(band, db);
+        self.apply_eq();
+        self.mark_dirty();
+    }
+
+    pub fn reset_eq(&mut self) {
+        self.settings.eq = Default::default();
+        self.apply_eq();
+        self.mark_dirty();
+    }
+
+    /// The equalizer, to the output.
+    fn apply_eq(&mut self) {
+        self.output.shared.lock().unwrap().eq = self.settings.eq_gains();
+        self.dirty.now = true;
     }
 
     /// How a pitch shift is made: formants kept, highs moved.

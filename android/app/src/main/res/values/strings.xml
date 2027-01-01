@@ -223,6 +223,9 @@
     <string name="pitch_keep">Keep, as it shifts</string>
     <string name="keep_formants">Formants</string>
     <string name="keep_highs">Highs</string>
+    <string name="equalizer">Equalizer</string>
+    <string name="eq_flat">Flat</string>
+    <string name="eq_band">%1$s Hz</string>
     <string name="mute_instruments">Mute Instruments</string>
     <string name="mute_instruments_how">M mutes, S solos</string>
     <string name="mute_instruments_none">Download a model below first: it tells the instruments of a recording apart.</string>

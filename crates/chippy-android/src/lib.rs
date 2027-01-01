@@ -244,6 +244,18 @@ impl Engine {
     pub fn set_keep_highs(&self, on: bool) {
         self.act(|c| c.set_keep_highs(on));
     }
+    /// The equalizer on or off (its bands are kept).
+    pub fn set_eq_on(&self, on: bool) {
+        self.act(|c| c.set_eq_on(on));
+    }
+    /// Sets band `band` of the equalizer, in dB (-12 to 12).
+    pub fn set_eq_band(&self, band: u32, db: i32) {
+        self.act(|c| c.set_eq_band(band as usize, db));
+    }
+    /// All bands back to 0.
+    pub fn reset_eq(&self) {
+        self.act(|c| c.reset_eq());
+    }
     /// Mutes instrument `index` of [`StemsState::rows`] in what plays, or
     /// lets it back in.
     pub fn toggle_stem(&self, index: u32) {

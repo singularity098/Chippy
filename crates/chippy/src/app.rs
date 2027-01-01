@@ -32,8 +32,8 @@ use crate::player::{Cmd, Event, Player};
 use crate::spectrum::{Spectrum, FFT_LEN};
 use crate::update;
 use crate::{
-    About, Browser, ColumnItem, Crumb, Export, FileItem, Info, Lyrics, MainWindow, MusicDir, Now,
-    Pads, PlRow, Playlist, Prefs, RomRow, StemItem, StemModel, Stems, Tabs, Theme,
+    About, Browser, ColumnItem, Crumb, EqBand, Export, FileItem, Info, Lyrics, MainWindow,
+    MusicDir, Now, Pads, PlRow, Playlist, Prefs, RomRow, StemItem, StemModel, Stems, Tabs, Theme,
 };
 use chippy_engine::remote;
 
@@ -640,6 +640,21 @@ impl App {
         on!(app, n, on_set_volume, |a, v: f32| a.set_volume(v));
         on!(app, n, on_set_speed, |a, v: f32| a.set_speed(v));
         on!(app, n, on_set_pitch, |a, v: i32| a.set_pitch(v));
+        on!(app, n, on_set_eq_on, |a, on: bool| {
+            a.settings.eq_on = on;
+            a.apply_eq();
+            a.mark_dirty();
+        });
+        on!(app, n, on_set_eq_band, |a, i: i32, db: i32| {
+            a.settings.set_eq_band(i.max(0) as usize, db);
+            a.apply_eq();
+            a.mark_dirty();
+        });
+        on!(app, n, on_reset_eq, |a| {
+            a.settings.eq = Default::default();
+            a.apply_eq();
+            a.mark_dirty();
+        });
         on!(app, n, on_set_keep_formants, |a, on: bool| {
             a.settings.keep_formants = on;
             a.apply_pitch_options();
@@ -1167,6 +1182,7 @@ impl App {
         n.set_pitch(self.pitch);
         n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
         self.apply_pitch_options();
+        self.apply_eq();
         n.set_shuffle(self.settings.shuffle);
         n.set_repeat(self.settings.repeat.index());
         self.queue.set_shuffle(self.settings.shuffle);
@@ -3147,6 +3163,32 @@ impl App {
         s.set_models(put(models, s.get_models()));
         s.set_gpu(put(gpu, s.get_gpu()));
         s.set_ready(v.ready);
+    }
+
+    /// The equalizer, to the output and the panel.
+    fn apply_eq(&mut self) {
+        self.output.shared.lock().unwrap().eq = self.settings.eq_gains();
+        let ui = self.ui();
+        let n = ui.global::<Now>();
+        n.set_eq_on(self.settings.eq_on);
+        n.set_eq_active(self.settings.eq_active());
+        let bands = self.settings.eq.iter().enumerate().map(|(i, &db)| EqBand {
+            label: ss(chippy_core::settings::EQ_LABELS[i]),
+            gain: db,
+            text: ss(chippy_core::settings::eq_label(db)),
+        });
+        // (Kept rows, or the bar being dragged would be made anew.)
+        use slint::Model;
+        let model = n.get_eq_bands();
+        if model.row_count() == self.settings.eq.len() {
+            for (i, b) in bands.enumerate() {
+                if model.row_data(i).as_ref() != Some(&b) {
+                    model.set_row_data(i, b);
+                }
+            }
+        } else {
+            n.set_eq_bands(ModelRc::new(VecModel::from(bands.collect::<Vec<_>>())));
+        }
     }
 
     /// How a pitch shift is made: formants kept, highs moved.

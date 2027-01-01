@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -173,11 +174,16 @@ private fun EqBar(store: Store, i: Int, band: EqBand, modifier: Modifier) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     val words = MaterialTheme.typography.labelSmall
     val description = stringResource(R.string.eq_band, band.label)
+    // Where the finger has the bar: drawn at once, not when the engine has
+    // answered.
+    var held by remember { mutableStateOf<Int?>(null) }
+    val gain = held ?: band.gain
+    val text = if (gain > 0) "+$gain" else "$gain".replace('-', '−')
     fun set(db: Int) {
         store.send { setEqBand(i.toUInt(), db) }
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(band.text, style = words, color = if (band.gain != 0) accent else dim, maxLines = 1)
+        Text(text, style = words, color = if (gain != 0) accent else dim, maxLines = 1)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -193,9 +199,20 @@ private fun EqBar(store: Store, i: Int, band: EqBand, modifier: Modifier) {
                     }
                 }
                 .pointerInput(i) {
-                    fun at(y: Float) = set((24f * (1f - y / size.height).coerceIn(0f, 1f)).roundToInt() - 12)
+                    // (Only a new step is sent.)
+                    fun at(y: Float) {
+                        val db = (24f * (1f - y / size.height).coerceIn(0f, 1f)).roundToInt() - 12
+                        if (db != held) {
+                            held = db
+                            set(db)
+                        }
+                    }
                     // (A drag on a bar moves the bar, not the sheet.)
-                    detectVerticalDragGestures(onDragStart = { at(it.y) }) { change, _ ->
+                    detectVerticalDragGestures(
+                        onDragStart = { at(it.y) },
+                        onDragEnd = { held = null },
+                        onDragCancel = { held = null },
+                    ) { change, _ ->
                         change.consume()
                         at(change.position.y)
                     }
@@ -209,10 +226,10 @@ private fun EqBar(store: Store, i: Int, band: EqBand, modifier: Modifier) {
         ) {
             val x = size.width / 2
             val middle = size.height / 2
-            val y = size.height * (1f - (band.gain + 12) / 24f)
+            val y = size.height * (1f - (gain + 12) / 24f)
             val wide = 8.dp.toPx()
             drawLine(Color.White.copy(alpha = 0.1f), Offset(x, 0f), Offset(x, size.height), wide, StrokeCap.Round)
-            if (band.gain != 0) drawLine(paint, Offset(x, middle), Offset(x, y), wide)
+            if (gain != 0) drawLine(paint, Offset(x, middle), Offset(x, y), wide)
             drawLine(accent, Offset(x - 10.dp.toPx(), y), Offset(x + 10.dp.toPx(), y), 6.dp.toPx(), StrokeCap.Round)
         }
         Text(band.label, style = words, color = dim, maxLines = 1)

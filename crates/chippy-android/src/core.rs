@@ -891,7 +891,7 @@ impl Core {
             }
         }
         self.settings.export_sf2_into = path;
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 
@@ -910,7 +910,7 @@ impl Core {
             "kits" => s.export_sf2_kit_per_track = v,
             _ => s.export_sf2_combine = v,
         }
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 
@@ -929,7 +929,7 @@ impl Core {
             (Some(dir), n) if !n.is_empty() => Some(dir.join(n)),
             _ => None,
         };
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 
@@ -1327,9 +1327,17 @@ impl Core {
 
     // ---------------------------------------------------------- settings
 
+    /// A setting the settings screen shows changed: to be saved, and shown.
     fn mark_dirty(&mut self) {
-        self.settings_dirty.get_or_insert_with(Instant::now);
+        self.mark_unsaved();
         self.dirty.settings = true;
+    }
+
+    /// A setting the settings screen doesn't show changed: only to be saved.
+    /// (Its state is slow to make, the ROM files being looked for each time:
+    /// not for what follows a finger, as the equalizer's bars do.)
+    fn mark_unsaved(&mut self) {
+        self.settings_dirty.get_or_insert_with(Instant::now);
     }
 
     pub fn save_settings(&mut self) {
@@ -1555,7 +1563,7 @@ impl Core {
 
     fn apply_midi_mode(&mut self) {
         midimode::set(self.settings.midi_mode.then(|| self.midi_style()));
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.now = true;
         // Whether muting parts is heard.
         self.dirty.tabs = true;
@@ -2734,7 +2742,7 @@ impl Core {
         self.settings.volume = v.clamp(0.0, 1.0);
         self.muted = false;
         self.apply_volume();
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     /// Plays faster or slower, keeping the pitch (snapped to the speeds
@@ -2773,7 +2781,7 @@ impl Core {
         }
         if self.settings.stem_model != self.stems.model() {
             self.settings.stem_model = self.stems.model().into();
-            self.mark_dirty();
+            self.mark_unsaved();
         }
         self.dirty.now = true;
         self.dirty.export = true;
@@ -2782,31 +2790,31 @@ impl Core {
     pub fn set_keep_formants(&mut self, on: bool) {
         self.settings.keep_formants = on;
         self.apply_pitch_options();
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     pub fn set_keep_highs(&mut self, on: bool) {
         self.settings.keep_highs = on;
         self.apply_pitch_options();
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     pub fn set_eq_on(&mut self, on: bool) {
         self.settings.eq_on = on;
         self.apply_eq();
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     pub fn set_eq_band(&mut self, band: usize, db: i32) {
         self.settings.set_eq_band(band, db);
         self.apply_eq();
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     pub fn reset_eq(&mut self) {
         self.settings.eq = Default::default();
         self.apply_eq();
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     /// The equalizer, to the output.
@@ -2843,13 +2851,13 @@ impl Core {
         self.settings.shuffle = !self.settings.shuffle;
         self.queue.set_shuffle(self.settings.shuffle);
         self.dirty.now = true;
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     pub fn cycle_repeat(&mut self) {
         self.settings.repeat = self.settings.repeat.next();
         self.dirty.now = true;
-        self.mark_dirty();
+        self.mark_unsaved();
     }
 
     fn load_art(&mut self) {
@@ -3042,7 +3050,7 @@ impl Core {
 
     pub fn set_export_dir(&mut self, d: PathBuf) {
         self.settings.export_dir = Some(d);
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 
@@ -3090,7 +3098,7 @@ impl Core {
             return;
         }
         self.settings.export_format = f.index();
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 
@@ -3098,7 +3106,7 @@ impl Core {
     pub fn set_export_sample_rate(&mut self, i: usize) {
         let rates = export::sample_rates();
         self.settings.export_sample_rate = rates[i.min(rates.len() - 1)];
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 
@@ -3114,7 +3122,7 @@ impl Core {
             .position(|&s| s >= *v)
             .unwrap_or(steps.len() - 1) as i32;
         *v = steps[(pos + d).clamp(0, steps.len() as i32 - 1) as usize];
-        self.mark_dirty();
+        self.mark_unsaved();
         self.dirty.export = true;
     }
 

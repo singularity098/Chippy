@@ -224,7 +224,7 @@ impl Default for Settings {
             rom_dir: None,
             keep_formants: false,
             keep_highs: false,
-            eq_on: true,
+            eq_on: false,
             eq: [0; 10],
             stem_model: "demucs6".into(),
             stem_gpu: true,
@@ -277,6 +277,9 @@ impl Settings {
             })
             .unwrap_or_default();
         s.normalise();
+        // With every band flat there is nothing to hear: it starts off.
+        // (It was once on by default, and saved so.)
+        s.eq_on &= s.eq != [0; 10];
         s
     }
 
@@ -545,7 +548,8 @@ mod tests {
     #[test]
     fn equalizer() {
         let mut s = Settings::default();
-        assert!(!s.eq_active());
+        assert!(!s.eq_on && !s.eq_active());
+        s.eq_on = true;
         s.set_eq_band(0, 40);
         s.set_eq_band(99, 3);
         assert_eq!(s.eq_gains()[0], 12.0);

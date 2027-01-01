@@ -59,7 +59,7 @@ export global Now {
     callback set-keep-highs(bool);
     // The equalizer (saved): on or off, its bands low to high, and whether
     // it changes the sound.
-    in property <bool> eq-on: true;
+    in property <bool> eq-on;
     in property <bool> eq-active;
     in property <[EqBand]> eq-bands;
     callback set-eq-on(bool);
@@ -601,35 +601,36 @@ export component BottomBar inherits Rectangle {
 
     // What fits. As the bar narrows (a small window, or one zoomed in) the
     // least important things give way first, so the volume and the
-    // transport never leave the window: the spectrum shrinks, then goes;
-    // the buttons go one by one (`extras` is how many are left: repeat goes
-    // first, then the guitar tab or lyrics, then the adjustments); then the
-    // title, the cover, and stop and shuffle. Mute Instruments stays.
+    // transport never leave the window: the spectrum shrinks, then goes,
+    // and Stop with it (below 854px);
+    // the buttons go one by one (`extras` is how many are left: the guitar
+    // tab or lyrics goes first, then the adjustments); then the title, the
+    // cover, and shuffle and repeat. Mute Instruments stays.
     // (Those with keys keep them.) The widths are sums of what is left: 32px
     // of padding, 18px between the parts, the now playing part (190px, or
-    // 72px for the cover alone), the transport (330px), and the volume
-    // (48px and an 80px slider), 48px a button.
+    // 72px for the cover alone), the transport (330px), and the volume with
+    // its two buttons (96px and an 80px slider), 48px a button.
     property <length> spectrum-width: root.width < 1200px ? 0px : min(150px, 90px + (root.width - 1200px) * 0.375);
     property <length> volume-width: max(80px, min(168px, 80px + (root.width - 1080px) * 0.32));
-    property <int> extras: max(0, min(3, floor((root.width - 710px) / 48px)));
+    property <int> extras: max(0, min(2, floor((root.width - 710px) / 48px)));
     // A track with both a guitar tab and lyrics shows a button for each
-    // wherever it would show one. Short of room for a fourth button, the
-    // lyrics take repeat's place, then 48px of the title's.
+    // wherever it would show one. Short of room, the lyrics take 48px of the
+    // title's.
     property <bool> both: Now.has-track && Now.has-notes && Now.has-lyrics && root.extras >= 2;
-    property <bool> repeats: root.extras >= 3 && (!root.both || root.width >= 902px);
-    property <int> buttons: min(root.extras, 2) + (root.both ? 1 : 0) + (root.repeats ? 1 : 0);
+    property <int> buttons: root.extras + (root.both ? 1 : 0);
     property <bool> titled: root.width >= 710px;
-    property <bool> covered: root.width >= 592px;
-    property <bool> full-transport: root.width >= 486px;
+    property <bool> covered: root.width >= 640px;
+    property <bool> full-transport: root.width >= 544px;
+    property <bool> stops: root.width >= 854px;
     // Room to keep play in the middle of the transport, with as much after
-    // shuffle as Mute Instruments takes before stop.
+    // repeat as stop takes before shuffle.
     property <bool> balanced: root.width >= 900px;
-    property <length> right-width: 48px + root.volume-width + root.buttons * 48px;
+    property <length> right-width: 96px + root.volume-width + root.buttons * 48px;
     property <length> rest: root.width - 32px - 2 * 18px - root.right-width - (root.spectrum-width > 0 ? root.spectrum-width + 18px : 0px);
     property <length> wanted-now: root.spectrum-width > 0 ? min(470px, root.width * 0.34) : min(300px, root.width * 0.3);
     // Never so wide that the transport is short of room.
     property <length> now-width: !root.titled ? 72px
-        : max(root.both && root.extras < 3 ? 142px : 190px, min(root.rest - 370px, max(250px, root.wanted-now)));
+        : max(root.both && root.width < 902px ? 142px : 190px, min(root.rest - 370px, max(250px, root.wanted-now)));
 
     HorizontalLayout {
         padding-left: 14px;
@@ -710,18 +711,21 @@ export component BottomBar inherits Rectangle {
             HorizontalLayout {
                 alignment: center;
                 spacing: 10px;
-                StemsButton {
-                    y: (parent.height - self.height) / 2;
-                    bar-width: root.width;
-                    room-above: root.room-above;
-                }
-                if root.full-transport: IconButton {
+                if root.stops: IconButton {
                     y: (parent.height - self.height) / 2;
                     icon-solid: Icons.stop-solid;
                     icon-size: 18px;
                     enabled: Now.has-track;
                     tip: "Stop";
                     clicked => { Now.stop(); }
+                }
+                if root.full-transport: IconButton {
+                    y: (parent.height - self.height) / 2;
+                    icon: Icons.shuffle-line;
+                    icon-size: 18px;
+                    active: Now.shuffle;
+                    tip: Now.shuffle ? "Shuffle: on" : "Shuffle: off";
+                    clicked => { Now.toggle-shuffle(); }
                 }
                 IconButton {
                     y: (parent.height - self.height) / 2;
@@ -746,11 +750,11 @@ export component BottomBar inherits Rectangle {
                 }
                 if root.full-transport: IconButton {
                     y: (parent.height - self.height) / 2;
-                    icon: Icons.shuffle-line;
+                    icon: Now.repeat == 2 ? Icons.repeat-one-line : Icons.repeat-line;
                     icon-size: 18px;
-                    active: Now.shuffle;
-                    tip: Now.shuffle ? "Shuffle: on" : "Shuffle: off";
-                    clicked => { Now.toggle-shuffle(); }
+                    active: Now.repeat > 0;
+                    tip: Now.repeat == 0 ? "Repeat: off" : Now.repeat == 1 ? "Repeat: the playlist" : "Repeat: this track";
+                    clicked => { Now.cycle-repeat(); }
                 }
                 if root.balanced: Rectangle { width: 40px; }
             }
@@ -761,7 +765,8 @@ export component BottomBar inherits Rectangle {
             width: root.spectrum-width;
         }
 
-        // ---- the tab or lyrics to repeat (those that fit), the volume
+        // ---- the tab or lyrics, the instruments, the adjustments (the
+        // first and last, those that fit), the volume
         HorizontalLayout {
             width: root.right-width;
             spacing: 8px;
@@ -802,34 +807,23 @@ export component BottomBar inherits Rectangle {
                     clicked => { Now.show-lyrics(); }
                 }
             }
+            StemsButton {
+                y: (parent.height - self.height) / 2;
+                bar-width: root.width;
+                room-above: root.room-above;
+            }
             if root.extras >= 1: AdjustButton {
                 y: (parent.height - self.height) / 2;
                 bar-width: root.width;
                 room-above: root.room-above;
             }
-            // Repeat (hidden, not left out, when the lyrics need its place:
-            // see above) and mute.
-            Rectangle {
-                width: root.repeats ? 88px : 40px;
-                IconButton {
-                    visible: root.repeats;
-                    x: 0;
-                    y: (parent.height - self.height) / 2;
-                    icon: Now.repeat == 2 ? Icons.repeat-one-line : Icons.repeat-line;
-                    icon-size: 18px;
-                    active: Now.repeat > 0;
-                    tip: Now.repeat == 0 ? "Repeat: off" : Now.repeat == 1 ? "Repeat: the playlist" : "Repeat: this track";
-                    clicked => { Now.cycle-repeat(); }
-                }
-                IconButton {
-                    x: parent.width - self.width;
-                    y: (parent.height - self.height) / 2;
-                    icon: Now.muted ? Icons.mute-line : Icons.volume-line;
-                    icon-solid: Icons.volume-solid;
-                    icon-size: 20px;
-                    tip: Now.muted ? "Unmute" : "Mute";
-                    clicked => { Now.toggle-mute(); }
-                }
+            IconButton {
+                y: (parent.height - self.height) / 2;
+                icon: Now.muted ? Icons.mute-line : Icons.volume-line;
+                icon-solid: Icons.volume-solid;
+                icon-size: 20px;
+                tip: Now.muted ? "Unmute" : "Mute";
+                clicked => { Now.toggle-mute(); }
             }
             VerticalLayout {
                 alignment: center;

@@ -439,16 +439,17 @@ info, PSF tags, vgmstream stream names).
   an archive, images in the archive and next to it (including one named like
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
-  *Mute Instruments* (a line parting into three), stop/previous/play/next, shuffle, the times, a live spectrum, repeat
-  (off/all/one), the guitar tab or lyrics, *Adjustments & Effects*, and
+  stop, shuffle, previous/play/next, repeat (off/all/one), the times, a live
+  spectrum, the guitar tab or lyrics, *Mute
+  Instruments* (a line parting into three), *Adjustments & Effects*, and
   volume. The timeline is the line along its top edge, from side to side:
   click or drag anywhere on it. (Android's player fills the screen and has no
   such bar, so there the timeline stays between the spectrum and the
   transport.)
   In a small window, or one zoomed in, the least important give way first:
-  the spectrum shrinks and goes, then repeat, the guitar tab or lyrics,
-  and *Adjustments & Effects* (their keys still work), so the volume
-  and *Mute Instruments* always stay in view.
+  the spectrum shrinks and goes, then Stop, then the guitar tab or lyrics
+  and *Adjustments & Effects* (their keys still work), so the volume and
+  *Mute Instruments* always stay in view.
 * **Adjustments & Effects** (three faders and a sparkle, in the bottom
   bar; on Android under the timeline, beside the guitar tab or lyrics):
   one panel with what changes how a track is played: the speed, the
@@ -471,8 +472,9 @@ info, PSF tags, vgmstream stream names).
   bigger; *Highs* moves what is above about 8 kHz rather than scaling it,
   keeping more of the brightness.
 * **Equalizer** (under *Adjustments & Effects*): ten upright bars, from
-  31 Hz to 16 kHz, each up to 12 dB either way, heard at once. Its switch
-  turns it off and on and leaves the bars where they stand; *Flat* sets them
+  31 Hz to 16 kHz, each up to 12 dB either way, heard at once. It is off
+  until its switch is turned on (and off again at a start with every bar
+  at 0). The switch turns it off and on and leaves the bars where they stand; *Flat* sets them
   all to 0, a double click (a double tap) just one. What is raised is held
   back from clipping. Both the bars and the switch are kept between starts.
   It is for listening only: exports are made without it.
@@ -505,9 +507,10 @@ info, PSF tags, vgmstream stream names).
   use can change while a song plays (the drop-down in Settings, or `[` and
   `]`); the song crossfades to it.
 * **Mute instruments** in any recording, or set how loud each is: the *Mute
-  Instruments* button (a drum; left of the transport, on Android under the
-  timeline) lists the instruments, and is lit while any is muted, soloed or
+  Instruments* button (a line parting into three; by the volume, on Android
+  under the timeline) lists the instruments, and is lit while any is muted, soloed or
   made louder or quieter.
+  *Reset* puts everything back as it was (greyed while it already is).
   Each has a **M** (mute) and an **S** (solo) button, as in a DAW: M takes it
   out of what plays (the drums, say), and S plays it alone (with any others
   soloed; a solo wins over a mute). The fader beside it goes from silent to 12 dB louder (0 dB is
@@ -719,9 +722,9 @@ browser, its properties, or exports it. Under the timeline, one button
 shows the playing track's guitar tab, or its lyrics if its notes can't be
 found (and both buttons if it has both), over the player with a small transport below them; the
 tab has the desktop's standard notation, tuning of your own and tap to
-play from a note. Beside it, the drum is *Mute Instruments*, and the faders
-open *Adjustments & Effects*: the speed, the pitch, MIDI mode and the
-equalizer.
+play from a note. Beside it, the line parting into three is *Mute
+Instruments*, and the faders open *Adjustments & Effects* (the speed, the
+pitch, MIDI mode and the equalizer).
 
 At the first start Chippy asks for *All files access*, as the file browser
 reads folders anywhere in shared storage (it starts in *Internal storage*;

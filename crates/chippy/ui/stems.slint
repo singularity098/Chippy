@@ -2,7 +2,7 @@
 // and the models, to download and choose. Behind its own button in the bar for
 // what plays, and in the export dialog for what is exported.
 import { Theme } from "theme.slint";
-import { IconButton, MixToggle, Scrubber, Tip } from "widgets.slint";
+import { Chip, IconButton, MixToggle, Scrubber, Tip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { ScrollView } from "scrollview.slint";
 
@@ -191,7 +191,7 @@ component StemsList inherits Rectangle {
     property <[StemItem]> items: root.for-export ? Stems.export-items : Stems.items;
     property <bool> any: root.for-export ? Stems.export-set : Stems.set;
     // The height that shows all of it.
-    out property <length> full-height: root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 62px : 76px)
+    out property <length> full-height: root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 70px : 76px)
         + (root.for-export ? 0px : Stems.status != "" ? 48px : 28px);
     background: Theme.popup;
     border-radius: 10px;
@@ -228,7 +228,7 @@ component StemsList inherits Rectangle {
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
-                height: Stems.ready ? 24px : 38px;
+                height: Stems.ready ? 32px : 38px;
                 Text {
                     horizontal-stretch: 1;
                     text: Stems.ready ? root.for-export ? "M mutes, S solos" : "M mutes, S solos; click a level for 0 dB" : "Download a model below first: it tells the instruments of a recording apart.";
@@ -238,18 +238,14 @@ component StemsList inherits Rectangle {
                     vertical-alignment: center;
                     wrap: word-wrap;
                 }
-                Text {
-                    text: root.for-export ? "All on" : "Reset";
-                    opacity: root.any ? 1 : 0;
-                    color: all.has-hover ? Theme.text : Theme.accent;
-                    font-size: Theme.font-small - 1px;
-                    vertical-alignment: center;
-                    all := TouchArea {
-                        enabled: root.any;
-                        mouse-cursor: self.enabled ? pointer : default;
-                        clicked => {
-                            if root.for-export { Stems.clear-export(); } else { Stems.clear(); }
-                        }
+                // Everything as it was: greyed while it already is.
+                Chip {
+                    y: (parent.height - self.height) / 2;
+                    height: 28px;
+                    text: "Reset";
+                    enabled: root.any;
+                    clicked => {
+                        if root.for-export { Stems.clear-export(); } else { Stems.clear(); }
                     }
                 }
             }
@@ -393,7 +389,7 @@ export component StemsDropdown inherits Rectangle {
     }
 }
 
-// Muting instruments from the bar, beside the transport: filled with the
+// Muting instruments from the bar, beside the volume: filled with the
 // theme's paint while any is muted, soloed or its fader moved.
 export component StemsButton inherits Rectangle {
     // The bar's width (the window's), and the room for the list above it.

@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -189,10 +190,9 @@ private fun StemsList(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (any) {
-            TextButton(onClick = onClear) {
-                Text(stringResource(if (onFader != null) R.string.mute_instruments_reset else R.string.mute_instruments_clear))
-            }
+        // Everything as it was: greyed while it already is.
+        OutlinedButton(onClick = onClear, enabled = any) {
+            Text(stringResource(R.string.mute_instruments_reset))
         }
     }
     rows.forEachIndexed { i, row ->

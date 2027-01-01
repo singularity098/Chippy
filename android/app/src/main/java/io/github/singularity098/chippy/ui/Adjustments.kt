@@ -149,7 +149,7 @@ internal fun Adjustments(store: Store, now: NowState?) {
 /** The equalizer: its switch, and its bands side by side, low to high. */
 @Composable
 private fun EqualizerSection(store: Store, now: NowState?) {
-    val on = now?.eqOn ?: true
+    val on = now?.eqOn ?: false
     val name = stringResource(R.string.equalizer)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {

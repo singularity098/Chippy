@@ -18,6 +18,10 @@ export global Prefs {
     in property <bool> folder-playlist;
     in property <bool> browser-playlist;
     in property <bool> restore-session;
+    // Through a pitch shift: the formants kept, the highs moved rather
+    // than scaled.
+    in property <bool> keep-formants;
+    in property <bool> keep-highs;
     // Start every time at a set volume ("50%").
     in property <bool> reset-volume;
     in property <string> start-volume;
@@ -50,7 +54,7 @@ export global Prefs {
     // Moves music folder `i` up (-1) or down (1) the list.
     callback move-music-dir(int, int);
     // Toggles by id: show-all, single-click, hover-opens, folder-playlist,
-    // browser-playlist, restore-session, reset-volume, embedded-art,
+    // browser-playlist, restore-session, reset-volume, keep-formants, keep-highs, embedded-art,
     // usf-hle, gme-accuracy, fullscreen, native-wayland, single-instance.
     callback set-flag(string, bool);
     // Steppers by id: default-length, fade, loops, bars, zoom,
@@ -272,6 +276,16 @@ export component SettingsPanel inherits Rectangle {
                                 list-width: 140px;
                                 picked(i) => { root.interacted(); Prefs.pick-replaygain(i); }
                             }
+                        }
+                        SettingRow {
+                            label: "Keep formants when shifting pitch";
+                            detail: "Voices and instruments keep their character instead of sounding smaller or bigger.";
+                            Toggle { checked: Prefs.keep-formants; toggled(v) => { root.interacted(); Prefs.set-flag("keep-formants", v); } }
+                        }
+                        SettingRow {
+                            label: "Keep highs when shifting pitch";
+                            detail: "Move what is above about 8 kHz rather than scaling it, keeping more of the brightness.";
+                            Toggle { checked: Prefs.keep-highs; toggled(v) => { root.interacted(); Prefs.set-flag("keep-highs", v); } }
                         }
                     }
 

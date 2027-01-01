@@ -215,6 +215,16 @@ fun SettingsScreen(
             }
             item { Hint(stringResource(R.string.replaygain_detail)) }
             item {
+                SwitchRow(stringResource(R.string.keep_formants), stringResource(R.string.keep_formants_detail), s.keepFormants) {
+                    store.send { setFlag("keep-formants", it) }
+                }
+            }
+            item {
+                SwitchRow(stringResource(R.string.keep_highs), stringResource(R.string.keep_highs_detail), s.keepHighs) {
+                    store.send { setFlag("keep-highs", it) }
+                }
+            }
+            item {
                 SwitchRow(stringResource(R.string.show_all), stringResource(R.string.show_all_detail), s.showAll) {
                     store.send { setFlag("show-all", it) }
                 }

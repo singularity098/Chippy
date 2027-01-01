@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -119,10 +117,7 @@ internal fun Adjustments(store: Store, now: NowState?) {
             Speeds.map { it.toString().trimEnd('0').trimEnd('.') + "×" },
             Speeds.indexOf(now?.speed ?: 1f),
         ) { i -> store.send { setSpeed(Speeds[i]) } }
-        Column {
-            PitchRow(store, now)
-            KeepRow(store, now)
-        }
+        PitchRow(store, now)
         val on = now?.midiMode == true
         DropdownRow(
             R.string.midi_mode,
@@ -292,32 +287,4 @@ private fun PitchRow(store: Store, now: NowState?) {
             Icon(ChippyIcons.Plus, stringResource(R.string.pitch_up))
         }
     }
-}
-
-/** How the pitch is shifted: what stays where it was. */
-@Composable
-private fun KeepRow(store: Store, now: NowState?) {
-    val formants = now?.keepFormants ?: false
-    val highs = now?.keepHighs ?: false
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.pitch_keep),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        KeepChip(R.string.keep_formants, formants) { store.send { setKeepFormants(!formants) } }
-        KeepChip(R.string.keep_highs, highs) { store.send { setKeepHighs(!highs) } }
-    }
-}
-
-@Composable
-private fun KeepChip(name: Int, on: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = on,
-        onClick = onClick,
-        label = { Text(stringResource(name), maxLines = 1) },
-        // (Brighter than usual, so they don't look disabled.)
-        colors = FilterChipDefaults.filterChipColors(labelColor = MaterialTheme.colorScheme.onSurface),
-    )
 }

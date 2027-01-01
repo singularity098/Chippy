@@ -51,7 +51,6 @@
     <string name="filter_results">Filter the results</string>
     <string name="filter">Filter</string>
     <string name="search">Search</string>
-    <string name="search_or_filter">Choose search or filter</string>
     <string name="search_below">Search below this folder</string>
     <string name="search_in">Search %1$s</string>
     <string name="clear">Clear</string>
@@ -224,9 +223,10 @@
     <string name="pitch_reset">Reset</string>
     <string name="pitch_down">A semitone lower</string>
     <string name="pitch_up">A semitone higher</string>
-    <string name="pitch_keep">Keep, as it shifts</string>
-    <string name="keep_formants">Formants</string>
-    <string name="keep_highs">Highs</string>
+    <string name="keep_formants">Keep formants when shifting pitch</string>
+    <string name="keep_formants_detail">Voices and instruments keep their character instead of sounding smaller or bigger.</string>
+    <string name="keep_highs">Keep highs when shifting pitch</string>
+    <string name="keep_highs_detail">Move what is above about 8 kHz rather than scaling it, keeping more of the brightness.</string>
     <string name="equalizer">Equalizer</string>
     <string name="eq_flat">Flat</string>
     <string name="eq_band">%1$s Hz</string>

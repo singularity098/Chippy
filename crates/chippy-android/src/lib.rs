@@ -236,14 +236,6 @@ impl Engine {
     pub fn set_pitch(&self, semitones: i32) {
         self.act(|c| c.set_pitch(semitones));
     }
-    /// Through a pitch shift, keep the formants where they were.
-    pub fn set_keep_formants(&self, on: bool) {
-        self.act(|c| c.set_keep_formants(on));
-    }
-    /// Through a pitch shift, move the highs rather than scaling them.
-    pub fn set_keep_highs(&self, on: bool) {
-        self.act(|c| c.set_keep_highs(on));
-    }
     /// The equalizer on or off (its bands are kept).
     pub fn set_eq_on(&self, on: bool) {
         self.act(|c| c.set_eq_on(on));
@@ -337,6 +329,7 @@ impl Engine {
 
     /// A switch in Settings: "show-all", "folder-playlist",
     /// "browser-playlist", "restore-session", "reset-volume",
+    /// "keep-formants", "keep-highs",
     /// "embedded-art", "usf-hle", "gme-accuracy".
     pub fn set_flag(&self, id: String, on: bool) {
         self.act(|c| c.set_flag(&id, on));

@@ -655,16 +655,6 @@ impl App {
             a.apply_eq();
             a.mark_dirty();
         });
-        on!(app, n, on_set_keep_formants, |a, on: bool| {
-            a.settings.keep_formants = on;
-            a.apply_pitch_options();
-            a.mark_dirty();
-        });
-        on!(app, n, on_set_keep_highs, |a, on: bool| {
-            a.settings.keep_highs = on;
-            a.apply_pitch_options();
-            a.mark_dirty();
-        });
         let st = ui.global::<Stems>();
         on!(app, st, on_toggle, |a, i: i32| a
             .with_stems(|s| s.toggle(i as usize)));
@@ -1282,6 +1272,8 @@ impl App {
         p.set_folder_playlist(s.open_folder_as_playlist);
         p.set_browser_playlist(s.browser_folder_playlist);
         p.set_restore_session(s.restore_session);
+        p.set_keep_formants(s.keep_formants);
+        p.set_keep_highs(s.keep_highs);
         p.set_reset_volume(s.reset_volume);
         p.set_start_volume(ss(format!("{}%", (s.start_volume * 100.0).round())));
         p.set_replaygain(s.replaygain.index());
@@ -1424,6 +1416,14 @@ impl App {
                 s.prefer_embedded_art = v;
                 self.art_for = None;
                 self.load_art();
+            }
+            "keep-formants" => {
+                s.keep_formants = v;
+                self.apply_pitch_options();
+            }
+            "keep-highs" => {
+                s.keep_highs = v;
+                self.apply_pitch_options();
             }
             "usf-hle" => s.usf_hle = v,
             "gme-accuracy" => s.gme_accuracy = v,
@@ -3193,15 +3193,9 @@ impl App {
 
     /// How a pitch shift is made: formants kept, highs moved.
     fn apply_pitch_options(&mut self) {
-        {
-            let mut s = self.output.shared.lock().unwrap();
-            s.keep_formants = self.settings.keep_formants;
-            s.keep_highs = self.settings.keep_highs;
-        }
-        let ui = self.ui();
-        let n = ui.global::<Now>();
-        n.set_keep_formants(self.settings.keep_formants);
-        n.set_keep_highs(self.settings.keep_highs);
+        let mut s = self.output.shared.lock().unwrap();
+        s.keep_formants = self.settings.keep_formants;
+        s.keep_highs = self.settings.keep_highs;
     }
 
     fn apply_volume(&mut self) {

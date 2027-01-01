@@ -31,8 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -62,12 +60,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -192,7 +192,8 @@ fun BrowserScreen(
     // Folders opened since the browser came in: Back retraces them, then
     // closes the browser.
     var depth by rememberSaveable { mutableIntStateOf(0) }
-    // The one box searches, or (picked at its left) narrows what is listed.
+    // The one box searches, or (by the button beside search's) narrows what
+    // is listed.
     var filtering by rememberSaveable { mutableStateOf(false) }
     // What narrows this folder, and what is searched for below it.
     var text by rememberSaveable { mutableStateOf("") }
@@ -595,7 +596,10 @@ private fun FileRow(
     )
 }
 
-/** The one-line box to search or filter by: which of the two at its left, and a button that empties it. */
+/**
+ * The one-line box to search or filter by: a button for each side by side at
+ * its left (the one in use lit), and one that empties it. A tap in a box left empty searches.
+ */
 @Composable
 private fun SearchBox(
     value: String,
@@ -605,41 +609,44 @@ private fun SearchBox(
     onDone: () -> Unit,
     onChange: (String) -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var focused by remember { mutableStateOf(false) }
+
+    // Left empty (also by going to another folder), it searches again.
+    LaunchedEffect(focused, value) {
+        if (!focused && filtering && value.isEmpty()) onMode(false)
+    }
+
+    @Composable
+    fun ModeButton(filter: Boolean) {
+        IconButton(
+            onClick = {
+                onMode(filter)
+                field.requestFocus()
+                keyboard?.show()
+            },
+        ) {
+            Icon(
+                if (filter) ChippyIcons.Filter else ChippyIcons.Search,
+                stringResource(if (filter) R.string.filter else R.string.search),
+                tint = if (filter == filtering) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
-            Box {
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(
-                            onClickLabel = stringResource(R.string.search_or_filter),
-                            role = Role.DropdownList,
-                        ) { menu = true }
-                        .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        if (filtering) ChippyIcons.Filter else ChippyIcons.Search,
-                        stringResource(if (filtering) R.string.filter else R.string.search),
-                    )
-                    Icon(ChippyIcons.ChevronDown, null, Modifier.size(16.dp))
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    for (filter in listOf(false, true)) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(if (filter) R.string.filter else R.string.search)) },
-                            leadingIcon = { Icon(if (filter) ChippyIcons.Filter else ChippyIcons.Search, null) },
-                            trailingIcon = if (filter == filtering) {
-                                { Icon(ChippyIcons.Check, null) }
-                            } else null,
-                            onClick = { menu = false; onMode(filter) },
-                        )
-                    }
-                }
+            Row(Modifier.padding(start = 4.dp)) {
+                ModeButton(filter = false)
+                ModeButton(filter = true)
             }
         },
         trailingIcon = if (value.isNotEmpty()) {
@@ -654,7 +661,11 @@ private fun SearchBox(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 2.dp)
+            .focusRequester(field)
+            .onFocusChanged { focused = it.isFocused },
     )
 }
 

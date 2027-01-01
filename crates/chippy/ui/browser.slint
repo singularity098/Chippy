@@ -269,6 +269,11 @@ export component BrowserPanel inherits Rectangle {
         root.filtering = filter;
         if filter { filter-field.focus-input(); } else { search-field.focus-input(); }
     }
+    // Leaving an emptied filter, the box goes back to searching: a click
+    // in it searches.
+    function settle() {
+        if Browser.filter == "" { root.filtering = false; }
+    }
     public function focus-search() {
         root.set-mode(false);
         search-field.select-all();
@@ -314,6 +319,7 @@ export component BrowserPanel inherits Rectangle {
     }
 
     keys := FocusScope {
+        changed has-focus => { if self.has-focus { root.settle(); } }
         key-pressed(e) => {
             if e.text == Key.UpArrow { root.move(-1, e.modifiers.control, e.modifiers.shift); return accept; }
             if e.text == Key.DownArrow { root.move(1, e.modifiers.control, e.modifiers.shift); return accept; }
@@ -609,15 +615,19 @@ export component BrowserPanel inherits Rectangle {
             }
             // One box: Search (the usual) looks through every folder below
             // (and the archives there) as you type; Filter narrows what is
-            // listed, search results too. Picked at the box's left.
+            // listed, search results too. Their buttons are side by side
+            // at its left; a click in an empty box left alone searches.
             Rectangle {
                 height: 38px;
                 filter-field := TextField {
                     visible: root.filtering;
-                    icon: Icons.filter-line;
-                    chooser: true;
-                    chooser-tip: "Search or filter";
-                    choose => { root.interacted(); mode-menu.show(); }
+                    icon: Icons.search-line;
+                    other-icon: Icons.filter-line;
+                    icon-tip: "Search (Ctrl+F)";
+                    other-tip: "Filter what is listed";
+                    other-lit: true;
+                    icon-clicked => { root.interacted(); root.set-mode(false); }
+                    other-clicked => { root.interacted(); root.set-mode(true); }
                     placeholder: Browser.in-results ? "Filter the results" : "Filter this folder";
                     text <=> Browser.filter;
                     edited(t) => { root.interacted(); Browser.set-filter(t); }
@@ -635,9 +645,11 @@ export component BrowserPanel inherits Rectangle {
                 search-field := TextField {
                     visible: !root.filtering;
                     icon: Icons.search-line;
-                    chooser: true;
-                    chooser-tip: "Search or filter";
-                    choose => { root.interacted(); mode-menu.show(); }
+                    other-icon: Icons.filter-line;
+                    icon-tip: "Search (Ctrl+F)";
+                    other-tip: "Filter what is listed";
+                    icon-clicked => { root.interacted(); root.set-mode(false); }
+                    other-clicked => { root.interacted(); root.set-mode(true); }
                     placeholder: (Browser.search-place == "" ? "Search below this folder" : "Search " + Browser.search-place) + " (Ctrl+F)";
                     text <=> Browser.search;
                     edited(t) => { root.interacted(); Browser.set-search(t); }
@@ -652,34 +664,6 @@ export component BrowserPanel inherits Rectangle {
                         }
                     }
                     down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
-                }
-                mode-menu := PopupWindow {
-                    x: 0;
-                    y: parent.height + 2px;
-                    width: 160px;
-                    Rectangle {
-                        background: Theme.popup;
-                        border-radius: 10px;
-                        border-width: 1px;
-                        border-color: Theme.border-strong;
-                        drop-shadow-blur: 16px;
-                        drop-shadow-color: #000000a0;
-                        VerticalLayout {
-                            padding: 6px;
-                            MenuItem {
-                                text: "Search";
-                                checkable: true;
-                                checked: !root.filtering;
-                                clicked => { mode-menu.close(); root.set-mode(false); }
-                            }
-                            MenuItem {
-                                text: "Filter";
-                                checkable: true;
-                                checked: root.filtering;
-                                clicked => { mode-menu.close(); root.set-mode(true); }
-                            }
-                        }
-                    }
                 }
             }
 

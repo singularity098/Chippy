@@ -81,8 +81,9 @@ info, PSF tags, vgmstream stream names).
   to type a path, with suggestions of the folders and archives to finish it:
   Tab takes one, the arrows pick another; a network share you haven't been to
   is not read for them),
-  and one box that searches or filters (pick at its left; it starts as
-  Search). Search (`Ctrl+F`) looks through the whole music folder you are in, not
+  and one box that searches or filters, with a button for each side by
+  side at its left: Search, then Filter. A click on either is in that
+  mode at once, and a click in the empty box searches. Search (`Ctrl+F`) looks through the whole music folder you are in, not
   only below the folder shown (outside your music folders, only below it),
   listing what it finds with the folder each is in. It does not look inside
   archives, which can be slow to read, unless you are inside one: then it
@@ -465,11 +466,11 @@ info, PSF tags, vgmstream stream names).
   everything up or down by semitones, up to an octave either way, keeping
   the speed (also by Signalsmith Stretch), heard at once. *Reset* (on
   the desktop, a click on the number) goes back to ±0. Every start plays as
-  it is. Under it, *Keep* has two choices of how the shift is made, both
-  kept between starts:
-  *Formants* keeps the resonances that give voices and instruments their
+  it is. Two switches in *Settings*, under *Playback*, choose how the shift
+  is made, both kept between starts:
+  *Keep formants* keeps the resonances that give voices and instruments their
   character where they were, so a shift doesn't make them sound smaller or
-  bigger; *Highs* moves what is above about 8 kHz rather than scaling it,
+  bigger; *Keep highs* moves what is above about 8 kHz rather than scaling it,
   keeping more of the brightness.
 * **Equalizer** (under *Adjustments & Effects*): ten upright bars, from
   31 Hz to 16 kHz, each up to 12 dB either way, heard at once. It is off
@@ -713,7 +714,7 @@ SoundFont as on the desktop, for one. A tap on a
 level of the path goes there, and one beside them, or on the pencil, has it
 typed, with the folders in it offered to tap. As on the desktop, a row has
 back, forward, up, refresh, home and the eye (show every file), and one box
-under the path searches or filters. Search looks through the whole music folder you are
+under the path searches or filters, with the same two buttons. Search looks through the whole music folder you are
 in (outside your music folders, below the folder).
 As on the desktop, it looks inside an archive only when you are in it, and
 then searches that archive.

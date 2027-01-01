@@ -51,12 +51,6 @@ export global Now {
     in property <int> pitch: 0;
     in property <string> pitch-text: "±0";
     callback set-pitch(int);
-    // Through a pitch shift: the formants kept, the highs moved rather
-    // than scaled (saved).
-    in property <bool> keep-formants;
-    in property <bool> keep-highs;
-    callback set-keep-formants(bool);
-    callback set-keep-highs(bool);
     // The equalizer (saved): on or off, its bands low to high, and whether
     // it changes the sound.
     in property <bool> eq-on;
@@ -321,45 +315,6 @@ component AdjustButton inherits Rectangle {
                                     outlined: true;
                                     enabled: Now.pitch < 12;
                                     clicked => { Now.set-pitch(Now.pitch + 1); }
-                                }
-                            }
-                        }
-                        // How the pitch is shifted: what stays where it was.
-                        HorizontalLayout {
-                            height: 30px;
-                            spacing: 8px;
-                            Text {
-                                text: "Keep, as it shifts";
-                                vertical-alignment: center;
-                                color: Theme.text-dim;
-                                font-size: Theme.font-small - 1px;
-                                font-weight: Theme.regular;
-                                horizontal-stretch: 1;
-                                overflow: elide;
-                            }
-                            HorizontalLayout {
-                                width: 190px;
-                                padding-bottom: 2px;
-                                spacing: 6px;
-                                Chip {
-                                    text: "Formants";
-                                    height: 28px;
-                                    border-radius: 14px;
-                                    min-width: 0;
-                                    preferred-width: 0;
-                                    horizontal-stretch: 1;
-                                    selected: Now.keep-formants;
-                                    clicked => { Now.set-keep-formants(!Now.keep-formants); }
-                                }
-                                Chip {
-                                    text: "Highs";
-                                    height: 28px;
-                                    border-radius: 14px;
-                                    min-width: 0;
-                                    preferred-width: 0;
-                                    horizontal-stretch: 1;
-                                    selected: Now.keep-highs;
-                                    clicked => { Now.set-keep-highs(!Now.keep-highs); }
                                 }
                             }
                         }

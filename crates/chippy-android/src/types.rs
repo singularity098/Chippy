@@ -210,10 +210,6 @@ pub struct NowState {
     /// ("±0", "+2", "−3").
     pub pitch: i32,
     pub pitch_text: String,
-    /// Through a pitch shift: the formants kept, and the highs moved
-    /// rather than scaled (saved).
-    pub keep_formants: bool,
-    pub keep_highs: bool,
     /// The equalizer (saved): on or off, and its bands low to high.
     pub eq_on: bool,
     pub eq_bands: Vec<EqBand>,
@@ -299,6 +295,10 @@ pub struct SettingsState {
     /// Playing from the browser brings the rest of the listing along.
     pub browser_playlist: bool,
     pub restore_session: bool,
+    /// Through a pitch shift: the formants kept, and the highs moved
+    /// rather than scaled.
+    pub keep_formants: bool,
+    pub keep_highs: bool,
     /// Every start begins at `start_volume` ("50%").
     pub reset_volume: bool,
     pub start_volume: String,

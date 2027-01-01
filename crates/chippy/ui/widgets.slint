@@ -295,15 +295,46 @@ export component Stepper inherits HorizontalLayout {
     IconButton { icon: "M 6 12 L 18 12 M 12 6 L 12 18"; outlined: true; tip: root.tip; clicked => { root.step(1); } }
 }
 
+// A button in a TextField, lit while its mode is the one in use.
+component ModeButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> tip;
+    in property <bool> lit;
+    callback clicked();
+    y: 3px;
+    height: 32px;
+    width: 34px;
+    border-radius: 7px;
+    background: pick.has-hover ? #ffffff1f : root.lit ? #ffffff14 : transparent;
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 18px;
+        height: 18px;
+        line: root.icon;
+        weight: 1.8;
+        tint: root.lit ? Theme.paint-b : Theme.text-dim;
+    }
+    pick := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+    Tip { text: root.tip; hover: pick.has-hover; pressed: pick.pressed; }
+}
+
 // A one-line text box with an icon, a hint, and a clear button.
 export component TextField inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder;
     in property <string> icon;
-    // The icon opens a choice (a small arrow beside it says so).
-    in property <bool> chooser;
-    in property <string> chooser-tip;
-    callback choose();
+    // With `other-icon`, `icon` and it are two buttons side by side at the
+    // left, the one in use lit.
+    in property <string> other-icon;
+    in property <string> icon-tip;
+    in property <string> other-tip;
+    in property <bool> other-lit;
+    callback icon-clicked();
+    callback other-clicked();
     in property <bool> clearable: true;
     out property <bool> has-focus: input.has-focus;
     callback edited(string);
@@ -328,10 +359,10 @@ export component TextField inherits Rectangle {
         clicked => { input.focus(); }
     }
     HorizontalLayout {
-        padding-left: root.icon != "" ? 8px : 12px;
+        padding-left: root.other-icon != "" ? 3px : root.icon != "" ? 8px : 12px;
         padding-right: 6px;
         spacing: 6px;
-        if root.icon != "" && !root.chooser: Icon {
+        if root.icon != "" && root.other-icon == "": Icon {
             y: (parent.height - self.height) / 2;
             width: 18px;
             height: 18px;
@@ -339,33 +370,17 @@ export component TextField inherits Rectangle {
             weight: 1.8;
             tint: Theme.text-dim;
         }
-        if root.chooser: Rectangle {
-            width: 34px;
-            border-radius: 6px;
-            background: pick.has-hover ? #ffffff14 : transparent;
-            Icon {
-                x: 2px;
-                y: (parent.height - self.height) / 2;
-                width: 18px;
-                height: 18px;
-                line: root.icon;
-                weight: 1.8;
-                tint: Theme.text-dim;
-            }
-            Icon {
-                x: 20px;
-                y: (parent.height - self.height) / 2;
-                width: 12px;
-                height: 12px;
-                line: Icons.chevron-down;
-                weight: 2;
-                tint: Theme.text-dim;
-            }
-            pick := TouchArea {
-                mouse-cursor: MouseCursor.pointer;
-                clicked => { root.choose(); }
-            }
-            Tip { text: root.chooser-tip; hover: pick.has-hover; pressed: pick.pressed; }
+        if root.other-icon != "": ModeButton {
+            icon: root.icon;
+            tip: root.icon-tip;
+            lit: !root.other-lit;
+            clicked => { root.icon-clicked(); }
+        }
+        if root.other-icon != "": ModeButton {
+            icon: root.other-icon;
+            tip: root.other-tip;
+            lit: root.other-lit;
+            clicked => { root.other-clicked(); }
         }
         Rectangle {
             clip: true;

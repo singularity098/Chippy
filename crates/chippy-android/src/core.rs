@@ -654,8 +654,6 @@ impl Core {
             speed_text: chippy_core::settings::speed_label(self.speed),
             pitch: self.pitch,
             pitch_text: chippy_core::settings::pitch_label(self.pitch),
-            keep_formants: self.settings.keep_formants,
-            keep_highs: self.settings.keep_highs,
             eq_on: self.settings.eq_on,
             eq_bands: (self.settings.eq.iter().enumerate())
                 .map(|(i, &db)| EqBand {
@@ -693,6 +691,8 @@ impl Core {
             folder_playlist: s.open_folder_as_playlist,
             browser_playlist: s.browser_folder_playlist,
             restore_session: s.restore_session,
+            keep_formants: s.keep_formants,
+            keep_highs: s.keep_highs,
             reset_volume: s.reset_volume,
             start_volume: format!("{}%", (s.start_volume * 100.0).round()),
             replaygain: s.replaygain.index(),
@@ -1443,6 +1443,14 @@ impl Core {
                 s.prefer_embedded_art = v;
                 self.art_for = None;
                 self.load_art();
+            }
+            "keep-formants" => {
+                s.keep_formants = v;
+                self.apply_pitch_options();
+            }
+            "keep-highs" => {
+                s.keep_highs = v;
+                self.apply_pitch_options();
             }
             "usf-hle" => s.usf_hle = v,
             "gme-accuracy" => s.gme_accuracy = v,
@@ -2787,18 +2795,6 @@ impl Core {
         self.dirty.export = true;
     }
 
-    pub fn set_keep_formants(&mut self, on: bool) {
-        self.settings.keep_formants = on;
-        self.apply_pitch_options();
-        self.mark_unsaved();
-    }
-
-    pub fn set_keep_highs(&mut self, on: bool) {
-        self.settings.keep_highs = on;
-        self.apply_pitch_options();
-        self.mark_unsaved();
-    }
-
     pub fn set_eq_on(&mut self, on: bool) {
         self.settings.eq_on = on;
         self.apply_eq();
@@ -2828,8 +2824,6 @@ impl Core {
         let mut s = self.output.shared.lock().unwrap();
         s.keep_formants = self.settings.keep_formants;
         s.keep_highs = self.settings.keep_highs;
-        drop(s);
-        self.dirty.now = true;
     }
 
     pub fn toggle_mute(&mut self) {

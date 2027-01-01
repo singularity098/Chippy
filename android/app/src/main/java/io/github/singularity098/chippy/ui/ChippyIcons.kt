@@ -166,11 +166,12 @@ object ChippyIcons {
             weight = 1.8f,
         )
     }
-    // A drum and its sticks: muting instruments.
+    // One line parting into three, the middle one filled: muting instruments.
     val Stems: ImageVector by lazy {
         icon(
             "Stems",
-            line = "M 20 11.5 A 8 3 0 1 1 4 11.5 A 8 3 0 1 1 20 11.5 Z M 4 11.5 L 4 18 A 8 3 0 0 0 20 18 L 20 11.5 M 8.5 14.3 L 8.5 20.6 M 15.5 14.3 L 15.5 20.6 M 4.5 2.5 L 10.5 9.5 M 19.5 2.5 L 13.5 9.5",
+            line = "M 3 12 L 8 12 C 12 12 11 5.5 16 5.5 M 8 12 L 16 12 M 8 12 C 12 12 11 18.5 16 18.5 M 20.7 5.5 A 2.2 2.2 0 1 1 16.3 5.5 A 2.2 2.2 0 1 1 20.7 5.5 Z M 20.7 12 A 2.2 2.2 0 1 1 16.3 12 A 2.2 2.2 0 1 1 20.7 12 Z M 20.7 18.5 A 2.2 2.2 0 1 1 16.3 18.5 A 2.2 2.2 0 1 1 20.7 18.5 Z",
+            solid = "M 20.7 12 A 2.2 2.2 0 1 1 16.3 12 A 2.2 2.2 0 1 1 20.7 12 Z",
             weight = 1.8f,
         )
     }

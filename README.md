@@ -439,7 +439,7 @@ info, PSF tags, vgmstream stream names).
   an archive, images in the archive and next to it (including one named like
   the archive) are used.
 * **Bottom bar**: now playing (thumbnail, title, artist and album),
-  *Mute Instruments* (a drum), stop/previous/play/next, shuffle, the times, a live spectrum, repeat
+  *Mute Instruments* (a line parting into three), stop/previous/play/next, shuffle, the times, a live spectrum, repeat
   (off/all/one), the guitar tab or lyrics, *Adjustments & Effects*, and
   volume. The timeline is the line along its top edge, from side to side:
   click or drag anywhere on it. (Android's player fills the screen and has no

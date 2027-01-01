@@ -104,7 +104,7 @@ fun PlayerScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
                     IconButton(onClick = onOpenBrowser) {
-                        Icon(ChippyIcons.Folder, stringResource(R.string.file_browser))
+                        Icon(ChippyIcons.SidePanel, stringResource(R.string.file_browser))
                     }
                 },
                 title = {

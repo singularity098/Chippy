@@ -71,7 +71,7 @@ info, PSF tags, vgmstream stream names).
 ## Using it
 
 * **File browser (left edge).** Rest the mouse on the left edge, swipe in,
-  tap the edge, press `B`, or click the ☰ button (click it again to close
+  tap the edge, press `B`, or click the side panel button at the top left (click it again to close
   the browser; the gear does the same for Settings). Drag its right edge to
   make it wider or narrower; it keeps that width. When the last session is
   brought back at start, the browser opens in the folder of the track that
@@ -699,7 +699,7 @@ fills the screen: the cover, the title, the spectrum, the timeline and the
 transport, with what comes next at the bottom (a tap there, or on the
 title, opens the playlist; on the last track the card still shows, as the
 way to the playlist). Turned sideways, the cover and the controls sit side
-by side. The file browser (the folder button, top left, or a swipe in from
+by side. The file browser (the side panel button, top left, or a swipe in from
 the left) and the settings (the gear, top right, or a swipe from the right)
 slide in as panels that follow the finger and come nearly across the
 screen; a tap on the strip of player left beside them, a swipe back, or

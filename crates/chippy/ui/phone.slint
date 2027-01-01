@@ -30,7 +30,8 @@ export component PhoneTopBar inherits Rectangle {
             y: (parent.height - self.height) / 2;
             size: 46px;
             icon-size: 22px;
-            icon: Icons.menu-line;
+            icon: Icons.panel-line;
+            icon-solid: Icons.panel-solid;
             tip: "File browser";
             clicked => { root.open-browser(); }
         }
@@ -527,7 +528,7 @@ export component QueuePage inherits Rectangle {
                     horizontal-alignment: center;
                 }
                 Text {
-                    text: "Find music in the file browser (swipe in from the left edge, or the ☰ button) and tap a track: its whole folder comes along.";
+                    text: "Find music in the file browser (swipe in from the left edge, or the panel button, top left) and tap a track: its whole folder comes along.";
                     color: Theme.text-dim;
                     horizontal-alignment: center;
                     wrap: word-wrap;

@@ -141,7 +141,8 @@ component TopBar inherits Rectangle {
         IconButton {
             y: (parent.height - self.height) / 2;
             size: 34px;
-            icon: Icons.menu-line;
+            icon: Icons.panel-line;
+            icon-solid: Icons.panel-solid;
             tip: "File browser";
             clicked => { root.open-browser(); }
         }

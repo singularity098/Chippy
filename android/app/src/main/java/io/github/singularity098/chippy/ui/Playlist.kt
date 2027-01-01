@@ -169,7 +169,7 @@ fun PlaylistScreen(
                     stringResource(R.string.playlist_empty_hint),
                 ) {
                     FilledTonalButton(onClick = onOpenBrowser) {
-                        Icon(ChippyIcons.Folder, null, Modifier.size(18.dp))
+                        Icon(ChippyIcons.SidePanel, null, Modifier.size(18.dp))
                         Text(stringResource(R.string.file_browser), Modifier.padding(start = 8.dp))
                     }
                 }

@@ -42,14 +42,18 @@ fn draw(line: SharedString, solid: SharedString, weight: f32, grid: f32) -> Imag
 
 /// An SVG document `grid` units square: `solid` filled (even-odd) and `line`
 /// stroked `weight` wide with round ends, both white so `colorize` can tint
-/// them.
+/// them. A `solid` that starts with `~` is shaded rather than filled.
 fn svg(line: &str, solid: &str, weight: f32, grid: f32) -> String {
     let mut out = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{grid}" height="{grid}" viewBox="0 0 {grid} {grid}">"#
     );
+    let (solid, shade) = match solid.strip_prefix('~') {
+        Some(solid) => (solid, r#" fill-opacity="0.3""#),
+        None => (solid, ""),
+    };
     if !solid.is_empty() {
         out += &format!(
-            r#"<path d="{}" fill="white" fill-rule="evenodd"/>"#,
+            r#"<path d="{}" fill="white"{shade} fill-rule="evenodd"/>"#,
             attr(solid)
         );
     }
@@ -83,6 +87,12 @@ mod tests {
         assert!(s.contains(r#"<path d="M 0 0 Z" fill="white" fill-rule="evenodd"/>"#));
         assert!(s.contains(r#"<path d="M 1 1 L 2 2" fill="none" stroke="white" stroke-width="2""#));
         assert!(s.ends_with("</svg>"));
+    }
+
+    #[test]
+    fn a_shaded_solid_is_faint() {
+        let s = svg("", "~M 0 0 Z", 2.0, 24.0);
+        assert!(s.contains(r#"<path d="M 0 0 Z" fill="white" fill-opacity="0.3""#));
     }
 
     #[test]

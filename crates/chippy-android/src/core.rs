@@ -155,6 +155,11 @@ pub struct Core {
     status: String,
     status_error: bool,
     search: String,
+    /// Ctrl+F is on its way home: what is typed meanwhile is kept.
+    finding: bool,
+    /// The file last opened from the search results: the browser goes to its
+    /// folder once the search is cleared.
+    found_open: Option<PathBuf>,
     search_due: Option<Instant>,
     /// The folder searched, which results are shown relative to.
     search_top: PathBuf,
@@ -280,6 +285,8 @@ impl Core {
             status: String::new(),
             status_error: false,
             search: String::new(),
+            finding: false,
+            found_open: None,
             search_due: None,
             search_top: PathBuf::new(),
             in_results: false,
@@ -1896,6 +1903,7 @@ impl Core {
         push: bool,
         then: impl FnOnce(&mut Core, bool) + Send + 'static,
     ) {
+        self.finding = false;
         let p = vpath.to_path_buf();
         let (show_all, opts) = (self.settings.show_all_files, self.decode_options());
         self.fetch(
@@ -1965,10 +1973,11 @@ impl Core {
             self.dir_places.insert(d, vp.clone());
         }
         chippy_core::smb::opened(&vp);
+        self.found_open = None;
         self.node = Some(node);
         self.entries = entries;
         self.filter.clear();
-        self.search.clear();
+        let typed = std::mem::take(&mut self.search);
         self.end_search();
         self.browser_serial += 1;
         self.relist(false);
@@ -1982,6 +1991,19 @@ impl Core {
             .map(|i| i as i32)
             .unwrap_or(-1);
         self.dirty.settings = true;
+        if std::mem::take(&mut self.finding) && !typed.is_empty() {
+            self.set_search(&typed);
+        }
+    }
+
+    /// Ctrl+F: the home folder, ready for a search of it.
+    pub fn find(&mut self) {
+        self.found_open = None;
+        self.set_search("");
+        let h = self.home_dir();
+        self.navigate(&h, true);
+        // (A share has yet to answer.)
+        self.finding = files::on_share(&h);
     }
 
     pub fn go_path(&mut self, path: &str) {
@@ -2123,6 +2145,12 @@ impl Core {
         if text.trim().is_empty() {
             let was = self.in_results;
             self.end_search();
+            if let Some(file) = self.found_open.take() {
+                if let Some(dir) = file.parent() {
+                    self.show_found(dir.to_path_buf(), file.clone());
+                    return;
+                }
+            }
             if was {
                 // Back to the folder, keeping the filter.
                 self.entries.clear();
@@ -2146,6 +2174,21 @@ impl Core {
         } else {
             self.search_due = Some(Instant::now() + Duration::from_millis(300));
         }
+    }
+
+    /// Shows the folder of a file opened from a search, with it selected.
+    fn show_found(&mut self, dir: PathBuf, file: PathBuf) {
+        self.visit(&dir, true, move |c, ok| {
+            if !ok {
+                return;
+            }
+            let at = c.shown.iter().position(|&j| c.entries[j].vpath == file);
+            if let Some(i) = at {
+                c.selected = i as i32;
+            }
+        });
+        // (A share has yet to answer.)
+        self.finding = files::on_share(&dir);
     }
 
     /// Starts the search typed at once (the keyboard's search key).
@@ -2354,6 +2397,9 @@ impl Core {
     /// other playable entry of the listing as the playlist, in listed
     /// order (a search result with the rest of its own folder).
     fn play_from_listing(&mut self, i: usize, whole: bool) {
+        if self.in_results {
+            self.found_open = Some(self.entries[i].vpath.clone());
+        }
         if !whole {
             if let Some(t) = self.entries[i].track.clone() {
                 self.set_queue(vec![t], Some(0));

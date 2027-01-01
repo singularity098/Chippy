@@ -3,6 +3,7 @@ package io.github.singularity098.chippy.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.material3.Surface
@@ -178,6 +179,11 @@ internal fun DownloadRow(
             Icon(ChippyIcons.Close, stringResource(R.string.stop_download))
         }
     }
+}
+
+/** Ctrl+F on a keyboard: the browser is opened and its search box typed in. */
+object Find {
+    var wanted by mutableStateOf(false)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -613,6 +619,16 @@ private fun SearchBox(
     val keyboard = LocalSoftwareKeyboardController.current
     var focused by remember { mutableStateOf(false) }
 
+    // Ctrl+F: to searching, and typing.
+    LaunchedEffect(Find.wanted) {
+        if (!Find.wanted) return@LaunchedEffect
+        onMode(false)
+        // (Once the box is searching again, and laid out.)
+        withFrameNanos { }
+        field.requestFocus()
+        keyboard?.show()
+        Find.wanted = false
+    }
     // Left empty (also by going to another folder), it searches again.
     LaunchedEffect(focused, value) {
         if (!focused && filtering && value.isEmpty()) onMode(false)

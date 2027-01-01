@@ -133,6 +133,15 @@ fun ChippyRoot(store: Store, host: Host) {
             lyrics = null
         }
         BackHandler(enabled = sheetOpen) { closeSheet() }
+        // Ctrl+F: the browser's search box takes it from there.
+        LaunchedEffect(Find.wanted) {
+            if (Find.wanted) {
+                closeSheet()
+                if (base == Page.Playlist) base = Page.Player
+                panel = Page.Browser
+                store.send { find() }
+            }
+        }
         // What the panel showed, kept while it slides away.
         var lastLyrics by remember { mutableStateOf<LyricsInfo?>(null) }
         var lastTabs by remember { mutableStateOf<TabsState?>(null) }

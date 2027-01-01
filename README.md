@@ -88,7 +88,10 @@ info, PSF tags, vgmstream stream names).
   listing what it finds with the folder each is in. It does not look inside
   archives, which can be slow to read, unless you are inside one: then it
   searches that archive (a track
-  found plays with its folder). Filter shows only the entries containing what
+  found plays with its folder). A search's words may come in any order, in
+  the name or in the folders it is in, at least one of them in the name:
+  "puppets metallica" finds `Metallica/Master of Puppets/02 - Master of
+  Puppets.mp3`. Filter shows only the entries containing what
   you type, and narrows search results too.
   Extensions are
   drawn dimmer than names. By default only folders, archives and music are
@@ -583,7 +586,9 @@ info, PSF tags, vgmstream stream names).
 Keys: `Space` play/pause, `←`/`→` seek 5 s (`Shift` 30 s), `↑`/`↓` volume,
 `N`/`P` next/previous, `S` shuffle, `R` repeat, `M` mute, `Shift+M` MIDI
 mode, `L` lyrics, `T` guitar tab, `<`/`>` slower/faster, `{`/`}` pitch down/up, `[`/`]` SoundFont,
-`B` (or `Tab`) browser, `,` settings, `Ctrl+O` open a file, `Ctrl+F` search,
+`B` (or `Tab`) browser, `,` settings, `Ctrl+O` open a file, `Ctrl+F` search
+(opens the browser at your home folder, typing in the search box; on Android
+too, with a keyboard),
 `Ctrl+plus`/`Ctrl+minus` zoom, `F11` fullscreen, `Esc` closes panels. In the
 browser: arrows, `Page Up`/`Page Down`, `Enter`, `Backspace` (up),
 `Alt+←/→` or the mouse's side buttons (back and forward), `F5`.

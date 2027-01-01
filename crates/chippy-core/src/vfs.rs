@@ -812,7 +812,20 @@ pub fn search_root(here: &Node, folders: &[PathBuf]) -> Node {
 
 /// Whether `name` passes the browser's filter: every word of the filter
 /// appears in it, ignoring case.
-/// Looks for folders and files matching `query` (as the filter matches)
+/// Whether a search finds `name`, in the folders `folders` below the one
+/// searched: every word of `query` is in the name or in one of those, and one
+/// at least in the name itself (so a folder found doesn't bring all that is
+/// in it), ignoring case. The words may come in any order.
+pub fn matches_search(folders: &str, name: &str, query: &str) -> bool {
+    let (folders, name) = (folders.to_lowercase(), name.to_lowercase());
+    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    words.iter().any(|w| name.contains(w))
+        && words
+            .iter()
+            .all(|w| name.contains(w) || folders.contains(w))
+}
+
+/// Looks for folders and files matching `query` ([`matches_search`])
 /// anywhere below `root`, a folder or a folder of an archive. Archives met
 /// on the way are matched by name but not looked into (big ones are slow to
 /// read). Hands each folder's matches to `found` as it goes, nearest folders
@@ -823,9 +836,10 @@ pub fn search(root: &Node, query: &str, show_all: bool, found: &mut dyn FnMut(Ve
     if query.trim().is_empty() {
         return;
     }
-    let mut queue = VecDeque::from([root.clone()]);
+    // Each folder with the names of those down to it from `root`.
+    let mut queue = VecDeque::from([(root.clone(), String::new())]);
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    while let Some(node) = queue.pop_front() {
+    while let Some((node, folders)) = queue.pop_front() {
         if let Node::Dir(d) = &node {
             if !first_time(d, &mut seen) {
                 continue;
@@ -849,9 +863,9 @@ pub fn search(root: &Node, query: &str, show_all: bool, found: &mut dyn FnMut(Ve
                 _ => None,
             };
             if let Some(n) = below {
-                queue.push_back(n);
+                queue.push_back((n, format!("{folders}/{}", e.name)));
             }
-            if matches_filter(&e.name, query) {
+            if matches_search(&folders, &e.name, query) {
                 hits.push(e);
             }
         }
@@ -1142,6 +1156,18 @@ mod tests {
             true
         });
         assert_eq!(n, 1);
+
+        // Words of its folders count too, in any order, beside one of its own.
+        let found = |query: &str| {
+            let mut got = Vec::new();
+            search(&Node::Dir(d.to_path_buf()), query, false, &mut |hits| {
+                got.extend(hits.into_iter().map(|e| e.name));
+                true
+            });
+            got
+        };
+        assert_eq!(found("stage mega"), ["Wily Stage.spc"]);
+        assert_eq!(found("deep man"), ["deep"]);
     }
 
     /// A PlayStation VAG: a header, then PS-ADPCM frames (here a tone).

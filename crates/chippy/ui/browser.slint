@@ -62,6 +62,8 @@ export global Browser {
     callback up;
     callback refresh;
     callback home;
+    // Ctrl+F: home, ready for a search of it.
+    callback find;
     callback go(string);
     callback set-filter(string);
     callback set-search(string);
@@ -334,7 +336,7 @@ export component BrowserPanel inherits Rectangle {
             if e.modifiers.alt && e.text == Key.LeftArrow { Browser.back(); return accept; }
             if e.modifiers.alt && e.text == Key.RightArrow { Browser.forward(); return accept; }
             if e.text == Key.F5 { Browser.refresh(); return accept; }
-            if e.modifiers.control && (e.text == "f" || e.text == "F") { root.focus-search(); return accept; }
+            if e.modifiers.control && (e.text == "f" || e.text == "F") { Browser.find(); root.focus-search(); return accept; }
             reject
         }
 

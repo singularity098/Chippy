@@ -124,6 +124,11 @@ impl Engine {
     pub fn go_forward(&self) {
         self.act(|c| c.go_history(1));
     }
+    /// Ctrl+F: the home folder, ready for a search of it.
+    pub fn find(&self) {
+        self.act(|c| c.find());
+    }
+
     pub fn go_home(&self) {
         self.act(|c| c.go_home());
     }

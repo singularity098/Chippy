@@ -191,6 +191,9 @@ pub struct App {
     /// The folder searched, which results are shown relative to.
     search_top: PathBuf,
     in_results: bool,
+    /// The file last opened from the search results: the browser goes to its
+    /// folder once the search is cleared.
+    found_open: Option<PathBuf>,
     searching: bool,
     search_gen: Arc<AtomicU64>,
     search_tx: Sender<(u64, Option<Vec<Entry>>)>,
@@ -365,6 +368,7 @@ impl App {
             search_due: None,
             search_top: PathBuf::new(),
             in_results: false,
+            found_open: None,
             searching: false,
             search_gen: Arc::new(AtomicU64::new(0)),
             search_tx,
@@ -519,6 +523,7 @@ impl App {
         on!(app, b, on_up, |a| a.user_nav(WaitOn::Bar, |a| a.go_up()));
         on!(app, b, on_refresh, |a| a
             .user_nav(WaitOn::Bar, |a| a.refresh()));
+        on!(app, b, on_find, |a| a.find());
         on!(app, b, on_home, |a| {
             let h = a.home_dir();
             a.user_nav(WaitOn::Bar, move |a| {
@@ -1871,6 +1876,7 @@ impl App {
             self.dir_places.insert(d, vp.clone());
         }
         smb::opened(&vp);
+        self.found_open = None;
         self.node = Some(node);
         self.entries = entries;
         self.filter.clear();
@@ -2041,11 +2047,47 @@ impl App {
 
     // ------------------------------------------------------------ search
 
+    /// Ctrl+F: the home folder, ready for a search of it.
+    fn find(&mut self) {
+        self.found_open = None;
+        self.ui()
+            .global::<Browser>()
+            .set_search(SharedString::new());
+        self.set_search("");
+        let h = self.home_dir();
+        self.go_keeping_search(h, None);
+    }
+
+    /// Shows folder `dir`, with `file` selected. What is typed in the search
+    /// box while a share answers stays.
+    fn go_keeping_search(&mut self, dir: PathBuf, file: Option<PathBuf>) {
+        self.user_nav(WaitOn::Bar, move |a| {
+            let typed = a.ui().global::<Browser>().get_search();
+            if !a.navigate(&dir, true) {
+                return;
+            }
+            let at = |f: &PathBuf| a.shown.iter().position(|&j| a.entries[j].vpath == *f);
+            if let Some(i) = file.as_ref().and_then(at) {
+                a.select_file(i as i32);
+            }
+            if !typed.is_empty() {
+                a.ui().global::<Browser>().set_search(typed.clone());
+                a.set_search(&typed);
+            }
+        });
+    }
+
     fn set_search(&mut self, text: &str) {
         self.search = text.to_string();
         if text.trim().is_empty() {
             let was = self.in_results;
             self.end_search();
+            if let Some(file) = self.found_open.take() {
+                if let Some(dir) = file.parent() {
+                    self.go_keeping_search(dir.to_path_buf(), Some(file.clone()));
+                    return;
+                }
+            }
             if was {
                 // Back to the folder, keeping the filter.
                 if let Some(n) = &self.node {
@@ -2256,6 +2298,9 @@ impl App {
     /// other playable entry of the listing as the playlist, in listed
     /// order (a search result with the rest of its own folder).
     fn play_from_listing(&mut self, i: usize, whole: bool) {
+        if self.in_results {
+            self.found_open = Some(self.entries[i].vpath.clone());
+        }
         if !whole {
             if let Some(t) = self.entries[i].track.clone() {
                 self.set_queue(vec![t], Some(0));

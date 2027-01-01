@@ -10,6 +10,7 @@ import android.os.Environment
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.Display
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.singularity098.chippy.ui.ChippyIcons
 import io.github.singularity098.chippy.ui.ChippyRoot
 import io.github.singularity098.chippy.ui.ChippyTheme
+import io.github.singularity098.chippy.ui.Find
 import io.github.singularity098.chippy.ui.Host
 import io.github.singularity098.chippy.ui.PaintedIcon
 import io.github.singularity098.chippy.ui.lookNamed
@@ -137,6 +139,14 @@ class MainActivity : ComponentActivity(), Host {
     }
 
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed && event.action == KeyEvent.ACTION_DOWN) {
+            Find.wanted = true
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

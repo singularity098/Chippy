@@ -352,7 +352,7 @@ export component MainWindow inherits Window {
             if e.text == "b" || e.text == Key.Tab { root.open-left(); return accept; }
             if e.text == "," { root.open-right(); return accept; }
             if e.modifiers.control && (e.text == "o" || e.text == "O") { Playlist.open-file(); return accept; }
-            if e.modifiers.control && (e.text == "f" || e.text == "F") { root.open-left(); browser-panel.focus-search(); return accept; }
+            if e.modifiers.control && (e.text == "f" || e.text == "F") { root.open-left(); Browser.find(); browser-panel.focus-search(); return accept; }
             reject
         }
     }

@@ -242,9 +242,9 @@ object ChippyIcons {
     val Eye: ImageVector by lazy {
         icon(
             "Eye",
-            line = "M 2 12 C 5 6.5 8.5 5 12 5 C 15.5 5 19 6.5 22 12 C 19 17.5 15.5 19 12 19 C 8.5 19 5 17.5 2 12 Z",
-            solid = "M 15 12 A 3 3 0 1 1 9 12 A 3 3 0 1 1 15 12 Z",
-            weight = 1.7f,
+            line = "M 2 12 C 5 7.68 8.5 6.5 12 6.5 C 15.5 6.5 19 7.68 22 12 C 19 16.32 15.5 17.5 12 17.5 C 8.5 17.5 5 16.32 2 12 Z",
+            solid = "M 14.4 12 A 2.4 2.4 0 1 1 9.6 12 A 2.4 2.4 0 1 1 14.4 12 Z",
+            weight = 1.4f,
         )
     }
     val Filter: ImageVector by lazy {

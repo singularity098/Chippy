@@ -445,6 +445,7 @@ export component BrowserPanel inherits Rectangle {
                 IconButton { icon: Icons.home-line; tip: "Home: the main music folder (set in Settings)"; clicked => { root.interacted(); Browser.home(); } }
                 IconButton {
                     icon: Icons.eye-line;
+                    weight: 1.4;
                     icon-solid: Browser.show-all ? Icons.eye-solid : "";
                     active: Browser.show-all;
                     tip: Browser.show-all ? "Showing every file: show only folders and music" : "Show every file, not only folders and music";

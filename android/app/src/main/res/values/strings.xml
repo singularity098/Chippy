@@ -44,10 +44,14 @@
     <string name="stop_download">Stop the download</string>
     <string name="up">Up a folder</string>
     <string name="home">Home folder</string>
+    <string name="back">Back</string>
     <string name="forward">Forward</string>
     <string name="refresh">Refresh</string>
-    <string name="add_to_music_folders">Add to music folders</string>
     <string name="filter_folder">Filter this folder</string>
+    <string name="filter_results">Filter the results</string>
+    <string name="filter">Filter</string>
+    <string name="search">Search</string>
+    <string name="search_or_filter">Choose search or filter</string>
     <string name="search_below">Search below this folder</string>
     <string name="search_in">Search %1$s</string>
     <string name="clear">Clear</string>
@@ -241,6 +245,7 @@
     <string name="semitone">semitone</string>
     <string name="semitones">semitones</string>
     <string name="show_all">Show every file</string>
+    <string name="show_music_only">Show only folders and music</string>
     <string name="show_all_detail">Not only folders, archives and music.</string>
     <string name="browser_playlist">Files played from the browser bring their folder</string>
     <string name="browser_playlist_detail">The rest of the folder, archive or multi-track file joins the playlist. Off: the file plays on its own.</string>

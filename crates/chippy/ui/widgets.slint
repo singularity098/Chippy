@@ -300,6 +300,10 @@ export component TextField inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder;
     in property <string> icon;
+    // The icon opens a choice (a small arrow beside it says so).
+    in property <bool> chooser;
+    in property <string> chooser-tip;
+    callback choose();
     in property <bool> clearable: true;
     out property <bool> has-focus: input.has-focus;
     callback edited(string);
@@ -327,13 +331,41 @@ export component TextField inherits Rectangle {
         padding-left: root.icon != "" ? 8px : 12px;
         padding-right: 6px;
         spacing: 6px;
-        if root.icon != "": Icon {
+        if root.icon != "" && !root.chooser: Icon {
             y: (parent.height - self.height) / 2;
             width: 18px;
             height: 18px;
             line: root.icon;
             weight: 1.8;
             tint: Theme.text-dim;
+        }
+        if root.chooser: Rectangle {
+            width: 34px;
+            border-radius: 6px;
+            background: pick.has-hover ? #ffffff14 : transparent;
+            Icon {
+                x: 2px;
+                y: (parent.height - self.height) / 2;
+                width: 18px;
+                height: 18px;
+                line: root.icon;
+                weight: 1.8;
+                tint: Theme.text-dim;
+            }
+            Icon {
+                x: 20px;
+                y: (parent.height - self.height) / 2;
+                width: 12px;
+                height: 12px;
+                line: Icons.chevron-down;
+                weight: 2;
+                tint: Theme.text-dim;
+            }
+            pick := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { root.choose(); }
+            }
+            Tip { text: root.chooser-tip; hover: pick.has-hover; pressed: pick.pressed; }
         }
         Rectangle {
             clip: true;

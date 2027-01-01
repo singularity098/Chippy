@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.singularity098.chippy.R
 import io.github.singularity098.chippy.Store
 import io.github.singularity098.chippy.core.BrowserState
@@ -185,16 +187,17 @@ fun BrowserScreen(
     state: BrowserState?,
     host: Host,
     onClose: () -> Unit,
-    onAddShare: () -> Unit,
     onExport: (List<Int>) -> Unit,
 ) {
     // Folders opened since the browser came in: Back retraces them, then
     // closes the browser.
     var depth by rememberSaveable { mutableIntStateOf(0) }
+    // The one box searches, or (picked at its left) narrows what is listed.
+    var filtering by rememberSaveable { mutableStateOf(false) }
     // What narrows this folder, and what is searched for below it.
     var text by rememberSaveable { mutableStateOf("") }
     var words by rememberSaveable { mutableStateOf("") }
-    var menu by remember { mutableStateOf(false) }
+    val settings by store.settings.collectAsStateWithLifecycle()
     var askUrl by rememberSaveable { mutableStateOf(false) }
     // Rows picked with a long press (taps then pick more): played or
     // added to the playlist together.
@@ -322,7 +325,7 @@ fun BrowserScreen(
                 ),
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(ChippyIcons.Back, stringResource(R.string.close_browser))
+                        Icon(ChippyIcons.ChevronLeft, stringResource(R.string.close_browser))
                     }
                 },
                 title = {
@@ -339,40 +342,8 @@ fun BrowserScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { navigated(); store.send { goUp() } }, enabled = state?.canUp == true) {
-                        Icon(ChippyIcons.Up, stringResource(R.string.up))
-                    }
-                    IconButton(onClick = { navigated(); store.send { goHome() } }) {
-                        Icon(ChippyIcons.Home, stringResource(R.string.home))
-                    }
                     IconButton(onClick = { askUrl = true }) {
                         Icon(ChippyIcons.Link, stringResource(R.string.open_url))
-                    }
-                    IconButton(onClick = { menu = true }) {
-                        Icon(ChippyIcons.More, stringResource(R.string.more))
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.refresh)) },
-                            leadingIcon = { Icon(ChippyIcons.Refresh, null) },
-                            onClick = { menu = false; store.send { refresh() } },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_to_music_folders)) },
-                            leadingIcon = { Icon(ChippyIcons.Folder, null) },
-                            onClick = { menu = false; store.send { addBrowserDir() } },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_share)) },
-                            leadingIcon = { Icon(ChippyIcons.Network, null) },
-                            onClick = { menu = false; onAddShare() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.forward)) },
-                            leadingIcon = { Icon(ChippyIcons.Forward, null) },
-                            enabled = state?.canForward == true,
-                            onClick = { menu = false; depth++; store.send { goForward() } },
-                        )
                     }
                 },
             )
@@ -384,6 +355,35 @@ fun BrowserScreen(
                 .padding(padding),
         ) {
             state?.download?.let { d -> DownloadRow(d) { store.send { cancelUrl() } } }
+
+            // Where to go, and what is shown.
+            Row(Modifier.padding(horizontal = 8.dp)) {
+                IconButton(
+                    onClick = { depth = (depth - 1).coerceAtLeast(0); store.send { goBack() } },
+                    enabled = state?.canBack == true,
+                ) { Icon(ChippyIcons.Back, stringResource(R.string.back)) }
+                IconButton(
+                    onClick = { depth++; store.send { goForward() } },
+                    enabled = state?.canForward == true,
+                ) { Icon(ChippyIcons.Forward, stringResource(R.string.forward)) }
+                IconButton(onClick = { navigated(); store.send { goUp() } }, enabled = state?.canUp == true) {
+                    Icon(ChippyIcons.Up, stringResource(R.string.up))
+                }
+                IconButton(onClick = { store.send { refresh() } }) {
+                    Icon(ChippyIcons.Refresh, stringResource(R.string.refresh))
+                }
+                IconButton(onClick = { navigated(); store.send { goHome() } }) {
+                    Icon(ChippyIcons.Home, stringResource(R.string.home))
+                }
+                val all = settings?.showAll == true
+                IconButton(onClick = { store.send { setFlag("show-all", !all) } }) {
+                    Icon(
+                        ChippyIcons.Eye,
+                        stringResource(if (all) R.string.show_music_only else R.string.show_all),
+                        tint = if (all) LocalLook.current.paintB else LocalContentColor.current,
+                    )
+                }
+            }
 
             // A network share being asked (its disks may have to spin up).
             if (state?.waiting == true) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -418,23 +418,38 @@ fun BrowserScreen(
                 },
             )
 
-            SearchBox(text, stringResource(R.string.filter_folder), ChippyIcons.Filter, onDone = { focus.clearFocus() }) {
-                text = it
-                store.send { setFilter(it) }
-            }
-            // Looks through the whole music folder the shown one is in.
+            // Search looks through the whole music folder the shown one is
+            // in; Filter narrows what is listed (search results too).
             val place = state?.searchPlace.orEmpty()
             SearchBox(
-                words,
-                if (place.isEmpty()) stringResource(R.string.search_below) else stringResource(R.string.search_in, place),
-                ChippyIcons.Search,
+                value = if (filtering) text else words,
+                hint = when {
+                    filtering && state?.inResults == true -> stringResource(R.string.filter_results)
+                    filtering -> stringResource(R.string.filter_folder)
+                    place.isEmpty() -> stringResource(R.string.search_below)
+                    else -> stringResource(R.string.search_in, place)
+                },
+                filtering = filtering,
+                onMode = { filter ->
+                    // (The filter doesn't stay on unseen.)
+                    if (!filter && text.isNotEmpty()) {
+                        text = ""
+                        store.send { setFilter("") }
+                    }
+                    filtering = filter
+                },
                 onDone = {
-                    store.send { runSearch() }
+                    if (!filtering) store.send { runSearch() }
                     focus.clearFocus()
                 },
             ) {
-                words = it
-                store.send { setSearch(it) }
+                if (filtering) {
+                    text = it
+                    store.send { setFilter(it) }
+                } else {
+                    words = it
+                    store.send { setSearch(it) }
+                }
             }
 
             PullToRefreshBox(
@@ -580,26 +595,59 @@ private fun FileRow(
     )
 }
 
-/** A one-line box to filter or search by, with a button that empties it. */
+/** The one-line box to search or filter by: which of the two at its left, and a button that empties it. */
 @Composable
 private fun SearchBox(
     value: String,
     hint: String,
-    icon: ImageVector,
+    filtering: Boolean,
+    onMode: (filter: Boolean) -> Unit,
     onDone: () -> Unit,
     onChange: (String) -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(icon, null) },
+        leadingIcon = {
+            Box {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(
+                            onClickLabel = stringResource(R.string.search_or_filter),
+                            role = Role.DropdownList,
+                        ) { menu = true }
+                        .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        if (filtering) ChippyIcons.Filter else ChippyIcons.Search,
+                        stringResource(if (filtering) R.string.filter else R.string.search),
+                    )
+                    Icon(ChippyIcons.ChevronDown, null, Modifier.size(16.dp))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    for (filter in listOf(false, true)) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (filter) R.string.filter else R.string.search)) },
+                            leadingIcon = { Icon(if (filter) ChippyIcons.Filter else ChippyIcons.Search, null) },
+                            trailingIcon = if (filter == filtering) {
+                                { Icon(ChippyIcons.Check, null) }
+                            } else null,
+                            onClick = { menu = false; onMode(filter) },
+                        )
+                    }
+                }
+            }
+        },
         trailingIcon = if (value.isNotEmpty()) {
             { IconButton(onClick = { onChange("") }) { Icon(ChippyIcons.Close, stringResource(R.string.clear)) } }
         } else null,
         singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onDone() }),
+        keyboardOptions = KeyboardOptions(imeAction = if (filtering) ImeAction.Done else ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onDone() }, onDone = { onDone() }),
         shape = RoundedCornerShape(28.dp),
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,

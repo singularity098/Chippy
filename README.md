@@ -81,14 +81,14 @@ info, PSF tags, vgmstream stream names).
   to type a path, with suggestions of the folders and archives to finish it:
   Tab takes one, the arrows pick another; a network share you haven't been to
   is not read for them),
-  a filter box
-  that shows only the entries containing what you type, and a search box
-  (`Ctrl+F`) that looks through the whole music folder you are in, not
+  and one box that searches or filters (pick at its left; it starts as
+  Search). Search (`Ctrl+F`) looks through the whole music folder you are in, not
   only below the folder shown (outside your music folders, only below it),
   listing what it finds with the folder each is in. It does not look inside
   archives, which can be slow to read, unless you are inside one: then it
-  searches that archive (the
-  filter then narrows the results; a track found plays with its folder).
+  searches that archive (a track
+  found plays with its folder). Filter shows only the entries containing what
+  you type, and narrows search results too.
   Extensions are
   drawn dimmer than names. By default only folders, archives and music are
   listed; the eye button shows every file. A file saved without an
@@ -711,8 +711,9 @@ or lets them go): play them all as the playlist, add them to it, or
 export them (a folder's music, below it too; a game's songs), to a
 SoundFont as on the desktop, for one. A tap on a
 level of the path goes there, and one beside them, or on the pencil, has it
-typed, with the folders in it offered to tap. Above the listing are a filter
-for the folder, and a search that looks through the whole music folder you are
+typed, with the folders in it offered to tap. As on the desktop, a row has
+back, forward, up, refresh, home and the eye (show every file), and one box
+under the path searches or filters. Search looks through the whole music folder you are
 in (outside your music folders, below the folder).
 As on the desktop, it looks inside an archive only when you are in it, and
 then searches that archive.

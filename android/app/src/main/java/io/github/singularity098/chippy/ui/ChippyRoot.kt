@@ -252,7 +252,6 @@ fun ChippyRoot(store: Store, host: Host) {
                     ) {
                         BrowserScreen(
                             store, browser, host, onClose = { panel = null },
-                            onAddShare = { share = ShareRequest() },
                             onExport = { rows ->
                                 store.send { prepareExportEntries(rows.map { it.toUInt() }) }
                             },

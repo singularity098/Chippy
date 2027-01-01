@@ -258,8 +258,21 @@ export component BrowserPanel inherits Rectangle {
     property <length> menu-y;
 
     public function focus-list() { keys.focus(); }
-    public function focus-filter() { filter-field.focus-input(); }
-    public function focus-search() { search-field.focus-input(); search-field.select-all(); }
+    // The one box under the path searches, or filters.
+    property <bool> filtering;
+    function set-mode(filter: bool) {
+        // (The filter doesn't stay on unseen.)
+        if !filter && Browser.filter != "" {
+            Browser.filter = "";
+            Browser.set-filter("");
+        }
+        root.filtering = filter;
+        if filter { filter-field.focus-input(); } else { search-field.focus-input(); }
+    }
+    public function focus-search() {
+        root.set-mode(false);
+        search-field.select-all();
+    }
 
     function move(d: int, ctrl: bool, shift: bool) {
         if Browser.items.length == 0 { return; }
@@ -430,7 +443,6 @@ export component BrowserPanel inherits Rectangle {
                 IconButton { icon: Icons.up-line; enabled: Browser.can-up; tip: "Up one level (Backspace)"; clicked => { root.interacted(); Browser.up(); } }
                 IconButton { icon: Icons.refresh-line; tip: "Refresh (F5)"; clicked => { root.interacted(); Browser.refresh(); } }
                 IconButton { icon: Icons.home-line; tip: "Home: the main music folder (set in Settings)"; clicked => { root.interacted(); Browser.home(); } }
-                Rectangle { horizontal-stretch: 1; }
                 IconButton {
                     icon: Icons.eye-line;
                     icon-solid: Browser.show-all ? Icons.eye-solid : "";
@@ -438,6 +450,7 @@ export component BrowserPanel inherits Rectangle {
                     tip: Browser.show-all ? "Showing every file: show only folders and music" : "Show every file, not only folders and music";
                     clicked => { root.interacted(); Browser.toggle-show-all(); }
                 }
+                Rectangle { horizontal-stretch: 1; }
             }
 
             // The music folders, one tap apart: local folders, then network
@@ -593,40 +606,80 @@ export component BrowserPanel inherits Rectangle {
                     }
                 }
             }
-            filter-field := TextField {
-                icon: Icons.filter-line;
-                placeholder: "Filter";
-                text <=> Browser.filter;
-                edited(t) => { root.interacted(); Browser.set-filter(t); }
-                escape => {
-                    if self.text != "" { self.text = ""; Browser.set-filter(""); } else { keys.focus(); }
+            // One box: Search (the usual) looks through every folder below
+            // (and the archives there) as you type; Filter narrows what is
+            // listed, search results too. Picked at the box's left.
+            Rectangle {
+                height: 38px;
+                filter-field := TextField {
+                    visible: root.filtering;
+                    icon: Icons.filter-line;
+                    chooser: true;
+                    chooser-tip: "Search or filter";
+                    choose => { root.interacted(); mode-menu.show(); }
+                    placeholder: Browser.in-results ? "Filter the results" : "Filter this folder";
+                    text <=> Browser.filter;
+                    edited(t) => { root.interacted(); Browser.set-filter(t); }
+                    escape => {
+                        if self.text != "" { self.text = ""; Browser.set-filter(""); } else { keys.focus(); }
+                    }
+                    accepted => {
+                        if Browser.items.length > 0 {
+                            if Browser.selected < 0 { Browser.key-to(0, false, false); }
+                            keys.focus();
+                        }
+                    }
+                    down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
                 }
-                accepted => {
-                    if Browser.items.length > 0 {
-                        if Browser.selected < 0 { Browser.key-to(0, false, false); }
-                        keys.focus();
+                search-field := TextField {
+                    visible: !root.filtering;
+                    icon: Icons.search-line;
+                    chooser: true;
+                    chooser-tip: "Search or filter";
+                    choose => { root.interacted(); mode-menu.show(); }
+                    placeholder: (Browser.search-place == "" ? "Search below this folder" : "Search " + Browser.search-place) + " (Ctrl+F)";
+                    text <=> Browser.search;
+                    edited(t) => { root.interacted(); Browser.set-search(t); }
+                    escape => {
+                        if self.text != "" { self.text = ""; Browser.set-search(""); } else { keys.focus(); }
+                    }
+                    accepted => {
+                        Browser.run-search();
+                        if Browser.items.length > 0 {
+                            if Browser.selected < 0 { Browser.key-to(0, false, false); }
+                            keys.focus();
+                        }
+                    }
+                    down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
+                }
+                mode-menu := PopupWindow {
+                    x: 0;
+                    y: parent.height + 2px;
+                    width: 160px;
+                    Rectangle {
+                        background: Theme.popup;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.border-strong;
+                        drop-shadow-blur: 16px;
+                        drop-shadow-color: #000000a0;
+                        VerticalLayout {
+                            padding: 6px;
+                            MenuItem {
+                                text: "Search";
+                                checkable: true;
+                                checked: !root.filtering;
+                                clicked => { mode-menu.close(); root.set-mode(false); }
+                            }
+                            MenuItem {
+                                text: "Filter";
+                                checkable: true;
+                                checked: root.filtering;
+                                clicked => { mode-menu.close(); root.set-mode(true); }
+                            }
+                        }
                     }
                 }
-                down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
-            }
-            // Looks through every folder below this one (and the archives
-            // there) as you type; the filter then narrows what it found.
-            search-field := TextField {
-                icon: Icons.search-line;
-                placeholder: (Browser.search-place == "" ? "Search below this folder" : "Search " + Browser.search-place) + " (Ctrl+F)";
-                text <=> Browser.search;
-                edited(t) => { root.interacted(); Browser.set-search(t); }
-                escape => {
-                    if self.text != "" { self.text = ""; Browser.set-search(""); } else { keys.focus(); }
-                }
-                accepted => {
-                    Browser.run-search();
-                    if Browser.items.length > 0 {
-                        if Browser.selected < 0 { Browser.key-to(0, false, false); }
-                        keys.focus();
-                    }
-                }
-                down => { if Browser.selected < 0 { Browser.key-to(0, false, false); } keys.focus(); }
             }
 
             Rectangle {

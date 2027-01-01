@@ -285,6 +285,16 @@ object ChippyIcons {
             solidAlpha = 0.3f,
         )
     }
+    // The same while the panel is open: the arrow turned round, to close it.
+    val SidePanelClose: ImageVector by lazy {
+        icon(
+            "SidePanelClose",
+            line = "M 5 4 L 19 4 A 2 2 0 0 1 21 6 L 21 18 A 2 2 0 0 1 19 20 L 5 20 A 2 2 0 0 1 3 18 L 3 6 A 2 2 0 0 1 5 4 Z M 9.5 4 L 9.5 20 M 16.5 9 L 13.5 12 L 16.5 15",
+            solid = "M 3 6 A 2 2 0 0 1 5 4 L 9.5 4 L 9.5 20 L 5 20 A 2 2 0 0 1 3 18 Z",
+            weight = 1.8f,
+            solidAlpha = 0.3f,
+        )
+    }
     val Minus: ImageVector by lazy {
         icon(
             "Minus",

@@ -71,8 +71,8 @@ info, PSF tags, vgmstream stream names).
 ## Using it
 
 * **File browser (left edge).** Rest the mouse on the left edge, swipe in,
-  tap the edge, press `B`, or click the side panel button at the top left (click it again to close
-  the browser; the gear does the same for Settings). Drag its right edge to
+  tap the edge, press `B`, or click the side panel button at the top left. While the browser is
+  open, that button's arrow points back and closes it; the gear closes Settings the same way. Drag its right edge to
   make it wider or narrower; it keeps that width. When the last session is
   brought back at start, the browser opens in the folder of the track that
   was playing, with it selected; otherwise in your music folder. It has back, forward, up,
@@ -709,7 +709,8 @@ by side. The file browser (the side panel button, top left, or a swipe in from
 the left) and the settings (the gear, top right, or a swipe from the right)
 slide in as panels that follow the finger and come nearly across the
 screen; a tap on the strip of player left beside them, a swipe back, or
-the back button or gesture closes them. In the browser, back retraces the
+the back button or gesture closes them, as does the browser's button, top
+left, its arrow now pointing back. In the browser, back retraces the
 folders you opened first. A tap opens a folder or plays a track with the rest of
 its folder (a setting makes it play alone). A long press picks a row,
 and taps then pick more (the bar at the top counts them, picks them all,

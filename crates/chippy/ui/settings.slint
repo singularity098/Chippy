@@ -114,7 +114,8 @@ export component SettingsPanel inherits Rectangle {
         spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
-            IconButton {
+            // (On the desktop the title bar's gear closes it.)
+            if Theme.mobile: IconButton {
                 icon: Icons.chevron-right;
                 tip: "Close settings (Esc)";
                 clicked => { root.close(); }

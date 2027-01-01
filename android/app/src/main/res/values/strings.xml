@@ -32,7 +32,7 @@
     <string name="more">More options</string>
 
     <!-- Browser -->
-    <string name="close_browser">Back to the player</string>
+    <string name="close_browser">Close the file browser</string>
     <string name="open_url">Open a web address</string>
     <string name="open_url_hint">https://… of a song, video or file</string>
     <string name="open_url_detail">A music file, or a page that plays something (only its sound is taken). It is downloaded, then plays.</string>

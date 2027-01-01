@@ -380,7 +380,8 @@ export component BrowserPanel inherits Rectangle {
                             if root.url-shown { url-field.focus-input(); url-field.select-all(); } else { keys.focus(); }
                         }
                     }
-                    IconButton {
+                    // (On the desktop the title bar's button closes it.)
+                    if Theme.mobile: IconButton {
                         icon: Icons.chevron-left;
                         tip: "Close the file browser (Esc)";
                         clicked => { root.close(); }

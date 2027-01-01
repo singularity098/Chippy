@@ -331,8 +331,9 @@ fun BrowserScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 navigationIcon = {
+                    // (Where the player's button is, which opened this.)
                     IconButton(onClick = onClose) {
-                        Icon(ChippyIcons.ChevronLeft, stringResource(R.string.close_browser))
+                        Icon(ChippyIcons.SidePanelClose, stringResource(R.string.close_browser))
                     }
                 },
                 title = {

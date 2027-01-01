@@ -106,6 +106,8 @@ component TopBar inherits Rectangle {
     // Shown over a fullscreen window: no moving, minimising or maximising.
     in property <bool> fullscreen;
     in property <string> subtitle;
+    // The file browser is out: its button closes it.
+    in property <bool> browser-open;
     callback start-drag;
     callback toggle-maximize;
     callback minimize;
@@ -141,9 +143,9 @@ component TopBar inherits Rectangle {
         IconButton {
             y: (parent.height - self.height) / 2;
             size: 34px;
-            icon: Icons.panel-line;
+            icon: root.browser-open ? Icons.panel-close-line : Icons.panel-line;
             icon-solid: Icons.panel-solid;
-            tip: "File browser";
+            tip: root.browser-open ? "Close the file browser (Esc)" : "File browser (B)";
             clicked => { root.open-browser(); }
         }
         Icon {
@@ -470,6 +472,7 @@ export component MainWindow inherits Window {
         height: root.top-inset;
         maximized: root.window-maximized;
         subtitle: root.subtitle;
+        browser-open: root.left-pos > 0;
         start-drag => { root.start-drag(); }
         toggle-maximize => { root.toggle-maximize(); }
         minimize => { root.minimize-window(); }
@@ -652,6 +655,7 @@ export component MainWindow inherits Window {
         background: Theme.bg.with-alpha(0.92);
         fullscreen: true;
         subtitle: root.subtitle;
+        browser-open: root.left-pos > 0;
         close-window => { root.close-window(); }
         open-settings => { root.hide-top(); root.toggle-right(); }
         open-browser => { root.hide-top(); root.toggle-left(); }

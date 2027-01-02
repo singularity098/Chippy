@@ -324,6 +324,9 @@ export component MainWindow inherits Window {
     changed top-pops => { root.hide-top(); }
     changed right-pos => { Tips.hide(); }
 
+    // Ctrl+F: the file browser, ready for a search of the home folder.
+    function find() { root.open-left(); Browser.find(); browser-panel.focus-search(); }
+
     forward-focus: keys;
     keys := FocusScope {
         key-pressed(e) => {
@@ -358,7 +361,7 @@ export component MainWindow inherits Window {
             if e.text == "b" || e.text == Key.Tab { root.open-left(); return accept; }
             if e.text == "," { root.open-right(); return accept; }
             if e.modifiers.control && (e.text == "o" || e.text == "O") { Playlist.open-file(); return accept; }
-            if e.modifiers.control && (e.text == "f" || e.text == "F") { root.open-left(); Browser.find(); browser-panel.focus-search(); return accept; }
+            if e.modifiers.control && (e.text == "f" || e.text == "F") { root.find(); return accept; }
             reject
         }
     }
@@ -386,6 +389,7 @@ export component MainWindow inherits Window {
                 horizontal-stretch: 1;
                 min-width: 320px;
                 open-browser => { root.open-left(); }
+                find => { root.find(); }
             }
             Rectangle {
                 horizontal-stretch: 0;

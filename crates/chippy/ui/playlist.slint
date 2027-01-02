@@ -176,6 +176,8 @@ component Row inherits Rectangle {
 }
 
 export component PlaylistPanel inherits Rectangle {
+    // Ctrl+F.
+    callback find;
     callback open-browser;
     border-radius: Theme.radius;
     background: Theme.surface;
@@ -226,6 +228,8 @@ export component PlaylistPanel inherits Rectangle {
             if e.text == Key.End { root.move(Playlist.rows.length, e.modifiers.control, e.modifiers.shift); return accept; }
             if e.modifiers.control && (e.text == "a" || e.text == "A") { Playlist.pick-all(); return accept; }
             if e.modifiers.control && e.text == " " { Playlist.toggle-pick(); return accept; }
+            // The list has the keyboard, so the window's keys don't see this.
+            if e.modifiers.control && (e.text == "f" || e.text == "F") { root.find(); return accept; }
             reject
         }
         VerticalLayout {

@@ -14,6 +14,7 @@ use chippy_core::notes::{self, gm, tab, voices, Part, Transcription};
 use chippy_core::TrackRef;
 use crossbeam_channel::{Receiver, Sender};
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 /// The notes of a track and its bars, found in the background: (request,
 /// result).
@@ -98,9 +99,10 @@ pub struct TabView {
     merges: HashMap<TrackRef, Vec<Vec<usize>>>,
     /// How many parts the transcription had as found.
     found_parts: usize,
-    /// Parts muted and soloed, per track, by index among the parts as
-    /// found (for as long as the app runs).
-    mutes: HashMap<TrackRef, Mutes>,
+    /// Parts muted and soloed, per track, by index among the parts
+    /// as found (for as long as the app runs). Shared with the list under
+    /// Mute Instruments ([`TabView::sharing`]).
+    mutes: Arc<Mutex<HashMap<TrackRef, Mutes>>>,
     /// The sound chip's voices each part as found is played on, where the
     /// emulator can silence them (muting heard as the chip plays).
     voices: Option<voices::Voices>,
@@ -163,6 +165,25 @@ pub struct MixPart {
     /// Muting it is heard: it plays through the SoundFont, or on voices of
     /// the chip of its own (not drums found across them).
     pub can_mute: bool,
+}
+
+/// What the list under Mute Instruments shows of a track's own parts.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Instruments {
+    /// They can't be muted one by one: only by separating them.
+    #[default]
+    None,
+    /// Its notes are being looked through.
+    Finding,
+    Parts(Vec<MixPart>),
+}
+
+/// Whether `track`'s own parts may be muted, before looking: it plays
+/// through the SoundFont, or its chip can silence voices.
+pub fn has_instruments(track: &TrackRef) -> bool {
+    chippy_core::decode::plays_through_soundfont(&track.loc)
+        || voices::supported(&track.loc.name())
+        || (crate::midimode::get().is_some() && crate::midimode::possible(track))
 }
 
 /// The shown part's notes laid out on the neck, through the song: each
@@ -263,7 +284,7 @@ impl Default for TabView {
             anchor: 0,
             merges: HashMap::new(),
             found_parts: 0,
-            mutes: HashMap::new(),
+            mutes: Arc::default(),
             voices: None,
             fretboard: None,
             custom: Vec::new(),
@@ -498,6 +519,48 @@ pub fn default_score(t: &Transcription, title: &str, meter: &Meter) -> Option<Sc
 }
 
 impl TabView {
+    /// A view of its own of what `other` has muted: for a second list.
+    pub fn sharing(other: &TabView) -> TabView {
+        TabView {
+            mutes: other.mutes.clone(),
+            ..TabView::default()
+        }
+    }
+
+    /// Whether anything of `track`'s parts is muted or soloed.
+    pub fn any_set(&self, track: &TrackRef) -> bool {
+        self.mutes.lock().unwrap().contains_key(track)
+    }
+
+    /// Looks at the playing track (and over how long), for the list under
+    /// Mute Instruments: called while it is open. The list as it is now.
+    pub fn look(&mut self, playing: Option<(&TrackRef, Option<u64>)>) -> Instruments {
+        match playing {
+            Some((track, length)) if has_instruments(track) => {
+                self.load(track, length);
+                self.poll();
+            }
+            _ => self.clear(),
+        }
+        self.instruments()
+    }
+
+    /// The parts for the list under Mute Instruments.
+    pub fn instruments(&self) -> Instruments {
+        match &self.track {
+            Some(t) if has_instruments(t) => {}
+            _ => return Instruments::None,
+        }
+        if self.found.is_none() {
+            return Instruments::Finding;
+        }
+        let parts = self.mix_parts();
+        if parts.is_empty() || !self.can_mute() {
+            return Instruments::None;
+        }
+        Instruments::Parts(parts)
+    }
+
     /// Starts working out `track`'s notes over `length_ms` (unless it is
     /// the one already shown).
     pub fn load(&mut self, track: &TrackRef, length_ms: Option<u64>) {
@@ -1454,8 +1517,7 @@ impl TabView {
     fn mutes(&self) -> Mutes {
         self.track
             .as_ref()
-            .and_then(|t| self.mutes.get(t))
-            .cloned()
+            .and_then(|t| self.mutes.lock().unwrap().get(t).cloned())
             .unwrap_or_default()
     }
 
@@ -1529,12 +1591,7 @@ impl TabView {
 
     /// Nothing muted or soloed.
     pub fn clear_mutes(&mut self) {
-        if let Some(t) = self.track.clone() {
-            self.mutes.remove(&t);
-            crate::mutes::set(&t, 0);
-            crate::mutes::set_voices(&t, 0);
-            crate::mutes::set_samples(&t, Vec::new());
-        }
+        self.publish(Mutes::default());
     }
 
     /// Something is muted or soloed.
@@ -1543,9 +1600,6 @@ impl TabView {
     }
 
     fn change_mutes(&mut self, row: usize, which: fn(&mut Mutes) -> &mut Vec<bool>) {
-        let Some(track) = self.track.clone() else {
-            return;
-        };
         let sources = self.row_sources(row);
         if sources.is_empty() {
             return;
@@ -1556,13 +1610,24 @@ impl TabView {
         for &i in &sources {
             Mutes::set(v, i, on);
         }
+        self.publish(m);
+    }
+
+    /// Keeps `m` for the track, and hands the player what it comes to.
+    fn publish(&mut self, m: Mutes) {
+        let Some(track) = self.track.clone() else {
+            return;
+        };
         let channels = self.muted_channels(&m);
         let voices = self.muted_voices(&m);
         let samples = self.muted_samples(&m);
-        if m.is_empty() {
-            self.mutes.remove(&track);
-        } else {
-            self.mutes.insert(track.clone(), m);
+        {
+            let mut all = self.mutes.lock().unwrap();
+            if m.is_empty() {
+                all.remove(&track);
+            } else {
+                all.insert(track.clone(), m);
+            }
         }
         crate::mutes::set(&track, channels);
         crate::mutes::set_voices(&track, voices);

@@ -203,6 +203,9 @@ pub struct Stage {
     /// They ran out, and are fading into the original.
     caught_up: bool,
     failed: bool,
+    /// Nothing plays: the stems are made from where it is, as nothing
+    /// passes by while they are, and nothing is read till they are ready.
+    paused: bool,
     mix_gain: f32,
     gains: Vec<f32>,
     target: Vec<f32>,
@@ -297,6 +300,7 @@ impl Stage {
             on: false,
             caught_up: false,
             failed: false,
+            paused: false,
             mix_gain: 1.0,
             gains: vec![0.0; n],
             target: vec![0.0; n],
@@ -329,6 +333,43 @@ impl Stage {
         self.next += frames;
         self.ready_start = self.next;
         frames
+    }
+
+    /// Takes up `before` as [`Stage::prime`] does, as sound already given
+    /// out: reading goes on after it, and [`Stage::back`] reaches into it.
+    pub fn played(&mut self, before: &[f32], from: u32) {
+        self.at = self.prime(before, from);
+    }
+
+    /// Whether playback is paused. Paused, stems still to be made are made
+    /// from where it is.
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+        if self.held() && self.ready_start > self.at {
+            self.start_run(false);
+        }
+    }
+
+    /// The stems are still to come.
+    pub fn waiting(&self) -> bool {
+        let over = self.ended && self.at >= self.mix_end();
+        !self.levels.plain() && !self.failed && !self.on && !over && !self.enough()
+    }
+
+    /// Paused and waiting: nothing is to be read yet, as what is read now
+    /// would be the original, and stay queued.
+    pub fn held(&self) -> bool {
+        self.paused && self.waiting()
+    }
+
+    /// How far [`Stage::back`] goes.
+    pub fn reach(&self) -> u64 {
+        let first = if !self.levels.plain() && self.on {
+            self.mix_start.max(self.ready_start)
+        } else {
+            self.mix_start
+        };
+        self.at.saturating_sub(first)
     }
 
     /// How late its sound comes out (seconds), from resampling it.
@@ -394,7 +435,11 @@ impl Stage {
     /// the time enough is ready. `anew`: the output has nothing queued, and
     /// takes a second at once.
     fn start_run(&mut self, anew: bool) {
-        let lead = self.lead() + if anew { QUEUE } else { 0.0 };
+        let lead = if self.paused {
+            0.0
+        } else {
+            self.lead() + if anew { QUEUE } else { 0.0 }
+        };
         self.run += 1;
         self.current.store(self.run, Ordering::Relaxed);
         self.first = true;
@@ -431,12 +476,7 @@ impl Stage {
     /// Goes back this many frames, as far as what it plays there is held;
     /// returns how many.
     pub fn back(&mut self, frames: u64) -> u64 {
-        let first = if !self.levels.plain() && self.on {
-            self.mix_start.max(self.ready_start)
-        } else {
-            self.mix_start
-        };
-        let n = frames.min(self.at.saturating_sub(first));
+        let n = frames.min(self.reach());
         self.at -= n;
         n
     }
@@ -588,6 +628,7 @@ impl Stage {
                     // Slower than was thought (or its speed wasn't known),
                     // and not about to get far enough ahead: from further on.
                     if !self.levels.plain()
+                        && !self.paused
                         && !self.on
                         && !self.caught_up
                         && self.at >= self.ready_start

@@ -430,7 +430,7 @@ impl App {
             cookies: None,
             export: ExportState::default(),
             lyrics: Default::default(),
-            tabs: Default::default(),
+            tabs: tools::TabsState::new(),
             pads: Default::default(),
             pad_dir: None,
             export_tx,
@@ -666,6 +666,13 @@ impl App {
         on!(app, st, on_toggle_solo, |a, i: i32| a
             .with_stems(|s| s.toggle_solo(i as usize)));
         on!(app, st, on_clear, |a| a.with_stems(|s| s.reset()));
+        on!(app, st, on_look, |a| a.look_instruments());
+        on!(app, st, on_toggle_part, |a, i: i32| a
+            .change_instruments(|v| v.toggle_mute(i.max(0) as usize)));
+        on!(app, st, on_toggle_part_solo, |a, i: i32| a
+            .change_instruments(|v| v.toggle_solo(i.max(0) as usize)));
+        on!(app, st, on_clear_parts, |a| a
+            .change_instruments(|v| v.clear_mutes()));
         on!(app, st, on_set_fader, |a, i: i32, at: f32| a
             .with_stems(|s| s.set_fader(i as usize, at)));
         on!(app, st, on_reset_fader, |a, i: i32| a
@@ -3184,6 +3191,8 @@ impl App {
                 .iter()
                 .map(|r| StemItem {
                     name: ss(r.name),
+                    icon_line: ss(r.icon.0),
+                    icon_solid: ss(r.icon.1),
                     muted: r.muted,
                     soloed: r.soloed,
                     playing: r.playing,
@@ -3472,6 +3481,7 @@ impl App {
         }
         self.pads_tick();
         self.show_stems();
+        self.show_parts_set();
 
         while let Ok(f) = self.font_rx.try_recv() {
             self.font_loaded(f);

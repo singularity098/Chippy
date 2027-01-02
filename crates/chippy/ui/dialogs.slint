@@ -7,6 +7,7 @@ import { Fling } from "fling.slint";
 import { Theme } from "theme.slint";
 import { IconButton, BigButton, Chip, SettingRow, Stepper, MenuItem, PlayButton, Tip, Dropdown, TextField, Toggle, MixToggle } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
+import { TabPart } from "stems.slint";
 import { InfoField } from "types.slint";
 import { Now } from "nowplaying.slint";
 import { ScrollView } from "scrollview.slint";
@@ -78,24 +79,6 @@ export struct TabBar {
     selected: bool,
     // Nudged on its own.
     nudged: bool,
-}
-
-// A row of the guitar tab's list of parts: what it is played on (an
-// icon), whether it can be shown as tab (`pick`, its index among the parts
-// shown, or -1 for the drums), and whether it is muted, soloed and heard.
-export struct TabPart {
-    name: string,
-    // "Electric guitar", for the icon's tooltip.
-    kind: string,
-    icon-line: string,
-    icon-solid: string,
-    pick: int,
-    muted: bool,
-    soloed: bool,
-    audible: bool,
-    // Muting it is heard (not drums found across a chip's voices, as the
-    // chip plays them).
-    can-mute: bool,
 }
 
 // A note on the fretboard: playing now, or (dimmed) elsewhere in the bar.

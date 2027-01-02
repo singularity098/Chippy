@@ -6,8 +6,28 @@ import { Chip, IconButton, MixToggle, Scrubber, Tip } from "widgets.slint";
 import { Icon, Icons } from "icons.slint";
 import { ScrollView } from "scrollview.slint";
 
+// A row of the guitar tab's list of parts: what it is played on (an
+// icon), whether it can be shown as tab (`pick`, its index among the parts
+// shown, or -1 for the drums), and whether it is muted, soloed and heard.
+export struct TabPart {
+    name: string,
+    // "Electric guitar", for the icon's tooltip.
+    kind: string,
+    icon-line: string,
+    icon-solid: string,
+    pick: int,
+    muted: bool,
+    soloed: bool,
+    audible: bool,
+    // Muting it is heard (not drums found across a chip's voices, as the
+    // chip plays them).
+    can-mute: bool,
+}
+
 export struct StemItem {
     name: string,
+    icon-line: string,
+    icon-solid: string,
     // Its M and S buttons, lit or not.
     muted: bool,
     soloed: bool,
@@ -54,6 +74,17 @@ export global Stems {
     in property <[StemModel]> gpu;
     // A model is downloaded.
     in property <bool> ready;
+    // The track's own parts, where they can be muted without separating
+    // anything (MIDI and tab files, chiptunes): 0 none, 1 being found, 2
+    // listed. Whether any is muted or soloed.
+    in property <int> direct;
+    in property <[TabPart]> parts;
+    in property <bool> parts-set;
+    // The list is open: asked for over and over while it is.
+    callback look;
+    callback toggle-part(int);
+    callback toggle-part-solo(int);
+    callback clear-parts;
     // Its M button, and S.
     callback toggle(int);
     callback toggle-solo(int);
@@ -111,6 +142,36 @@ component Heading inherits Text {
     font-weight: Theme.regular;
     vertical-alignment: center;
     overflow: elide;
+}
+
+// One of the two ways to mute: the chosen one is filled.
+component TabButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> chosen;
+    callback clicked;
+    height: 30px;
+    horizontal-stretch: 1;
+    border-radius: 6px;
+    background: root.chosen ? Theme.surface-3 : touch.has-hover ? #ffffff14 : transparent;
+    border-width: root.chosen ? 1px : 0;
+    border-color: Theme.border-strong;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.text;
+        color: root.chosen ? Theme.accent : Theme.text-dim;
+        font-size: Theme.font-small + 1px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
 }
 
 // A model: a click chooses it, or downloads it first.
@@ -189,10 +250,22 @@ component StemsList inherits Rectangle {
     // For exports, rather than what plays.
     in property <bool> for-export;
     property <[StemItem]> items: root.for-export ? Stems.export-items : Stems.items;
+    // Under its own button: the track's own parts first, if it has any to
+    // mute, and separating in a tab beside them.
+    property <bool> tabbed: !root.for-export && Stems.direct != 0;
+    property <int> tab: 0;
+    property <bool> own: root.tabbed && root.tab == 0;
     property <bool> any: root.for-export ? Stems.export-set : Stems.set;
     // The height that shows all of it.
-    out property <length> full-height: root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 70px : 76px)
-        + (root.for-export ? 0px : Stems.status != "" ? 48px : 28px);
+    out property <length> full-height: (root.tabbed ? 36px : 0px) + (root.own ? max(1, Stems.parts.length) * 34px + 72px
+        : root.items.length * 34px + (Stems.models.length + Stems.gpu.length) * 48px + (Stems.gpu[0].failed ? 16px : 0px) + (Stems.ready ? 70px : 76px)
+            + (root.for-export ? 0px : Stems.status != "" ? 48px : 28px));
+    // (While it is open.)
+    Timer {
+        interval: 250ms;
+        running: !root.for-export;
+        triggered => { Stems.look(); }
+    }
     background: Theme.popup;
     border-radius: 10px;
     border-width: 1px;
@@ -225,7 +298,88 @@ component StemsList inherits Rectangle {
                     overflow: elide;
                 }
             }
-            HorizontalLayout {
+            if root.tabbed: HorizontalLayout {
+                height: 36px;
+                padding-left: 10px;
+                padding-right: 10px;
+                padding-bottom: 6px;
+                spacing: 4px;
+                TabButton {
+                    text: "Instruments";
+                    chosen: root.tab == 0;
+                    clicked => { root.tab = 0; }
+                }
+                TabButton {
+                    text: "AI separation";
+                    chosen: root.tab == 1;
+                    clicked => { root.tab = 1; }
+                }
+            }
+            if root.own: HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                height: 32px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: Stems.direct == 1 ? "Finding the instruments…" : "M mutes, S solos";
+                    color: Theme.text-faint;
+                    font-size: Theme.font-small - 1px;
+                    font-weight: Theme.regular;
+                    vertical-alignment: center;
+                }
+                Chip {
+                    y: (parent.height - self.height) / 2;
+                    height: 28px;
+                    text: "Reset";
+                    enabled: Stems.parts-set;
+                    clicked => { Stems.clear-parts(); }
+                }
+            }
+            if root.own: VerticalLayout {
+                for p[i] in Stems.parts: HorizontalLayout {
+                    height: 34px;
+                    spacing: 6px;
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        width: 20px;
+                        height: 20px;
+                        line: p.icon-line;
+                        solid: p.icon-solid;
+                        weight: 1.6;
+                        tint: p.audible ? Theme.text : Theme.text-faint;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        min-width: 0;
+                        text: p.name;
+                        color: p.audible ? Theme.text : Theme.text-faint;
+                        font-size: Theme.font-small + 1px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    MixToggle {
+                        y: (parent.height - self.height) / 2;
+                        letter: "M";
+                        on: p.muted;
+                        lit: Theme.danger;
+                        heard: p.can-mute;
+                        tip: !p.can-mute ? "Played across the chip's voices: it goes quiet with them (or mute it in MIDI mode)" : p.muted ? "Let it back in" : "Mute " + p.name;
+                        clicked => { Stems.toggle-part(i); }
+                    }
+                    MixToggle {
+                        y: (parent.height - self.height) / 2;
+                        letter: "S";
+                        on: p.soloed;
+                        lit: Theme.warn;
+                        heard: p.can-mute;
+                        tip: p.soloed ? "Take it out of the solo" : "Solo " + p.name;
+                        clicked => { Stems.toggle-part-solo(i); }
+                    }
+                }
+            }
+            if !root.own: HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
                 height: Stems.ready ? 32px : 38px;
@@ -249,14 +403,25 @@ component StemsList inherits Rectangle {
                     }
                 }
             }
-            for s[i] in root.items: HorizontalLayout {
+            if !root.own: VerticalLayout {
+              for s[i] in root.items: HorizontalLayout {
                 height: 34px;
                 spacing: 6px;
+                padding-left: 10px;
                 opacity: Stems.ready ? 1 : 0.4;
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    width: 20px;
+                    height: 20px;
+                    line: s.icon-line;
+                    solid: s.icon-solid;
+                    weight: 1.6;
+                    tint: s.playing ? Theme.text : Theme.text-faint;
+                }
                 Text {
                     horizontal-stretch: 1;
                     min-width: 0;
-                    text: "   " + s.name;
+                    text: s.name;
                     color: s.playing ? Theme.text : Theme.text-faint;
                     font-size: Theme.font-small + 1px;
                     vertical-alignment: center;
@@ -317,23 +482,26 @@ component StemsList inherits Rectangle {
                     }
                 }
                 Rectangle { width: 4px; }
+              }
             }
-            HorizontalLayout {
+            if !root.own: HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
                 Heading { text: "Told apart by"; }
             }
-            for m[i] in Stems.models: ModelLine {
-                m: m;
-                pick => { Stems.pick(i); }
-                cancel => { Stems.cancel(i); }
-                delete => { Stems.delete(i); }
-            }
-            for m in Stems.gpu: ModelLine {
-                m: m;
-                pick => { Stems.pick-gpu(); }
-                cancel => { Stems.cancel-gpu(); }
-                delete => { Stems.delete-gpu(); }
+            if !root.own: VerticalLayout {
+                for m[i] in Stems.models: ModelLine {
+                    m: m;
+                    pick => { Stems.pick(i); }
+                    cancel => { Stems.cancel(i); }
+                    delete => { Stems.delete(i); }
+                }
+                for m in Stems.gpu: ModelLine {
+                    m: m;
+                    pick => { Stems.pick-gpu(); }
+                    cancel => { Stems.cancel-gpu(); }
+                    delete => { Stems.delete-gpu(); }
+                }
             }
         }
     }
@@ -395,17 +563,18 @@ export component StemsButton inherits Rectangle {
     // The bar's width (the window's), and the room for the list above it.
     in property <length> bar-width;
     in property <length> room-above;
+    property <bool> lit: Stems.set || Stems.parts-set;
     property <bool> failed: Stems.set && Stems.failed;
     property <bool> working: Stems.set && !Stems.failed && Stems.status != "";
     width: 40px;
     height: 40px;
     border-radius: self.height / 2;
-    background: Stems.set ? (root.failed ? #e05a5a : touch.pressed ? Theme.paint-pressed : Theme.paint)
+    background: root.lit ? (root.failed ? #e05a5a : touch.pressed ? Theme.paint-pressed : Theme.paint)
         : touch.pressed ? Theme.pressed : touch.has-hover ? #ffffff0f : transparent;
-    border-width: !Stems.set && touch.has-hover ? 1px : 0;
+    border-width: !root.lit && touch.has-hover ? 1px : 0;
     border-color: Theme.border-hover;
-    drop-shadow-blur: Stems.set ? (touch.has-hover ? 16px : 10px) : 0;
-    drop-shadow-color: Stems.set ? Theme.paint-b.transparentize(touch.has-hover ? 45% : 60%) : transparent;
+    drop-shadow-blur: root.lit ? (touch.has-hover ? 16px : 10px) : 0;
+    drop-shadow-color: root.lit ? Theme.paint-b.transparentize(touch.has-hover ? 45% : 60%) : transparent;
     accessible-role: button;
     accessible-label: "Mute Instruments: " + Stems.text;
     accessible-action-default => { touch.clicked(); }
@@ -417,16 +586,17 @@ export component StemsButton inherits Rectangle {
         line: Icons.stems-line;
         solid: Icons.stems-solid;
         weight: 1.8;
-        tint: Stems.set ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
+        tint: root.lit ? Theme.on-paint : touch.has-hover ? Theme.text : Theme.text-dim;
         // Pulsing while the instruments are being separated.
         opacity: root.working ? 0.3 + 0.7 * abs(sin(360deg * animation-tick() / 1.2s)) : 1;
     }
     touch := TouchArea {
-        clicked => { panel.show(); }
+        clicked => { Stems.look(); panel.show(); }
     }
     Tip {
         text: "Mute Instruments"
-            + (!Stems.set ? "" : " · " + Stems.text + (Stems.status != "" ? " (" + Stems.status + ")" : ""));
+            + (Stems.set ? " · " + Stems.text + (Stems.status != "" ? " (" + Stems.status + ")" : "")
+                : Stems.parts-set ? " · some muted" : "");
         hover: touch.has-hover;
         pressed: touch.pressed;
     }
@@ -434,7 +604,10 @@ export component StemsButton inherits Rectangle {
         // Left open by what is picked: these are tried by ear.
         close-policy: close-on-click-outside;
         width: min(440px, root.bar-width - 16px);
-        height: min(min(560px, root.room-above - 16px), content.full-height);
+        // (With tabs it keeps one height: a popup isn't resized as its
+        // list is found, or as the tab changes.)
+        height: Stems.direct != 0 ? min(560px, root.room-above - 16px)
+            : min(min(560px, root.room-above - 16px), content.full-height);
         // Over the button, kept inside the window.
         x: max(8px, min(root.bar-width - self.width - 8px, root.absolute-position.x + (root.width - self.width) / 2)) - root.absolute-position.x;
         y: - self.height - 34px;

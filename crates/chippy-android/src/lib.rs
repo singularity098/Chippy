@@ -581,6 +581,25 @@ impl Engine {
         self.act(|c| c.merge_tab_part(index as usize));
     }
 
+    /// The Mute Instruments list is shown, or put away.
+    pub fn set_instruments_open(&self, open: bool) {
+        self.act(|c| c.set_instruments_open(open));
+    }
+
+    /// Mutes row `index` of [`StemsState::parts`], or lets it back in.
+    pub fn toggle_instrument_mute(&self, index: u32) {
+        self.act(|c| c.change_instruments(|v| v.toggle_mute(index as usize)));
+    }
+
+    /// Solos row `index` of [`StemsState::parts`], or takes it out.
+    pub fn toggle_instrument_solo(&self, index: u32) {
+        self.act(|c| c.change_instruments(|v| v.toggle_solo(index as usize)));
+    }
+
+    pub fn clear_instruments(&self) {
+        self.act(|c| c.change_instruments(|v| v.clear_mutes()));
+    }
+
     /// Mutes row `index` of [`TabsState::mix`], or lets it back in.
     pub fn toggle_tab_mute(&self, index: u32) {
         self.act(|c| c.toggle_tab_mute(index as usize));

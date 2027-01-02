@@ -234,6 +234,9 @@
     <string name="mute_instruments_how">M mutes, S solos</string>
     <string name="mute_instruments_none">Download a model below first: it tells the instruments of a recording apart.</string>
     <string name="mute_instruments_reset">Reset</string>
+    <string name="mute_instruments_own">Instruments</string>
+    <string name="mute_instruments_ai">AI separation</string>
+    <string name="mute_instruments_finding">Finding the instruments…</string>
     <string name="mute_instruments_models">Told apart by</string>
     <string name="mute_instruments_export">Left out of the files. It takes a while, and warms the phone.</string>
     <string name="separate_files">Separate files</string>

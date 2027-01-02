@@ -32,14 +32,18 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,9 +97,9 @@ internal fun MuteInstrumentsButton(store: Store, now: NowState?) {
     val stems = now?.stems ?: return
     var open by rememberSaveable { mutableStateOf(false) }
     val look = LocalLook.current
-    val on = stems.anyMuted
+    val on = stems.anyMuted || stems.partsSet
     // Pulsing while the instruments are being separated.
-    val working = on && !stems.failed && stems.status.isNotEmpty()
+    val working = stems.anyMuted && !stems.failed && stems.status.isNotEmpty()
     val alpha = if (working) {
         rememberInfiniteTransition(label = "separating")
             .animateFloat(1f, 0.3f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "pulse")
@@ -114,7 +118,7 @@ internal fun MuteInstrumentsButton(store: Store, now: NowState?) {
                 .then(
                     when {
                         !on -> Modifier
-                        stems.failed -> Modifier.background(MaterialTheme.colorScheme.error, CircleShape)
+                        stems.anyMuted && stems.failed -> Modifier.background(MaterialTheme.colorScheme.error, CircleShape)
                         else -> Modifier
                             .shadow(10.dp, CircleShape, ambientColor = look.paintB, spotColor = look.paintB)
                             .background(look.paint(), CircleShape)
@@ -131,6 +135,14 @@ internal fun MuteInstrumentsButton(store: Store, now: NowState?) {
         }
     }
     if (open) {
+        // The track's own parts are looked for while it is up.
+        DisposableEffect(Unit) {
+            store.send { setInstrumentsOpen(true) }
+            onDispose { store.send { setInstrumentsOpen(false) } }
+        }
+        // Those first, if it has any to mute, and separating beside them.
+        var tab by rememberSaveable { mutableIntStateOf(0) }
+        val tabbed = stems.direct != 0.toUByte()
         // It stays open: these are tried by ear.
         ModalBottomSheet(
             onDismissRequest = { open = false },
@@ -153,14 +165,71 @@ internal fun MuteInstrumentsButton(store: Store, now: NowState?) {
                         color = if (stems.failed) MaterialTheme.colorScheme.error else look.accent,
                     )
                 }
-                StemsList(
-                    store, stems, stems.rows, on,
-                    onToggle = { i -> store.send { toggleStem(i) } },
-                    onSolo = { i -> store.send { toggleStemSolo(i) } },
-                    onClear = { store.send { clearStems() } },
-                    onFader = { i, at -> store.send { setStemFader(i, at) } },
-                    onFaderReset = { i -> store.send { resetStemFader(i) } },
-                )
+                if (tabbed) {
+                    PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
+                        listOf(R.string.mute_instruments_own, R.string.mute_instruments_ai).forEachIndexed { i, title ->
+                            Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(title)) })
+                        }
+                    }
+                }
+                if (tabbed && tab == 0) {
+                    PartsList(store, stems)
+                } else {
+                    StemsList(
+                        store, stems, stems.rows, stems.anyMuted,
+                        onToggle = { i -> store.send { toggleStem(i) } },
+                        onSolo = { i -> store.send { toggleStemSolo(i) } },
+                        onClear = { store.send { clearStems() } },
+                        onFader = { i, at -> store.send { setStemFader(i, at) } },
+                        onFaderReset = { i -> store.send { resetStemFader(i) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The track's own parts, to mute and solo: MIDI and tab files, and chiptunes. */
+@Composable
+private fun PartsList(store: Store, stems: StemsState) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(
+                if (stems.direct == 1.toUByte()) R.string.mute_instruments_finding else R.string.mute_instruments_how,
+            ),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = { store.send { clearInstruments() } }, enabled = stems.partsSet) {
+            Text(stringResource(R.string.mute_instruments_reset))
+        }
+    }
+    stems.parts.forEachIndexed { i, p ->
+        val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (p.audible) 1f else 0.4f)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(pathIcon(p.iconLine, p.iconSolid), p.kind, Modifier.size(24.dp), tint = color)
+            Text(
+                p.name,
+                Modifier.weight(1f).padding(start = 12.dp),
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // Dimmed where muting isn't heard (drums found across a chip's voices).
+            Row(Modifier.alpha(if (p.canMute) 1f else 0.4f)) {
+                MixToggle("M", p.muted, Color(0xFFE5484D), stringResource(R.string.tab_mute, p.name)) {
+                    store.send { toggleInstrumentMute(i.toUInt()) }
+                }
+                MixToggle("S", p.soloed, Color(0xFFF0C040), stringResource(R.string.tab_solo, p.name)) {
+                    store.send { toggleInstrumentSolo(i.toUInt()) }
+                }
             }
         }
     }
@@ -200,9 +269,16 @@ private fun StemsList(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                pathIcon(row.iconLine, row.iconSolid),
+                null,
+                Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+                    .copy(alpha = if (stems.ready && row.playing) 1f else 0.4f),
+            )
             Text(
                 row.name,
-                Modifier.weight(1f),
+                Modifier.weight(1f).padding(start = 12.dp),
                 color = MaterialTheme.colorScheme.onSurface
                     .copy(alpha = if (stems.ready && row.playing) 1f else 0.4f),
             )

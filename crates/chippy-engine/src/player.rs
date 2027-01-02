@@ -71,7 +71,7 @@ const CHUNK: usize = 1024;
 /// How long a seek runs before the thread looks for newer commands.
 const SEEK_SLICE: Duration = Duration::from_millis(20);
 /// What the decoder gave last is kept this long, to start a stage over.
-const RECENT_MS: usize = 300;
+const RECENT_MS: usize = 1200;
 /// Sound made again for the queue is given this many frames to get a
 /// resampler going, and fades in over this part of a second.
 const WARM: usize = 2048;
@@ -119,7 +119,9 @@ fn run(
     let mut out = Vec::with_capacity(CHUNK * 4);
     let ahead = (rate as u64 * AHEAD_MS / 1000) as usize;
     loop {
-        let busy = playing.as_ref().is_some_and(|p| !p.done)
+        let busy = playing
+            .as_ref()
+            .is_some_and(|p| !p.done && !p.stage.as_ref().is_some_and(Stage::held))
             && shared.lock().unwrap().buffered_frames() < ahead;
         let cmd = if busy {
             rx.try_recv().ok()
@@ -268,16 +270,21 @@ fn run(
             }
             continue;
         }
+        if p.stage.is_some() {
+            let paused = shared.lock().unwrap().paused;
+            p.pause_stems(&shared, rate, paused);
+        }
         if let Some(stage) = &mut p.stage {
             let plenty = {
                 let s = shared.lock().unwrap();
                 stems::set_speed(s.speed);
-                s.buffered_frames() >= ahead / 2
+                s.paused || s.buffered_frames() >= ahead / 2
             };
             stage.pump(&mut *p.dec, plenty);
         }
         // Decode one chunk.
-        if p.done || shared.lock().unwrap().buffered_frames() >= ahead {
+        let held = p.stage.as_ref().is_some_and(Stage::held);
+        if held || p.done || shared.lock().unwrap().buffered_frames() >= ahead {
             continue;
         }
         out.clear();
@@ -361,12 +368,34 @@ impl Playing {
         }
     }
 
-    /// Keeps the end of what the decoder gives, if a stage would need it.
+    /// Tells the stage whether it is paused. While it is and the stems are
+    /// still to come, what is queued (the original) is taken back, to be
+    /// made again with them: they are then made from where it is heard,
+    /// rather than for ever ahead of a place that is not moving.
+    fn pause_stems(&mut self, shared: &Mutex<Shared>, rate: u32, paused: bool) {
+        let Some(stage) = &mut self.stage else { return };
+        if paused && stage.waiting() && self.seek_to.is_none() {
+            let mut s = shared.lock().unwrap();
+            let queued = s.buf.len() / 2;
+            let held = self.resampler.as_ref().map_or(0, Resample::held);
+            let ratio = rate as f64 / stems::RATE as f64;
+            let back = (queued as f64 / ratio).ceil() as u64 + held as u64;
+            if queued > 0 && back <= stage.reach() {
+                stage.back(back);
+                s.buf.clear();
+                s.producer_done = false;
+                self.done = false;
+                if let Some(r) = &mut self.resampler {
+                    r.reset();
+                }
+            }
+        }
+        stage.set_paused(paused);
+    }
+
+    /// Keeps the end of what the decoder gives, for a stage to take up.
     fn keep_recent(&mut self, sound: &[f32]) {
         let rate = self.dec.sample_rate();
-        if rate == stems::RATE {
-            return;
-        }
         self.recent.extend(sound);
         let most = rate as usize * RECENT_MS / 1000 * 2;
         let over = self.recent.len().saturating_sub(most);
@@ -448,6 +477,10 @@ impl Playing {
             }
         };
         if from == stems::RATE {
+            let recent: Vec<f32> = std::mem::take(&mut self.recent).into();
+            if playing && !recent.is_empty() {
+                stage.played(&recent, from);
+            }
             self.stage = Some(stage);
             return None;
         }
@@ -738,6 +771,48 @@ mod tests {
             play(&mut p, &shared, 20);
             shared.lock().unwrap().buf.drain(..rate as usize / 25 * 2);
             check("all back");
+        }
+    }
+
+    #[test]
+    fn paused_it_still_gets_ready() {
+        let _one = stems::stage::tests::alone(20);
+        let drumless = stems::Levels::without(stems::Stem::Drums.bit());
+        for (from, rate) in [(44_100, 44_100), (44_100, 48_000), (48_000, 48_000)] {
+            let shared = Mutex::new(Shared::new());
+            let mut p = playing(from, rate);
+            play(&mut p, &shared, 40);
+            // Half a second is queued when it is paused and muted.
+            {
+                let mut s = shared.lock().unwrap();
+                let keep = rate as usize / 2 * 2;
+                let over = s.buf.len() - keep;
+                s.buf.drain(..over);
+                s.paused = true;
+            }
+            p.add_stage(stems::Model::Demucs4, drumless, 900, true, rate);
+            let began = Instant::now();
+            loop {
+                p.pause_stems(&shared, rate, true);
+                let stage = p.stage.as_mut().unwrap();
+                stage.pump(&mut *p.dec, true);
+                if !stage.held() {
+                    break;
+                }
+                assert!(shared.lock().unwrap().buf.is_empty(), "{from} {rate}");
+                assert!(began.elapsed() < Duration::from_secs(20), "never ready");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            // What comes first is without them: they are heard at once.
+            play(&mut p, &shared, 8);
+            p.stage.as_mut().unwrap().pump(&mut *p.dec, true);
+            assert_eq!(stems::status(), stems::Status::On);
+            let s = shared.lock().unwrap();
+            let settled = rate as usize / 10 * 2;
+            assert!(
+                s.buf.iter().skip(settled).all(|x| *x < 0.01),
+                "{from} {rate}"
+            );
         }
     }
 

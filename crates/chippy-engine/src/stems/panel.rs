@@ -3,6 +3,7 @@
 //! the models below it.
 
 use super::{fetch, net, Download, Levels, Model, Status, Stem};
+use crate::instrument::Kind;
 use chippy_core::TrackRef;
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,8 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     pub name: &'static str,
+    /// Its icon: (stroked path, filled path), on a 24 × 24 grid.
+    pub icon: (&'static str, &'static str),
     /// Its M and S buttons, lit or not.
     pub muted: bool,
     pub soloed: bool,
@@ -368,11 +371,24 @@ fn device(status: &Status, gpu: Option<bool>, trouble: Option<String>) -> (&'sta
     }
 }
 
+fn icon(s: Stem) -> (&'static str, &'static str) {
+    match s {
+        Stem::Drums => Kind::Drums,
+        Stem::Bass => Kind::Bass,
+        Stem::Vocals => Kind::Vocals,
+        Stem::Guitar => Kind::ElectricGuitar,
+        Stem::Piano => Kind::Piano,
+        Stem::Other => Kind::Other,
+    }
+    .icon()
+}
+
 fn rows(model: Model, levels: &Levels) -> Vec<Row> {
     model
         .listed()
         .map(|s: Stem| Row {
             name: s.name(),
+            icon: icon(s),
             muted: levels.muted & s.bit() != 0,
             soloed: levels.solo & s.bit() != 0,
             playing: levels.left_out(model) & s.bit() == 0,

@@ -27,7 +27,7 @@ use chippy_engine::player::{Cmd, Event, Player};
 use chippy_engine::remote;
 use chippy_engine::spectrum::{Spectrum, FFT_LEN};
 use chippy_engine::stems::{self, Panel};
-use chippy_engine::tabs::{Available, TabView};
+use chippy_engine::tabs::{Available, Instruments, MixPart, TabView};
 
 use crate::paths::{self, file_name, found_in, human_size, pretty, short};
 use crate::shares;
@@ -56,8 +56,26 @@ fn stem_rows(rows: &[stems::Row]) -> Vec<StemRow> {
             playing: r.playing,
             fader: r.fader,
             level: r.level.clone(),
+            icon_line: r.icon.0.into(),
+            icon_solid: r.icon.1.into(),
         })
         .collect()
+}
+
+/// A row of a list of parts, as the app takes it.
+fn tab_part(p: &MixPart) -> TabPart {
+    let (line, solid) = p.kind.icon();
+    TabPart {
+        name: p.name.clone(),
+        kind: p.kind.label().to_string(),
+        icon_line: line.to_string(),
+        icon_solid: solid.to_string(),
+        pick: p.pick.map_or(-1, |i| i as i32),
+        muted: p.muted,
+        soloed: p.soloed,
+        audible: p.audible,
+        can_mute: p.can_mute,
+    }
 }
 
 /// The parts of the screen that changed since they were last sent.
@@ -201,6 +219,11 @@ pub struct Core {
     pitch: i32,
     /// The instruments muted, in what plays and in exports.
     stems: Panel,
+    /// The playing track's own parts, under Mute Instruments: looked at
+    /// while that is open, and as last found.
+    instruments: TabView,
+    instruments_open: bool,
+    listed: Instruments,
     seek_serial: u64,
     art_tx: Sender<(u64, Option<Vec<u8>>)>,
     art_rx: Receiver<(u64, Option<Vec<u8>>)>,
@@ -245,6 +268,9 @@ fn music_dir_label(d: &Path) -> String {
 
 impl Core {
     pub fn new() -> Core {
+        let tabs = TabView::default();
+        // One set of mutes, in the guitar tab and under Mute Instruments.
+        let instruments = TabView::sharing(&tabs);
         let mut settings = Settings::load();
         settings.apply_start_volume();
         chippy_core::roms::set_chosen_dir(settings.rom_dir.clone());
@@ -330,7 +356,10 @@ impl Core {
             font_rx,
             soundfont_status: String::new(),
             tabs_shown: false,
-            tabs: TabView::default(),
+            tabs,
+            instruments,
+            instruments_open: false,
+            listed: Instruments::None,
             avail: Available::default(),
             export: ExportJob::default(),
             pads: Default::default(),
@@ -832,7 +861,17 @@ impl Core {
 
     fn stems_state(&self) -> StemsState {
         let v = self.stems.view();
+        let (direct, parts) = match &self.listed {
+            Instruments::None => (0, Vec::new()),
+            Instruments::Finding => (1, Vec::new()),
+            Instruments::Parts(p) => (2, p.iter().map(tab_part).collect()),
+        };
         StemsState {
+            direct,
+            parts,
+            parts_set: self
+                .sheet_track()
+                .is_some_and(|(t, ..)| self.tabs.any_set(&t)),
             rows: stem_rows(&v.rows),
             text: v.text.clone(),
             any_muted: v.set,
@@ -1011,17 +1050,21 @@ impl Core {
     pub fn toggle_tab_mute(&mut self, i: usize) {
         self.tabs.toggle_mute(i);
         self.dirty.tabs = true;
+        self.dirty.now = true;
     }
 
     /// Solos row `i` of [`TabsState::mix`], or takes it out of the solo.
     pub fn toggle_tab_solo(&mut self, i: usize) {
         self.tabs.toggle_solo(i);
         self.dirty.tabs = true;
+        self.dirty.now = true;
     }
 
     pub fn clear_tab_mutes(&mut self) {
         self.tabs.clear_mutes();
         self.dirty.tabs = true;
+        // (The button under the timeline is lit for these too.)
+        self.dirty.now = true;
     }
 
     /// Item `i` of the tunings: a tuning, or (after them all, until there
@@ -1147,7 +1190,7 @@ impl Core {
                 );
             }
         }
-        let pending = self.avail.pending();
+        let pending = self.avail.pending() || self.listed == Instruments::Finding;
         if !self.tabs_shown {
             return pending;
         }
@@ -1285,24 +1328,7 @@ impl Core {
             sig: v.sig_index() as u32,
             speed: v.speed(),
             meter_adjusted: v.meter_adjusted(),
-            mix: v
-                .mix_parts()
-                .into_iter()
-                .map(|p| {
-                    let (line, solid) = p.kind.icon();
-                    TabPart {
-                        name: p.name,
-                        kind: p.kind.label().to_string(),
-                        icon_line: line.to_string(),
-                        icon_solid: solid.to_string(),
-                        pick: p.pick.map_or(-1, |i| i as i32),
-                        muted: p.muted,
-                        soloed: p.soloed,
-                        audible: p.audible,
-                        can_mute: p.can_mute,
-                    }
-                })
-                .collect(),
+            mix: v.mix_parts().iter().map(tab_part).collect(),
             can_mute: v.can_mute(),
             any_muted: v.any_muted(),
             fretboard: v.fretboard().map(|f| Fretboard {
@@ -2815,6 +2841,36 @@ impl Core {
         self.dirty.now = true;
     }
 
+    /// The Mute Instruments list is shown, or put away.
+    pub fn set_instruments_open(&mut self, open: bool) {
+        self.instruments_open = open;
+        self.look_instruments();
+    }
+
+    /// What the playing track's own parts are, as far as found.
+    fn look_instruments(&mut self) {
+        if !self.instruments_open {
+            return;
+        }
+        let playing = self.sheet_track();
+        let playing = playing.as_ref().map(|(t, _, l)| (t, *l));
+        let now = self.instruments.look(playing);
+        if now != self.listed {
+            self.listed = now;
+            self.dirty.now = true;
+        }
+    }
+
+    /// Mutes, solos or lets back in parts of the list under Mute
+    /// Instruments.
+    pub fn change_instruments(&mut self, f: impl FnOnce(&mut TabView)) {
+        f(&mut self.instruments);
+        self.look_instruments();
+        self.dirty.now = true;
+        // (The guitar tab shows the same.)
+        self.dirty.tabs = self.tabs_shown;
+    }
+
     /// Mutes instruments, or chooses and downloads the models that tell
     /// them apart.
     pub fn with_stems(&mut self, f: impl FnOnce(&mut Panel)) {
@@ -3410,6 +3466,7 @@ impl Core {
         self.remote_tick();
         self.pads_tick();
         self.show_stems();
+        self.look_instruments();
         while let Ok(f) = self.font_rx.try_recv() {
             self.font_loaded(f);
         }

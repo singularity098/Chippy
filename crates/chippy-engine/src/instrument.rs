@@ -192,9 +192,9 @@ impl Kind {
     /// The icon: (stroked path, filled path), on a 24 × 24 grid.
     pub fn icon(self) -> (&'static str, &'static str) {
         match self {
-            // A microphone on a stand.
+            // A stage microphone, as held: a ball head on a tapered grip.
             Kind::Vocals => (
-                "M 8.8 6 A 3.2 3.2 0 0 1 15.2 6 L 15.2 9.6 A 3.2 3.2 0 0 1 8.8 9.6 Z M 5.6 10 A 6.4 6.4 0 0 0 18.4 10 M 12 16.4 L 12 20.5 M 8.5 20.5 L 15.5 20.5 M 8.8 7.2 L 11 7.2 M 8.8 9.2 L 11 9.2",
+                "M 12.25 11.9 A 5.25 5.25 0 1 1 19.5 4.6 A 5.25 5.25 0 0 1 12.25 11.9 Z M 10.75 10.4 L 13.75 13.4 L 3.9 21.1 L 3 20.2 Z",
                 "",
             ),
             // A Stratocaster's headstock: six tuner posts in a row down one

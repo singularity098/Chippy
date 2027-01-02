@@ -13,10 +13,10 @@ use chippy_core::vfs::{self, EntryKind, TrackRef};
 use super::{ss, App};
 use crate::export::{self, Format, Progress};
 use crate::midimode;
-use crate::tabs::{Available, TabView};
+use crate::tabs::{Available, Instruments, MixPart, TabView};
 use crate::{
-    Export, FretDot, Info, InfoField, Lyrics, Now, StaffHead, StaffStem, TabBar, TabCell, TabLine,
-    TabPart, Tabs,
+    Export, FretDot, Info, InfoField, Lyrics, Now, StaffHead, StaffStem, Stems, TabBar, TabCell,
+    TabLine, TabPart, Tabs,
 };
 use chippy_core::lyrics;
 use chippy_core::notes::score::Score;
@@ -39,6 +39,9 @@ pub struct TabsState {
     pub midi_status: Option<midimode::Status>,
     pub shown: bool,
     pub view: TabView,
+    /// The track's parts under Mute Instruments, and as last shown there.
+    pub instruments: TabView,
+    pub listed: Instruments,
     /// Whether the playing track has lyrics and notes to show.
     pub avail: Available,
     pub line: i32,
@@ -72,6 +75,15 @@ pub enum Picked {
     SaveTab(PathBuf, Box<Score>),
     /// Cancelled, or no picker could be shown.
     Nothing(Option<String>),
+}
+
+impl TabsState {
+    pub fn new() -> TabsState {
+        let mut t = TabsState::default();
+        // One set of mutes, in the guitar tab and under Mute Instruments.
+        t.instruments = TabView::sharing(&t.view);
+        t
+    }
 }
 
 /// The export dialog's state, between opening it and finishing.
@@ -1191,6 +1203,53 @@ impl App {
         t.set_keep((t.get_keep() + 1) & 0x3FFF);
     }
 
+    /// The Mute Instruments list is open: what the playing track's own
+    /// parts are, as far as found.
+    pub(super) fn look_instruments(&mut self) {
+        let playing = self.sheet_track();
+        let playing = playing.as_ref().map(|(t, _, l)| (t, *l));
+        let now = self.tabs.instruments.look(playing);
+        if now != self.tabs.listed {
+            let ui = self.ui();
+            let s = ui.global::<Stems>();
+            let (direct, parts) = match &now {
+                Instruments::None => (0, Vec::new()),
+                Instruments::Finding => (1, Vec::new()),
+                Instruments::Parts(p) => (2, p.iter().map(tab_part).collect()),
+            };
+            // (Changed in place: the list stays where it is scrolled.)
+            use slint::Model;
+            let model = s.get_parts();
+            if model.row_count() == parts.len() {
+                for (i, p) in parts.into_iter().enumerate() {
+                    model.set_row_data(i, p);
+                }
+            } else {
+                s.set_parts(ModelRc::new(VecModel::from(parts)));
+            }
+            s.set_direct(direct);
+            self.tabs.listed = now;
+        }
+        self.show_parts_set();
+    }
+
+    /// Lights the button while the playing track has parts muted.
+    pub(super) fn show_parts_set(&mut self) {
+        let set = self
+            .sheet_track()
+            .is_some_and(|(t, ..)| self.tabs.view.any_set(&t));
+        self.ui().global::<Stems>().set_parts_set(set);
+    }
+
+    pub(super) fn change_instruments(&mut self, f: impl FnOnce(&mut TabView)) {
+        f(&mut self.tabs.instruments);
+        self.look_instruments();
+        // (The guitar tab shows the same.)
+        if self.tabs.shown {
+            self.sync_tab_parts();
+        }
+    }
+
     pub(super) fn toggle_tab_mute(&mut self, i: i32) {
         self.tabs.view.toggle_mute(i.max(0) as usize);
         self.sync_tab_parts();
@@ -1211,24 +1270,7 @@ impl App {
         let ui = self.ui();
         let t = ui.global::<Tabs>();
         let v = &self.tabs.view;
-        let parts: Vec<TabPart> = v
-            .mix_parts()
-            .into_iter()
-            .map(|p| {
-                let (line, solid) = p.kind.icon();
-                TabPart {
-                    name: ss(&p.name),
-                    kind: ss(p.kind.label()),
-                    icon_line: ss(line),
-                    icon_solid: ss(solid),
-                    pick: p.pick.map_or(-1, |i| i as i32),
-                    muted: p.muted,
-                    soloed: p.soloed,
-                    audible: p.audible,
-                    can_mute: p.can_mute,
-                }
-            })
-            .collect();
+        let parts: Vec<TabPart> = v.mix_parts().iter().map(tab_part).collect();
         t.set_parts(ModelRc::new(VecModel::from(parts)));
         t.set_can_mute(v.can_mute());
         t.set_any_muted(v.any_muted());
@@ -1741,5 +1783,21 @@ fn human_size(b: u64) -> String {
         format!("{b} bytes")
     } else {
         format!("{v:.1} {} ({b} bytes)", UNITS[u])
+    }
+}
+
+/// A row of a list of parts, as the window takes it.
+fn tab_part(p: &MixPart) -> TabPart {
+    let (line, solid) = p.kind.icon();
+    TabPart {
+        name: ss(&p.name),
+        kind: ss(p.kind.label()),
+        icon_line: ss(line),
+        icon_solid: ss(solid),
+        pick: p.pick.map_or(-1, |i| i as i32),
+        muted: p.muted,
+        soloed: p.soloed,
+        audible: p.audible,
+        can_mute: p.can_mute,
     }
 }

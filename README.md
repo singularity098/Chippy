@@ -515,6 +515,14 @@ info, PSF tags, vgmstream stream names).
   others. The built-in one stays in the list beside them. The SoundFont in
   use can change while a song plays (the drop-down in Settings, or `[` and
   `]`); the song crossfades to it.
+* **Mute instruments** of MIDI, tab files and chiptunes: for these the *Mute
+  Instruments* button (below) opens on an *Instruments* tab listing the
+  track's own parts, each with its icon and **M** and **S**, as in the guitar
+  tab (the two share what is muted). Nothing is downloaded or separated. It
+  covers what the guitar tab can mute: MIDI and tab files, NSF, SPC, Game
+  Boy, VGM of the FM and PSG chips, PC Engine, AY, KSS, SAP, SID and module
+  files, and other chiptunes in MIDI mode. Separating (below) is there too,
+  on the *AI separation* tab.
 * **Mute instruments** in any recording, or set how loud each is: the *Mute
   Instruments* button (a line parting into three; by the volume, on Android
   under the timeline) lists the instruments, and is lit while any is muted, soloed or
@@ -537,7 +545,7 @@ info, PSF tags, vgmstream stream names).
   On the desktop the first one also brings the library that runs them, ONNX
   Runtime (17 to 28 MB; the APK has it inside). The sound never
   stops for it: the original plays until the instruments are ready and fades
-  into them, when it is turned on in the middle of a track as for a new one
+  into them (paused, they are made from where it stopped), when it is turned on in the middle of a track as for a new one
   or a seek, and the player says so under the title meanwhile. A computer
   needs a few seconds; where separating is slower than playing (Demucs on
   many phones), the original plays until enough is ready for the rest of the

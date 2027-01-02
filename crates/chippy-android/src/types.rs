@@ -234,6 +234,9 @@ pub struct StemRow {
     /// Where its fader is (0..1), and what it says ("+3 dB").
     pub fader: f32,
     pub level: String,
+    /// Its icon, on a 24 × 24 grid: a stroked path and a filled one.
+    pub icon_line: String,
+    pub icon_solid: String,
 }
 
 /// A model that tells instruments apart, to choose or download.
@@ -253,6 +256,12 @@ pub struct StemModelRow {
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct StemsState {
+    /// The track's own parts, where they can be muted without separating
+    /// anything: 0 none, 1 being found, 2 listed in `parts`.
+    pub direct: u8,
+    pub parts: Vec<TabPart>,
+    /// Any of them is muted or soloed.
+    pub parts_set: bool,
     pub rows: Vec<StemRow>,
     /// "No drums", "All playing".
     pub text: String,

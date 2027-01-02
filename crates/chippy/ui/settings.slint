@@ -14,7 +14,8 @@ export global Prefs {
     in property <string> browser-dir;
     in property <bool> show-all;
     in property <bool> single-click;
-    in property <bool> hover-opens;
+    in property <bool> hover-browser;
+    in property <bool> hover-settings;
     in property <bool> folder-playlist;
     in property <bool> browser-playlist;
     in property <bool> restore-session;
@@ -53,7 +54,8 @@ export global Prefs {
     callback set-home-dir(int);
     // Moves music folder `i` up (-1) or down (1) the list.
     callback move-music-dir(int, int);
-    // Toggles by id: show-all, single-click, hover-opens, folder-playlist,
+    // Toggles by id: show-all, single-click, hover-browser,
+    // hover-settings, folder-playlist,
     // browser-playlist, restore-session, reset-volume, keep-formants, keep-highs, embedded-art,
     // usf-hle, gme-accuracy, fullscreen, native-wayland, single-instance.
     callback set-flag(string, bool);
@@ -303,9 +305,14 @@ export component SettingsPanel inherits Rectangle {
                             Toggle { checked: Prefs.single-click; toggled(v) => { root.interacted(); Prefs.set-flag("single-click", v); } }
                         }
                         if !Theme.mobile: SettingRow {
-                            label: "Panels open on hover";
-                            detail: "Resting the mouse on the left or right edge brings in its panel.";
-                            Toggle { checked: Prefs.hover-opens; toggled(v) => { root.interacted(); Prefs.set-flag("hover-opens", v); } }
+                            label: "File browser opens on hover";
+                            detail: "Resting the mouse on the left edge brings it in. Also switched beside the edge's tab.";
+                            Toggle { checked: Prefs.hover-browser; toggled(v) => { root.interacted(); Prefs.set-flag("hover-browser", v); } }
+                        }
+                        if !Theme.mobile: SettingRow {
+                            label: "Settings open on hover";
+                            detail: "Resting the mouse on the right edge brings them in. Also switched beside the edge's tab.";
+                            Toggle { checked: Prefs.hover-settings; toggled(v) => { root.interacted(); Prefs.set-flag("hover-settings", v); } }
                         }
                         SettingRow {
                             label: "Files played from the browser bring their folder";

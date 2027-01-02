@@ -70,6 +70,11 @@ info, PSF tags, vgmstream stream names).
 
 ## Using it
 
+* **Opening on hover** (desktop). Resting the mouse on the left or right edge
+  brings that side's panel in. A switch under the edge's tab, and beside the
+  open panel, turns this on or off for each side (also in Settings). Open
+  panels reach over the controls at the bottom. The Android app has no hover,
+  so no such switches: swipe or use the buttons there.
 * **File browser (left edge).** Rest the mouse on the left edge, swipe in,
   tap the edge, press `B`, or click the side panel button at the top left. While the browser is
   open, that button's arrow points back and closes it; the gear closes Settings the same way. Drag its right edge to

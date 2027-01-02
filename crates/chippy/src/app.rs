@@ -1198,7 +1198,12 @@ impl App {
             self.settings.window_height as f32,
         ));
         ui.set_fullscreen(self.settings.fullscreen);
-        ui.set_hover_opens(self.settings.hover_opens_browser);
+        ui.set_hover_left(self.settings.hover_opens_browser);
+        ui.set_hover_right(
+            self.settings
+                .hover_opens_settings
+                .unwrap_or(self.settings.hover_opens_browser),
+        );
         ui.set_browser_width(self.settings.browser_width);
         ui.global::<About>()
             .set_device(ss(&self.output.device_name));
@@ -1273,7 +1278,8 @@ impl App {
             .set_search_place(ss(self.search_place()));
         p.set_show_all(s.show_all_files);
         p.set_single_click(s.single_click);
-        p.set_hover_opens(s.hover_opens_browser);
+        p.set_hover_browser(s.hover_opens_browser);
+        p.set_hover_settings(s.hover_opens_settings.unwrap_or(s.hover_opens_browser));
         p.set_folder_playlist(s.open_folder_as_playlist);
         p.set_browser_playlist(s.browser_folder_playlist);
         p.set_restore_session(s.restore_session);
@@ -1311,7 +1317,8 @@ impl App {
         let b = ui.global::<Browser>();
         b.set_show_all(s.show_all_files);
         b.set_single_click(s.single_click);
-        ui.set_hover_opens(s.hover_opens_browser);
+        ui.set_hover_left(s.hover_opens_browser);
+        ui.set_hover_right(s.hover_opens_settings.unwrap_or(s.hover_opens_browser));
     }
 
     fn mark_dirty(&mut self) {
@@ -1404,7 +1411,12 @@ impl App {
                 self.refresh();
             }
             "single-click" => s.single_click = v,
-            "hover-opens" => s.hover_opens_browser = v,
+            "hover-browser" => {
+                // (The settings' side stays as it was.)
+                s.hover_opens_settings.get_or_insert(s.hover_opens_browser);
+                s.hover_opens_browser = v;
+            }
+            "hover-settings" => s.hover_opens_settings = Some(v),
             "folder-playlist" => s.open_folder_as_playlist = v,
             "reset-volume" => s.reset_volume = v,
             "browser-playlist" => s.browser_folder_playlist = v,

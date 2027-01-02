@@ -6,12 +6,13 @@
 
 use super::{fetch, probe, Model, RATE};
 use anyhow::{anyhow, bail, Context, Result};
-use ort::environment::Environment;
+use ort::environment::{Environment, ThreadManager};
 use ort::session::Session;
 use ort::value::TensorRef;
 use rustfft::{num_complex::Complex, Fft, FftPlanner};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 /// What a network runs on.
@@ -21,8 +22,9 @@ enum On {
     Gpu,
     /// The processor, every core of it.
     Cpu,
-    /// The processor, most of it left to whatever else plays sound.
-    CpuBeside,
+    /// This many of the processor's threads, only where nothing else wants
+    /// them: the rest is left to whatever else plays sound.
+    Beside(usize),
 }
 
 pub struct Net {
@@ -169,12 +171,11 @@ fn wanted(model: Model) -> On {
     let gpu = GPU.lock().unwrap();
     if gpu.on && gpu.trouble[model as usize].is_none() && fetch::gpu().is_some() {
         On::Gpu
-    } else if PLAYING.load(Ordering::Acquire) > 0
-        // (Where there is a difference: changing over takes a while.)
-        && cfg!(not(target_os = "android"))
-        && few_threads().is_some()
-    {
-        On::CpuBeside
+    } else if PLAYING.load(Ordering::Acquire) > 0 {
+        On::Beside(few_threads(
+            cores(),
+            HURRY[model as usize].load(Ordering::Relaxed),
+        ))
     } else {
         On::Cpu
     }
@@ -247,17 +248,66 @@ fn checked(mut net: Net) -> Result<Net> {
     Ok(net)
 }
 
-/// The processor's threads beside playback; `None` for ONNX Runtime's own
-/// choice (one a core). It has only to keep ahead, and cores left alone are
-/// there at once for other music software, with their caches as they were.
-fn few_threads() -> Option<usize> {
-    let n = std::thread::available_parallelism().map_or(4, |n| n.get());
+/// The models that didn't keep ahead of what plays on the fewest threads.
+static HURRY: [AtomicBool; 3] = [const { AtomicBool::new(false) }; 3];
+
+/// Told how many times as fast as it plays a model separates: one that
+/// hardly keeps ahead has more threads from then on.
+pub fn pace(model: Model, times: f64) {
+    if times < 1.2 && matches!(RUNS_ON.lock().unwrap()[model as usize], Some(On::Beside(_))) {
+        HURRY[model as usize].store(true, Ordering::Relaxed);
+    }
+}
+
+fn cores() -> usize {
+    std::thread::available_parallelism().map_or(4, |n| n.get())
+}
+
+/// The processor's threads beside playback, of its `n`. It has only to keep
+/// ahead, and cores left alone are there at once for other music software,
+/// with their caches as they were.
+fn few_threads(n: usize, hurry: bool) -> usize {
     if cfg!(target_os = "android") {
         // A phone's slow cores only hold its fast ones up.
-        return Some((n / 2).clamp(2, 4));
+        (n / 2).clamp(2, 4)
+    } else if !hurry {
+        (n / 2).clamp(1, 2)
+    } else if n >= 8 {
+        (n / 4).max(3)
+    } else {
+        // (With fewer cores, all are needed.)
+        n
     }
-    // (With fewer cores, all are needed to keep ahead of the track.)
-    (n >= 8).then(|| (n / 4).max(3))
+}
+
+/// Starts a network's threads, as unobtrusive as what they work for: on
+/// Windows they wouldn't be by themselves.
+struct Threads {
+    idle: bool,
+}
+
+impl ThreadManager for Threads {
+    type Thread = JoinHandle<()>;
+
+    fn create(&self, work: impl FnOnce() + Send + 'static) -> ort::Result<JoinHandle<()>> {
+        let idle = self.idle;
+        std::thread::Builder::new()
+            .name("separate-net".into())
+            .spawn(move || {
+                if idle {
+                    crate::idle_thread();
+                } else {
+                    crate::background_thread();
+                }
+                work();
+            })
+            .map_err(|e| ort::Error::new(e.to_string()))
+    }
+
+    fn join(thread: JoinHandle<()>) -> ort::Result<()> {
+        let _ = thread.join();
+        Ok(())
+    }
 }
 
 /// The name its plugin goes by.
@@ -354,15 +404,18 @@ fn session(env: &Environment, path: &std::path::Path, model: Model, on: On) -> R
     };
     let threads = match on {
         On::Gpu => Some(1),
-        On::CpuBeside => few_threads(),
-        On::Cpu if cfg!(target_os = "android") => few_threads(),
+        On::Beside(n) => Some(n),
+        On::Cpu if cfg!(target_os = "android") => Some(few_threads(cores(), false)),
         On::Cpu => None,
     };
     let options = || -> ort::Result<ort::session::builder::SessionBuilder> {
         // Its threads sleep between the stretches of work, not spin.
         let b = Session::builder(env)?
             .with_config_entry("session.intra_op.allow_spinning", "0")?
-            .with_optimization_level(level)?;
+            .with_optimization_level(level)?
+            .with_thread_manager(Threads {
+                idle: matches!(on, On::Beside(_)),
+            })?;
         let b = match threads {
             Some(n) => b.with_intra_threads(n)?,
             None => b,
@@ -551,6 +604,8 @@ pub mod fake {
 
     /// How long each segment takes, in milliseconds.
     pub static TAKES: AtomicU32 = AtomicU32::new(0);
+    /// How many were separated.
+    pub static MADE: AtomicU32 = AtomicU32::new(0);
     pub static FAILS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
     pub fn separate(model: Model, sound: &[f32]) -> Option<Result<Vec<Vec<f32>>>> {
@@ -560,6 +615,7 @@ pub mod fake {
         std::thread::sleep(std::time::Duration::from_millis(
             TAKES.load(Ordering::Relaxed) as u64,
         ));
+        MADE.fetch_add(1, Ordering::Relaxed);
         if FAILS.load(Ordering::Relaxed) {
             return Some(Err(anyhow!("no such luck")));
         }
@@ -573,6 +629,13 @@ pub mod fake {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn takes_few_threads_unless_it_falls_behind() {
+        let of = |hurry| [1, 2, 4, 8, 16, 32].map(|n| few_threads(n, hurry));
+        assert_eq!(of(false), [1, 1, 2, 2, 2, 2]);
+        assert_eq!(of(true), [1, 2, 4, 3, 4, 8]);
+    }
 
     #[test]
     fn counts_who_uses_it() {

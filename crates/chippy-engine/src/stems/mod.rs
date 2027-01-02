@@ -355,6 +355,8 @@ pub enum Status {
     Preparing(Option<u32>),
     /// Heard.
     On,
+    /// Paused, this much of the rest (percent) is ready to be heard.
+    Ahead(u8),
     Failed(String),
 }
 
@@ -368,6 +370,9 @@ impl Status {
             }
             Status::Preparing(Some(s)) if *s >= 3 => {
                 format!("Separating the instruments · about {s} s")
+            }
+            Status::Ahead(percent) => {
+                format!("Separating the rest of the track · {percent}%")
             }
             Status::Preparing(_) => "Separating the instruments…".into(),
             Status::Failed(e) => format!("Couldn't separate this: {e}"),

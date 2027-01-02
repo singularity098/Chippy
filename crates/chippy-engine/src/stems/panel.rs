@@ -337,7 +337,7 @@ impl Panel {
             detail: match (&download, trouble) {
                 (Some(Download::Failed(e)), _) => format!("Not downloaded: {e}"),
                 (_, Some(e)) => format!("On the processor instead: {e}"),
-                _ => "Leaves the processor to other music software".into(),
+                _ => "Frees the processor, but may hold up other music software more".into(),
             },
             size: format!("{} MB", size.div_ceil(1_000_000)),
             installed,
@@ -354,7 +354,7 @@ impl Panel {
 /// What the pill beside the track says of where it is separated, and at
 /// length. `gpu`: whether it runs on the graphics card, if known.
 fn device(status: &Status, gpu: Option<bool>, trouble: Option<String>) -> (&'static str, String) {
-    if !matches!(status, Status::On | Status::Preparing(_)) {
+    if !matches!(status, Status::On | Status::Ahead(_) | Status::Preparing(_)) {
         return ("", String::new());
     }
     match (gpu, trouble) {

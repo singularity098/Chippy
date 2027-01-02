@@ -550,14 +550,25 @@ info, PSF tags, vgmstream stream names).
   needs a few seconds; where separating is slower than playing (Demucs on
   many phones), the original plays until enough is ready for the rest of the
   track, and the line says how long. While music plays the separation takes
-  only some of a computer's cores (a quarter, from 8 threads up) and gives
+  only two of a computer's threads (more if that can't keep ahead: a
+  quarter of them, or all where there are fewer than 8) and gives
   way to everything else, so that other music software keeps up; exports use
-  them all. *Use the graphics card*, under the models once there is one,
+  them all. It still shares the computer's memory and caches, which no
+  priority changes, so **to play along through a guitar plugin, pause first**:
+  paused, the whole of a recording is separated (the player says how much is
+  done), and it is kept while the track is loaded. Playing it then, again
+  from the start or a part at a time takes no more separating. Up to 10
+  minutes are kept on a computer (some 85 MB a minute with six
+  instruments) and 3 on Android, where memory is scarcer. Chiptunes and MIDI
+  files, whose sound can change as they play, are separated only a little
+  ahead. *Use the graphics card*, under the models once there is one,
   moves it off the processor: an optional download (8 MB, 19 MB on Windows)
   for any card with Vulkan (Linux; its driver and `libvulkan.so.1` are all it
   needs, not ROCm or CUDA) or Direct3D 12 (Windows). Each model is tried on
   the card first; one that comes out wrong, or too slowly, stays on the
-  processor, and the row says why. While instruments are separated a pill
+  processor, and the row says why. A graphics card takes no priorities from
+  Chippy, and a busy one can hold up other music software more than the
+  processor does; pausing first helps there too. While instruments are separated a pill
   beside the track says where that runs: a green *GPU* or an amber *CPU*
   (on the desktop, point at it for why). The graphics card is for the
   desktop only: there is no such library for Android, where the separation

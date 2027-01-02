@@ -99,6 +99,10 @@ struct Playing {
     /// the stems', a stage starts from a little before.
     recent: VecDeque<f32>,
     done: bool,
+    /// A recording: its sound is always the same.
+    recording: bool,
+    /// The options changed since it was opened.
+    outdated: bool,
     /// Where a seek is still heading. Emulators seek by playing up to the
     /// place, a few steps at a time between commands: a newer seek takes
     /// over at once instead of waiting behind this one, and so do Stop and
@@ -138,6 +142,19 @@ fn run(
                 generation,
                 start_ms,
             }) => {
+                // Played again: what was made of it is still good.
+                if let Some(p) = again(&mut playing, &track, start_ms) {
+                    {
+                        let mut s = shared.lock().unwrap();
+                        s.reset(start_ms);
+                        s.generation = generation;
+                    }
+                    let _ = events.send(Event::Started {
+                        generation,
+                        duration_ms: p.dec.duration_ms(),
+                    });
+                    continue;
+                }
                 playing = None;
                 stems::set_status(stems::Status::Off);
                 {
@@ -197,7 +214,12 @@ fn run(
                 s.reset(0);
                 s.producer_done = true;
             }
-            Some(Cmd::Options(o)) => opts = o,
+            Some(Cmd::Options(o)) => {
+                opts = o;
+                if let Some(p) = &mut playing {
+                    p.outdated = true;
+                }
+            }
             Some(Cmd::ReplayGain(mode)) => {
                 replaygain = mode;
                 if let Some(p) = &mut playing {
@@ -318,7 +340,34 @@ fn run(
     }
 }
 
+/// What plays, if it is `track` and could go to `ms` as it is.
+fn again<'a>(
+    playing: &'a mut Option<Playing>,
+    track: &TrackRef,
+    ms: u64,
+) -> Option<&'a mut Playing> {
+    let p = playing.as_mut()?;
+    p.again(track, ms).then_some(p)
+}
+
 impl Playing {
+    /// Goes to `ms` if it is this track, and its stage holds that place.
+    fn again(&mut self, track: &TrackRef, ms: u64) -> bool {
+        let held = self.recording
+            && !self.outdated
+            && self.track == *track
+            && self.seek_to.is_none()
+            && self.stage.as_mut().is_some_and(|stage| stage.seek(ms));
+        if held {
+            self.recent.clear();
+            if let Some(r) = &mut self.resampler {
+                r.reset();
+            }
+            self.done = false;
+        }
+        held
+    }
+
     /// Has the output play it at its ReplayGain (heard at once).
     fn level(&mut self, mode: Mode, shared: &Mutex<Shared>) {
         let factor = match mode {
@@ -476,6 +525,9 @@ impl Playing {
                 return None;
             }
         };
+        if self.recording {
+            stage.keep_all();
+        }
         if from == stems::RATE {
             let recent: Vec<f32> = std::mem::take(&mut self.recent).into();
             if playing && !recent.is_empty() {
@@ -538,6 +590,10 @@ fn open(track: &TrackRef, opts: &DecodeOptions, rate: u32, start_ms: u64) -> Res
         muted,
         voices,
         cheap_seek: chippy_core::decode::plays_through_soundfont(&track.loc),
+        // (Not what can be played as MIDI, or have its channels muted.)
+        recording: !chippy_core::decode::plays_through_soundfont(&track.loc)
+            && !crate::midimode::possible(track),
+        outdated: false,
         stage: None,
         stems,
         replaygain: None,
@@ -656,6 +712,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_recording_played_again_keeps_its_stems() {
+        let _one = stems::stage::tests::alone(5);
+        let drumless = stems::Levels::without(stems::Stem::Drums.bit());
+        let mut p = playing(stems::RATE, 48_000);
+        p.add_stage(stems::Model::Demucs4, drumless, 0, false, 48_000);
+        let mut buf = vec![0f32; CHUNK * 2];
+        for _ in 0..500 {
+            let stage = p.stage.as_mut().unwrap();
+            stage.pump(&mut *p.dec, true);
+            stage.read(&mut *p.dec, &mut buf);
+        }
+        p.done = true;
+        let track = p.track.clone();
+        let other = TrackRef::file(chippy_core::vfs::Location::Fs("another.mp3".into()));
+        let mut p = Some(p);
+        assert!(again(&mut p, &other, 0).is_none());
+        // (Further than it has come: the decoder has to seek.)
+        assert!(again(&mut p, &track, 59_000).is_none());
+        assert!(again(&mut p, &track, 0).is_some_and(|p| !p.done));
+        p.as_mut().unwrap().outdated = true;
+        assert!(again(&mut p, &track, 0).is_none());
+    }
+
     fn playing(from: u32, rate: u32) -> Playing {
         Playing {
             dec: Box::new(Tone(from, 0)),
@@ -664,6 +744,8 @@ mod tests {
             muted: 0,
             voices: 0,
             cheap_seek: false,
+            recording: true,
+            outdated: false,
             stage: None,
             stems: 0,
             replaygain: None,
@@ -806,7 +888,12 @@ mod tests {
             // What comes first is without them: they are heard at once.
             play(&mut p, &shared, 8);
             p.stage.as_mut().unwrap().pump(&mut *p.dec, true);
-            assert_eq!(stems::status(), stems::Status::On);
+            // (The rest of the track is still being made.)
+            let status = stems::status();
+            assert!(
+                matches!(status, stems::Status::On | stems::Status::Ahead(_)),
+                "{status:?}"
+            );
             let s = shared.lock().unwrap();
             let settled = rate as usize / 10 * 2;
             assert!(

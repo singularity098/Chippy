@@ -10,6 +10,10 @@
 //! which then fades into it. So what is separated first is a little further
 //! on than the place playing, as far as that takes; where the separation is
 //! slower than the track plays, far enough for the rest to be ready in time.
+//!
+//! A recording's stems are kept once made ([`Stage::keep_all`]), and while
+//! it is paused all of them are: played after that, over and over or a part
+//! at a time, nothing is left to work out beside other music software.
 
 use super::{net, set_status, speed, Levels, Model, Status, RATE};
 use crate::player::Resample;
@@ -27,6 +31,15 @@ const SECOND: f64 = RATE as f64;
 const SCALE: f32 = 16_384.0;
 /// Kept behind the place playing, for a seek back.
 const BEHIND: u64 = 30 * RATE as u64;
+/// The most held of a recording whose stems are all kept, behind and ahead
+/// together (some 1.4 MB a second with six stems).
+const KEEP: u64 = if cfg!(target_os = "android") {
+    3 * 60
+} else {
+    10 * 60
+} * RATE as u64;
+/// How long a run of stems takes to fade into one made before.
+const SEAM: u64 = RATE as u64 / 10;
 /// Made ahead of it where the separation is quick, and at the very most.
 const AHEAD: f64 = 25.0 * SECOND;
 const AHEAD_MOST: f64 = 180.0 * SECOND;
@@ -156,6 +169,19 @@ pub enum Step {
     End,
 }
 
+/// Stems made before, from frame `start`: not (yet) joined to those that
+/// are being made.
+struct Kept {
+    start: u64,
+    stems: Vec<VecDeque<i16>>,
+}
+
+impl Kept {
+    fn end(&self) -> u64 {
+        self.start + self.stems[0].len() as u64 / 2
+    }
+}
+
 /// The stems of another model than the one now chosen, fading out.
 struct Leaving {
     stems: Vec<VecDeque<i16>>,
@@ -183,6 +209,10 @@ pub struct Stage {
     /// The stems, from frame `ready_start`.
     ready: Vec<VecDeque<i16>>,
     ready_start: u64,
+    /// Other stretches of them.
+    kept: Vec<Kept>,
+    /// It is a recording, whose stems are all kept.
+    keeps: bool,
     /// The next frame to play.
     at: u64,
     /// Where the next segment starts, and whether it is the first of a run;
@@ -288,6 +318,8 @@ impl Stage {
             ended: false,
             ready: vec![VecDeque::new(); n],
             ready_start: 0,
+            kept: Vec::new(),
+            keeps: false,
             at: 0,
             next: 0,
             first: true,
@@ -312,6 +344,12 @@ impl Stage {
         stage.start_run(!queued);
         stage.say();
         Ok(stage)
+    }
+
+    /// Keeps all it makes (as far as there is room), and makes all of it
+    /// while paused: for a recording, whose sound never changes.
+    pub fn keep_all(&mut self) {
+        self.keeps = true;
     }
 
     /// Takes up sound the decoder gave before it was made: the track then
@@ -394,6 +432,7 @@ impl Stage {
             start: self.ready_start,
             gains: std::mem::replace(&mut self.gains, vec![0.0; n]),
         });
+        self.kept.clear();
         self.target = vec![0.0; n];
         self.model = model;
         self.levels = levels;
@@ -433,22 +472,89 @@ impl Stage {
 
     /// Separates afresh, from as far on as the original will have played by
     /// the time enough is ready. `anew`: the output has nothing queued, and
-    /// takes a second at once.
+    /// takes a second at once. What was made before is kept, and gone on from
+    /// where that place is in it.
     fn start_run(&mut self, anew: bool) {
         let lead = if self.paused {
             0.0
         } else {
             self.lead() + if anew { QUEUE } else { 0.0 }
         };
-        self.run += 1;
-        self.current.store(self.run, Ordering::Relaxed);
-        self.first = true;
-        self.busy = false;
-        self.next = self.at + lead as u64;
-        self.ready_start = self.next;
-        self.ready.iter_mut().for_each(|r| r.clear());
+        let mut from = self.at + lead as u64;
         self.on = false;
         self.caught_up = false;
+        // Made from further on already: what comes before that is made now,
+        // and there for the next time.
+        let soon = from.max(self.at + self.hop as u64);
+        let there = |start: u64, end: u64| start > self.at && start <= soon && end > from;
+        if self.keeps
+            && (there(self.ready_start, self.ready_end())
+                || self.kept.iter().any(|k| there(k.start, k.end())))
+        {
+            from = self.at;
+        }
+        if (self.ready_start..self.ready_end()).contains(&from) {
+            return;
+        }
+        self.run += 1;
+        self.current.store(self.run, Ordering::Relaxed);
+        self.busy = false;
+        let none = vec![VecDeque::new(); self.ready.len()];
+        let made = Kept {
+            start: self.ready_start,
+            stems: std::mem::replace(&mut self.ready, none),
+        };
+        if self.keeps && made.end() > made.start + SEAM {
+            self.kept.push(made);
+        }
+        self.ready_start = from;
+        let there = |k: &Kept| (k.start..k.end()).contains(&from);
+        if let Some(i) = self.kept.iter().position(there) {
+            let k = self.kept.swap_remove(i);
+            (self.ready_start, self.ready) = (k.start, k.stems);
+        }
+        self.go_on();
+    }
+
+    /// Has the next segment follow the stems there are: made on its own, it
+    /// starts a little before their end, to fade into.
+    fn go_on(&mut self) {
+        self.first = true;
+        self.next = self.ready_end();
+        if self.next > self.ready_start && !self.all_ready() {
+            self.next = (self.next - SEAM).max(self.ready_start).max(self.mix_start);
+        }
+    }
+
+    /// Adds stems from frame `start` on, which fade in over what there is
+    /// from there.
+    fn add(&mut self, start: u64, stems: Vec<VecDeque<i16>>) {
+        let over = self.ready_end().saturating_sub(start) as usize * 2;
+        for (all, new) in self.ready.iter_mut().zip(stems) {
+            let over = over.min(new.len());
+            let at = all.len() - over;
+            for (i, x) in new.range(..over).enumerate() {
+                let w = (i as f32 + 0.5) / over as f32;
+                let old = all[at + i] as f32;
+                all[at + i] = (old + (*x as f32 - old) * w) as i16;
+            }
+            all.extend(new.range(over..));
+        }
+    }
+
+    /// Joins what was made before to what now reaches it.
+    fn join_kept(&mut self) {
+        let end = self.ready_end();
+        let start = self.ready_start;
+        self.kept.retain(|k| k.start < start || k.end() > end);
+        let reached = |k: &Kept| k.start >= start && k.start + SEAM <= end;
+        if let Some(i) = self.kept.iter().position(reached) {
+            let k = self.kept.swap_remove(i);
+            let cut = (k.start + SEAM - start) as usize * 2;
+            self.ready.iter_mut().for_each(|r| r.truncate(cut));
+            self.add(k.start, k.stems);
+            self.go_on();
+        }
     }
 
     /// The frames that play while enough of what follows them is separated;
@@ -516,6 +622,8 @@ impl Stage {
             r.reset();
         }
         self.leaving = None;
+        self.kept.clear();
+        self.ready.iter_mut().for_each(|r| r.clear());
         self.start_run(true);
         self.say();
     }
@@ -612,19 +720,19 @@ impl Stage {
             self.busy = false;
             match d.stems {
                 Ok(stems) => {
-                    let n = stems[0].len() / 2;
-                    let rate = n as f64 / SECOND / d.took.as_secs_f64().max(1e-3);
+                    // (The track's last stretch takes as long as a whole one.)
+                    let rate = self.hop as f64 / SECOND / d.took.as_secs_f64().max(1e-3);
                     self.rate = if self.rate > 0.0 {
                         self.rate * 0.6 + rate * 0.4
                     } else {
                         rate
                     };
                     RATES[self.model as usize].store(self.rate.to_bits(), Ordering::Relaxed);
-                    for (all, s) in self.ready.iter_mut().zip(stems) {
-                        all.extend(s);
-                    }
+                    net::pace(self.model, self.rate / speed());
+                    self.add(self.next, stems.into_iter().map(Into::into).collect());
                     self.first = false;
                     self.next = self.ready_end();
+                    self.join_kept();
                     // Slower than was thought (or its speed wasn't known),
                     // and not about to get far enough ahead: from further on.
                     if !self.levels.plain()
@@ -652,11 +760,15 @@ impl Stage {
             if behind && !self.busy && !self.on && !self.first {
                 self.start_run(false);
             }
-            let far = (self.need() + 2.0 * self.hop as f64).max(AHEAD) as u64;
+            let far = if self.paused && self.keeps {
+                KEEP
+            } else {
+                (self.need() + 2.0 * self.hop as f64).max(AHEAD) as u64
+            };
             // (Counted from where the stems start, not there yet.)
             let wanted = self.next < self.at.max(self.ready_start) + far;
             let end = self.next + self.segment as u64;
-            if wanted && !self.busy {
+            if wanted && !self.busy && !self.all_ready() {
                 let began = Instant::now();
                 let slice = if plenty { SLICE_LONG } else { SLICE };
                 while !self.ended && self.mix_end() < end && began.elapsed() < slice {
@@ -691,7 +803,14 @@ impl Stage {
 
     /// Lets go of what is well behind.
     fn trim(&mut self) {
-        let keep = self.at.saturating_sub(BEHIND);
+        let behind = if self.keeps {
+            let ahead = self.mix_end().saturating_sub(self.at);
+            KEEP.saturating_sub(ahead).max(BEHIND)
+        } else {
+            BEHIND
+        };
+        let keep = self.at.saturating_sub(behind);
+        self.kept.retain(|k| k.end() > keep);
         // (A second at a time.)
         if keep >= self.mix_start + RATE as u64 {
             // Not what is still to be separated.
@@ -800,6 +919,15 @@ impl Stage {
         }
     }
 
+    /// How much of what is to play is ready, in percent, while paused and
+    /// making the rest.
+    fn preparing(&self) -> Option<u8> {
+        let ready = self.ready_end().saturating_sub(self.at) as f64;
+        let all = self.left_after(self.at).min(KEEP as f64);
+        (self.paused && self.keeps && !self.all_ready() && ready < all)
+            .then(|| (ready / all * 100.0) as u8)
+    }
+
     /// Tells the app how it is going.
     fn say(&self) {
         if self.failed {
@@ -808,7 +936,7 @@ impl Stage {
         set_status(if self.levels.plain() {
             Status::Off
         } else if self.on {
-            Status::On
+            self.preparing().map_or(Status::On, Status::Ahead)
         } else {
             Status::Preparing(self.wait().map(|s| s.ceil() as u32))
         });
@@ -1368,6 +1496,129 @@ pub mod tests {
         dec.seek(100_000).unwrap();
         s.sought(100_000);
         assert_eq!(next(&mut s, &mut dec, &mut buf, 0.0), 0);
+    }
+
+    /// Pumps it, without reading, until there is nothing left to do.
+    fn settle(s: &mut Stage, dec: &mut Tone) {
+        let mut quiet = 0;
+        while quiet < 20 {
+            s.pump(dec, true);
+            quiet = if s.busy { 0 } else { quiet + 1 };
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn made() -> u32 {
+        net::fake::MADE.load(Ordering::Relaxed)
+    }
+
+    #[test]
+    fn paused_a_recording_is_all_made_and_then_kept() {
+        let _one = alone(1);
+        let mut dec = tone(100.0);
+        let mut s = Stage::new(&dec, M, DRUMLESS, 0, false).unwrap();
+        s.keep_all();
+        s.set_paused(true);
+        while s.held() {
+            s.pump(&mut dec, true);
+        }
+        let mut buf = vec![0f32; 2048];
+        assert_eq!(s.read(&mut dec, &mut buf), Step::Frames(1024));
+        s.pump(&mut dec, true);
+        assert!(matches!(crate::stems::status(), Status::Ahead(1..=99)));
+        settle(&mut s, &mut dec);
+        assert_eq!(crate::stems::status(), Status::On);
+        assert!(s.all_ready());
+        // Played through, again from the start, and from the middle: nothing
+        // more is separated, and nothing of the original is heard.
+        s.set_paused(false);
+        let before = made();
+        for ms in [0, 0, 50_000] {
+            assert!(s.seek(ms));
+            let out = all(&mut s, &mut dec, 0.0);
+            let from = ms * RATE as u64 / 1000;
+            assert_eq!(out.len() as u64 / 2, dec.end - from);
+            let late = &out[out.len().min(2 * 2048)..];
+            for (i, f) in late.as_chunks::<2>().0.iter().enumerate() {
+                let at = from + 2048 + i as u64;
+                assert!(f[0].abs() < 3e-4 && (f[1] + left(at)).abs() < 3e-4);
+            }
+        }
+        assert_eq!(made(), before);
+    }
+
+    #[test]
+    fn what_was_passed_over_is_made_the_next_time_and_joined() {
+        let _one = alone(20);
+        let mut dec = tone(60.0);
+        let mut s = Stage::new(&dec, M, DRUMLESS, 0, true).unwrap();
+        s.keep_all();
+        let mut buf = vec![0f32; 2048];
+        // Its speed known, the stems start further on.
+        s.rate = 2.0;
+        s.start_run(false);
+        let start = s.ready_start;
+        assert!(start > RATE as u64);
+        while !s.on {
+            assert!(next(&mut s, &mut dec, &mut buf, 50.0) > 0);
+        }
+        s.set_paused(true);
+        settle(&mut s, &mut dec);
+        s.set_paused(false);
+        assert!(s.seek(0));
+        assert_eq!((s.ready_start, s.kept.len()), (0, 1));
+        let before = made();
+        settle(&mut s, &mut dec);
+        assert!(s.kept.is_empty() && s.all_ready());
+        assert!(made() - before <= (start / s.hop as u64) as u32 + 1);
+        let out = all(&mut s, &mut dec, 0.0);
+        assert_eq!(out.len() as u64 / 2, dec.end);
+        // (Over the join too. It was faded out before the seek.)
+        for (i, f) in out.as_chunks::<2>().0.iter().enumerate().skip(2048) {
+            assert!(f[0].abs() < 3e-4 && (f[1] + left(i as u64)).abs() < 3e-4);
+        }
+    }
+
+    /// With the models downloaded: `CHIPPY_REAL_STEMS=1 cargo test --release
+    /// -p chippy-engine unobtrusive -- --ignored --nocapture`.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "needs the models"]
+    fn real_ones_are_unobtrusive() {
+        let _one = alone(0);
+        let sound = super::super::probe::sound(30 * RATE as usize);
+        let mut dec = tone(30.0);
+        let mut s = Stage::new(&dec, M, DRUMLESS, 0, false).unwrap();
+        s.keep_all();
+        s.set_paused(true);
+        s.mix.extend(&sound);
+        s.ended = true;
+        let began = Instant::now();
+        let mut policies = std::collections::BTreeMap::new();
+        while !s.all_ready() && !s.failed {
+            s.pump(&mut dec, true);
+            for t in std::fs::read_dir("/proc/self/task").unwrap().flatten() {
+                let read = |f: &str| std::fs::read_to_string(t.path().join(f));
+                let (Ok(name), Ok(stat)) = (read("comm"), read("stat")) else {
+                    continue;
+                };
+                // (Field 41 is the policy: 5 for SCHED_IDLE.)
+                let after = stat.rsplit(')').next().unwrap();
+                let policy = after.split_whitespace().nth(38).unwrap().to_string();
+                if name.starts_with("separate") {
+                    policies.insert(t.file_name(), (name.trim().to_string(), policy));
+                }
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        println!(
+            "{:.1?}, {:.2} times as fast: {policies:?}",
+            began.elapsed(),
+            s.rate
+        );
+        assert!(!s.failed);
+        assert!(policies.values().all(|(_, p)| p == "5"));
+        assert!(policies.values().any(|(n, _)| n == "separate-net"));
     }
 
     #[test]

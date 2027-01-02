@@ -35,10 +35,27 @@ pub fn background_thread() {
         let tid = libc::syscall(libc::SYS_gettid) as libc::id_t;
         libc::setpriority(libc::PRIO_PROCESS, tid, 10);
     }
+    #[cfg(windows)]
+    windows_priority(-2); // THREAD_PRIORITY_LOWEST
 }
 
-/// Has the calling thread, and those it starts, run only where nothing else
-/// wants to: for long, heavy work while music plays, perhaps beside other
+/// Sets the calling thread's priority. (Windows' threads don't take after
+/// the one that starts them: each has to set its own.)
+#[cfg(windows)]
+fn windows_priority(priority: i32) {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentThread() -> *mut std::ffi::c_void;
+        fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
+    }
+    // SAFETY: plain system calls on this thread.
+    unsafe {
+        SetThreadPriority(GetCurrentThread(), priority);
+    }
+}
+
+/// Has the calling thread run only where nothing else wants to (and those it
+/// starts, except on Windows): for long, heavy work while music plays, perhaps beside other
 /// music software. (There is no way back from it.)
 pub(crate) fn idle_thread() {
     background_thread();
@@ -49,4 +66,12 @@ pub(crate) fn idle_thread() {
         let param: libc::sched_param = std::mem::zeroed();
         libc::sched_setscheduler(0, libc::SCHED_IDLE, &param);
     }
+    #[cfg(target_os = "android")]
+    // SAFETY: as in `background_thread`.
+    unsafe {
+        let tid = libc::syscall(libc::SYS_gettid) as libc::id_t;
+        libc::setpriority(libc::PRIO_PROCESS, tid, 19);
+    }
+    #[cfg(windows)]
+    windows_priority(-15); // THREAD_PRIORITY_IDLE
 }

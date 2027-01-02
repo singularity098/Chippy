@@ -343,9 +343,9 @@ info, PSF tags, vgmstream stream names).
   like the arpeggios of Zelda's dungeon theme; merge it again to add a
   third, or take it apart.
   The list of parts shows what each is played on, with an icon (a
-  microphone for vocals, a Stratocaster, acoustic or bass headstock,
-  sticks on a snare for the drums, a square, saw, triangle or sine wave
-  for a chip's channels, a keyboard, a violin, a trumpet...), and lists
+  microphone for vocals, a Stratocaster, acoustic guitar or bass, a drum
+  kit, a square, saw, triangle or sine wave
+  for a chip's channels, a grand piano, a violin, a trumpet...), and lists
   the drums too. **M** mutes a part and **S** solos it (with any others
   soloed): heard for MIDI files, tab files and chiptunes in MIDI mode, and
   in the chip's own sound for NSF, SPC, GBS, VGM/VGZ, GYM, HES, AY, KSS,

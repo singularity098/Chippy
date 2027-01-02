@@ -305,14 +305,29 @@ export component SettingsPanel inherits Rectangle {
                             Toggle { checked: Prefs.single-click; toggled(v) => { root.interacted(); Prefs.set-flag("single-click", v); } }
                         }
                         if !Theme.mobile: SettingRow {
-                            label: "File browser opens on hover";
-                            detail: "Resting the mouse on the left edge brings it in. Also switched beside the edge's tab.";
-                            Toggle { checked: Prefs.hover-browser; toggled(v) => { root.interacted(); Prefs.set-flag("hover-browser", v); } }
-                        }
-                        if !Theme.mobile: SettingRow {
-                            label: "Settings open on hover";
-                            detail: "Resting the mouse on the right edge brings them in. Also switched beside the edge's tab.";
-                            Toggle { checked: Prefs.hover-settings; toggled(v) => { root.interacted(); Prefs.set-flag("hover-settings", v); } }
+                            label: "Open on hover";
+                            detail: "Which panels come in when the mouse rests on their edge.";
+                            HorizontalLayout {
+                                spacing: 8px;
+                                IconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon: Icons.window-line;
+                                    icon-solid: Icons.left-side-solid;
+                                    outlined: true;
+                                    active: Prefs.hover-browser;
+                                    tip: "File browser (left edge)";
+                                    clicked => { root.interacted(); Prefs.set-flag("hover-browser", !Prefs.hover-browser); }
+                                }
+                                IconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon: Icons.window-line;
+                                    icon-solid: Icons.right-side-solid;
+                                    outlined: true;
+                                    active: Prefs.hover-settings;
+                                    tip: "Settings (right edge)";
+                                    clicked => { root.interacted(); Prefs.set-flag("hover-settings", !Prefs.hover-settings); }
+                                }
+                            }
                         }
                         SettingRow {
                             label: "Files played from the browser bring their folder";

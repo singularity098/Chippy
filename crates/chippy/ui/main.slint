@@ -15,7 +15,7 @@ import "../../../assets/fonts/Jost-Light.ttf";
 import "../../../assets/fonts/Jost-Regular.ttf";
 import { Stems, StemItem, StemModel } from "stems.slint";
 import { Theme, ThemeLook } from "theme.slint";
-import { BigButton, IconButton, Tips, HoverSwitch } from "widgets.slint";
+import { BigButton, IconButton, Tips } from "widgets.slint";
 import { Icon, Icons, IconArt } from "icons.slint";
 import { TooltipLayer } from "tooltip.slint";
 import { FileItem, PlRow, ColumnItem, Crumb, InfoField, MusicDir, RomRow, EqBand } from "types.slint";
@@ -39,21 +39,17 @@ component EdgeStrip inherits Rectangle {
     callback release(bool);
     callback tap;
     callback hover;
-    // Whether resting the mouse here brings the sidebar in, and the switch
-    // beside the tab that says so.
-    in property <bool> auto;
-    callback toggle-auto;
-    out property <bool> hovered: self.visible && (strip.has-hover || tab-touch.has-hover || auto-switch.has-hover);
+    out property <bool> hovered: self.visible && (strip.has-hover || tab-touch.has-hover);
     property <float> amount: 0;
 
     // A moment's rest, so the pointer passing the edge does not open it.
     Timer {
         interval: 60ms;
-        running: root.auto && root.hovered && !strip.pressed && !tab-touch.pressed && !auto-switch.has-hover;
+        running: root.hovered && !strip.pressed && !tab-touch.pressed;
         triggered => { root.hover(); }
     }
     tab := Rectangle {
-        visible: strip.has-hover || tab-touch.has-hover || auto-switch.has-hover;
+        visible: strip.has-hover || tab-touch.has-hover;
         width: 40px;
         height: 110px;
         x: root.right-side ? root.width - self.width : 0;
@@ -88,13 +84,6 @@ component EdgeStrip inherits Rectangle {
                 root.amount = 0;
             }
         }
-    }
-    auto-switch := HoverSwitch {
-        visible: tab.visible && !Theme.mobile;
-        x: root.right-side ? root.width - self.width : 0;
-        y: tab.y + tab.height + 6px;
-        on: root.auto;
-        toggled => { root.toggle-auto(); }
     }
 }
 
@@ -221,7 +210,7 @@ export component MainWindow inherits Window {
     // How much bigger than the system's size everything is drawn (from Rust).
     in property <float> zoom: 1;
     // Whether resting the mouse on the left, or the right, edge brings its
-    // sidebar in.
+    // panel in (set in the settings).
     in property <bool> hover-left: true;
     in property <bool> hover-right: true;
     in property <[string]> theme-names: Theme.names;
@@ -265,9 +254,6 @@ export component MainWindow inherits Window {
     // Sidebars: 0 closed, 1 open.
     in-out property <float> left-pos: 0;
     in-out property <float> right-pos: 0;
-    // Where the switch beside an open sidebar sits: level with the one
-    // beside the edge's tab.
-    property <length> switch-y: root.top-inset + root.mid-height / 2 + 61px;
     property <bool> left-dragging;
     property <bool> right-dragging;
     property <bool> left-by-hover;
@@ -317,10 +303,8 @@ export component MainWindow inherits Window {
         return false;
     }
 
-    // (The switch beside a sidebar counts as part of it.)
-    function by-switch(y: length) -> bool { y >= root.switch-y - 12px && y < root.switch-y + 52px }
-    function over-left(x: length, y: length) -> bool { x < root.left-width + (root.by-switch(y) ? 60px : 0) && y >= root.top-inset }
-    function over-right(x: length, y: length) -> bool { x >= root.width - root.right-width - (root.by-switch(y) ? 60px : 0) && y >= root.top-inset }
+    function over-left(x: length, y: length) -> bool { x < root.left-width && y >= root.top-inset }
+    function over-right(x: length, y: length) -> bool { x >= root.width - root.right-width && y >= root.top-inset }
 
     // Every pointer move and press, seen before any element (from Rust).
     public function pointer-moved(x: length, y: length) {
@@ -574,7 +558,7 @@ export component MainWindow inherits Window {
             interacted => { root.left-by-hover = false; }
         }
 
-        settings-panel := SettingsPanel {
+        SettingsPanel {
             y: 0;
             width: root.right-width;
             height: root.side-height;
@@ -601,10 +585,8 @@ export component MainWindow inherits Window {
             if open { root.open-left(); } else { root.close-left(); }
         }
         tap => { root.open-left(); }
-        auto: root.hover-left;
-        toggle-auto => { Prefs.set-flag("hover-browser", !root.hover-left); }
         hover => {
-            if root.left-pos == 0 && root.right-pos == 0 {
+            if root.hover-left && root.left-pos == 0 && root.right-pos == 0 {
                 root.open-left();
                 root.left-by-hover = true;
             }
@@ -647,28 +629,12 @@ export component MainWindow inherits Window {
             if open { root.open-right(); } else { root.close-right(); }
         }
         tap => { root.open-right(); }
-        auto: root.hover-right;
-        toggle-auto => { Prefs.set-flag("hover-settings", !root.hover-right); }
         hover => {
-            if root.left-pos == 0 && root.right-pos == 0 {
+            if root.hover-right && root.left-pos == 0 && root.right-pos == 0 {
                 root.open-right();
                 root.right-by-hover = true;
             }
         }
-    }
-
-    // Beside an open sidebar: whether its edge opens it on hover.
-    if root.left-pos > 0 && !Theme.mobile: HoverSwitch {
-        x: browser-panel.x + browser-panel.width + 8px;
-        y: root.switch-y;
-        on: root.hover-left;
-        toggled => { Prefs.set-flag("hover-browser", !root.hover-left); }
-    }
-    if root.right-pos > 0 && !Theme.mobile: HoverSwitch {
-        x: settings-panel.x - self.width - 8px;
-        y: root.switch-y;
-        on: root.hover-right;
-        toggled => { Prefs.set-flag("hover-settings", !root.hover-right); }
     }
 
     // ------------------------------------- the title bar over fullscreen

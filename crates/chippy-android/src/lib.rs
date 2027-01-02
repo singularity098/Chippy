@@ -253,6 +253,10 @@ impl Engine {
     pub fn reset_eq(&self) {
         self.act(|c| c.reset_eq());
     }
+    /// Speed, pitch, MIDI mode and the equalizer back to normal.
+    pub fn reset_adjustments(&self) {
+        self.act(|c| c.reset_adjustments());
+    }
     /// Mutes instrument `index` of [`StemsState::rows`] in what plays, or
     /// lets it back in.
     pub fn toggle_stem(&self, index: u32) {

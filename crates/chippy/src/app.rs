@@ -660,6 +660,7 @@ impl App {
             a.apply_eq();
             a.mark_dirty();
         });
+        on!(app, n, on_reset_adjustments, |a| a.reset_adjustments());
         let st = ui.global::<Stems>();
         on!(app, st, on_toggle, |a, i: i32| a
             .with_stems(|s| s.toggle(i as usize)));
@@ -3154,6 +3155,20 @@ impl App {
         let n = ui.global::<Now>();
         n.set_pitch(self.pitch);
         n.set_pitch_text(ss(chippy_core::settings::pitch_label(self.pitch)));
+    }
+
+    /// All of Adjustments & Effects back to normal: 1×, ±0, MIDI mode off,
+    /// the equalizer flat and off.
+    fn reset_adjustments(&mut self) {
+        self.set_speed(1.0);
+        self.set_pitch(0);
+        if self.settings.midi_mode {
+            self.toggle_midi_mode();
+        }
+        self.settings.eq = Default::default();
+        self.settings.eq_on = false;
+        self.apply_eq();
+        self.mark_dirty();
     }
 
     fn with_stems(&mut self, f: impl FnOnce(&mut crate::stems::Panel)) {

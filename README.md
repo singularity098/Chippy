@@ -465,7 +465,9 @@ info, PSF tags, vgmstream stream names).
   pitch, MIDI mode and its instruments, and the equalizer. It stays
   open while they are tried by ear, and its button is lit while the speed,
   the pitch, MIDI mode or the equalizer is changing the sound. The mouse wheel over one
-  of its drop-downs steps through the choices.
+  of its drop-downs steps through the choices. *Reset*, at the top, puts
+  all of it back to normal: 1×, ±0, MIDI mode off, and the equalizer off
+  with every bar at 0.
 * **Playback speed** (under *Adjustments & Effects*, or `<` and `>`): from
   0.25× to 2× in quarters, with the pitch kept (by
   [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)),

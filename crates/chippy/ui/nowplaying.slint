@@ -59,6 +59,8 @@ export global Now {
     callback set-eq-on(bool);
     callback set-eq-band(int, int);
     callback reset-eq;
+    // All of Adjustments & Effects back to normal.
+    callback reset-adjustments;
     callback toggle-mute;
     callback toggle-shuffle;
     callback cycle-repeat;
@@ -192,7 +194,7 @@ component AdjustButton inherits Rectangle {
     property <bool> on: Now.speed != 1 || Now.pitch != 0 || root.midi-on || Now.eq-active;
     property <bool> can-midi: Now.has-track && Now.has-notes && !Now.midi;
     // Its rows, the title and the padding, where there is room.
-    property <length> panel-height: min(root.room-above - 16px, 438px);
+    property <length> panel-height: min(root.room-above - 16px, 440px);
     width: self.size;
     height: self.size;
     border-radius: self.size / 2;
@@ -252,12 +254,23 @@ component AdjustButton inherits Rectangle {
                 padding: 14px;
                 padding-top: 10px;
                 spacing: 8px;
-                Text {
-                    height: 26px;
-                    text: "Adjustments & Effects";
-                    color: Theme.text;
-                    font-size: Theme.font + 1px;
-                    vertical-alignment: center;
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 8px;
+                    Text {
+                        text: "Adjustments & Effects";
+                        color: Theme.text;
+                        font-size: Theme.font + 1px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Chip {
+                        text: "Reset";
+                        height: 28px;
+                        border-radius: 14px;
+                        clicked => { Now.reset-adjustments(); }
+                    }
                 }
                 ScrollView {
                     VerticalLayout {

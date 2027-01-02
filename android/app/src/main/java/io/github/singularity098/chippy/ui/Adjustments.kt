@@ -110,7 +110,16 @@ internal fun Adjustments(store: Store, now: NowState?) {
             .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.adjustments), style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.adjustments),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            TextButton(onClick = { store.send { resetAdjustments() } }) {
+                Text(stringResource(R.string.adjustments_reset))
+            }
+        }
 
         DropdownRow(
             R.string.speed,

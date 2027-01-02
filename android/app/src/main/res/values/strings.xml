@@ -126,6 +126,7 @@
     <string name="lyrics_title">Lyrics: %1$s</string>
     <string name="guitar_tab">Guitar tab</string>
     <string name="adjustments">Adjustments &amp; Effects</string>
+    <string name="adjustments_reset">Reset</string>
     <string name="midi_mode">MIDI mode</string>
     <string name="midi_mode_off">Off (chip)</string>
     <string name="midi_mode_already">MIDI already</string>

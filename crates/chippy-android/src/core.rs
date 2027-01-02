@@ -2915,6 +2915,18 @@ impl Core {
         self.mark_unsaved();
     }
 
+    /// All of Adjustments & Effects back to normal: 1×, ±0, MIDI mode off,
+    /// the equalizer flat and off.
+    pub fn reset_adjustments(&mut self) {
+        self.set_speed(1.0);
+        self.set_pitch(0);
+        if self.settings.midi_mode {
+            self.toggle_midi_mode();
+        }
+        self.settings.eq = Default::default();
+        self.set_eq_on(false);
+    }
+
     /// The equalizer, to the output.
     fn apply_eq(&mut self) {
         self.output.shared.lock().unwrap().eq = self.settings.eq_gains();
